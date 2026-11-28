@@ -192,6 +192,65 @@ public class EsmAccessPolicyTests
     }
 
     [Fact]
+    public void Esm_Folder_Without_Manifest_Can_Be_Restricted_To_Logged_In_Users()
+    {
+        var (policy, _) = Create(o => o.MissingManifestPermission = "?");
+        AssertRestricted(policy.GetAccess("/Some.Package/esm/" + User), "?");
+        AssertRestricted(policy.GetAccess("/Some.Package/esm/" + Login), "?");
+        // a folder with a manifest is not affected
+        AssertPublic(policy.GetAccess("/esm/" + Login));
+    }
+
+    [Fact]
+    public void Esm_Folder_Without_Manifest_Can_Require_A_Permission()
+    {
+        var (policy, _) = Create(o => o.MissingManifestPermission = " Administration:General ");
+        AssertRestricted(policy.GetAccess("/Some.Package/esm/" + User), "Administration:General");
+        AssertPublic(policy.GetAccess("/esm/" + Login));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData(null)]
+    public void Empty_Missing_Manifest_Permission_Denies(string? permission)
+    {
+        var (policy, _) = Create(o => o.MissingManifestPermission = permission!);
+        AssertRestricted(policy.GetAccess("/Some.Package/esm/" + User), SpecialPermissionKeys.Deny);
+    }
+
+    [Fact]
+    public void Esm_Folder_Without_Manifest_In_Allowed_Paths_Is_Not_Handled()
+    {
+        var (policy, _) = Create(o =>
+        {
+            o.MissingManifestPermission = SpecialPermissionKeys.Deny;
+            o.MissingManifestAllowedPaths = "/lib/**; /Other.Package/esm/";
+        });
+        Assert.Equal(EsmFileAccessKind.NotHandled, policy.GetAccess("/lib/some-library/esm/index.js").Kind);
+        Assert.Equal(EsmFileAccessKind.NotHandled, policy.GetAccess("/Other.Package/esm/" + User).Kind);
+        AssertRestricted(policy.GetAccess("/Some.Package/esm/" + User), SpecialPermissionKeys.Deny);
+    }
+
+    [Fact]
+    public void Allowed_Paths_Do_Not_Affect_An_Esm_Folder_With_A_Manifest()
+    {
+        var (policy, _) = Create(o => o.MissingManifestAllowedPaths = "/esm/");
+        AssertRestricted(policy.GetAccess("/esm/" + User), "?");
+    }
+
+    [Fact]
+    public void Added_Manifest_Replaces_The_Missing_Manifest_Access()
+    {
+        var (policy, env) = Create(o => o.MissingManifestPermission = SpecialPermissionKeys.Deny, root: "Other/");
+        policy.ManifestCheckInterval = TimeSpan.Zero;
+        AssertRestricted(policy.GetAccess("/Some.Package/esm/" + Login), SpecialPermissionKeys.Deny);
+
+        env.AddWebFile("Some.Package/esm/" + EsmManifest.FileName, ManifestJson);
+        AssertPublic(policy.GetAccess("/Some.Package/esm/" + Login));
+    }
+
+    [Fact]
     public void Package_Esm_Folder_Uses_Its_Own_Manifest()
     {
         var (policy, _) = Create(root: "Serenity.Extensions/esm/");

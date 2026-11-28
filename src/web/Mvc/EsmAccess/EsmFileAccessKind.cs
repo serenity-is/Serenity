@@ -7,7 +7,7 @@ public enum EsmFileAccessKind
 {
     /// <summary>
     /// Not an ESM file the policy handles, e.g. outside an <c>esm</c> folder or in one without a
-    /// manifest, which is served as usual.
+    /// manifest (unless <see cref="EsmAccessControlOptions.MissingManifestPermission"/> says otherwise), which is served as usual.
     /// </summary>
     NotHandled,
     /// <summary>

@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,8 +29,8 @@ public partial class Startup
         services.AddApplicationPartsTypeSource();
         services.ConfigureSections(Configuration);
 
-        services.Configure<ForwardedHeadersOptions>(options => options.ForwardedHeaders =
-            ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto);
+        // the ForwardedHeaders section, e.g. the known proxies (like a CDN) to accept the forwarded headers from
+        services.AddForwardedHeadersSettings();
 
         services.Configure<RequestLocalizationOptions>(options =>
         {

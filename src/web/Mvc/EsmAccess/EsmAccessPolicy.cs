@@ -17,6 +17,7 @@ public class EsmAccessPolicy
     private readonly ILogger? logger;
     private readonly List<EsmPathPattern> anonymousPatterns;
     private readonly List<(EsmPathPattern Pattern, string Permission)> permissionPatterns;
+    private readonly List<EsmPathPattern> missingManifestAllowedPatterns;
     private readonly ConcurrentDictionary<string, EsmRootState> roots = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, bool> missingManifestLogged = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<string, string>? layoutModules;
@@ -41,6 +42,7 @@ public class EsmAccessPolicy
             .Select(x => (new EsmPathPattern(x.Key), string.IsNullOrWhiteSpace(x.Value) ? SpecialPermissionKeys.Deny : x.Value.Trim()))
             // the longest pattern wins, as it is the most specific
             .OrderByDescending(x => x.Item1.Pattern.Length)];
+        missingManifestAllowedPatterns = EsmPathPattern.ParseList(options.MissingManifestAllowedPaths);
     }
 
     /// <summary>
@@ -81,7 +83,7 @@ public class EsmAccessPolicy
 
         var state = GetRootState(root);
         if (state.Manifest is null)
-            return EsmFileAccess.NotHandled;
+            return state.MissingManifestAccess ?? EsmFileAccess.NotHandled;
 
         return state.Access.GetOrAdd(relativePath, _ => ComputeAccess(state.Manifest, root, relativePath, fullPath));
     }
@@ -149,6 +151,19 @@ public class EsmAccessPolicy
         return GetDefaultPermission();
     }
 
+    private EsmFileAccess GetMissingManifestAccess(string root)
+    {
+        // a null or empty permission is invalid, and denies like elsewhere
+        var permission = string.IsNullOrWhiteSpace(options.MissingManifestPermission) ?
+            SpecialPermissionKeys.Deny : options.MissingManifestPermission.Trim();
+
+        if (LayoutFilePermissions.IsPublic(permission) ||
+            missingManifestAllowedPatterns.Any(x => x.IsMatch(root, root)))
+            return EsmFileAccess.NotHandled;
+
+        return EsmFileAccess.Restricted([permission]);
+    }
+
     // a null or empty permission is invalid, and denies like elsewhere
     private string GetDefaultPermission() => string.IsNullOrWhiteSpace(options.DefaultPermission) ?
         SpecialPermissionKeys.Deny : options.DefaultPermission.Trim();
@@ -194,6 +209,7 @@ public class EsmAccessPolicy
         }
 
         EsmManifest? manifest = null;
+        EsmFileAccess? missingManifestAccess = null;
         if (fileInfo.Exists)
         {
             try
@@ -209,14 +225,22 @@ public class EsmAccessPolicy
                 manifest = new EsmManifest();
             }
         }
-        else if (missingManifestLogged.TryAdd(root, true))
+        else
         {
-            logger?.LogWarning("ESM access control: no {FileName} in {Root}, so its files are served without " +
-                "access control. Rebuild the project (or package) with a tsbuild version that writes the manifest.",
-                EsmManifest.FileName, root);
+            missingManifestAccess = GetMissingManifestAccess(root);
+            if (missingManifestLogged.TryAdd(root, true))
+            {
+                var servedAs = missingManifestAccess.Kind == EsmFileAccessKind.NotHandled ?
+                    "without access control" : "only with the permission \"" + missingManifestAccess.Permissions[0] + "\"";
+
+                logger?.LogWarning("ESM access control: no {FileName} in {Root}, so its files are served {ServedAs}. " +
+                    "Rebuild the project (or package) with a tsbuild version that writes the manifest, or if it is not " +
+                    "built by tsbuild, list it in EsmAccessControl:MissingManifestAllowedPaths.",
+                    EsmManifest.FileName, root, servedAs);
+            }
         }
 
-        state = new EsmRootState(manifest, lastModified, now);
+        state = new EsmRootState(manifest, lastModified, now, missingManifestAccess);
         roots[root] = state;
         return state;
     }

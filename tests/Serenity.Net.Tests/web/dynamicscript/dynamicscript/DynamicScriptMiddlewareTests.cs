@@ -93,17 +93,37 @@ public class DynamicScriptMiddlewareTests
 
         Assert.Equal(404, context.Response.StatusCode);
         Assert.Equal("File not found!", ReadBody(context));
+        Assert.Equal("private, no-store", context.Response.Headers.CacheControl.ToString());
     }
 
     [Fact]
-    public async Task ReturnScript_Returns_Forbidden_On_AccessDenied()
+    public async Task ReturnScript_Returns_Forbidden_On_AccessDenied_For_Logged_In_User()
     {
         var (_, manager, context, _) = Create("/DynJS.axd/X.js");
+        context.User = new ClaimsPrincipal(new System.Security.Principal.GenericIdentity("user", "Test"));
         manager.ReadScriptContentCallback = (_, _) => throw new ValidationError("AccessDenied", null, "denied");
 
         await DynamicScriptMiddleware.ReturnScript(context, "X", "text/javascript", json: false);
 
         Assert.Equal(403, context.Response.StatusCode);
+        Assert.Equal("private, no-store", context.Response.Headers.CacheControl.ToString());
+    }
+
+    [Fact]
+    public async Task ReturnScript_Returns_Same_NotFound_As_Missing_On_AccessDenied_For_Anonymous()
+    {
+        var (_, _, missing, _) = Create("/DynJS.axd/Missing.js");
+        await DynamicScriptMiddleware.ReturnScript(missing, "Missing", "text/javascript", json: false);
+
+        var (_, manager, denied, _) = Create("/DynJS.axd/X.js");
+        manager.ReadScriptContentCallback = (_, _) => throw new ValidationError("AccessDenied", null, "denied");
+        await DynamicScriptMiddleware.ReturnScript(denied, "X", "text/javascript", json: false);
+
+        Assert.Equal(404, denied.Response.StatusCode);
+        Assert.Equal(missing.Response.StatusCode, denied.Response.StatusCode);
+        Assert.Equal(ReadBody(missing), ReadBody(denied));
+        Assert.Equal(missing.Response.Headers.CacheControl.ToString(), denied.Response.Headers.CacheControl.ToString());
+        Assert.Equal(missing.Response.ContentType, denied.Response.ContentType);
     }
 
     [Fact]

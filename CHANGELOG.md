@@ -1,5 +1,11 @@
 ## Unreleased
 
+### Features
+- `EsmAccessControlOptions.MissingManifestPermission` sets the permission that the files of an `esm` folder without a `build.esm-manifest` require, e.g. one of a package built with an older tsbuild: `"*"` (the default) serves them without access control as before, `"?"` only to logged-in users, and an empty value denies. `MissingManifestAllowedPaths` lists the `esm` folders that tsbuild does not build, e.g. `/lib/**`, which are always served without it.
+- `services.AddForwardedHeadersSettings()` (common-features: `ForwardedHeadersSettings`, the `ForwardedHeaders` section) configures the forwarded headers middleware from the settings: the known proxies and networks to accept the headers from (`KnownProxies`, `KnownNetworks` in CIDR notation), the client address header (`ForwardedForHeaderName`, e.g. `CF-Connecting-IP`), `ForwardLimit` and the headers to process (`XForwardedFor, XForwardedProto` by default). The middleware only accepts the headers from the loopback addresses by default, so behind a CDN or a proxy on another machine every visitor had the address of the proxy, also for the account rate limiter. Serene uses it instead of setting `ForwardedHeadersOptions` in code.
+- A dynamic script that an anonymous visitor may not access returns the same `404 Not Found` response as a missing one, instead of `403 Forbidden`, so a visitor can't tell which form, columns and lookup keys exist; a logged-in user still gets `403`. Both responses are marked `Cache-Control: private, no-store`.
+- Serene restricts the `Columns.`, `Db.`, `Enums.` and `Forms.` texts that no class claims, e.g. ones left over in a JSON file, to the logged-in users (`LocalTextPermissions:Restrict`), and `SiteFormTexts` is public, as the login page shows the site title.
+
 ### Bugfixes
 - A soft delete (`IIsDeletedRow`, `IIsActiveDeletedRow` or `IDeleteLogRow`) wrote the impersonated user to `DeleteUserId` or `UpdateUserId`, instead of the impersonator who did it, like the insert and update audit fields, the capture log and the data audit log do (`ClaimsPrincipal.GetAuditIdentifier()`).
 

@@ -53,7 +53,9 @@ public class DynamicScriptMiddleware(RequestDelegate next)
     }
 
     /// <summary>
-    /// Returns a dynamic script by its key.
+    /// Returns a dynamic script by its key. A missing script gets a 404 response. A script the user may not
+    /// access gets a 403 response if the user is logged in, and the same 404 response as a missing script
+    /// otherwise, so that an anonymous visitor can't tell which script keys (e.g. forms and lookups) exist.
     /// </summary>
     /// <param name="context">The HTTP context.</param>
     /// <param name="scriptKey">The script key.</param>
@@ -67,21 +69,22 @@ public class DynamicScriptMiddleware(RequestDelegate next)
             scriptContent = context.RequestServices.GetRequiredService<IDynamicScriptManager>()
                 .ReadScriptContent(scriptKey, json);
         }
-        catch (ValidationError ve)
+        catch (ValidationError ve) when (ve.ErrorCode == "AccessDenied")
         {
-            if (ve.ErrorCode == "AccessDenied")
+            if (context.User?.IsLoggedIn() != true)
             {
-                context.Response.StatusCode = 403;
+                await NotFound(context);
                 return;
             }
 
-            throw;
+            context.Response.StatusCode = (int)HttpStatusCode.Forbidden;
+            context.Response.Headers.CacheControl = "private, no-store";
+            return;
         }
 
         if (scriptContent == null)
         {
-            context.Response.StatusCode = (int)HttpStatusCode.NotFound;
-            await context.Response.WriteAsync("File not found!");
+            await NotFound(context);
             return;
         }
 
@@ -129,6 +132,14 @@ public class DynamicScriptMiddleware(RequestDelegate next)
 
         await WriteWithIfModifiedSinceControl(context, contentBytes,
             scriptContent.Time);
+    }
+
+    private static async Task NotFound(HttpContext context)
+    {
+        context.Response.StatusCode = (int)HttpStatusCode.NotFound;
+        // not cached, as the script may be registered later, or the user may log in
+        context.Response.Headers.CacheControl = "private, no-store";
+        await context.Response.WriteAsync("File not found!");
     }
 
     /// <summary>

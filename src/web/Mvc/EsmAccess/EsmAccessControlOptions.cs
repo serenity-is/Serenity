@@ -17,7 +17,8 @@ namespace Serenity.Web;
 /// </list>
 /// <para>So unless <see cref="Permissions"/> is set, anonymous users only get the anonymous and layout
 /// module files, while logged-in users get all of them. A file that is not in the manifest is treated
-/// as an entry point of its own. Files of an <c>esm</c> folder without a manifest are served as before.</para>
+/// as an entry point of its own. Files of an <c>esm</c> folder without a manifest are served as before,
+/// unless <see cref="MissingManifestPermission"/> says otherwise.</para>
 /// <para>Patterns are semicolon separated globs (<c>*</c>, <c>**</c>, <c>?</c>), case-insensitive, relative
 /// to the <c>esm</c> folder (e.g. <c>Modules/Membership/**</c>), or the full request path if they start
 /// with a slash (e.g. <c>/Serenity.Extensions/esm/Modules/Membership/**</c>).</para>
@@ -56,4 +57,24 @@ public class EsmAccessControlOptions
     /// Like other permissions, an empty value is invalid and denies access.
     /// </summary>
     public string DefaultPermission { get; set; } = SpecialPermissionKeys.LoggedIn;
+
+    /// <summary>
+    /// The permission (or permission expression) required to load the files of an <c>esm</c> folder without a
+    /// <c>build.esm-manifest</c>, e.g. the folder of a package built with a tsbuild version that does not write
+    /// the manifest. Default is "*", which serves them without access control, as before. "?" makes such a
+    /// folder fail safe for anonymous users, and "DENY" serves them to no one. Like other permissions,
+    /// an empty value is invalid and denies access.
+    /// Note that any folder named <c>esm</c> is treated as an <c>esm</c> folder, including ones that are not
+    /// built by tsbuild, like the <c>esm</c> folder of a library copied under <c>wwwroot/lib</c>, so list
+    /// those in <see cref="MissingManifestAllowedPaths"/>.
+    /// </summary>
+    public string MissingManifestPermission { get; set; } = SpecialPermissionKeys.Public;
+
+    /// <summary>
+    /// Semicolon separated patterns of the full request paths of <c>esm</c> folders that are served without
+    /// access control when they have no manifest, whatever <see cref="MissingManifestPermission"/> is, e.g. <c>/lib/**</c>
+    /// for the libraries under <c>wwwroot/lib</c>. A pattern is matched against the path of the folder
+    /// with a trailing slash, e.g. <c>/lib/some-library/esm/</c>.
+    /// </summary>
+    public string? MissingManifestAllowedPaths { get; set; }
 }
