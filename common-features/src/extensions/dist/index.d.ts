@@ -420,79 +420,51 @@ export declare class ReportPage<P = {}> extends Widget<P> {
     protected updateMatchFlags(text: string): void;
     protected reportLinkClick(e: Event): void;
 }
-declare namespace texts16 {
-    namespace Validation {
-        function asKey(): typeof Validation;
-        function asTry(): typeof Validation;
-        const InvalidResetToken: string;
-        const MinRequiredPasswordLength: string;
-        const PasswordConfirmMismatch: string;
-        const PasswordStrengthRequireDigit: string;
-        const PasswordStrengthRequireLowercase: string;
-        const PasswordStrengthRequireNonAlphanumeric: string;
-        const PasswordStrengthRequireUppercase: string;
-        namespace PermissionGrant {
-            function asKey(): typeof PermissionGrant;
-            function asTry(): typeof PermissionGrant;
-            const NotHeld: string;
-            const NotListed: string;
-            const SuperAdminOnly: string;
-            const UserNotHeld: string;
-            const UserSuperAdmin: string;
-        }
-        const TooManyRequests: string;
-    }
-}
-export declare const AccountRateLimitTexts: typeof texts16.Validation;
-declare namespace texts15 {
-    namespace Forms {
-        function asKey(): typeof Forms;
-        function asTry(): typeof Forms;
-        namespace Membership {
-            function asKey(): typeof Membership;
-            function asTry(): typeof Membership;
-            namespace AccountSetup {
-                function asKey(): typeof AccountSetup;
-                function asTry(): typeof AccountSetup;
-                const PasswordChangeRequired: string;
-                const PasswordChangeRequiredHint: string;
-                const PasswordChangeRequiredTitle: string;
-            }
-        }
-    }
-}
-export declare const AccountSetupTexts: typeof texts15.Forms.Membership.AccountSetup;
-declare namespace texts14 {
-    namespace Site {
-        function asKey(): typeof Site;
-        function asTry(): typeof Site;
-        namespace BasicProgressDialog {
-            function asKey(): typeof BasicProgressDialog;
-            function asTry(): typeof BasicProgressDialog;
-            const CancelTitle: string;
-            const PleaseWait: string;
-        }
-    }
-}
-export declare const BasicProgressDialogTexts: typeof texts14.Site.BasicProgressDialog;
-declare namespace texts13 {
-    namespace Site {
-        function asKey(): typeof Site;
-        function asTry(): typeof Site;
-        namespace BulkServiceAction {
-            function asKey(): typeof BulkServiceAction;
-            function asTry(): typeof BulkServiceAction;
-            const AllHadErrorsFormat: string;
-            const AllSuccessFormat: string;
-            const ConfirmationFormat: string;
-            const ErrorCount: string;
-            const NothingToProcess: string;
-            const SomeHadErrorsFormat: string;
-            const SuccessCount: string;
-        }
-    }
-}
-export declare const BulkServiceActionTexts: typeof texts13.Site.BulkServiceAction;
+export declare const AccountRateLimitTexts: {
+    asKey(): typeof AccountRateLimitTexts;
+    asTry(): typeof AccountRateLimitTexts;
+    readonly InvalidResetToken: string;
+    readonly MinRequiredPasswordLength: string;
+    readonly PasswordConfirmMismatch: string;
+    readonly PasswordStrengthRequireDigit: string;
+    readonly PasswordStrengthRequireLowercase: string;
+    readonly PasswordStrengthRequireNonAlphanumeric: string;
+    readonly PasswordStrengthRequireUppercase: string;
+    PermissionGrant: {
+        asKey(): typeof AccountRateLimitTexts.PermissionGrant;
+        asTry(): typeof AccountRateLimitTexts.PermissionGrant;
+        readonly NotHeld: string;
+        readonly NotListed: string;
+        readonly SuperAdminOnly: string;
+        readonly UserNotHeld: string;
+        readonly UserSuperAdmin: string;
+    };
+    readonly TooManyRequests: string;
+};
+export declare const AccountSetupTexts: {
+    asKey(): typeof AccountSetupTexts;
+    asTry(): typeof AccountSetupTexts;
+    readonly PasswordChangeRequired: string;
+    readonly PasswordChangeRequiredHint: string;
+    readonly PasswordChangeRequiredTitle: string;
+};
+export declare const BasicProgressDialogTexts: {
+    asKey(): typeof BasicProgressDialogTexts;
+    asTry(): typeof BasicProgressDialogTexts;
+    readonly CancelTitle: string;
+    readonly PleaseWait: string;
+};
+export declare const BulkServiceActionTexts: {
+    asKey(): typeof BulkServiceActionTexts;
+    asTry(): typeof BulkServiceActionTexts;
+    readonly AllHadErrorsFormat: string;
+    readonly AllSuccessFormat: string;
+    readonly ConfirmationFormat: string;
+    readonly ErrorCount: string;
+    readonly NothingToProcess: string;
+    readonly SomeHadErrorsFormat: string;
+    readonly SuccessCount: string;
+};
 export interface ChangePasswordForm {
     OldPassword: PasswordEditor;
     NewPassword: PasswordEditor;
@@ -503,66 +475,45 @@ export declare class ChangePasswordForm extends PrefixedContext {
     private static init;
     constructor(...args: ConstructorParameters<typeof PrefixedContext>);
 }
-declare namespace texts12 {
-    namespace Forms {
-        function asKey(): typeof Forms;
-        function asTry(): typeof Forms;
-        namespace Membership {
-            function asKey(): typeof Membership;
-            function asTry(): typeof Membership;
-            namespace ChangePassword {
-                function asKey(): typeof ChangePassword;
-                function asTry(): typeof ChangePassword;
-                const FormTitle: string;
-                const SubmitButton: string;
-                const Success: string;
-            }
-        }
-    }
-}
-export declare const ChangePasswordFormTexts: typeof texts12.Forms.Membership.ChangePassword;
+export declare const ChangePasswordFormTexts: {
+    asKey(): typeof ChangePasswordFormTexts;
+    asTry(): typeof ChangePasswordFormTexts;
+    readonly FormTitle: string;
+    readonly SubmitButton: string;
+    readonly Success: string;
+};
 export interface ChangePasswordRequest extends ServiceRequest {
     OldPassword?: string;
     NewPassword?: string;
     ConfirmPassword?: string;
 }
-declare namespace texts11 {
-    namespace Validation {
-        function asKey(): typeof Validation;
-        function asTry(): typeof Validation;
-        const InvalidResetToken: string;
-        const MinRequiredPasswordLength: string;
-        const PasswordConfirmMismatch: string;
-        const PasswordStrengthRequireDigit: string;
-        const PasswordStrengthRequireLowercase: string;
-        const PasswordStrengthRequireNonAlphanumeric: string;
-        const PasswordStrengthRequireUppercase: string;
-        namespace PermissionGrant {
-            function asKey(): typeof PermissionGrant;
-            function asTry(): typeof PermissionGrant;
-            const NotHeld: string;
-            const NotListed: string;
-            const SuperAdminOnly: string;
-            const UserNotHeld: string;
-            const UserSuperAdmin: string;
-        }
-        const TooManyRequests: string;
-    }
-}
-export declare const ChangePasswordValidationTexts: typeof texts11.Validation;
-declare namespace texts10 {
-    namespace Site {
-        function asKey(): typeof Site;
-        function asTry(): typeof Site;
-        namespace Dialogs {
-            function asKey(): typeof Dialogs;
-            function asTry(): typeof Dialogs;
-            const PendingChangesConfirmation: string;
-            const PendingChangesUnloadWarning: string;
-        }
-    }
-}
-export declare const DialogUtilsTexts: typeof texts10.Site.Dialogs;
+export declare const ChangePasswordValidationTexts: {
+    asKey(): typeof ChangePasswordValidationTexts;
+    asTry(): typeof ChangePasswordValidationTexts;
+    readonly InvalidResetToken: string;
+    readonly MinRequiredPasswordLength: string;
+    readonly PasswordConfirmMismatch: string;
+    readonly PasswordStrengthRequireDigit: string;
+    readonly PasswordStrengthRequireLowercase: string;
+    readonly PasswordStrengthRequireNonAlphanumeric: string;
+    readonly PasswordStrengthRequireUppercase: string;
+    PermissionGrant: {
+        asKey(): typeof ChangePasswordValidationTexts.PermissionGrant;
+        asTry(): typeof ChangePasswordValidationTexts.PermissionGrant;
+        readonly NotHeld: string;
+        readonly NotListed: string;
+        readonly SuperAdminOnly: string;
+        readonly UserNotHeld: string;
+        readonly UserSuperAdmin: string;
+    };
+    readonly TooManyRequests: string;
+};
+export declare const DialogUtilsTexts: {
+    asKey(): typeof DialogUtilsTexts;
+    asTry(): typeof DialogUtilsTexts;
+    readonly PendingChangesConfirmation: string;
+    readonly PendingChangesUnloadWarning: string;
+};
 export interface ExcelImportRequest extends ServiceRequest {
     FileName?: string;
 }
@@ -571,164 +522,163 @@ export interface ExcelImportResponse extends ServiceResponse {
     Updated?: number;
     ErrorList?: string[];
 }
-declare namespace texts9 {
-    namespace Db {
-        function asKey(): typeof Db;
-        function asTry(): typeof Db;
-        namespace Common {
-            function asKey(): typeof Common;
-            function asTry(): typeof Common;
-            namespace UserPreference {
-                function asKey(): typeof UserPreference;
-                function asTry(): typeof UserPreference;
-                const EntityPlural: string;
-                const EntitySingular: string;
-                const Name: string;
-                const PreferenceType: string;
-                const UserId: string;
-                const UserPreferenceId: string;
-                const Value: string;
-            }
-        }
-    }
-    namespace Forms {
-        function asKey(): typeof Forms;
-        function asTry(): typeof Forms;
-        namespace Membership {
-            function asKey(): typeof Membership;
-            function asTry(): typeof Membership;
-            namespace AccountSetup {
-                function asKey(): typeof AccountSetup;
-                function asTry(): typeof AccountSetup;
-                const PasswordChangeRequired: string;
-                const PasswordChangeRequiredHint: string;
-                const PasswordChangeRequiredTitle: string;
-            }
-            namespace ChangePassword {
-                function asKey(): typeof ChangePassword;
-                function asTry(): typeof ChangePassword;
-                const FormTitle: string;
-                const SubmitButton: string;
-                const Success: string;
-            }
-            namespace ForgotPassword {
-                function asKey(): typeof ForgotPassword;
-                function asTry(): typeof ForgotPassword;
-                const FormInfo: string;
-                const FormTitle: string;
-                const SubmitButton: string;
-                const SuccessMessage: string;
-            }
-            namespace Impersonation {
-                function asKey(): typeof Impersonation;
-                function asTry(): typeof Impersonation;
-                const Restricted: string;
-            }
-            namespace MyAccount {
-                function asKey(): typeof MyAccount;
-                function asTry(): typeof MyAccount;
-                const ChangePasswordDescription: string;
-                const ChangePasswordRequired: string;
-                const PasswordTitle: string;
-                const SetPasswordDescription: string;
-            }
-            namespace ResetPassword {
-                function asKey(): typeof ResetPassword;
-                function asTry(): typeof ResetPassword;
-                const EmailSubject: string;
-                const FormTitle: string;
-                const SubmitButton: string;
-                const Success: string;
-            }
-            namespace SetPassword {
-                function asKey(): typeof SetPassword;
-                function asTry(): typeof SetPassword;
-                const ElevatedActionsMessage: string;
-                const EmailSentMessage: string;
-                const EmailToSetPasswordMessage: string;
-                const PageTitle: string;
-                const SendEmailButton: string;
-            }
-        }
-    }
-    namespace Site {
-        function asKey(): typeof Site;
-        function asTry(): typeof Site;
-        namespace BasicProgressDialog {
-            function asKey(): typeof BasicProgressDialog;
-            function asTry(): typeof BasicProgressDialog;
-            const CancelTitle: string;
-            const PleaseWait: string;
-        }
-        namespace BulkServiceAction {
-            function asKey(): typeof BulkServiceAction;
-            function asTry(): typeof BulkServiceAction;
-            const AllHadErrorsFormat: string;
-            const AllSuccessFormat: string;
-            const ConfirmationFormat: string;
-            const ErrorCount: string;
-            const NothingToProcess: string;
-            const SomeHadErrorsFormat: string;
-            const SuccessCount: string;
-        }
-        namespace Dialogs {
-            function asKey(): typeof Dialogs;
-            function asTry(): typeof Dialogs;
-            const PendingChangesConfirmation: string;
-            const PendingChangesUnloadWarning: string;
-        }
-        namespace Translation {
-            function asKey(): typeof Translation;
-            function asTry(): typeof Translation;
-            const AllTextsAlreadyTranslated: string;
-            const Assembly: string;
-            const CopyFailMessage: string;
-            const CopySourceTranslations: string;
-            const CopySuccessMessage: string;
-            const CopyTargetTranslations: string;
-            const CustomText: string;
-            const EntityPlural: string;
-            const HasTranslation: string;
-            const Key: string;
-            const OverrideConfirmation: string;
-            const SaveChangesButton: string;
-            const SaveSuccessMessage: string;
-            const SourceLanguage: string;
-            const SourceTargetLanguageSame: string;
-            const SourceText: string;
-            const TargetLanguage: string;
-            const TargetLanguageRequired: string;
-            const TargetText: string;
-            const TranslateAllText: string;
-            const TranslateText: string;
-            const TranslateTextConfirmation: string;
-            const TranslateTextDisabled: string;
-            const UserTranslated: string;
-        }
-    }
-    namespace Validation {
-        function asKey(): typeof Validation;
-        function asTry(): typeof Validation;
-        const InvalidResetToken: string;
-        const MinRequiredPasswordLength: string;
-        const PasswordConfirmMismatch: string;
-        const PasswordStrengthRequireDigit: string;
-        const PasswordStrengthRequireLowercase: string;
-        const PasswordStrengthRequireNonAlphanumeric: string;
-        const PasswordStrengthRequireUppercase: string;
-        namespace PermissionGrant {
-            function asKey(): typeof PermissionGrant;
-            function asTry(): typeof PermissionGrant;
-            const NotHeld: string;
-            const NotListed: string;
-            const SuperAdminOnly: string;
-            const UserNotHeld: string;
-            const UserSuperAdmin: string;
-        }
-        const TooManyRequests: string;
-    }
-}
-export declare const ExtensionsTexts: typeof texts9;
+export declare const ExtensionsTexts: {
+    Db: {
+        asKey(): typeof ExtensionsTexts.Db;
+        asTry(): typeof ExtensionsTexts.Db;
+        Common: {
+            asKey(): typeof ExtensionsTexts.Db.Common;
+            asTry(): typeof ExtensionsTexts.Db.Common;
+            UserPreference: {
+                asKey(): typeof ExtensionsTexts.Db.Common.UserPreference;
+                asTry(): typeof ExtensionsTexts.Db.Common.UserPreference;
+                readonly EntityPlural: string;
+                readonly EntitySingular: string;
+                readonly Name: string;
+                readonly PreferenceType: string;
+                readonly UserId: string;
+                readonly UserPreferenceId: string;
+                readonly Value: string;
+            };
+        };
+    };
+    Forms: {
+        asKey(): typeof ExtensionsTexts.Forms;
+        asTry(): typeof ExtensionsTexts.Forms;
+        Membership: {
+            asKey(): typeof ExtensionsTexts.Forms.Membership;
+            asTry(): typeof ExtensionsTexts.Forms.Membership;
+            AccountSetup: {
+                asKey(): typeof ExtensionsTexts.Forms.Membership.AccountSetup;
+                asTry(): typeof ExtensionsTexts.Forms.Membership.AccountSetup;
+                readonly PasswordChangeRequired: string;
+                readonly PasswordChangeRequiredHint: string;
+                readonly PasswordChangeRequiredTitle: string;
+            };
+            ChangePassword: {
+                asKey(): typeof ExtensionsTexts.Forms.Membership.ChangePassword;
+                asTry(): typeof ExtensionsTexts.Forms.Membership.ChangePassword;
+                readonly FormTitle: string;
+                readonly SubmitButton: string;
+                readonly Success: string;
+            };
+            ForgotPassword: {
+                asKey(): typeof ExtensionsTexts.Forms.Membership.ForgotPassword;
+                asTry(): typeof ExtensionsTexts.Forms.Membership.ForgotPassword;
+                readonly FormInfo: string;
+                readonly FormTitle: string;
+                readonly SubmitButton: string;
+                readonly SuccessMessage: string;
+            };
+            Impersonation: {
+                asKey(): typeof ExtensionsTexts.Forms.Membership.Impersonation;
+                asTry(): typeof ExtensionsTexts.Forms.Membership.Impersonation;
+                readonly Restricted: string;
+            };
+            MyAccount: {
+                asKey(): typeof ExtensionsTexts.Forms.Membership.MyAccount;
+                asTry(): typeof ExtensionsTexts.Forms.Membership.MyAccount;
+                readonly ChangePasswordDescription: string;
+                readonly ChangePasswordRequired: string;
+                readonly PasswordTitle: string;
+                readonly SetPasswordDescription: string;
+            };
+            ResetPassword: {
+                asKey(): typeof ExtensionsTexts.Forms.Membership.ResetPassword;
+                asTry(): typeof ExtensionsTexts.Forms.Membership.ResetPassword;
+                readonly EmailSubject: string;
+                readonly FormTitle: string;
+                readonly SubmitButton: string;
+                readonly Success: string;
+            };
+            SetPassword: {
+                asKey(): typeof ExtensionsTexts.Forms.Membership.SetPassword;
+                asTry(): typeof ExtensionsTexts.Forms.Membership.SetPassword;
+                readonly ElevatedActionsMessage: string;
+                readonly EmailSentMessage: string;
+                readonly EmailToSetPasswordMessage: string;
+                readonly PageTitle: string;
+                readonly SendEmailButton: string;
+            };
+        };
+    };
+    Site: {
+        asKey(): typeof ExtensionsTexts.Site;
+        asTry(): typeof ExtensionsTexts.Site;
+        BasicProgressDialog: {
+            asKey(): typeof ExtensionsTexts.Site.BasicProgressDialog;
+            asTry(): typeof ExtensionsTexts.Site.BasicProgressDialog;
+            readonly CancelTitle: string;
+            readonly PleaseWait: string;
+        };
+        BulkServiceAction: {
+            asKey(): typeof ExtensionsTexts.Site.BulkServiceAction;
+            asTry(): typeof ExtensionsTexts.Site.BulkServiceAction;
+            readonly AllHadErrorsFormat: string;
+            readonly AllSuccessFormat: string;
+            readonly ConfirmationFormat: string;
+            readonly ErrorCount: string;
+            readonly NothingToProcess: string;
+            readonly SomeHadErrorsFormat: string;
+            readonly SuccessCount: string;
+        };
+        Dialogs: {
+            asKey(): typeof ExtensionsTexts.Site.Dialogs;
+            asTry(): typeof ExtensionsTexts.Site.Dialogs;
+            readonly PendingChangesConfirmation: string;
+            readonly PendingChangesUnloadWarning: string;
+        };
+        Translation: {
+            asKey(): typeof ExtensionsTexts.Site.Translation;
+            asTry(): typeof ExtensionsTexts.Site.Translation;
+            readonly AllTextsAlreadyTranslated: string;
+            readonly Assembly: string;
+            readonly CopyFailMessage: string;
+            readonly CopySourceTranslations: string;
+            readonly CopySuccessMessage: string;
+            readonly CopyTargetTranslations: string;
+            readonly CustomText: string;
+            readonly EntityPlural: string;
+            readonly HasTranslation: string;
+            readonly Key: string;
+            readonly OverrideConfirmation: string;
+            readonly SaveChangesButton: string;
+            readonly SaveSuccessMessage: string;
+            readonly SourceLanguage: string;
+            readonly SourceTargetLanguageSame: string;
+            readonly SourceText: string;
+            readonly TargetLanguage: string;
+            readonly TargetLanguageRequired: string;
+            readonly TargetText: string;
+            readonly TranslateAllText: string;
+            readonly TranslateText: string;
+            readonly TranslateTextConfirmation: string;
+            readonly TranslateTextDisabled: string;
+            readonly UserTranslated: string;
+        };
+    };
+    Validation: {
+        asKey(): typeof ExtensionsTexts.Validation;
+        asTry(): typeof ExtensionsTexts.Validation;
+        readonly InvalidResetToken: string;
+        readonly MinRequiredPasswordLength: string;
+        readonly PasswordConfirmMismatch: string;
+        readonly PasswordStrengthRequireDigit: string;
+        readonly PasswordStrengthRequireLowercase: string;
+        readonly PasswordStrengthRequireNonAlphanumeric: string;
+        readonly PasswordStrengthRequireUppercase: string;
+        PermissionGrant: {
+            asKey(): typeof ExtensionsTexts.Validation.PermissionGrant;
+            asTry(): typeof ExtensionsTexts.Validation.PermissionGrant;
+            readonly NotHeld: string;
+            readonly NotListed: string;
+            readonly SuperAdminOnly: string;
+            readonly UserNotHeld: string;
+            readonly UserSuperAdmin: string;
+        };
+        readonly TooManyRequests: string;
+    };
+};
 export interface ForgotPasswordForm {
     Email: EmailAddressEditor;
 }
@@ -737,25 +687,14 @@ export declare class ForgotPasswordForm extends PrefixedContext {
     private static init;
     constructor(...args: ConstructorParameters<typeof PrefixedContext>);
 }
-declare namespace texts8 {
-    namespace Forms {
-        function asKey(): typeof Forms;
-        function asTry(): typeof Forms;
-        namespace Membership {
-            function asKey(): typeof Membership;
-            function asTry(): typeof Membership;
-            namespace ForgotPassword {
-                function asKey(): typeof ForgotPassword;
-                function asTry(): typeof ForgotPassword;
-                const FormInfo: string;
-                const FormTitle: string;
-                const SubmitButton: string;
-                const SuccessMessage: string;
-            }
-        }
-    }
-}
-export declare const ForgotPasswordFormTexts: typeof texts8.Forms.Membership.ForgotPassword;
+export declare const ForgotPasswordFormTexts: {
+    asKey(): typeof ForgotPasswordFormTexts;
+    asTry(): typeof ForgotPasswordFormTexts;
+    readonly FormInfo: string;
+    readonly FormTitle: string;
+    readonly SubmitButton: string;
+    readonly SuccessMessage: string;
+};
 export interface ForgotPasswordRequest extends ServiceRequest {
     Email?: string;
 }
@@ -767,65 +706,40 @@ export interface GetNextNumberResponse extends ServiceResponse {
     Number?: number;
     Serial?: string;
 }
-declare namespace texts7 {
-    namespace Forms {
-        function asKey(): typeof Forms;
-        function asTry(): typeof Forms;
-        namespace Membership {
-            function asKey(): typeof Membership;
-            function asTry(): typeof Membership;
-            namespace Impersonation {
-                function asKey(): typeof Impersonation;
-                function asTry(): typeof Impersonation;
-                const Restricted: string;
-            }
-        }
-    }
-}
-export declare const ImpersonationTexts: typeof texts7.Forms.Membership.Impersonation;
-declare namespace texts6 {
-    namespace Forms {
-        function asKey(): typeof Forms;
-        function asTry(): typeof Forms;
-        namespace Membership {
-            function asKey(): typeof Membership;
-            function asTry(): typeof Membership;
-            namespace MyAccount {
-                function asKey(): typeof MyAccount;
-                function asTry(): typeof MyAccount;
-                const ChangePasswordDescription: string;
-                const ChangePasswordRequired: string;
-                const PasswordTitle: string;
-                const SetPasswordDescription: string;
-            }
-        }
-    }
-}
-export declare const MyAccountTexts: typeof texts6.Forms.Membership.MyAccount;
-declare namespace texts5 {
-    namespace Validation {
-        function asKey(): typeof Validation;
-        function asTry(): typeof Validation;
-        const InvalidResetToken: string;
-        const MinRequiredPasswordLength: string;
-        const PasswordConfirmMismatch: string;
-        const PasswordStrengthRequireDigit: string;
-        const PasswordStrengthRequireLowercase: string;
-        const PasswordStrengthRequireNonAlphanumeric: string;
-        const PasswordStrengthRequireUppercase: string;
-        namespace PermissionGrant {
-            function asKey(): typeof PermissionGrant;
-            function asTry(): typeof PermissionGrant;
-            const NotHeld: string;
-            const NotListed: string;
-            const SuperAdminOnly: string;
-            const UserNotHeld: string;
-            const UserSuperAdmin: string;
-        }
-        const TooManyRequests: string;
-    }
-}
-export declare const PasswordStrengthValidationTexts: typeof texts5.Validation;
+export declare const ImpersonationTexts: {
+    asKey(): typeof ImpersonationTexts;
+    asTry(): typeof ImpersonationTexts;
+    readonly Restricted: string;
+};
+export declare const MyAccountTexts: {
+    asKey(): typeof MyAccountTexts;
+    asTry(): typeof MyAccountTexts;
+    readonly ChangePasswordDescription: string;
+    readonly ChangePasswordRequired: string;
+    readonly PasswordTitle: string;
+    readonly SetPasswordDescription: string;
+};
+export declare const PasswordStrengthValidationTexts: {
+    asKey(): typeof PasswordStrengthValidationTexts;
+    asTry(): typeof PasswordStrengthValidationTexts;
+    readonly InvalidResetToken: string;
+    readonly MinRequiredPasswordLength: string;
+    readonly PasswordConfirmMismatch: string;
+    readonly PasswordStrengthRequireDigit: string;
+    readonly PasswordStrengthRequireLowercase: string;
+    readonly PasswordStrengthRequireNonAlphanumeric: string;
+    readonly PasswordStrengthRequireUppercase: string;
+    PermissionGrant: {
+        asKey(): typeof PasswordStrengthValidationTexts.PermissionGrant;
+        asTry(): typeof PasswordStrengthValidationTexts.PermissionGrant;
+        readonly NotHeld: string;
+        readonly NotListed: string;
+        readonly SuperAdminOnly: string;
+        readonly UserNotHeld: string;
+        readonly UserSuperAdmin: string;
+    };
+    readonly TooManyRequests: string;
+};
 export interface PermissionGrantListRequest extends ServiceRequest {
     PermissionKeys?: string[];
 }
@@ -842,22 +756,15 @@ export declare namespace PermissionGrantService {
         readonly List: "Extensions/PermissionGrant/List";
     };
 }
-declare namespace texts4 {
-    namespace Validation {
-        function asKey(): typeof Validation;
-        function asTry(): typeof Validation;
-        namespace PermissionGrant {
-            function asKey(): typeof PermissionGrant;
-            function asTry(): typeof PermissionGrant;
-            const NotHeld: string;
-            const NotListed: string;
-            const SuperAdminOnly: string;
-            const UserNotHeld: string;
-            const UserSuperAdmin: string;
-        }
-    }
-}
-export declare const PermissionGrantTexts: typeof texts4.Validation.PermissionGrant;
+export declare const PermissionGrantTexts: {
+    asKey(): typeof PermissionGrantTexts;
+    asTry(): typeof PermissionGrantTexts;
+    readonly NotHeld: string;
+    readonly NotListed: string;
+    readonly SuperAdminOnly: string;
+    readonly UserNotHeld: string;
+    readonly UserSuperAdmin: string;
+};
 export interface ResetPasswordForm {
     NewPassword: PasswordEditor;
     ConfirmPassword: PasswordEditor;
@@ -867,25 +774,14 @@ export declare class ResetPasswordForm extends PrefixedContext {
     private static init;
     constructor(...args: ConstructorParameters<typeof PrefixedContext>);
 }
-declare namespace texts3 {
-    namespace Forms {
-        function asKey(): typeof Forms;
-        function asTry(): typeof Forms;
-        namespace Membership {
-            function asKey(): typeof Membership;
-            function asTry(): typeof Membership;
-            namespace ResetPassword {
-                function asKey(): typeof ResetPassword;
-                function asTry(): typeof ResetPassword;
-                const EmailSubject: string;
-                const FormTitle: string;
-                const SubmitButton: string;
-                const Success: string;
-            }
-        }
-    }
-}
-export declare const ResetPasswordFormTexts: typeof texts3.Forms.Membership.ResetPassword;
+export declare const ResetPasswordFormTexts: {
+    asKey(): typeof ResetPasswordFormTexts;
+    asTry(): typeof ResetPasswordFormTexts;
+    readonly EmailSubject: string;
+    readonly FormTitle: string;
+    readonly SubmitButton: string;
+    readonly Success: string;
+};
 export interface ResetPasswordRequest extends ServiceRequest {
     Token?: string;
     NewPassword?: string;
@@ -897,26 +793,15 @@ export interface ResetPasswordResponse extends ServiceResponse {
 export interface SendResetPasswordResponse extends ServiceResponse {
     DemoLink?: string;
 }
-declare namespace texts2 {
-    namespace Forms {
-        function asKey(): typeof Forms;
-        function asTry(): typeof Forms;
-        namespace Membership {
-            function asKey(): typeof Membership;
-            function asTry(): typeof Membership;
-            namespace SetPassword {
-                function asKey(): typeof SetPassword;
-                function asTry(): typeof SetPassword;
-                const ElevatedActionsMessage: string;
-                const EmailSentMessage: string;
-                const EmailToSetPasswordMessage: string;
-                const PageTitle: string;
-                const SendEmailButton: string;
-            }
-        }
-    }
-}
-export declare const SetPasswordFormTexts: typeof texts2.Forms.Membership.SetPassword;
+export declare const SetPasswordFormTexts: {
+    asKey(): typeof SetPasswordFormTexts;
+    asTry(): typeof SetPasswordFormTexts;
+    readonly ElevatedActionsMessage: string;
+    readonly EmailSentMessage: string;
+    readonly EmailToSetPasswordMessage: string;
+    readonly PageTitle: string;
+    readonly SendEmailButton: string;
+};
 export interface TranslateTextInput {
     TextKey?: string;
     TargetLanguageID?: string;
@@ -952,41 +837,34 @@ export interface TranslationListResponse extends ListResponse<TranslationItem> {
         [key: string]: string[];
     };
 }
-declare namespace texts {
-    namespace Site {
-        function asKey(): typeof Site;
-        function asTry(): typeof Site;
-        namespace Translation {
-            function asKey(): typeof Translation;
-            function asTry(): typeof Translation;
-            const AllTextsAlreadyTranslated: string;
-            const Assembly: string;
-            const CopyFailMessage: string;
-            const CopySourceTranslations: string;
-            const CopySuccessMessage: string;
-            const CopyTargetTranslations: string;
-            const CustomText: string;
-            const EntityPlural: string;
-            const HasTranslation: string;
-            const Key: string;
-            const OverrideConfirmation: string;
-            const SaveChangesButton: string;
-            const SaveSuccessMessage: string;
-            const SourceLanguage: string;
-            const SourceTargetLanguageSame: string;
-            const SourceText: string;
-            const TargetLanguage: string;
-            const TargetLanguageRequired: string;
-            const TargetText: string;
-            const TranslateAllText: string;
-            const TranslateText: string;
-            const TranslateTextConfirmation: string;
-            const TranslateTextDisabled: string;
-            const UserTranslated: string;
-        }
-    }
-}
-export declare const TranslationTexts: typeof texts.Site.Translation;
+export declare const TranslationTexts: {
+    asKey(): typeof TranslationTexts;
+    asTry(): typeof TranslationTexts;
+    readonly AllTextsAlreadyTranslated: string;
+    readonly Assembly: string;
+    readonly CopyFailMessage: string;
+    readonly CopySourceTranslations: string;
+    readonly CopySuccessMessage: string;
+    readonly CopyTargetTranslations: string;
+    readonly CustomText: string;
+    readonly EntityPlural: string;
+    readonly HasTranslation: string;
+    readonly Key: string;
+    readonly OverrideConfirmation: string;
+    readonly SaveChangesButton: string;
+    readonly SaveSuccessMessage: string;
+    readonly SourceLanguage: string;
+    readonly SourceTargetLanguageSame: string;
+    readonly SourceText: string;
+    readonly TargetLanguage: string;
+    readonly TargetLanguageRequired: string;
+    readonly TargetText: string;
+    readonly TranslateAllText: string;
+    readonly TranslateText: string;
+    readonly TranslateTextConfirmation: string;
+    readonly TranslateTextDisabled: string;
+    readonly UserTranslated: string;
+};
 export interface TranslationUpdateRequest extends ServiceRequest {
     TargetLanguageID?: string;
     Translations?: {

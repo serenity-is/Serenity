@@ -1,92 +1,84 @@
 ﻿import { proxyTexts } from "@serenity-is/corelib";
 
-namespace texts {
-    export declare namespace Db {
-        export function asKey(): typeof Db;
-        export function asTry(): typeof Db;
-        namespace Administration {
-            export function asKey(): typeof Administration;
-            export function asTry(): typeof Administration;
-            namespace Language {
-                export function asKey(): typeof Language;
-                export function asTry(): typeof Language;
-                export const EntityPlural: string;
-                export const EntitySingular: string;
-                export const LanguageId: string;
-                export const LanguageName: string;
-            }
-            namespace Role {
-                export function asKey(): typeof Role;
-                export function asTry(): typeof Role;
-                export const EntityPlural: string;
-                export const EntitySingular: string;
-                export const RoleId: string;
-                export const RoleName: string;
-            }
-            namespace RolePermission {
-                export function asKey(): typeof RolePermission;
-                export function asTry(): typeof RolePermission;
-                export const EntityPlural: string;
-                export const EntitySingular: string;
-                export const PermissionKey: string;
-                export const RoleId: string;
-                export const RoleName: string;
-                export const RolePermissionId: string;
-            }
-            namespace User {
-                export function asKey(): typeof User;
-                export function asTry(): typeof User;
-                export const DisplayName: string;
-                export const Email: string;
-                export const EntityPlural: string;
-                export const EntitySingular: string;
-                export const InsertDate: string;
-                export const InsertUserId: string;
-                export const IsActive: string;
-                export const LastDirectoryUpdate: string;
-                export const NormalizedEmail: string;
-                export const NormalizedUsername: string;
-                export const Password: string;
-                export const PasswordConfirm: string;
-                export const PasswordHash: string;
-                export const PasswordSalt: string;
-                export const Roles: string;
-                export const Source: string;
-                export const UpdateDate: string;
-                export const UpdateUserId: string;
-                export const UserId: string;
-                export const UserImage: string;
-                export const Username: string;
-            }
-            namespace UserPermission {
-                export function asKey(): typeof UserPermission;
-                export function asTry(): typeof UserPermission;
-                export const EntityPlural: string;
-                export const EntitySingular: string;
-                export const Granted: string;
-                export const PermissionKey: string;
-                export const User: string;
-                export const UserId: string;
-                export const UserPermissionId: string;
-                export const Username: string;
-            }
-            namespace UserRole {
-                export function asKey(): typeof UserRole;
-                export function asTry(): typeof UserRole;
-                export const EntityPlural: string;
-                export const EntitySingular: string;
-                export const RoleId: string;
-                export const RoleName: string;
-                export const User: string;
-                export const UserId: string;
-                export const UserRoleId: string;
-                export const Username: string;
-            }
-        }
-    }
-}
-
-export const AdministrationDbTexts: typeof texts.Db.Administration = /*#__PURE__*/ proxyTexts({}, 'Db.Administration.', {
+export const AdministrationDbTexts: {
+    asKey(): typeof AdministrationDbTexts;
+    asTry(): typeof AdministrationDbTexts;
+    Language: {
+        asKey(): typeof AdministrationDbTexts.Language;
+        asTry(): typeof AdministrationDbTexts.Language;
+        readonly EntityPlural: string;
+        readonly EntitySingular: string;
+        readonly LanguageId: string;
+        readonly LanguageName: string;
+    };
+    Role: {
+        asKey(): typeof AdministrationDbTexts.Role;
+        asTry(): typeof AdministrationDbTexts.Role;
+        readonly EntityPlural: string;
+        readonly EntitySingular: string;
+        readonly RoleId: string;
+        readonly RoleName: string;
+    };
+    RolePermission: {
+        asKey(): typeof AdministrationDbTexts.RolePermission;
+        asTry(): typeof AdministrationDbTexts.RolePermission;
+        readonly EntityPlural: string;
+        readonly EntitySingular: string;
+        readonly PermissionKey: string;
+        readonly RoleId: string;
+        readonly RoleName: string;
+        readonly RolePermissionId: string;
+    };
+    User: {
+        asKey(): typeof AdministrationDbTexts.User;
+        asTry(): typeof AdministrationDbTexts.User;
+        readonly DisplayName: string;
+        readonly Email: string;
+        readonly EntityPlural: string;
+        readonly EntitySingular: string;
+        readonly InsertDate: string;
+        readonly InsertUserId: string;
+        readonly IsActive: string;
+        readonly LastDirectoryUpdate: string;
+        readonly NormalizedEmail: string;
+        readonly NormalizedUsername: string;
+        readonly Password: string;
+        readonly PasswordConfirm: string;
+        readonly PasswordHash: string;
+        readonly PasswordSalt: string;
+        readonly Roles: string;
+        readonly Source: string;
+        readonly UpdateDate: string;
+        readonly UpdateUserId: string;
+        readonly UserId: string;
+        readonly UserImage: string;
+        readonly Username: string;
+    };
+    UserPermission: {
+        asKey(): typeof AdministrationDbTexts.UserPermission;
+        asTry(): typeof AdministrationDbTexts.UserPermission;
+        readonly EntityPlural: string;
+        readonly EntitySingular: string;
+        readonly Granted: string;
+        readonly PermissionKey: string;
+        readonly User: string;
+        readonly UserId: string;
+        readonly UserPermissionId: string;
+        readonly Username: string;
+    };
+    UserRole: {
+        asKey(): typeof AdministrationDbTexts.UserRole;
+        asTry(): typeof AdministrationDbTexts.UserRole;
+        readonly EntityPlural: string;
+        readonly EntitySingular: string;
+        readonly RoleId: string;
+        readonly RoleName: string;
+        readonly User: string;
+        readonly UserId: string;
+        readonly UserRoleId: string;
+        readonly Username: string;
+    };
+} = /*#__PURE__*/ proxyTexts({}, 'Db.Administration.', {
     Language: {},
     Role: {},
     RolePermission: {},

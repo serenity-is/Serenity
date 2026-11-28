@@ -255,12 +255,15 @@ public partial class ServerTypingsGenerator
     }
 
     /// <summary>
-    /// Writes the texts tree for given sorted keys. When declarations is true, writes
-    /// the type declarations to the code writer. Returns the proxyTexts template JSON
-    /// for the tree, which only contains the branches, as the leaves are strings.
+    /// Writes the texts tree for given sorted keys. When a type name is given, writes
+    /// the members of the object type of the tree to the code writer, where the asKey and
+    /// asTry functions of a branch return the type of that branch of the named constant.
+    /// Returns the proxyTexts template JSON for the tree, which only contains the
+    /// branches, as the leaves are strings.
     /// </summary>
-    protected string WriteLocalTextsTree(List<string> keys, bool declarations)
+    protected string WriteLocalTextsTree(List<string> keys, string? typeName)
     {
+        var declarations = typeName != null;
         var jwBuilder = new StringBuilder();
         var jw = new Newtonsoft.Json.JsonTextWriter(new System.IO.StringWriter(jwBuilder))
         {
@@ -288,7 +291,10 @@ public partial class ServerTypingsGenerator
                 {
                     jw.WriteEndObject();
                     if (declarations)
-                        cw.EndBrace();
+                    {
+                        cw.EndBrace(endLine: false);
+                        sb.AppendLine(";");
+                    }
                 }
 
                 stackCount = same;
@@ -305,15 +311,13 @@ public partial class ServerTypingsGenerator
                 jw.WriteStartObject();
                 if (declarations)
                 {
-                    if (level == 0)
-                        cw.Indented("export declare namespace ");
-                    else
-                        cw.Indented("namespace ");
-                    sb.Append(part);
-                    cw.StartBrace();
+                    cw.Indented(part);
+                    sb.AppendLine(": {");
+                    cw.IncreaseIndent();
 
-                    cw.IndentedLine($"export function asKey(): typeof {part};");
-                    cw.IndentedLine($"export function asTry(): typeof {part};");
+                    var branch = typeName + "." + string.Join(".", stack.Take(level + 1));
+                    cw.IndentedLine($"asKey(): typeof {branch};");
+                    cw.IndentedLine($"asTry(): typeof {branch};");
                 }
             }
             stackCount = parts.Length - 1;
@@ -334,7 +338,7 @@ public partial class ServerTypingsGenerator
 
                 if (!nextStartsWithThis && part != "asKey" && part != "asTry")
                 {
-                    cw.Indented($"{(CodeWriter.IsJSKeyword(part) ? "// js keyword!: " : "")}export const ");
+                    cw.Indented("readonly ");
                     sb.Append(part);
                     sb.AppendLine(": string;");
                 }
@@ -344,7 +348,10 @@ public partial class ServerTypingsGenerator
         {
             jw.WriteEndObject();
             if (declarations)
-                cw.EndBrace();
+            {
+                cw.EndBrace(endLine: false);
+                sb.AppendLine(";");
+            }
         }
         jw.WriteEndObject();
         jw.Flush();
@@ -353,7 +360,9 @@ public partial class ServerTypingsGenerator
     }
 
     /// <summary>
-    /// Writes a texts export, e.g. the type declarations and the proxyTexts call for given keys.
+    /// Writes a texts export, e.g. a constant with the object type of its texts tree and the
+    /// proxyTexts call for given keys. The type is written in place, not as a namespace of the
+    /// file, as a declaration bundler has to rename the namespaces of the files that share a name.
     /// </summary>
     protected void WriteTextsExport(string name, string prefix, List<string> keys, bool export)
     {
@@ -364,18 +373,20 @@ public partial class ServerTypingsGenerator
             return;
         }
 
-        cw.Indented("namespace texts");
-        cw.InBrace(delegate
-        {
-            WriteLocalTextsTree(keys, declarations: true);
-        });
-
-        sb.AppendLine();
         var proxyTexts = ImportFromCorelib("proxyTexts");
-        var template = WriteLocalTextsTree(prefix.Length == 0 ? keys :
-            [.. keys.Select(x => x[prefix.Length..])], declarations: false);
-        var textsType = prefix.Length == 0 ? "texts" : "texts." + prefix[..^1];
-        sb.Append($"{exportPrefix}const {name}: typeof {textsType} = /*#__PURE__*/ {proxyTexts}({{}}, '{prefix}', ");
+        List<string> relativeKeys = prefix.Length == 0 ? keys : [.. keys.Select(x => x[prefix.Length..])];
+
+        sb.AppendLine($"{exportPrefix}const {name}: {{");
+        cw.IncreaseIndent();
+        // the whole tree has no key of its own
+        if (prefix.Length > 0)
+        {
+            cw.IndentedLine($"asKey(): typeof {name};");
+            cw.IndentedLine($"asTry(): typeof {name};");
+        }
+        var template = WriteLocalTextsTree(relativeKeys, typeName: name);
+        cw.DecreaseIndent();
+        sb.Append($"}} = /*#__PURE__*/ {proxyTexts}({{}}, '{prefix}', ");
         sb.Append(template);
         sb.AppendLine(") as any;");
     }

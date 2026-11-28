@@ -1,47 +1,43 @@
 ﻿import { proxyTexts } from "@serenity-is/corelib";
 
-namespace texts {
-    export declare namespace Forms {
-        export function asKey(): typeof Forms;
-        export function asTry(): typeof Forms;
-        namespace Membership {
-            export function asKey(): typeof Membership;
-            export function asTry(): typeof Membership;
-            namespace Login {
-                export function asKey(): typeof Login;
-                export function asTry(): typeof Login;
-                export const ForgotPassword: string;
-                export const LoginToYourAccount: string;
-                export const RememberMe: string;
-                export const SignInButton: string;
-                export const SignUpButton: string;
-            }
-            namespace SignUp {
-                export function asKey(): typeof SignUp;
-                export function asTry(): typeof SignUp;
-                export const ActivateEmailButton: string;
-                export const ActivateEmailExpires: string;
-                export const ActivateEmailGreeting: string;
-                export const ActivateEmailIgnore: string;
-                export const ActivateEmailIntro: string;
-                export const ActivateEmailSubject: string;
-                export const ActivationCompleteMessage: string;
-                export const ConfirmEmail: string;
-                export const ConfirmPassword: string;
-                export const DisplayName: string;
-                export const Email: string;
-                export const FormInfo: string;
-                export const FormTitle: string;
-                export const Password: string;
-                export const SubmitButton: string;
-                export const Success: string;
-            }
-        }
-        export const SiteTitle: string;
-    }
-}
-
-export const SiteFormTexts: typeof texts.Forms = /*#__PURE__*/ proxyTexts({}, 'Forms.', {
+export const SiteFormTexts: {
+    asKey(): typeof SiteFormTexts;
+    asTry(): typeof SiteFormTexts;
+    Membership: {
+        asKey(): typeof SiteFormTexts.Membership;
+        asTry(): typeof SiteFormTexts.Membership;
+        Login: {
+            asKey(): typeof SiteFormTexts.Membership.Login;
+            asTry(): typeof SiteFormTexts.Membership.Login;
+            readonly ForgotPassword: string;
+            readonly LoginToYourAccount: string;
+            readonly RememberMe: string;
+            readonly SignInButton: string;
+            readonly SignUpButton: string;
+        };
+        SignUp: {
+            asKey(): typeof SiteFormTexts.Membership.SignUp;
+            asTry(): typeof SiteFormTexts.Membership.SignUp;
+            readonly ActivateEmailButton: string;
+            readonly ActivateEmailExpires: string;
+            readonly ActivateEmailGreeting: string;
+            readonly ActivateEmailIgnore: string;
+            readonly ActivateEmailIntro: string;
+            readonly ActivateEmailSubject: string;
+            readonly ActivationCompleteMessage: string;
+            readonly ConfirmEmail: string;
+            readonly ConfirmPassword: string;
+            readonly DisplayName: string;
+            readonly Email: string;
+            readonly FormInfo: string;
+            readonly FormTitle: string;
+            readonly Password: string;
+            readonly SubmitButton: string;
+            readonly Success: string;
+        };
+    };
+    readonly SiteTitle: string;
+} = /*#__PURE__*/ proxyTexts({}, 'Forms.', {
     Membership: {
         Login: {},
         SignUp: {}

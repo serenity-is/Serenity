@@ -352,330 +352,320 @@ export declare abstract class EmployeeTerritoryRow {
     static readonly updatePermission = "Northwind:General";
     static readonly Fields: Readonly<Record<keyof EmployeeTerritoryRow, string>>;
 }
-declare namespace texts2 {
-    namespace Db {
-        function asKey(): typeof Db;
-        function asTry(): typeof Db;
-        namespace Northwind {
-            function asKey(): typeof Northwind;
-            function asTry(): typeof Northwind;
-            namespace Category {
-                function asKey(): typeof Category;
-                function asTry(): typeof Category;
-                const CategoryID: string;
-                const CategoryName: string;
-                const Description: string;
-                const EntityPlural: string;
-                const EntitySingular: string;
-                const PicturePath: string;
-            }
-            namespace CategoryLang {
-                function asKey(): typeof CategoryLang;
-                function asTry(): typeof CategoryLang;
-                const CategoryId: string;
-                const CategoryName: string;
-                const Description: string;
-                const EntityPlural: string;
-                const EntitySingular: string;
-                const Id: string;
-                const LanguageId: string;
-            }
-            namespace Customer {
-                function asKey(): typeof Customer;
-                function asTry(): typeof Customer;
-                const Address: string;
-                const City: string;
-                const CompanyName: string;
-                const ContactName: string;
-                const ContactTitle: string;
-                const Country: string;
-                const CustomerID: string;
-                const Email: string;
-                const EntityPlural: string;
-                const EntitySingular: string;
-                const Fax: string;
-                const LastContactDate: string;
-                const LastContactedBy: string;
-                const NoteList: string;
-                const Phone: string;
-                const PostalCode: string;
-                const Region: string;
-                const Representatives: string;
-                const SendBulletin: string;
-            }
-            namespace CustomerCustomerDemo {
-                function asKey(): typeof CustomerCustomerDemo;
-                function asTry(): typeof CustomerCustomerDemo;
-                const CustomerCompanyName: string;
-                const CustomerID: string;
-                const CustomerTypeID: string;
-                const EntityPlural: string;
-                const EntitySingular: string;
-                const ID: string;
-            }
-            namespace CustomerDemographic {
-                function asKey(): typeof CustomerDemographic;
-                function asTry(): typeof CustomerDemographic;
-                const CustomerDesc: string;
-                const CustomerTypeID: string;
-                const EntityPlural: string;
-                const EntitySingular: string;
-                const ID: string;
-            }
-            namespace CustomerDetails {
-                function asKey(): typeof CustomerDetails;
-                function asTry(): typeof CustomerDetails;
-                const CustomerID: string;
-                const Email: string;
-                const EntityPlural: string;
-                const EntitySingular: string;
-                const LastContactDate: string;
-                const LastContactedBy: string;
-                const LastContactedByFullName: string;
-                const SendBulletin: string;
-            }
-            namespace CustomerGrossSales {
-                function asKey(): typeof CustomerGrossSales;
-                function asTry(): typeof CustomerGrossSales;
-                const ContactName: string;
-                const CustomerId: string;
-                const EntityPlural: string;
-                const EntitySingular: string;
-                const GrossAmount: string;
-                const ProductId: string;
-                const ProductName: string;
-            }
-            namespace CustomerRepresentatives {
-                function asKey(): typeof CustomerRepresentatives;
-                function asTry(): typeof CustomerRepresentatives;
-                const CustomerId: string;
-                const EmployeeId: string;
-                const EntityPlural: string;
-                const EntitySingular: string;
-                const RepresentativeId: string;
-            }
-            namespace Employee {
-                function asKey(): typeof Employee;
-                function asTry(): typeof Employee;
-                const Address: string;
-                const BirthDate: string;
-                const City: string;
-                const Country: string;
-                const EmployeeID: string;
-                const EntityPlural: string;
-                const EntitySingular: string;
-                const Extension: string;
-                const FirstName: string;
-                const FullName: string;
-                const Gender: string;
-                const HireDate: string;
-                const HomePhone: string;
-                const LastName: string;
-                const Notes: string;
-                const Photo: string;
-                const PhotoPath: string;
-                const PostalCode: string;
-                const Region: string;
-                const ReportsTo: string;
-                const ReportsToFullName: string;
-                const Title: string;
-                const TitleOfCourtesy: string;
-            }
-            namespace EmployeeTerritory {
-                function asKey(): typeof EmployeeTerritory;
-                function asTry(): typeof EmployeeTerritory;
-                const EmployeeFullName: string;
-                const EmployeeID: string;
-                const EntityPlural: string;
-                const EntitySingular: string;
-                const TerritoryDescription: string;
-                const TerritoryID: string;
-            }
-            namespace Note {
-                function asKey(): typeof Note;
-                function asTry(): typeof Note;
-                const EntityId: string;
-                const EntityPlural: string;
-                const EntitySingular: string;
-                const EntityType: string;
-                const InsertDate: string;
-                const InsertUserDisplayName: string;
-                const InsertUserId: string;
-                const NoteId: string;
-                const Text: string;
-            }
-            namespace Order {
-                function asKey(): typeof Order;
-                function asTry(): typeof Order;
-                const CustomerCity: string;
-                const CustomerCompanyName: string;
-                const CustomerContactName: string;
-                const CustomerContactTitle: string;
-                const CustomerCountry: string;
-                const CustomerFax: string;
-                const CustomerID: string;
-                const CustomerPhone: string;
-                const CustomerRegion: string;
-                const DetailList: string;
-                const EmployeeFullName: string;
-                const EmployeeGender: string;
-                const EmployeeID: string;
-                const EntityPlural: string;
-                const EntitySingular: string;
-                const Freight: string;
-                const OrderDate: string;
-                const OrderID: string;
-                const RequiredDate: string;
-                const ShipAddress: string;
-                const ShipCity: string;
-                const ShipCountry: string;
-                const ShipName: string;
-                const ShipPostalCode: string;
-                const ShipRegion: string;
-                const ShipVia: string;
-                const ShipViaCompanyName: string;
-                const ShippedDate: string;
-                const ShippingState: string;
-                const Total: string;
-            }
-            namespace OrderDetail {
-                function asKey(): typeof OrderDetail;
-                function asTry(): typeof OrderDetail;
-                const DetailID: string;
-                const Discount: string;
-                const EntityPlural: string;
-                const EntitySingular: string;
-                const LineTotal: string;
-                const OrderCustomerID: string;
-                const OrderDate: string;
-                const OrderEmployeeID: string;
-                const OrderID: string;
-                const ProductID: string;
-                const ProductName: string;
-                const Quantity: string;
-                const UnitPrice: string;
-            }
-            namespace Product {
-                function asKey(): typeof Product;
-                function asTry(): typeof Product;
-                const CategoryID: string;
-                const CategoryName: string;
-                const Discontinued: string;
-                const EntityPlural: string;
-                const EntitySingular: string;
-                const ProductID: string;
-                const ProductImage: string;
-                const ProductName: string;
-                const QuantityPerUnit: string;
-                const ReorderLevel: string;
-                const RowVersion: string;
-                const SupplierCompanyName: string;
-                const SupplierCountry: string;
-                const SupplierID: string;
-                const UnitPrice: string;
-                const UnitsInStock: string;
-                const UnitsOnOrder: string;
-            }
-            namespace ProductLang {
-                function asKey(): typeof ProductLang;
-                function asTry(): typeof ProductLang;
-                const EntityPlural: string;
-                const EntitySingular: string;
-                const Id: string;
-                const LanguageId: string;
-                const ProductId: string;
-                const ProductName: string;
-            }
-            namespace ProductLog {
-                function asKey(): typeof ProductLog;
-                function asTry(): typeof ProductLog;
-                const CategoryID: string;
-                const ChangingUserId: string;
-                const Discontinued: string;
-                const EntityPlural: string;
-                const EntitySingular: string;
-                const OperationType: string;
-                const ProductID: string;
-                const ProductImage: string;
-                const ProductLogID: string;
-                const ProductName: string;
-                const QuantityPerUnit: string;
-                const ReorderLevel: string;
-                const SupplierID: string;
-                const UnitPrice: string;
-                const UnitsInStock: string;
-                const UnitsOnOrder: string;
-                const ValidFrom: string;
-                const ValidUntil: string;
-            }
-            namespace Region {
-                function asKey(): typeof Region;
-                function asTry(): typeof Region;
-                const EntityPlural: string;
-                const EntitySingular: string;
-                const RegionDescription: string;
-                const RegionID: string;
-            }
-            namespace SalesByCategory {
-                function asKey(): typeof SalesByCategory;
-                function asTry(): typeof SalesByCategory;
-                const CategoryId: string;
-                const CategoryName: string;
-                const EntityPlural: string;
-                const EntitySingular: string;
-                const ProductName: string;
-                const ProductSales: string;
-            }
-            namespace Shipper {
-                function asKey(): typeof Shipper;
-                function asTry(): typeof Shipper;
-                const CompanyName: string;
-                const EntityPlural: string;
-                const EntitySingular: string;
-                const Phone: string;
-                const ShipperID: string;
-            }
-            namespace Supplier {
-                function asKey(): typeof Supplier;
-                function asTry(): typeof Supplier;
-                const Address: string;
-                const City: string;
-                const CompanyName: string;
-                const ContactName: string;
-                const ContactTitle: string;
-                const Country: string;
-                const EntityPlural: string;
-                const EntitySingular: string;
-                const Fax: string;
-                const HomePage: string;
-                const Phone: string;
-                const PostalCode: string;
-                const Region: string;
-                const SupplierID: string;
-            }
-            namespace Territory {
-                function asKey(): typeof Territory;
-                function asTry(): typeof Territory;
-                const EntityPlural: string;
-                const EntitySingular: string;
-                const RegionDescription: string;
-                const RegionID: string;
-                const TerritoryDescription: string;
-                const TerritoryID: string;
-            }
-        }
-    }
-}
-export declare const NorthwindDbTexts: typeof texts2.Db.Northwind;
-declare namespace texts {
-    namespace Validation {
-        function asKey(): typeof Validation;
-        function asTry(): typeof Validation;
-        const NorthwindPhone: string;
-        const NorthwindPhoneMultiple: string;
-    }
-}
-export declare const NorthwindValidationTexts: typeof texts.Validation;
+export declare const NorthwindDbTexts: {
+    asKey(): typeof NorthwindDbTexts;
+    asTry(): typeof NorthwindDbTexts;
+    Category: {
+        asKey(): typeof NorthwindDbTexts.Category;
+        asTry(): typeof NorthwindDbTexts.Category;
+        readonly CategoryID: string;
+        readonly CategoryName: string;
+        readonly Description: string;
+        readonly EntityPlural: string;
+        readonly EntitySingular: string;
+        readonly PicturePath: string;
+    };
+    CategoryLang: {
+        asKey(): typeof NorthwindDbTexts.CategoryLang;
+        asTry(): typeof NorthwindDbTexts.CategoryLang;
+        readonly CategoryId: string;
+        readonly CategoryName: string;
+        readonly Description: string;
+        readonly EntityPlural: string;
+        readonly EntitySingular: string;
+        readonly Id: string;
+        readonly LanguageId: string;
+    };
+    Customer: {
+        asKey(): typeof NorthwindDbTexts.Customer;
+        asTry(): typeof NorthwindDbTexts.Customer;
+        readonly Address: string;
+        readonly City: string;
+        readonly CompanyName: string;
+        readonly ContactName: string;
+        readonly ContactTitle: string;
+        readonly Country: string;
+        readonly CustomerID: string;
+        readonly Email: string;
+        readonly EntityPlural: string;
+        readonly EntitySingular: string;
+        readonly Fax: string;
+        readonly LastContactDate: string;
+        readonly LastContactedBy: string;
+        readonly NoteList: string;
+        readonly Phone: string;
+        readonly PostalCode: string;
+        readonly Region: string;
+        readonly Representatives: string;
+        readonly SendBulletin: string;
+    };
+    CustomerCustomerDemo: {
+        asKey(): typeof NorthwindDbTexts.CustomerCustomerDemo;
+        asTry(): typeof NorthwindDbTexts.CustomerCustomerDemo;
+        readonly CustomerCompanyName: string;
+        readonly CustomerID: string;
+        readonly CustomerTypeID: string;
+        readonly EntityPlural: string;
+        readonly EntitySingular: string;
+        readonly ID: string;
+    };
+    CustomerDemographic: {
+        asKey(): typeof NorthwindDbTexts.CustomerDemographic;
+        asTry(): typeof NorthwindDbTexts.CustomerDemographic;
+        readonly CustomerDesc: string;
+        readonly CustomerTypeID: string;
+        readonly EntityPlural: string;
+        readonly EntitySingular: string;
+        readonly ID: string;
+    };
+    CustomerDetails: {
+        asKey(): typeof NorthwindDbTexts.CustomerDetails;
+        asTry(): typeof NorthwindDbTexts.CustomerDetails;
+        readonly CustomerID: string;
+        readonly Email: string;
+        readonly EntityPlural: string;
+        readonly EntitySingular: string;
+        readonly LastContactDate: string;
+        readonly LastContactedBy: string;
+        readonly LastContactedByFullName: string;
+        readonly SendBulletin: string;
+    };
+    CustomerGrossSales: {
+        asKey(): typeof NorthwindDbTexts.CustomerGrossSales;
+        asTry(): typeof NorthwindDbTexts.CustomerGrossSales;
+        readonly ContactName: string;
+        readonly CustomerId: string;
+        readonly EntityPlural: string;
+        readonly EntitySingular: string;
+        readonly GrossAmount: string;
+        readonly ProductId: string;
+        readonly ProductName: string;
+    };
+    CustomerRepresentatives: {
+        asKey(): typeof NorthwindDbTexts.CustomerRepresentatives;
+        asTry(): typeof NorthwindDbTexts.CustomerRepresentatives;
+        readonly CustomerId: string;
+        readonly EmployeeId: string;
+        readonly EntityPlural: string;
+        readonly EntitySingular: string;
+        readonly RepresentativeId: string;
+    };
+    Employee: {
+        asKey(): typeof NorthwindDbTexts.Employee;
+        asTry(): typeof NorthwindDbTexts.Employee;
+        readonly Address: string;
+        readonly BirthDate: string;
+        readonly City: string;
+        readonly Country: string;
+        readonly EmployeeID: string;
+        readonly EntityPlural: string;
+        readonly EntitySingular: string;
+        readonly Extension: string;
+        readonly FirstName: string;
+        readonly FullName: string;
+        readonly Gender: string;
+        readonly HireDate: string;
+        readonly HomePhone: string;
+        readonly LastName: string;
+        readonly Notes: string;
+        readonly Photo: string;
+        readonly PhotoPath: string;
+        readonly PostalCode: string;
+        readonly Region: string;
+        readonly ReportsTo: string;
+        readonly ReportsToFullName: string;
+        readonly Title: string;
+        readonly TitleOfCourtesy: string;
+    };
+    EmployeeTerritory: {
+        asKey(): typeof NorthwindDbTexts.EmployeeTerritory;
+        asTry(): typeof NorthwindDbTexts.EmployeeTerritory;
+        readonly EmployeeFullName: string;
+        readonly EmployeeID: string;
+        readonly EntityPlural: string;
+        readonly EntitySingular: string;
+        readonly TerritoryDescription: string;
+        readonly TerritoryID: string;
+    };
+    Note: {
+        asKey(): typeof NorthwindDbTexts.Note;
+        asTry(): typeof NorthwindDbTexts.Note;
+        readonly EntityId: string;
+        readonly EntityPlural: string;
+        readonly EntitySingular: string;
+        readonly EntityType: string;
+        readonly InsertDate: string;
+        readonly InsertUserDisplayName: string;
+        readonly InsertUserId: string;
+        readonly NoteId: string;
+        readonly Text: string;
+    };
+    Order: {
+        asKey(): typeof NorthwindDbTexts.Order;
+        asTry(): typeof NorthwindDbTexts.Order;
+        readonly CustomerCity: string;
+        readonly CustomerCompanyName: string;
+        readonly CustomerContactName: string;
+        readonly CustomerContactTitle: string;
+        readonly CustomerCountry: string;
+        readonly CustomerFax: string;
+        readonly CustomerID: string;
+        readonly CustomerPhone: string;
+        readonly CustomerRegion: string;
+        readonly DetailList: string;
+        readonly EmployeeFullName: string;
+        readonly EmployeeGender: string;
+        readonly EmployeeID: string;
+        readonly EntityPlural: string;
+        readonly EntitySingular: string;
+        readonly Freight: string;
+        readonly OrderDate: string;
+        readonly OrderID: string;
+        readonly RequiredDate: string;
+        readonly ShipAddress: string;
+        readonly ShipCity: string;
+        readonly ShipCountry: string;
+        readonly ShipName: string;
+        readonly ShipPostalCode: string;
+        readonly ShipRegion: string;
+        readonly ShipVia: string;
+        readonly ShipViaCompanyName: string;
+        readonly ShippedDate: string;
+        readonly ShippingState: string;
+        readonly Total: string;
+    };
+    OrderDetail: {
+        asKey(): typeof NorthwindDbTexts.OrderDetail;
+        asTry(): typeof NorthwindDbTexts.OrderDetail;
+        readonly DetailID: string;
+        readonly Discount: string;
+        readonly EntityPlural: string;
+        readonly EntitySingular: string;
+        readonly LineTotal: string;
+        readonly OrderCustomerID: string;
+        readonly OrderDate: string;
+        readonly OrderEmployeeID: string;
+        readonly OrderID: string;
+        readonly ProductID: string;
+        readonly ProductName: string;
+        readonly Quantity: string;
+        readonly UnitPrice: string;
+    };
+    Product: {
+        asKey(): typeof NorthwindDbTexts.Product;
+        asTry(): typeof NorthwindDbTexts.Product;
+        readonly CategoryID: string;
+        readonly CategoryName: string;
+        readonly Discontinued: string;
+        readonly EntityPlural: string;
+        readonly EntitySingular: string;
+        readonly ProductID: string;
+        readonly ProductImage: string;
+        readonly ProductName: string;
+        readonly QuantityPerUnit: string;
+        readonly ReorderLevel: string;
+        readonly RowVersion: string;
+        readonly SupplierCompanyName: string;
+        readonly SupplierCountry: string;
+        readonly SupplierID: string;
+        readonly UnitPrice: string;
+        readonly UnitsInStock: string;
+        readonly UnitsOnOrder: string;
+    };
+    ProductLang: {
+        asKey(): typeof NorthwindDbTexts.ProductLang;
+        asTry(): typeof NorthwindDbTexts.ProductLang;
+        readonly EntityPlural: string;
+        readonly EntitySingular: string;
+        readonly Id: string;
+        readonly LanguageId: string;
+        readonly ProductId: string;
+        readonly ProductName: string;
+    };
+    ProductLog: {
+        asKey(): typeof NorthwindDbTexts.ProductLog;
+        asTry(): typeof NorthwindDbTexts.ProductLog;
+        readonly CategoryID: string;
+        readonly ChangingUserId: string;
+        readonly Discontinued: string;
+        readonly EntityPlural: string;
+        readonly EntitySingular: string;
+        readonly OperationType: string;
+        readonly ProductID: string;
+        readonly ProductImage: string;
+        readonly ProductLogID: string;
+        readonly ProductName: string;
+        readonly QuantityPerUnit: string;
+        readonly ReorderLevel: string;
+        readonly SupplierID: string;
+        readonly UnitPrice: string;
+        readonly UnitsInStock: string;
+        readonly UnitsOnOrder: string;
+        readonly ValidFrom: string;
+        readonly ValidUntil: string;
+    };
+    Region: {
+        asKey(): typeof NorthwindDbTexts.Region;
+        asTry(): typeof NorthwindDbTexts.Region;
+        readonly EntityPlural: string;
+        readonly EntitySingular: string;
+        readonly RegionDescription: string;
+        readonly RegionID: string;
+    };
+    SalesByCategory: {
+        asKey(): typeof NorthwindDbTexts.SalesByCategory;
+        asTry(): typeof NorthwindDbTexts.SalesByCategory;
+        readonly CategoryId: string;
+        readonly CategoryName: string;
+        readonly EntityPlural: string;
+        readonly EntitySingular: string;
+        readonly ProductName: string;
+        readonly ProductSales: string;
+    };
+    Shipper: {
+        asKey(): typeof NorthwindDbTexts.Shipper;
+        asTry(): typeof NorthwindDbTexts.Shipper;
+        readonly CompanyName: string;
+        readonly EntityPlural: string;
+        readonly EntitySingular: string;
+        readonly Phone: string;
+        readonly ShipperID: string;
+    };
+    Supplier: {
+        asKey(): typeof NorthwindDbTexts.Supplier;
+        asTry(): typeof NorthwindDbTexts.Supplier;
+        readonly Address: string;
+        readonly City: string;
+        readonly CompanyName: string;
+        readonly ContactName: string;
+        readonly ContactTitle: string;
+        readonly Country: string;
+        readonly EntityPlural: string;
+        readonly EntitySingular: string;
+        readonly Fax: string;
+        readonly HomePage: string;
+        readonly Phone: string;
+        readonly PostalCode: string;
+        readonly Region: string;
+        readonly SupplierID: string;
+    };
+    Territory: {
+        asKey(): typeof NorthwindDbTexts.Territory;
+        asTry(): typeof NorthwindDbTexts.Territory;
+        readonly EntityPlural: string;
+        readonly EntitySingular: string;
+        readonly RegionDescription: string;
+        readonly RegionID: string;
+        readonly TerritoryDescription: string;
+        readonly TerritoryID: string;
+    };
+};
+export declare const NorthwindValidationTexts: {
+    asKey(): typeof NorthwindValidationTexts;
+    asTry(): typeof NorthwindValidationTexts;
+    readonly NorthwindPhone: string;
+    readonly NorthwindPhoneMultiple: string;
+};
 export interface OrderDetailRow {
     DetailID?: number;
     OrderID?: number;

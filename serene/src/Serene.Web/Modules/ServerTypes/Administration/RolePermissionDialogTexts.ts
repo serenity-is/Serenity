@@ -1,17 +1,9 @@
 ﻿import { proxyTexts } from "@serenity-is/corelib";
 
-namespace texts {
-    export declare namespace Site {
-        export function asKey(): typeof Site;
-        export function asTry(): typeof Site;
-        namespace RolePermissionDialog {
-            export function asKey(): typeof RolePermissionDialog;
-            export function asTry(): typeof RolePermissionDialog;
-            export const DialogTitle: string;
-            export const EditButton: string;
-            export const SaveSuccess: string;
-        }
-    }
-}
-
-export const RolePermissionDialogTexts: typeof texts.Site.RolePermissionDialog = /*#__PURE__*/ proxyTexts({}, 'Site.RolePermissionDialog.', {}) as any;
+export const RolePermissionDialogTexts: {
+    asKey(): typeof RolePermissionDialogTexts;
+    asTry(): typeof RolePermissionDialogTexts;
+    readonly DialogTitle: string;
+    readonly EditButton: string;
+    readonly SaveSuccess: string;
+} = /*#__PURE__*/ proxyTexts({}, 'Site.RolePermissionDialog.', {}) as any;

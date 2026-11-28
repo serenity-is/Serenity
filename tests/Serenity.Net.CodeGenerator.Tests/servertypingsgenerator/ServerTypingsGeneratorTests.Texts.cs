@@ -14,11 +14,11 @@ namespace Serenity.CodeGeneration
             var result = generator.Run();
             var code = Assert.Single(result, x => x.Filename == "Texts.ts").Text;
 
-            Assert.Contains("namespace texts", code);
-            Assert.Contains("export declare namespace Site", code);
-            Assert.Contains("export const Title: string;", code);
-            Assert.Contains("export const Ok: string;", code);
-            Assert.Contains("export const Texts: typeof texts", code);
+            Assert.DoesNotContain("namespace texts", code);
+            Assert.Contains("Site: {", code);
+            Assert.Contains("readonly Title: string;", code);
+            Assert.Contains("readonly Ok: string;", code);
+            Assert.Contains("export const Texts: {", code);
             Assert.Contains("export { SiteTexts } from \"./LocalTexts/SiteTexts\";", code);
         }
 
@@ -31,10 +31,11 @@ namespace Serenity.CodeGeneration
             var code = Assert.Single(result, x => x.Filename == "LocalTexts/SiteTexts.ts").Text;
 
             Assert.Contains("import { proxyTexts } from \"@serenity-is/corelib\";", code);
-            Assert.Contains("namespace texts", code);
-            Assert.Contains("export declare namespace Site", code);
-            Assert.Contains("export const Title: string;", code);
-            Assert.Contains("export const SiteTexts: typeof texts.Site = /*#__PURE__*/ proxyTexts({}, 'Site.', {", code);
+            Assert.DoesNotContain("namespace texts", code);
+            Assert.Contains("asKey(): typeof SiteTexts;", code);
+            Assert.Contains("readonly Title: string;", code);
+            Assert.Contains("export const SiteTexts: {", code);
+            Assert.Contains("} = /*#__PURE__*/ proxyTexts({}, 'Site.', {", code);
             Assert.Contains("Common: {}", code);
             Assert.DoesNotContain("Site: {", code);
         }
@@ -61,7 +62,8 @@ namespace Serenity.CodeGeneration
             var result = generator.Run();
 
             var code = Assert.Single(result, x => x.Filename == "Texts/RootLevelTexts.ts").Text;
-            Assert.Contains("export const RootLevelTexts: typeof texts.Site.RootLevel = /*#__PURE__*/ proxyTexts({}, 'Site.RootLevel.', {}) as any;", code);
+            Assert.Contains("export const RootLevelTexts: {", code);
+            Assert.Contains("} = /*#__PURE__*/ proxyTexts({}, 'Site.RootLevel.', {}) as any;", code);
             Assert.Contains("import { proxyTexts } from \"@serenity-is/corelib\";", code);
 
             // no module re-export file is generated for the Texts directory, Texts.ts is the compat one
@@ -97,14 +99,16 @@ namespace Serenity.CodeGeneration
             Assert.Contains("export { UnprefixedTexts } from \"./LocalTexts/UnprefixedTexts\";", code);
 
             var custom = Assert.Single(result, x => x.Filename == "LocalTexts/CustomTexts.ts").Text;
-            Assert.Contains("export const Something: string;", custom);
-            Assert.Contains("export const CustomTexts: typeof texts.Custom = /*#__PURE__*/ proxyTexts({}, 'Custom.', {}) as any;", custom);
+            Assert.Contains("readonly Something: string;", custom);
+            Assert.Contains("export const CustomTexts: {", custom);
+            Assert.Contains("} = /*#__PURE__*/ proxyTexts({}, 'Custom.', {}) as any;", custom);
 
             // unprefixed class is an alias for the whole tree
             var unprefixed = Assert.Single(result, x => x.Filename == "LocalTexts/UnprefixedTexts.ts").Text;
-            Assert.Contains("export const UnprefixedTexts: typeof texts = /*#__PURE__*/ proxyTexts({}, '', {", unprefixed);
-            Assert.Contains("export const Something: string;", unprefixed);
-            Assert.Contains("export const Title: string;", unprefixed);
+            Assert.Contains("export const UnprefixedTexts: {", unprefixed);
+            Assert.Contains("} = /*#__PURE__*/ proxyTexts({}, '', {", unprefixed);
+            Assert.Contains("readonly Something: string;", unprefixed);
+            Assert.Contains("readonly Title: string;", unprefixed);
         }
 
         [Fact]
@@ -117,15 +121,16 @@ namespace Serenity.CodeGeneration
             var result = generator.Run();
 
             var code = Assert.Single(result, x => x.Filename == "LocalTexts/UnprefixedSiteTexts.ts").Text;
-            Assert.Contains("export const UnprefixedSiteTexts: typeof texts = /*#__PURE__*/ proxyTexts({}, '', {", code);
-            Assert.Contains("export const Unprefixed: string;", code);
-            Assert.Contains("export const Title: string;", code);
-            Assert.Contains("namespace TextsModule", code);
+            Assert.Contains("export const UnprefixedSiteTexts: {", code);
+            Assert.Contains("} = /*#__PURE__*/ proxyTexts({}, '', {", code);
+            Assert.Contains("readonly Unprefixed: string;", code);
+            Assert.Contains("readonly Title: string;", code);
+            Assert.Contains("TextsModule: {", code);
 
             // module Db texts and remaining texts are still determined by prefixed classes
             Assert.Single(result, x => x.Filename == "TextsModule/DbTexts.ts");
             var texts = Assert.Single(result, x => x.Filename == "Texts.ts").Text;
-            Assert.Contains("namespace Orphan", texts);
+            Assert.Contains("Orphan: {", texts);
             Assert.DoesNotContain("TextsModule", texts);
         }
 
@@ -138,9 +143,10 @@ namespace Serenity.CodeGeneration
             var result = generator.Run();
 
             var code = Assert.Single(result, x => x.Filename == "TextsModule/DbTexts.ts").Text;
-            Assert.Contains("export const TextsModuleDbTexts: typeof texts.Db.TextsModule = /*#__PURE__*/ proxyTexts({}, 'Db.TextsModule.', {", code);
+            Assert.Contains("export const TextsModuleDbTexts: {", code);
+            Assert.Contains("} = /*#__PURE__*/ proxyTexts({}, 'Db.TextsModule.', {", code);
             Assert.Contains("TextsModuleItem: {}", code);
-            Assert.Contains("export const EntityPlural: string;", code);
+            Assert.Contains("readonly EntityPlural: string;", code);
 
             var reExports = Assert.Single(result, x => x.Filename == "TextsModule.ts").Text;
             Assert.Contains("export * from \"./TextsModule/DbTexts\";", reExports);
@@ -158,7 +164,8 @@ namespace Serenity.CodeGeneration
             var result = generator.Run();
 
             var code = Assert.Single(result, x => x.Filename == "TextsModule/DbTexts.ts").Text;
-            Assert.Contains("export const TextsModuleDbTexts: typeof texts.Db.textsmodule = /*#__PURE__*/ proxyTexts({}, 'Db.textsmodule.', {", code);
+            Assert.Contains("export const TextsModuleDbTexts: {", code);
+            Assert.Contains("} = /*#__PURE__*/ proxyTexts({}, 'Db.textsmodule.', {", code);
         }
 
         [Fact]
@@ -170,7 +177,8 @@ namespace Serenity.CodeGeneration
 
             Assert.DoesNotContain(result, x => x.Filename == "TextsModule/DbTexts.ts");
             var code = Assert.Single(result, x => x.Filename == "TextsModule/TextsModuleDbTexts.ts").Text;
-            Assert.Contains("export const TextsModuleDbTexts: typeof texts.Db.TextsModule = /*#__PURE__*/ proxyTexts({}, 'Db.TextsModule.', {", code);
+            Assert.Contains("export const TextsModuleDbTexts: {", code);
+            Assert.Contains("} = /*#__PURE__*/ proxyTexts({}, 'Db.TextsModule.', {", code);
             Assert.Contains("TextsModuleItem: {}", code);
         }
 
@@ -194,8 +202,9 @@ namespace Serenity.CodeGeneration
 
             Assert.DoesNotContain(result, x => x.Filename.EndsWith("/DbTexts.ts", StringComparison.Ordinal));
             var code = Assert.Single(result, x => x.Filename == "Texts.ts").Text;
-            Assert.Contains("namespace Orphan", code);
-            Assert.Contains("export const Texts: typeof texts = /*#__PURE__*/ proxyTexts({}, '', {", code);
+            Assert.Contains("Orphan: {", code);
+            Assert.Contains("export const Texts: {", code);
+            Assert.Contains("} = /*#__PURE__*/ proxyTexts({}, '', {", code);
         }
 
         [Fact]
@@ -220,8 +229,8 @@ namespace Serenity.CodeGeneration
             var result = generator.Run();
 
             var code = Assert.Single(result, x => x.Filename == "Texts.ts").Text;
-            Assert.Contains("namespace Orphan", code);
-            Assert.DoesNotContain("namespace Site", code);
+            Assert.Contains("Orphan: {", code);
+            Assert.DoesNotContain("Site: {", code);
             Assert.DoesNotContain("TextsModule", code);
             Assert.DoesNotContain("export {", code);
         }
@@ -246,8 +255,8 @@ namespace Serenity.CodeGeneration
             var result = generator.Run();
 
             var code = Assert.Single(result, x => x.Filename == "Texts.ts").Text;
-            Assert.Contains("namespace Site", code);
-            Assert.Contains("namespace TextsModule", code);
+            Assert.Contains("Site: {", code);
+            Assert.Contains("TextsModule: {", code);
             Assert.Contains("export { SiteTexts } from \"./LocalTexts/SiteTexts\";", code);
         }
 

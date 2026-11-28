@@ -1,164 +1,162 @@
 ﻿import { proxyTexts } from "@serenity-is/corelib";
 
-namespace texts {
-    export declare namespace Db {
-        export function asKey(): typeof Db;
-        export function asTry(): typeof Db;
-        namespace Common {
-            export function asKey(): typeof Common;
-            export function asTry(): typeof Common;
-            namespace UserPreference {
-                export function asKey(): typeof UserPreference;
-                export function asTry(): typeof UserPreference;
-                export const EntityPlural: string;
-                export const EntitySingular: string;
-                export const Name: string;
-                export const PreferenceType: string;
-                export const UserId: string;
-                export const UserPreferenceId: string;
-                export const Value: string;
-            }
-        }
-    }
-    export declare namespace Forms {
-        export function asKey(): typeof Forms;
-        export function asTry(): typeof Forms;
-        namespace Membership {
-            export function asKey(): typeof Membership;
-            export function asTry(): typeof Membership;
-            namespace AccountSetup {
-                export function asKey(): typeof AccountSetup;
-                export function asTry(): typeof AccountSetup;
-                export const PasswordChangeRequired: string;
-                export const PasswordChangeRequiredHint: string;
-                export const PasswordChangeRequiredTitle: string;
-            }
-            namespace ChangePassword {
-                export function asKey(): typeof ChangePassword;
-                export function asTry(): typeof ChangePassword;
-                export const FormTitle: string;
-                export const SubmitButton: string;
-                export const Success: string;
-            }
-            namespace ForgotPassword {
-                export function asKey(): typeof ForgotPassword;
-                export function asTry(): typeof ForgotPassword;
-                export const FormInfo: string;
-                export const FormTitle: string;
-                export const SubmitButton: string;
-                export const SuccessMessage: string;
-            }
-            namespace Impersonation {
-                export function asKey(): typeof Impersonation;
-                export function asTry(): typeof Impersonation;
-                export const Restricted: string;
-            }
-            namespace MyAccount {
-                export function asKey(): typeof MyAccount;
-                export function asTry(): typeof MyAccount;
-                export const ChangePasswordDescription: string;
-                export const ChangePasswordRequired: string;
-                export const PasswordTitle: string;
-                export const SetPasswordDescription: string;
-            }
-            namespace ResetPassword {
-                export function asKey(): typeof ResetPassword;
-                export function asTry(): typeof ResetPassword;
-                export const EmailSubject: string;
-                export const FormTitle: string;
-                export const SubmitButton: string;
-                export const Success: string;
-            }
-            namespace SetPassword {
-                export function asKey(): typeof SetPassword;
-                export function asTry(): typeof SetPassword;
-                export const ElevatedActionsMessage: string;
-                export const EmailSentMessage: string;
-                export const EmailToSetPasswordMessage: string;
-                export const PageTitle: string;
-                export const SendEmailButton: string;
-            }
-        }
-    }
-    export declare namespace Site {
-        export function asKey(): typeof Site;
-        export function asTry(): typeof Site;
-        namespace BasicProgressDialog {
-            export function asKey(): typeof BasicProgressDialog;
-            export function asTry(): typeof BasicProgressDialog;
-            export const CancelTitle: string;
-            export const PleaseWait: string;
-        }
-        namespace BulkServiceAction {
-            export function asKey(): typeof BulkServiceAction;
-            export function asTry(): typeof BulkServiceAction;
-            export const AllHadErrorsFormat: string;
-            export const AllSuccessFormat: string;
-            export const ConfirmationFormat: string;
-            export const ErrorCount: string;
-            export const NothingToProcess: string;
-            export const SomeHadErrorsFormat: string;
-            export const SuccessCount: string;
-        }
-        namespace Dialogs {
-            export function asKey(): typeof Dialogs;
-            export function asTry(): typeof Dialogs;
-            export const PendingChangesConfirmation: string;
-            export const PendingChangesUnloadWarning: string;
-        }
-        namespace Translation {
-            export function asKey(): typeof Translation;
-            export function asTry(): typeof Translation;
-            export const AllTextsAlreadyTranslated: string;
-            export const Assembly: string;
-            export const CopyFailMessage: string;
-            export const CopySourceTranslations: string;
-            export const CopySuccessMessage: string;
-            export const CopyTargetTranslations: string;
-            export const CustomText: string;
-            export const EntityPlural: string;
-            export const HasTranslation: string;
-            export const Key: string;
-            export const OverrideConfirmation: string;
-            export const SaveChangesButton: string;
-            export const SaveSuccessMessage: string;
-            export const SourceLanguage: string;
-            export const SourceTargetLanguageSame: string;
-            export const SourceText: string;
-            export const TargetLanguage: string;
-            export const TargetLanguageRequired: string;
-            export const TargetText: string;
-            export const TranslateAllText: string;
-            export const TranslateText: string;
-            export const TranslateTextConfirmation: string;
-            export const TranslateTextDisabled: string;
-            export const UserTranslated: string;
-        }
-    }
-    export declare namespace Validation {
-        export function asKey(): typeof Validation;
-        export function asTry(): typeof Validation;
-        export const InvalidResetToken: string;
-        export const MinRequiredPasswordLength: string;
-        export const PasswordConfirmMismatch: string;
-        export const PasswordStrengthRequireDigit: string;
-        export const PasswordStrengthRequireLowercase: string;
-        export const PasswordStrengthRequireNonAlphanumeric: string;
-        export const PasswordStrengthRequireUppercase: string;
-        namespace PermissionGrant {
-            export function asKey(): typeof PermissionGrant;
-            export function asTry(): typeof PermissionGrant;
-            export const NotHeld: string;
-            export const NotListed: string;
-            export const SuperAdminOnly: string;
-            export const UserNotHeld: string;
-            export const UserSuperAdmin: string;
-        }
-        export const TooManyRequests: string;
-    }
-}
-
-export const ExtensionsTexts: typeof texts = /*#__PURE__*/ proxyTexts({}, '', {
+export const ExtensionsTexts: {
+    Db: {
+        asKey(): typeof ExtensionsTexts.Db;
+        asTry(): typeof ExtensionsTexts.Db;
+        Common: {
+            asKey(): typeof ExtensionsTexts.Db.Common;
+            asTry(): typeof ExtensionsTexts.Db.Common;
+            UserPreference: {
+                asKey(): typeof ExtensionsTexts.Db.Common.UserPreference;
+                asTry(): typeof ExtensionsTexts.Db.Common.UserPreference;
+                readonly EntityPlural: string;
+                readonly EntitySingular: string;
+                readonly Name: string;
+                readonly PreferenceType: string;
+                readonly UserId: string;
+                readonly UserPreferenceId: string;
+                readonly Value: string;
+            };
+        };
+    };
+    Forms: {
+        asKey(): typeof ExtensionsTexts.Forms;
+        asTry(): typeof ExtensionsTexts.Forms;
+        Membership: {
+            asKey(): typeof ExtensionsTexts.Forms.Membership;
+            asTry(): typeof ExtensionsTexts.Forms.Membership;
+            AccountSetup: {
+                asKey(): typeof ExtensionsTexts.Forms.Membership.AccountSetup;
+                asTry(): typeof ExtensionsTexts.Forms.Membership.AccountSetup;
+                readonly PasswordChangeRequired: string;
+                readonly PasswordChangeRequiredHint: string;
+                readonly PasswordChangeRequiredTitle: string;
+            };
+            ChangePassword: {
+                asKey(): typeof ExtensionsTexts.Forms.Membership.ChangePassword;
+                asTry(): typeof ExtensionsTexts.Forms.Membership.ChangePassword;
+                readonly FormTitle: string;
+                readonly SubmitButton: string;
+                readonly Success: string;
+            };
+            ForgotPassword: {
+                asKey(): typeof ExtensionsTexts.Forms.Membership.ForgotPassword;
+                asTry(): typeof ExtensionsTexts.Forms.Membership.ForgotPassword;
+                readonly FormInfo: string;
+                readonly FormTitle: string;
+                readonly SubmitButton: string;
+                readonly SuccessMessage: string;
+            };
+            Impersonation: {
+                asKey(): typeof ExtensionsTexts.Forms.Membership.Impersonation;
+                asTry(): typeof ExtensionsTexts.Forms.Membership.Impersonation;
+                readonly Restricted: string;
+            };
+            MyAccount: {
+                asKey(): typeof ExtensionsTexts.Forms.Membership.MyAccount;
+                asTry(): typeof ExtensionsTexts.Forms.Membership.MyAccount;
+                readonly ChangePasswordDescription: string;
+                readonly ChangePasswordRequired: string;
+                readonly PasswordTitle: string;
+                readonly SetPasswordDescription: string;
+            };
+            ResetPassword: {
+                asKey(): typeof ExtensionsTexts.Forms.Membership.ResetPassword;
+                asTry(): typeof ExtensionsTexts.Forms.Membership.ResetPassword;
+                readonly EmailSubject: string;
+                readonly FormTitle: string;
+                readonly SubmitButton: string;
+                readonly Success: string;
+            };
+            SetPassword: {
+                asKey(): typeof ExtensionsTexts.Forms.Membership.SetPassword;
+                asTry(): typeof ExtensionsTexts.Forms.Membership.SetPassword;
+                readonly ElevatedActionsMessage: string;
+                readonly EmailSentMessage: string;
+                readonly EmailToSetPasswordMessage: string;
+                readonly PageTitle: string;
+                readonly SendEmailButton: string;
+            };
+        };
+    };
+    Site: {
+        asKey(): typeof ExtensionsTexts.Site;
+        asTry(): typeof ExtensionsTexts.Site;
+        BasicProgressDialog: {
+            asKey(): typeof ExtensionsTexts.Site.BasicProgressDialog;
+            asTry(): typeof ExtensionsTexts.Site.BasicProgressDialog;
+            readonly CancelTitle: string;
+            readonly PleaseWait: string;
+        };
+        BulkServiceAction: {
+            asKey(): typeof ExtensionsTexts.Site.BulkServiceAction;
+            asTry(): typeof ExtensionsTexts.Site.BulkServiceAction;
+            readonly AllHadErrorsFormat: string;
+            readonly AllSuccessFormat: string;
+            readonly ConfirmationFormat: string;
+            readonly ErrorCount: string;
+            readonly NothingToProcess: string;
+            readonly SomeHadErrorsFormat: string;
+            readonly SuccessCount: string;
+        };
+        Dialogs: {
+            asKey(): typeof ExtensionsTexts.Site.Dialogs;
+            asTry(): typeof ExtensionsTexts.Site.Dialogs;
+            readonly PendingChangesConfirmation: string;
+            readonly PendingChangesUnloadWarning: string;
+        };
+        Translation: {
+            asKey(): typeof ExtensionsTexts.Site.Translation;
+            asTry(): typeof ExtensionsTexts.Site.Translation;
+            readonly AllTextsAlreadyTranslated: string;
+            readonly Assembly: string;
+            readonly CopyFailMessage: string;
+            readonly CopySourceTranslations: string;
+            readonly CopySuccessMessage: string;
+            readonly CopyTargetTranslations: string;
+            readonly CustomText: string;
+            readonly EntityPlural: string;
+            readonly HasTranslation: string;
+            readonly Key: string;
+            readonly OverrideConfirmation: string;
+            readonly SaveChangesButton: string;
+            readonly SaveSuccessMessage: string;
+            readonly SourceLanguage: string;
+            readonly SourceTargetLanguageSame: string;
+            readonly SourceText: string;
+            readonly TargetLanguage: string;
+            readonly TargetLanguageRequired: string;
+            readonly TargetText: string;
+            readonly TranslateAllText: string;
+            readonly TranslateText: string;
+            readonly TranslateTextConfirmation: string;
+            readonly TranslateTextDisabled: string;
+            readonly UserTranslated: string;
+        };
+    };
+    Validation: {
+        asKey(): typeof ExtensionsTexts.Validation;
+        asTry(): typeof ExtensionsTexts.Validation;
+        readonly InvalidResetToken: string;
+        readonly MinRequiredPasswordLength: string;
+        readonly PasswordConfirmMismatch: string;
+        readonly PasswordStrengthRequireDigit: string;
+        readonly PasswordStrengthRequireLowercase: string;
+        readonly PasswordStrengthRequireNonAlphanumeric: string;
+        readonly PasswordStrengthRequireUppercase: string;
+        PermissionGrant: {
+            asKey(): typeof ExtensionsTexts.Validation.PermissionGrant;
+            asTry(): typeof ExtensionsTexts.Validation.PermissionGrant;
+            readonly NotHeld: string;
+            readonly NotListed: string;
+            readonly SuperAdminOnly: string;
+            readonly UserNotHeld: string;
+            readonly UserSuperAdmin: string;
+        };
+        readonly TooManyRequests: string;
+    };
+} = /*#__PURE__*/ proxyTexts({}, '', {
     Db: {
         Common: {
             UserPreference: {}
