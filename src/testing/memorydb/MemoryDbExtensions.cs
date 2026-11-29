@@ -51,6 +51,33 @@ public static class MemoryDbExtensions
         SqlHelper.ExecuteNonQuery(connection, sb.ToString());
     }
 
+    /// <summary>
+    /// Creates the shared table of the translations of the rows with a <see cref="SharedLocalizationAttribute"/>,
+    /// <see cref="DataTranslationTable.TableName"/>, in a database, in the shape its migration creates it.
+    /// </summary>
+    /// <param name="db">The memory database.</param>
+    /// <param name="connectionKey">The connection key of the database, e.g. the one of the localized rows.</param>
+    public static void CreateDataTranslationsTable(this MemoryDbBase db, string connectionKey)
+    {
+        using var connection = db.NewByKey(connectionKey);
+        SqlHelper.ExecuteNonQuery(connection, "CREATE TABLE " + DataTranslationTable.TableName + " (" +
+            DataTranslationTable.TranslationId + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
+            DataTranslationTable.EntityType + " TEXT COLLATE NOCASE NOT NULL, " +
+            DataTranslationTable.EntityIdInt + " INTEGER NOT NULL, " +
+            DataTranslationTable.EntityIdGuid + " UNIQUEIDENTIFIER NOT NULL, " +
+            DataTranslationTable.EntityIdString + " TEXT COLLATE NOCASE NOT NULL, " +
+            DataTranslationTable.FieldName + " TEXT COLLATE NOCASE NOT NULL, " +
+            DataTranslationTable.LanguageId + " TEXT COLLATE NOCASE NOT NULL, " +
+            DataTranslationTable.Value + " TEXT, " +
+            DataTranslationTable.UpdateDate + " DATETIME, " +
+            DataTranslationTable.UpdateUserId + " TEXT, " +
+            DataTranslationTable.UpdateUsername + " TEXT)");
+        SqlHelper.ExecuteNonQuery(connection, "CREATE UNIQUE INDEX UQ_loc_DataTranslations_Key ON " +
+            DataTranslationTable.TableName + " (" + DataTranslationTable.EntityType + ", " + DataTranslationTable.EntityIdInt + ", " +
+            DataTranslationTable.EntityIdGuid + ", " + DataTranslationTable.EntityIdString + ", " +
+            DataTranslationTable.FieldName + ", " + DataTranslationTable.LanguageId + ")");
+    }
+
     private static string ToFieldType(Field field)
     {
         if (field is StringField)

@@ -71,6 +71,9 @@ public class DataMigrations(ITypeSource typeSource,
                 options.Tags = ((sqlConnections as IConnectionKeyFallbacks)?
                     .GetConnectionKeysResolvingTo(databaseKey)?
                     .Select(TargetDBAttribute.GetTag).ToArray()) ?? [TargetDBAttribute.GetTag(databaseKey)];
+                // the shared table of the translations of the rows with [SharedLocalization], in each database that has such rows
+                if (DataTranslationsMigration.IsNeededIn(databaseKey, typeSource, sqlConnections))
+                    options.Tags = [.. options.Tags, DataTranslationsMigration.Tag];
                 options.IncludeUntaggedMigrations = databaseKey == DefaultConnectionAttribute.Key;
             })
             .ConfigureRunner(builder =>
