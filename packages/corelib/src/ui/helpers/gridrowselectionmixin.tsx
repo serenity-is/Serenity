@@ -130,6 +130,8 @@ export class GridRowSelectionMixin {
         grid.getGrid().onHeaderClick.subscribe(boundThis.handleHeaderClick);
         grid.getGrid().onKeyDown?.subscribe(boundThis.handleGridKeyDown);
         (grid.getView() as IRemoteView).onRowsChanged?.subscribe(boundThis.updateSelectAll);
+        // a view that becomes empty may tell only that its row count changed
+        (grid.getView() as IRemoteView).onRowCountChanged?.subscribe(boundThis.updateSelectAll);
 
         // the class is checked-row, and not the selected one, which the selection models of the grid add to
         // the cells of a range, so a row that is checked with its checkbox is told apart from a selection
@@ -172,6 +174,7 @@ export class GridRowSelectionMixin {
         this.grid?.getGrid()?.onKeyDown?.unsubscribe(this.handleGridKeyDown);
         // it may be destroyed twice, e.g. when a page destroys the mixin that a newer one replaced
         (this.grid?.getView() as IRemoteView)?.onRowsChanged?.unsubscribe(this.updateSelectAll);
+        (this.grid?.getView() as IRemoteView)?.onRowCountChanged?.unsubscribe(this.updateSelectAll);
         (this.grid?.getView() as IRemoteView)?.setItemMetadataCallback?.(this.itemMetadata);
         instances.delete(this.grid?.getGrid());
         delete this.itemMetadata;
@@ -407,10 +410,10 @@ export class GridRowSelectionMixin {
 
         if (selectAllButton) {
             const keys = Object.keys(this.include);
-            selectAllButton.classList.toggle('checked',
-                keys.length > 0 &&
-                this.grid.getView().getItems().filter(
-                    bindThis(this).isSelectable).length <= keys.length);
+            const selectable = this.grid.getView().getItems().filter(bindThis(this).isSelectable).length;
+            selectAllButton.classList.toggle('checked', keys.length > 0 && selectable <= keys.length);
+            // a grid without rows that can be checked has nothing to select all of
+            (selectAllButton as HTMLElement).style.visibility = selectable > 0 ? "" : "hidden";
         }
 
         this.onSelectionChanged.notify(this.getSelectionState());

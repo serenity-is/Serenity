@@ -418,6 +418,31 @@ describe("GridRowSelectionMixin", () => {
             const mixin = new GridRowSelectionMixin(mockGrid);
             expect(() => mixin.updateSelectAll()).not.toThrow();
         });
+
+        it("hides the select-all button while no row can be checked", () => {
+            const element = document.createElement("div");
+            element.innerHTML = '<div class="select-all-header"><div class="slick-column-name"><a class="select-all-items"></a></div></div>';
+            const button = element.querySelector<HTMLElement>(".select-all-items");
+            let items: any[] = [];
+
+            mockGrid.getElement = vi.fn(() => element);
+            mockGrid.getView = vi.fn(() => ({
+                getIdPropertyName: vi.fn(() => "id"),
+                getItems: vi.fn(() => items)
+            }));
+
+            const mixin = new GridRowSelectionMixin(mockGrid, { selectable: (item: any) => item.id !== 3 });
+            mixin.updateSelectAll();
+            expect(button.style.visibility).toBe("hidden");
+
+            items = [{ id: 3 }];
+            mixin.updateSelectAll();
+            expect(button.style.visibility).toBe("hidden");
+
+            items = [{ id: 1 }, { id: 3 }];
+            mixin.updateSelectAll();
+            expect(button.style.visibility).toBe("");
+        });
     });
 
     describe("clear", () => {
