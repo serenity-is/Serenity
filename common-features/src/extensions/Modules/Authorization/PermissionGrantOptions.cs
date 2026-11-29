@@ -13,7 +13,8 @@ namespace Serenity.Extensions;
 /// </code>
 /// A key gets the most restrictive tier with a pattern that matches it, so a broad "Grantable" never loosens a stricter
 /// one, and a key that matches no pattern is <see cref="PermissionGrantTier.HolderOnly"/>. Without the section, everything
-/// is grantable, as before. The lists are texts rather than arrays, as a settings file or an environment variable replaces
+/// is grantable, as before. The lists add to the tiers the permission keys declare in code with
+/// <see cref="PermissionGrantTierAttribute"/>, which <see cref="UseDefaultTiers"/> turns off. The lists are texts rather than arrays, as a settings file or an environment variable replaces
 /// a text as a whole, where the items of an array would be merged by their index.
 /// </summary>
 [DefaultSectionKey(SectionKey)]
@@ -46,12 +47,42 @@ public class PermissionGrantOptions
     public string? SuperAdminOnly { get; set; }
 
     /// <summary>
+    /// Whether the tiers that the permission keys declare with <see cref="PermissionGrantTierAttribute"/> apply, true by
+    /// default; a key then gets the most restrictive of its declared tier and the one of these lists. Set it to false to
+    /// decide every tier by these lists alone, e.g. to let administrators grant a permission that a feature declares as
+    /// super admin only.
+    /// </summary>
+    public bool UseDefaultTiers { get; set; } = true;
+
+    /// <summary>
     /// Gets who can grant a permission: the most restrictive tier with a pattern that matches it, else
     /// <see cref="PermissionGrantTier.HolderOnly"/>.
     /// </summary>
     /// <param name="permissionKey">The permission key.</param>
     /// <returns>The tier.</returns>
     public PermissionGrantTier GetTier(string permissionKey)
+    {
+        return GetTier(permissionKey, null);
+    }
+
+    /// <summary>
+    /// Gets who can grant a permission: the most restrictive of the tier it declares, unless
+    /// <see cref="UseDefaultTiers"/> is off, and the one of these lists, see <see cref="GetTier(string)"/>.
+    /// </summary>
+    /// <param name="permissionKey">The permission key.</param>
+    /// <param name="defaultTiers">The tiers the permission keys declare, see <see cref="PermissionGrantDefaults"/>.</param>
+    /// <returns>The tier.</returns>
+    public PermissionGrantTier GetTier(string permissionKey, IReadOnlyDictionary<string, PermissionGrantTier>? defaultTiers)
+    {
+        var tier = GetListTier(permissionKey);
+        if (UseDefaultTiers && defaultTiers != null && permissionKey != null &&
+            defaultTiers.TryGetValue(permissionKey, out var declared) && declared > tier)
+            tier = declared;
+
+        return tier;
+    }
+
+    private PermissionGrantTier GetListTier(string permissionKey)
     {
         if (IsMatch(SuperAdminOnly, permissionKey))
             return PermissionGrantTier.SuperAdminOnly;

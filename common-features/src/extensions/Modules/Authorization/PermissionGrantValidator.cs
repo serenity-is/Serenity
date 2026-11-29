@@ -39,7 +39,7 @@ public class PermissionGrantValidator(IPermissionService permissions,
 
     private PermissionGrantDenial? GetOwnDenial(string permissionKey)
     {
-        var tier = (grantOptions?.Value ?? new PermissionGrantOptions()).GetTier(permissionKey);
+        var tier = GetTier(permissionKey);
         if (tier == PermissionGrantTier.SuperAdminOnly)
             return PermissionGrantDenial.SuperAdminOnly;
 
@@ -49,8 +49,9 @@ public class PermissionGrantValidator(IPermissionService permissions,
         return null;
     }
 
+    // the tiers of the settings, with the ones the permission keys declare, see PermissionGrantTierAttribute
     private PermissionGrantTier GetTier(string permissionKey) =>
-        (grantOptions?.Value ?? new PermissionGrantOptions()).GetTier(permissionKey);
+        (grantOptions?.Value ?? new PermissionGrantOptions()).GetTier(permissionKey, PermissionGrantDefaults.Get(memoryCache, typeSource));
 
     /// <inheritdoc/>
     public bool IsSensitive(string permissionKey)

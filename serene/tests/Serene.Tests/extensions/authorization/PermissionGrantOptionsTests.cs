@@ -18,6 +18,61 @@ public class PermissionGrantOptionsTests
         Assert.Equal(expected, PermissionPattern.IsMatch(pattern, key));
     }
 
+    [NestedPermissionKeys]
+    private static class DeclaredKeys
+    {
+        [PermissionGrantTier(PermissionGrantTier.SuperAdminOnly)]
+        public const string Secret = "Test:Secret";
+
+        [PermissionGrantTier(PermissionGrantTier.HolderOnly)]
+        public const string Held = "Test:Held";
+
+        public const string Plain = "Test:Plain";
+
+        public static class Nested
+        {
+            [PermissionGrantTier(PermissionGrantTier.HolderOnly)]
+            public const string Deep = "Test:Deep";
+
+            // declared twice, the most restrictive wins
+            [PermissionGrantTier(PermissionGrantTier.SuperAdminOnly)]
+            public const string HeldAgain = "Test:Held";
+        }
+    }
+
+    [Fact]
+    public void The_Declared_Tiers_Are_Collected_From_The_Permission_Key_Classes_And_Their_Nested_Ones()
+    {
+        var tiers = PermissionGrantDefaults.Collect(new Serenity.Testing.MockTypeSource([typeof(DeclaredKeys)]));
+        Assert.Equal(3, tiers.Count);
+        Assert.Equal(PermissionGrantTier.SuperAdminOnly, tiers["test:secret"]);
+        Assert.Equal(PermissionGrantTier.SuperAdminOnly, tiers["Test:Held"]);
+        Assert.Equal(PermissionGrantTier.HolderOnly, tiers["Test:Deep"]);
+        Assert.False(tiers.ContainsKey(DeclaredKeys.Plain));
+    }
+
+    [Fact]
+    public void A_Key_Gets_The_Most_Restrictive_Of_Its_Declared_Tier_And_The_Lists()
+    {
+        var declared = new Dictionary<string, PermissionGrantTier>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Test:Secret"] = PermissionGrantTier.SuperAdminOnly,
+            ["Test:Held"] = PermissionGrantTier.HolderOnly
+        };
+
+        var options = new PermissionGrantOptions { Grantable = "*", SuperAdminOnly = "Test:Held" };
+        // a broad list does not loosen a declared tier
+        Assert.Equal(PermissionGrantTier.SuperAdminOnly, options.GetTier("Test:Secret", declared));
+        // and a list can make a declared one stricter
+        Assert.Equal(PermissionGrantTier.SuperAdminOnly, options.GetTier("Test:Held", declared));
+        Assert.Equal(PermissionGrantTier.Grantable, options.GetTier("Test:Other", declared));
+        // without the declared tiers, as before
+        Assert.Equal(PermissionGrantTier.Grantable, options.GetTier("Test:Secret"));
+
+        options.UseDefaultTiers = false;
+        Assert.Equal(PermissionGrantTier.Grantable, options.GetTier("Test:Secret", declared));
+    }
+
     [Fact]
     public void Without_Settings_Everything_Is_Grantable()
     {

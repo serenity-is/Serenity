@@ -9,6 +9,9 @@ public class PermissionGrantValidatorTests
         public const string Visible = "Test:Visible";
 
         public const string Hidden = "Administration:Hidden";
+
+        [PermissionGrantTier(PermissionGrantTier.SuperAdminOnly)]
+        public const string Declared = "Test:Declared";
     }
 
     private sealed class GrantedPermissions(Dictionary<string, string[]> byUserId) : IUserGrantedPermissionsProvider
@@ -39,13 +42,14 @@ public class PermissionGrantValidatorTests
     }
 
     private static PermissionGrantValidator Validator(string username, Func<string, bool> has, IUserGrantedPermissionsProvider? granted = null,
-        IPermissionKeyLister? keyLister = null, IElevationHandler? elevation = null)
+        IPermissionKeyLister? keyLister = null, IElevationHandler? elevation = null, Action<PermissionGrantOptions>? configure = null)
     {
         var grants = new PermissionGrantOptions
         {
             HolderOnly = "Administration:*",
             SuperAdminOnly = "Administration:Security"
         };
+        configure?.Invoke(grants);
 
         return new PermissionGrantValidator(new MockPermissions(has), new MockUserAccessor(() => username),
             Options.Create(grants), Options.Create(new PermissionServiceOptions()),
@@ -55,6 +59,16 @@ public class PermissionGrantValidatorTests
 
     private static IUserDefinition User(string id, string username) =>
         new MockUserDefinition(id, username);
+
+    [Fact]
+    public void A_Key_That_Declares_Its_Tier_Gets_It_Unless_The_Declared_Tiers_Are_Turned_Off()
+    {
+        // the settings list it nowhere, so it would be grantable by them alone
+        Assert.Equal(PermissionGrantDenial.SuperAdminOnly, Validator("sec", _ => true).GetDenial(TestKeys.Declared));
+        Assert.True(Validator("sec", _ => true).IsSensitive(TestKeys.Declared));
+
+        Assert.Null(Validator("sec", _ => false, configure: x => x.UseDefaultTiers = false).GetDenial(TestKeys.Declared));
+    }
 
     [Fact]
     public void An_Admin_Grants_The_Grantable_Ones_And_The_HolderOnly_Ones_That_The_Admin_Has()
