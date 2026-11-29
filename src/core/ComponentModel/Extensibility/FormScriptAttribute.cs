@@ -8,7 +8,7 @@ namespace Serenity.ComponentModel;
 /// </summary>
 /// <seealso cref="Attribute" />
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false)]
-public sealed class FormScriptAttribute : Attribute
+public sealed class FormScriptAttribute : Attribute, IPropertyItemsTextPrefixProvider
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="FormScriptAttribute"/> class.
@@ -66,33 +66,30 @@ public sealed class FormScriptAttribute : Attribute
     public string? Permission { get; set; }
 
     /// <summary>
+    /// Gets the prefix of the local text keys of the form: <see cref="LocalTextPrefix"/> when it is set, or
+    /// <c>Forms.</c>, the key of the form and a dot.
+    /// </summary>
+    /// <param name="type">The type that has the attribute.</param>
+    public string? GetPropertyItemsTextPrefix(Type type)
+    {
+        if (LocalTextPrefix is not null)
+            return LocalTextPrefix;
+
+        var key = Key;
+        if (string.IsNullOrEmpty(key))
+            key = InferKey ? AutoFormKeyFor(type) : type.FullName;
+
+        return "Forms." + key + ".";
+    }
+
+    /// <summary>
     /// Gets the automatically inferred form key for the specified type.
     /// </summary>
     /// <param name="type">The type for which to infer the form key.</param>
     /// <returns>The inferred form key as a string.</returns>
     public static string AutoFormKeyFor(Type type)
     {
-        string module;
-        var moduleAttr = type.GetCustomAttribute<ModuleAttribute>(true) ??
-            type.GetCustomAttribute<BasedOnRowAttribute>(true)?.RowType?.GetCustomAttribute<ModuleAttribute>(true);
-
-        if (moduleAttr != null)
-            module = moduleAttr.Value;
-        else
-        {
-            module = type.Namespace ?? "";
-
-            if (module.EndsWith(".Forms", StringComparison.Ordinal))
-                module = module[0..^6];
-            else if (module.EndsWith(".Columns", StringComparison.Ordinal))
-                module = module[0..^8];
-
-            // skip the first part of the namespace (usually the root namespace)
-            var idx = module.IndexOf(".");
-            if (idx >= 0)
-                module = module[(idx + 1)..];
-        }
-
+        var module = ModuleAttribute.AutoModuleFor(type);
         var name = type.Name;
         if (name.EndsWith("Form", StringComparison.Ordinal))
             name = name[0..^4];

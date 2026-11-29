@@ -122,15 +122,15 @@ namespace Serenity.CodeGeneration
             Assert.Contains("static readonly formKey = 'SomeModule.BasedOnModuleRow';", code);
         }
         [Fact]
-        public void Form_Keeps_Lookups_Namespace()
+        public void Form_Strips_Lookups_Namespace()
         {
             var generator = CreateGenerator(typeof(ServerTypingsTest.Default.Lookups.CategoryLookupForm));
             var result = generator.Run();
             var code = Assert.Single(result, x => x.Filename == "Default/Lookups.CategoryLookupForm.ts").Text;
 
-            // only .Forms and .Columns are stripped, matching
-            // FormScriptAttribute.AutoFormKeyFor
-            Assert.Contains("static readonly formKey = 'Default.Lookups.CategoryLookup';", code);
+            // the last part of a namespace that only says what it has is stripped, matching
+            // ModuleAttribute.AutoModuleFor, which FormScriptAttribute.AutoFormKeyFor uses
+            Assert.Contains("static readonly formKey = 'Default.CategoryLookup';", code);
         }
 
         [Fact]

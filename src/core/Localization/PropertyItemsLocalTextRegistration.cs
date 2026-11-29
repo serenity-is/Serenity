@@ -153,38 +153,36 @@ public static class PropertyItemsLocalTextRegistration
     }
 
     /// <summary>
-    /// Gets the form/column local text key prefix for the given type.
+    /// Gets the local text key prefix of the property items of the given type, which one of its attributes that
+    /// implement <see cref="IPropertyItemsTextPrefixProvider"/> tells, e.g. a <see cref="FormScriptAttribute"/>
+    /// (<c>Forms.Northwind.Customer.</c>) or a <see cref="ColumnsScriptAttribute"/>. When a type has several, the
+    /// one of a form comes first, then the one of columns, as before, and then the others.
     /// </summary>
-    /// <param name="type">The type with a form or column attribute.</param>
-    /// <returns>The local text key prefix, or <c>null</c> if the type has neither a form nor a column attribute.</returns>
+    /// <param name="type">The type with a form, columns or another such attribute.</param>
+    /// <returns>The local text key prefix, or <c>null</c> if the type has no attribute that gives one.</returns>
     public static string? GetPropertyItemsTextPrefix(Type type)
     {
-        var formAttr = type.GetCustomAttribute<FormScriptAttribute>(inherit: false);
-        ColumnsScriptAttribute? columnsAttr = null;
-        string? itemsKey;
-        if (formAttr is null)
+        if (type is null)
+            throw new ArgumentNullException(nameof(type));
+
+        var providers = type.GetCustomAttributes(typeof(IPropertyItemsTextPrefixProvider), inherit: false);
+        if (providers.Length == 0)
+            return null;
+
+        if (providers.Length > 1)
+            Array.Sort(providers, (x, y) => ProviderOrder(x).CompareTo(ProviderOrder(y)));
+
+        foreach (IPropertyItemsTextPrefixProvider provider in providers)
         {
-            columnsAttr = type.GetCustomAttribute<ColumnsScriptAttribute>(inherit: false);
-            if (columnsAttr is null)
-                return null;
-
-            if (columnsAttr.LocalTextPrefix is not null)
-                return columnsAttr.LocalTextPrefix;
-
-            itemsKey = columnsAttr.Key;
+            if (provider.GetPropertyItemsTextPrefix(type) is string prefix)
+                return prefix;
         }
-        else if (formAttr.LocalTextPrefix is not null)
-            return formAttr.LocalTextPrefix;
-        else
-            itemsKey = formAttr.Key;
 
-        if (string.IsNullOrEmpty(itemsKey))
-            itemsKey = formAttr is not null && formAttr.InferKey ? FormScriptAttribute.AutoFormKeyFor(type) : 
-                columnsAttr is not null && columnsAttr.InferKey ? ColumnsScriptAttribute.AutoColumnsKeyFor(type) :
-                type.FullName;
-
-        return (formAttr is null ? "Columns." : "Forms.") + itemsKey + ".";
+        return null;
     }
+
+    private static int ProviderOrder(object provider) =>
+        provider is FormScriptAttribute ? 0 : provider is ColumnsScriptAttribute ? 1 : 2;
 
     /// <summary>
     /// Returns <c>true</c> if the text value can be a local text key

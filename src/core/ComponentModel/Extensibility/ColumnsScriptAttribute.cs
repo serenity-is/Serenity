@@ -8,7 +8,7 @@ namespace Serenity.ComponentModel;
 /// </summary>
 /// <seealso cref="Attribute" />
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false)]
-public sealed class ColumnsScriptAttribute : Attribute
+public sealed class ColumnsScriptAttribute : Attribute, IPropertyItemsTextPrefixProvider
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="ColumnsScriptAttribute"/> class.
@@ -69,6 +69,23 @@ public sealed class ColumnsScriptAttribute : Attribute
     /// (DENY by default) if there is no BasedOnRow attribute.
     /// </summary>
     public string? Permission { get; set; }
+
+    /// <summary>
+    /// Gets the prefix of the local text keys of the columns: <see cref="LocalTextPrefix"/> when it is set, or
+    /// <c>Columns.</c>, the key of the columns and a dot.
+    /// </summary>
+    /// <param name="type">The type that has the attribute.</param>
+    public string? GetPropertyItemsTextPrefix(Type type)
+    {
+        if (LocalTextPrefix is not null)
+            return LocalTextPrefix;
+
+        var key = Key;
+        if (string.IsNullOrEmpty(key))
+            key = InferKey ? AutoColumnsKeyFor(type) : type.FullName;
+
+        return "Columns." + key + ".";
+    }
 
     /// <summary>
     /// Gets the automatically inferred columns key for the specified type.

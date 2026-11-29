@@ -41,11 +41,12 @@ public class FormScriptAttributeTests()
     }
 
     [Fact]
-    public void AutoFormKeyFor_Keeps_Lookups_Namespace()
+    public void AutoFormKeyFor_Strips_Lookups_Namespace()
     {
-        // only .Forms and .Columns are stripped; the codegen has to agree, see
-        // ServerTypingsGeneratorTests.Form_Keeps_Lookups_Namespace
-        Assert.Equal("Core.Lookups.CategoryLookup",
+        // the last parts that only say what a namespace has are never of a module, see
+        // ModuleAttribute.NamespaceSuffixes; the codegen has to agree, see
+        // ServerTypingsGeneratorTests.Form_Strips_Lookups_Namespace
+        Assert.Equal("Core.CategoryLookup",
             FormScriptAttribute.AutoFormKeyFor(typeof(Acme.Core.Lookups.CategoryLookupForm)));
     }
 

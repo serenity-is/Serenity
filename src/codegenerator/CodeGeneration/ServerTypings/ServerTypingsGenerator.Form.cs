@@ -478,6 +478,13 @@ public partial class ServerTypingsGenerator
         return null;
     }
 
+    /// <summary>
+    /// The last parts of the namespaces that are never part of the name of a module, the same as
+    /// ModuleAttribute.NamespaceSuffixes of Serenity.Net.Core.
+    /// </summary>
+    private static readonly string[] ModuleNamespaceSuffixes = [".Columns", ".Endpoints", ".Entities", ".Enums",
+        ".Forms", ".Lookups", ".Pages", ".Repositories", ".RequestHandlers", ".Scripts"];
+
     private string AutoFormOrColumnsKeyFor(TypeDefinition type)
     {
         string? module = GetModuleKeyForType(type) ??
@@ -485,12 +492,17 @@ public partial class ServerTypingsGenerator
 
         if (module is null)
         {
+            // as ModuleAttribute.AutoModuleFor does at runtime
             module = type.NamespaceOf() ?? "";
 
-            if (module.EndsWith(".Forms", StringComparison.Ordinal))
-                module = module[0..^6];
-            else if (module.EndsWith(".Columns", StringComparison.Ordinal))
-                module = module[0..^8];
+            foreach (var suffix in ModuleNamespaceSuffixes)
+            {
+                if (module.EndsWith(suffix, StringComparison.Ordinal))
+                {
+                    module = module[..^suffix.Length];
+                    break;
+                }
+            }
 
             var idx = module.IndexOf('.');
             if (idx >= 0)
