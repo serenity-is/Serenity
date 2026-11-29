@@ -14,7 +14,14 @@ namespace Serenity.Extensions;
 /// A key gets the most restrictive tier with a pattern that matches it, so a broad "Grantable" never loosens a stricter
 /// one, and a key that matches no pattern is <see cref="PermissionGrantTier.HolderOnly"/>. Without the section, everything
 /// is grantable, as before. The lists add to the tiers the permission keys declare in code with
-/// <see cref="PermissionGrantTierAttribute"/>, which <see cref="UseDefaultTiers"/> turns off. The lists are texts rather than arrays, as a settings file or an environment variable replaces
+/// <see cref="PermissionGrantTierAttribute"/>, which <see cref="UseDefaultTiers"/> turns off.
+/// <para>
+/// A pattern that starts with "!" excludes the keys it matches from its tier: from the other patterns of the list, and
+/// from the tier the keys declare in code, e.g. <c>"HolderOnly": "Administration:*, !Administration:Translation"</c>, or
+/// <c>"SuperAdminOnly": "!Administration:Settings"</c> for a key that declares that tier. An excluded key gets the tier of
+/// the other lists. An exclusion only takes away what the same tier gives, so a list of exclusions alone matches nothing,
+/// and a "Grantable" list that excludes something has to include the rest, e.g. <c>"*, !MyModule:Secret"</c>.
+/// </para> The lists are texts rather than arrays, as a settings file or an environment variable replaces
 /// a text as a whole, where the items of an array would be merged by their index.
 /// </summary>
 [DefaultSectionKey(SectionKey)]
@@ -75,12 +82,22 @@ public class PermissionGrantOptions
     public PermissionGrantTier GetTier(string permissionKey, IReadOnlyDictionary<string, PermissionGrantTier>? defaultTiers)
     {
         var tier = GetListTier(permissionKey);
+        // a declared tier applies unless the list of that tier excludes the key
         if (UseDefaultTiers && defaultTiers != null && permissionKey != null &&
-            defaultTiers.TryGetValue(permissionKey, out var declared) && declared > tier)
+            defaultTiers.TryGetValue(permissionKey, out var declared) && declared > tier &&
+            !IsExcluded(GetList(declared), permissionKey))
             tier = declared;
 
         return tier;
     }
+
+    /// <summary>The list of a tier.</summary>
+    private string? GetList(PermissionGrantTier tier) => tier switch
+    {
+        PermissionGrantTier.SuperAdminOnly => SuperAdminOnly,
+        PermissionGrantTier.HolderOnly => HolderOnly,
+        _ => Grantable ?? DefaultGrantable
+    };
 
     private PermissionGrantTier GetListTier(string permissionKey)
     {
@@ -96,10 +113,32 @@ public class PermissionGrantOptions
         return PermissionGrantTier.HolderOnly;
     }
 
+    /// <summary>The prefix of a pattern that excludes the keys it matches from its tier.</summary>
+    public const char ExcludePrefix = '!';
+
+    /// <summary>Whether a pattern of a list includes the key, and none of its exclusions excludes it.</summary>
     private static bool IsMatch(string? patterns, string permissionKey)
     {
+        var included = false;
         foreach (var pattern in SettingsList.Split(patterns))
-            if (PermissionPattern.IsMatch(pattern, permissionKey))
+        {
+            if (pattern.Length > 0 && pattern[0] == ExcludePrefix)
+            {
+                if (PermissionPattern.IsMatch(pattern[1..], permissionKey))
+                    return false;
+            }
+            else if (!included && PermissionPattern.IsMatch(pattern, permissionKey))
+                included = true;
+        }
+
+        return included;
+    }
+
+    /// <summary>Whether an exclusion of a list excludes the key.</summary>
+    private static bool IsExcluded(string? patterns, string permissionKey)
+    {
+        foreach (var pattern in SettingsList.Split(patterns))
+            if (pattern.Length > 1 && pattern[0] == ExcludePrefix && PermissionPattern.IsMatch(pattern[1..], permissionKey))
                 return true;
 
         return false;

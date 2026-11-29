@@ -74,6 +74,47 @@ public class PermissionGrantOptionsTests
     }
 
     [Fact]
+    public void An_Exclusion_Takes_Keys_Out_Of_The_Patterns_Of_Its_Tier()
+    {
+        var options = new PermissionGrantOptions
+        {
+            Grantable = "*, !Northwind:Secret*",
+            HolderOnly = "Administration:*, !Administration:Translation, !*:Export"
+        };
+
+        Assert.Equal(PermissionGrantTier.HolderOnly, options.GetTier("Administration:Security"));
+        Assert.Equal(PermissionGrantTier.Grantable, options.GetTier("administration:translation"));
+        Assert.Equal(PermissionGrantTier.Grantable, options.GetTier("Administration:Export"));
+        // out of "Grantable", and matching no other tier
+        Assert.Equal(PermissionGrantTier.HolderOnly, options.GetTier("Northwind:SecretOrders"));
+        Assert.Equal(PermissionGrantTier.Grantable, options.GetTier("Northwind:General"));
+    }
+
+    [Fact]
+    public void A_List_Of_Exclusions_Alone_Matches_Nothing_But_Takes_Away_The_Declared_Tier()
+    {
+        var declared = new Dictionary<string, PermissionGrantTier>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Administration:Settings"] = PermissionGrantTier.SuperAdminOnly,
+            ["Administration:Security"] = PermissionGrantTier.SuperAdminOnly
+        };
+
+        var options = new PermissionGrantOptions
+        {
+            Grantable = "*",
+            HolderOnly = "Administration:*",
+            SuperAdminOnly = "!Administration:Settings"
+        };
+
+        // gets the tier of the other lists
+        Assert.Equal(PermissionGrantTier.HolderOnly, options.GetTier("Administration:Settings", declared));
+        // the others keep their declared tier
+        Assert.Equal(PermissionGrantTier.SuperAdminOnly, options.GetTier("Administration:Security", declared));
+        Assert.Equal(PermissionGrantTier.HolderOnly, options.GetTier("Administration:Translation", declared));
+        Assert.Equal(PermissionGrantTier.Grantable, options.GetTier("Northwind:General", declared));
+    }
+
+    [Fact]
     public void Without_Settings_Everything_Is_Grantable()
     {
         var options = new PermissionGrantOptions();
