@@ -10,7 +10,7 @@ namespace Serenity.Extensions;
 /// via SMTP, a pickup folder, or an email queue.
 /// </summary>
 public class EmailSender(IWebHostEnvironment host, IOptions<SmtpSettings> settings,
-    IEmailQueue? emailQueue = null) : IEmailSender
+    IEmailQueue? emailQueue = null, IEmailTemplateRenderer? templateRenderer = null) : IEmailSender
 {
     private readonly IWebHostEnvironment host = host ?? throw new ArgumentNullException(nameof(host));
     private readonly SmtpSettings settings = (settings ?? throw new ArgumentNullException(nameof(settings))).Value;
@@ -25,14 +25,47 @@ public class EmailSender(IWebHostEnvironment host, IOptions<SmtpSettings> settin
     {
         ArgumentNullException.ThrowIfNull(message);
 
-        if (message.From.Count == 0 && !string.IsNullOrEmpty(settings.From))
-            message.From.Add(MailboxAddress.Parse(settings.From));
+        SetDefaultFrom(message);
+
+        if (!skipQueue && settings.AutoUseQueue && emailQueue != null)
+            emailQueue.Enqueue(message);
+        else
+            SendDirect(message);
+    }
+
+    /// <summary>
+    /// Sends the specified email message with what is known about it, by enqueuing it when queueing is enabled, which
+    /// keeps the options, or else by sending the messages of <see cref="EmailPersonalizer.Expand"/> directly.
+    /// </summary>
+    /// <param name="message">The email message to send.</param>
+    /// <param name="options">What is known about the message.</param>
+    /// <param name="skipQueue">Whether to bypass the email queue and send directly.</param>
+    public void Send(MimeMessage message, EmailSendOptions options, bool skipQueue = false)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        ArgumentNullException.ThrowIfNull(options);
+
+        SetDefaultFrom(message);
 
         if (!skipQueue && settings.AutoUseQueue && emailQueue != null)
         {
-            emailQueue.Enqueue(message);
+            emailQueue.Enqueue(message, options);
+            return;
         }
-        else if (!string.IsNullOrEmpty(settings.Host))
+
+        foreach (var expanded in EmailPersonalizer.Expand(message, options, templateRenderer))
+            SendDirect(expanded);
+    }
+
+    private void SetDefaultFrom(MimeMessage message)
+    {
+        if (message.From.Count == 0 && !string.IsNullOrEmpty(settings.From))
+            message.From.Add(MailboxAddress.Parse(settings.From));
+    }
+
+    private void SendDirect(MimeMessage message)
+    {
+        if (!string.IsNullOrEmpty(settings.Host))
         {
             using var client = new SmtpClient();
             client.Connect(settings.Host, settings.Port, settings.SecureSocket);
@@ -45,12 +78,12 @@ public class EmailSender(IWebHostEnvironment host, IOptions<SmtpSettings> settin
         else
         {
             var pickupPath = string.IsNullOrEmpty(settings.PickupPath) ?
-                Path.Combine(host.ContentRootPath, "App_Data", "Mail") : 
+                Path.Combine(host.ContentRootPath, "App_Data", "Mail") :
                 Path.Combine(host.ContentRootPath, settings.PickupPath);
             if (!Directory.Exists(pickupPath))
                 Directory.CreateDirectory(pickupPath);
-            message.WriteTo(Path.Combine(pickupPath, DateTime.Now.ToString("yyyyMMdd_HHmmss_fff", 
-                CultureInfo.InvariantCulture) + ".eml"));
+            message.WriteTo(Path.Combine(pickupPath, DateTime.Now.ToString("yyyyMMdd_HHmmss_fff",
+                CultureInfo.InvariantCulture) + "_" + Guid.NewGuid().ToString("N")[..6] + ".eml"));
         }
     }
 }

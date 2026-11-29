@@ -265,7 +265,17 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
 
             ArgumentNullException.ThrowIfNull(emailSender);
 
-            emailSender.Send(subject: emailSubject, body: emailBody, mailTo: user.EmailField[user]!);
+            emailSender.Send(subject: emailSubject, body: emailBody, mailTo: null, new EmailSendOptions
+            {
+                Purpose = EmailPurposes.PasswordReset,
+                Template = MVC.Views.Membership.PasswordActions.ResetPasswordEmail,
+                Sensitive = true,
+                Recipients = [new EmailRecipient(user.EmailField[user]!)
+                {
+                    DisplayName = emailModel.DisplayName,
+                    UserId = user.GetIdField().AsObject(user)
+                }]
+            });
 
             // by the user, or by an administrator for the user; after the commit, as the publisher reads the user with a
             // connection of its own, which would wait for the lock of the row that this transaction updated

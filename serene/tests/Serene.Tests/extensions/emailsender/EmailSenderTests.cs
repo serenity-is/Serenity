@@ -7,10 +7,81 @@ public class EmailSenderTests
     private class CaptureEmailQueue : IEmailQueue
     {
         public MimeMessage? Message { get; private set; }
+        public EmailSendOptions? Options { get; private set; }
+        public List<MimeMessage> Messages { get; } = [];
 
         public void Enqueue(MimeMessage message)
         {
             Message = message;
+            Messages.Add(message);
+        }
+
+        public void Enqueue(MimeMessage message, EmailSendOptions options)
+        {
+            Message = message;
+            Options = options;
+        }
+    }
+
+    private class PlainEmailQueue : IEmailQueue
+    {
+        public List<MimeMessage> Messages { get; } = [];
+
+        public void Enqueue(MimeMessage message) => Messages.Add(message);
+    }
+
+    [Fact]
+    public void Send_With_Options_Gives_The_Options_To_The_Queue()
+    {
+        var queue = new CaptureEmailQueue();
+        var sender = new EmailSender(CreateHost(CreateTempRoot()), Options.Create(new SmtpSettings { AutoUseQueue = true }), queue);
+        var message = new MimeMessage();
+        message.To.Add(MailboxAddress.Parse("to@example.com"));
+        var options = new EmailSendOptions { Purpose = "Test", DeliveryMode = EmailDeliveryMode.Individually };
+
+        sender.Send(message, options);
+
+        Assert.Same(message, queue.Message);
+        Assert.Same(options, queue.Options);
+    }
+
+    [Fact]
+    public void A_Queue_Without_Options_Gets_A_Message_For_Each_Recipient()
+    {
+        IEmailQueue queue = new PlainEmailQueue();
+        var message = new MimeMessage();
+        message.To.Add(MailboxAddress.Parse("a@example.com"));
+        message.To.Add(MailboxAddress.Parse("b@example.com"));
+
+        queue.Enqueue(message, new EmailSendOptions { DeliveryMode = EmailDeliveryMode.Individually });
+
+        Assert.Equal(["a@example.com", "b@example.com"], ((PlainEmailQueue)queue).Messages.Select(x => x.To.Mailboxes.Single().Address));
+    }
+
+    [Fact]
+    public void Send_With_Options_Without_Queue_Writes_A_Message_For_Each_Recipient()
+    {
+        var root = CreateTempRoot();
+        var sender = new EmailSender(CreateHost(root), Options.Create(new SmtpSettings()));
+        var message = new MimeMessage { Subject = "Hi {{ DisplayName }}" };
+        message.Body = new TextPart("plain") { Text = "Body" };
+
+        try
+        {
+            sender.Send(message, new EmailSendOptions
+            {
+                DeliveryMode = EmailDeliveryMode.Individually,
+                Personalize = true,
+                Recipients = [new("a@example.com") { DisplayName = "A" }, new("b@example.com") { DisplayName = "B" }]
+            });
+
+            var files = System.IO.Directory.GetFiles(System.IO.Path.Combine(root, "App_Data", "Mail"), "*.eml");
+            Assert.Equal(["Hi A", "Hi B"], files.Select(x => MimeMessage.Load(x)).Select(x => x.Subject).Order());
+        }
+        finally
+        {
+            if (System.IO.Directory.Exists(root))
+                System.IO.Directory.Delete(root, true);
         }
     }
 

@@ -7,6 +7,7 @@
     <PackageReference Include="FluentMigrator.Extensions.Postgres" />
     <PackageReference Include="MailKit" />
     <PackageReference Include="nClam" />
+    <PackageReference Include="Scriban" />
     <ProjectReference Include="$(SerenitySrc)..\packages\corelib\Serenity.Corelib.csproj" Condition="Exists('$(SerenitySrc)..\packages\corelib\Serenity.Corelib.csproj') and '$(AddAutoRefs)' == 'true'"
       Private="false" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" UndefineProperties="TargetFramework" 
       ExcludeAssets="all" PrivateAssets="all" DisableTransitiveProjectReferences="true" DisableTransitiveFrameworkReferences="true" />

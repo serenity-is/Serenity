@@ -16,6 +16,7 @@ public static class EmailServiceCollectionExtensions
     {
         collection.TryAddSingleton<IEmailSender, EmailSender>();
         collection.TryAddSingleton<IEmailMessageRenderer, RazorEmailMessageRenderer>();
+        collection.TryAddSingleton<IEmailTemplateRenderer, ScribanEmailTemplateRenderer>();
         return collection;
     }
 }

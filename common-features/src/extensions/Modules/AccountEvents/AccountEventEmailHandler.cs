@@ -33,7 +33,16 @@ public class AccountEventEmailHandler(IOptions<AccountEventEmailOptions> options
 
         var model = CreateModel(accountEvent);
         var body = RenderBody(model);
-        emailSender.Send(subject: model.Subject, body: body, mailTo: mailTo);
+        emailSender.Send(subject: model.Subject, body: body, mailTo: null, new EmailSendOptions
+        {
+            Purpose = EmailPurposes.AccountChanged,
+            Recipients = [new EmailRecipient(mailTo)
+            {
+                DisplayName = accountEvent.DisplayName,
+                UserId = accountEvent.UserId,
+                Username = accountEvent.Username
+            }]
+        });
         return Task.CompletedTask;
     }
 
