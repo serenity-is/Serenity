@@ -1,36 +1,33 @@
 import { DialogTypeRegistry, resolveUrl, TabsExtensions } from "@serenity-is/corelib";
 import type { EntityLink } from "../ServerTypes/Extensions/EntityLink";
 
-/**
- * Whether a link of a record can be opened: it has a page, or a dialog type that is registered or can be loaded
- * lazily. A link of a record that has no dialog in the client is shown as text instead.
- */
-export function canOpenEntityLink(link: EntityLink | null | undefined): boolean {
-    if (!link)
-        return false;
-
-    if (link.Url)
-        return true;
-
+/** Whether the dialog of a link is registered, or can be loaded lazily, on this page. */
+function hasDialog(link: EntityLink): boolean {
     return !!link.DialogType && DialogTypeRegistry.isAvailable(link.DialogType);
 }
 
 /**
+ * Whether a link of a record can be opened: it has a dialog type that is registered or can be loaded lazily on this
+ * page, or a page. A link that has neither is shown as text instead.
+ */
+export function canOpenEntityLink(link: EntityLink | null | undefined): boolean {
+    return !!link && (hasDialog(link) || !!link.Url);
+}
+
+/**
  * Opens the record of a link, as the server resolved it (see IEntityLinkResolver): its dialog in place, on its tab if
- * the link has one, or its page.
+ * the link has one, when the page has the dialog, else its page.
  * @returns The dialog that was opened, if any.
  */
 export async function openEntityLink(link: EntityLink | null | undefined): Promise<any> {
     if (!link)
         return null;
 
-    if (link.Url) {
-        window.location.href = resolveUrl(link.Url);
+    if (!hasDialog(link)) {
+        if (link.Url)
+            window.location.href = resolveUrl(link.Url);
         return null;
     }
-
-    if (!link.DialogType)
-        return null;
 
     const dialogType: any = await DialogTypeRegistry.tryGetOrLoad(link.DialogType);
     if (!dialogType)

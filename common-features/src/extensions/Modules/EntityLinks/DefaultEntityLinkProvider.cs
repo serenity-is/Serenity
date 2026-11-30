@@ -6,7 +6,9 @@ namespace Serenity.Extensions;
 /// <summary>
 /// The provider of the links that is asked last: it links a record to the dialog of its row type, whose item type is the
 /// row identifier, e.g. "Northwind.Order", when the user has the read permission of the row. The client opens the dialog
-/// registered for that type, as an entity grid does, and shows the reference as text when there is none.
+/// registered for that type, as an entity grid does, when the page has it, else the page of the row by the convention of
+/// Serenity, its module and name, with the record in its hash, e.g. "~/Northwind/Order#edit/11077". A row whose page is
+/// elsewhere needs a provider of its own.
 /// </summary>
 /// <param name="rowTypeRegistry">The registry of the row types.</param>
 public class DefaultEntityLinkProvider(IRowTypeRegistry rowTypeRegistry) : IEntityLinkProvider
@@ -36,9 +38,24 @@ public class DefaultEntityLinkProvider(IRowTypeRegistry rowTypeRegistry) : IEnti
             links[i] = new EntityLink
             {
                 DialogType = reference.EntityType,
-                DialogId = reference.EntityId
+                DialogId = reference.EntityId,
+                Url = GetPageUrl(reference)
             };
         }
+    }
+
+    /// <summary>
+    /// Gets the address of the page of a record by the convention of Serenity: the module and the name of its row, with
+    /// the record in the hash, e.g. "~/Northwind/Order#edit/11077" for "Northwind.Order".
+    /// </summary>
+    /// <param name="reference">The reference of the record.</param>
+    protected virtual string? GetPageUrl(EntityReference reference)
+    {
+        ArgumentNullException.ThrowIfNull(reference);
+        if (string.IsNullOrEmpty(reference.EntityId))
+            return null;
+
+        return "~/" + reference.EntityType.Replace('.', '/') + "#edit/" + Uri.EscapeDataString(reference.EntityId);
     }
 
     /// <summary>
