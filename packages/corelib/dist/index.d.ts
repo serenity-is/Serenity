@@ -8992,6 +8992,20 @@ export declare class BaseDialog<P> extends Widget<P> {
     protected validator: any;
     protected dialog: Dialog;
     /**
+     * Static event raised after any dialog is initialized, e.g. when the form, the tabs and the toolbar of an entity
+     * dialog are there, for a feature that adds a tab or a button to some dialogs, e.g. a help or an assistant.
+     */
+    static readonly onAfterInit: PubSub<DialogEvent>;
+    /** Raised after this dialog is initialized. */
+    readonly onAfterInit: PubSub<DialogEvent>;
+    /** Whether {@link onAfterInit} is raised. */
+    private afterInitRaised;
+    /**
+     * Whether the dialog raises {@link onAfterInit} itself when its initialization ends, e.g. after its property items
+     * are loaded, else it is raised when the dialog is opened first, at the latest.
+     */
+    protected afterInitDeferred: boolean;
+    /**
      * Creates a base dialog widget.
      * @param props - Widget props forwarded to the base widget.
      */
@@ -9032,6 +9046,12 @@ export declare class BaseDialog<P> extends Widget<P> {
      * @param asPanel - When true, opens as a panel instead of a modal dialog.
      */
     dialogOpen(asPanel?: boolean): void;
+    /**
+     * Raises {@link onAfterInit} of the class and of the dialog, once. A dialog that sets {@link afterInitDeferred} calls
+     * it when its initialization ends; others may call it at the end of their constructor, else it is called when the
+     * dialog is opened first.
+     */
+    protected raiseAfterInit(): void;
     /**
      * Hook invoked when the dialog opens; focuses the first input and arranges layout.
      */
@@ -9110,6 +9130,10 @@ export declare class BaseDialog<P> extends Widget<P> {
 }
 /** @deprecated use BaseDialog */
 export declare const TemplatedDialog: typeof BaseDialog;
+/** The arguments of the events of a dialog, e.g. {@link BaseDialog.onAfterInit}. */
+export interface DialogEvent {
+    dialog: BaseDialog<any>;
+}
 /**
  * A single line in a filter panel, describing one filter condition.
  */
@@ -13546,68 +13570,6 @@ export interface TreeGridMixinOptions<TItem> {
     initialCollapse?: () => boolean;
 }
 /**
- * Helper functions for extending jQuery UI dialogs.
- */
-export declare namespace DialogExtensions {
-    /**
-     * Makes a jQuery UI dialog resizable and applies optional size constraints.
-     * @param dialog - The dialog element or jQuery collection.
-     * @param w - Optional width.
-     * @param h - Optional height.
-     * @param mw - Optional minimum width.
-     * @param mh - Optional minimum height.
-     */
-    function dialogResizable(dialog: HTMLElement | ArrayLike<HTMLElement>, w?: any, h?: any, mw?: any, mh?: any): void;
-    /**
-     * Adds a maximize button to a jQuery UI dialog.
-     * @param dialog - The dialog element or jQuery collection.
-     */
-    function dialogMaximizable(dialog: HTMLElement | ArrayLike<HTMLElement>): void;
-}
-/**
- * Options for the {@link UIDialogMaximizer} widget.
- */
-export interface UIDialogMaximizerProps {
-    /** Whether double-clicking the title bar toggles maximize. */
-    dblclick?: boolean;
-    /** Whether to show the maximize/restore buttons. */
-    showButton?: boolean;
-}
-/**
- * Adds maximize / restore functionality to a jQuery UI dialog.
- * Ported from the jquery.dialogextend plugin, converted from a jQuery UI widget
- * into a plain class. Requires jQuery UI dialogs; it throws an error without them.
- */
-export declare class UIDialogMaximizer extends Widget<UIDialogMaximizerProps> {
-    static [Symbol.typeInfo]: ClassTypeInfo<"Serenity.">;
-    /** Default options for the maximizer. */
-    static readonly defaults: UIDialogMaximizerProps;
-    private maximized;
-    private snapshot;
-    /**
-     * Creates a maximizer for the dialog containing the given element.
-     * @param props - Widget props including the dialog element.
-     */
-    constructor(props: WidgetProps<UIDialogMaximizerProps>);
-    private addButton;
-    /**
-     * Returns the current state, e.g. "normal" or "maximized".
-     * @returns True when the dialog is maximized.
-     */
-    get isMaximized(): boolean;
-    private setMaximized;
-    /**
-     * Maximizes the dialog to fill the window.
-     */
-    maximize(): void;
-    /**
-     * Restores the dialog to its previous size and position.
-     */
-    restore(): void;
-    private restoreSnapshot;
-    private saveSnapshot;
-}
-/**
  * A field element rendered by the property grid, augmented with the editor
  * widget, its loading promise and the associated {@link PropertyItem}.
  */
@@ -13716,6 +13678,26 @@ export declare function PropertyTabPane(props: {
     id?: string;
     children?: any;
 }): HTMLElement;
+/**
+ * Adds a tab to the tabs of a property grid, e.g. of the form of an entity dialog, after its own tabs: an item with
+ * the key, and an empty pane, which is returned to be filled, e.g. by a feature that adds a tab to the dialogs of some
+ * entities. The tab is shown by the tabs of the grid like its own ones.
+ * @param container - The element of the property grid, or one that contains it.
+ * @param opt - The key of the tab, e.g. "History", its title, and the id of its pane.
+ * @returns The pane of the tab, or null when the grid has no tabs.
+ */
+export declare function addPropertyTab(container: ParentNode, opt: {
+    key: string;
+    title: string;
+    paneId: string;
+}): HTMLElement | null;
+/**
+ * Gets the key of the active tab of a property grid, which is the key of a tab of its form, e.g. "General", or the key
+ * of a tab added with {@link addPropertyTab}.
+ * @param container - The element of the property grid, or one that contains it.
+ * @returns The key of the active tab, or null when the grid has no tabs.
+ */
+export declare function activePropertyTabKey(container: ParentNode): string | null;
 /**
  * Renders the categories container and populates it with fields for the given
  * property items, grouping them by category.
@@ -14149,10 +14131,22 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
     protected localizer: EntityLocalizer;
     protected localizerButton: Fluent;
     /**
+     * Static event raised after any entity dialog loads an entity, a new one or one by its id, once the dialog has
+     * updated its interface for it.
+     */
+    static readonly onAfterLoadEntity: PubSub<EntityDialogEvent>;
+    /** Raised after this dialog loads an entity. */
+    readonly onAfterLoadEntity: PubSub<EntityDialogEvent>;
+    /**
      * Creates an entity dialog and loads property items.
      * @param props - Widget props forwarded to the base dialog.
      */
     constructor(props?: WidgetProps<P>);
+    /**
+     * The entity type of the dialog, e.g. "Northwind.Order", which is the class name of the dialog without its root
+     * namespace and "Dialog" suffix, unless the dialog gives another one.
+     */
+    get entityType(): string;
     /**
      * Called once property items are available; initializes the property grid and localizer.
      * @param itemsData - Property items data.
@@ -14659,6 +14653,184 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
     static get defaultLanguageList(): string[][];
     /** Sets the default language list for localization. */
     static set defaultLanguageList(value: string[][]);
+}
+/** The event args of the events of an entity dialog, e.g. `EntityDialog.onAfterInit`. */
+export interface EntityDialogEvent {
+    /** The dialog that raised the event. */
+    dialog: EntityDialog<any, any>;
+}
+/** Where an addon is placed in an entity dialog. */
+export type DialogAddonPlacement = 
+/** A tab after the tabs of the form, e.g. the history of the record. In a dialog without tabs, it is a toolbar button
+ * that opens it in a dialog. */
+"tab" | 
+/** A button of the toolbar, e.g. a link to a page. */
+"button" | 
+/** An item of a menu of the toolbar, which collects the menu items of a dialog. */
+"menu";
+/**
+ * Something that a feature adds to the dialogs of an entity type: a tab, e.g. the history of the record or a dashboard,
+ * or a toolbar button or menu item, e.g. a link to a page with the record in its address. The addons of an entity type
+ * come from the sources (see {@link DialogAddons.addSource}), e.g. the providers of the server, and the components of
+ * the tabs from {@link DialogAddons.registerComponent}.
+ *
+ * The texts of `Title`, `Url` and `Options` may have placeholders of the fields of the record, e.g.
+ * "~/Dashboards/customer?f.Customer={CustomerID}", which are filled from the record as it is edited, URL-encoded in the
+ * address. An addon whose placeholder has no value, e.g. as no customer is chosen yet, is not shown until it has one.
+ */
+export interface DialogAddon {
+    /** The key of the addon, unique in a dialog, e.g. "History", which is the key of its tab. */
+    Key: string;
+    /** Where it is placed, a tab by default. */
+    Placement?: DialogAddonPlacement | string;
+    /** The title of the tab, the button or the menu item, which may be a local text key. */
+    Title?: string;
+    /** The icon, e.g. "fa fa-history". */
+    Icon?: string;
+    /** The hint of a button or a menu item. */
+    Hint?: string;
+    /** The order of the addon among the others, lower first. */
+    Order?: number;
+    /** The key of the component that a tab shows, or that a button or a menu item opens in a dialog. */
+    Component?: string;
+    /** The address that a button or a menu item opens, instead of a component. */
+    Url?: string;
+    /** The target of the address, e.g. "_blank". */
+    Target?: string;
+    /** The key of the tab of the form that a button or a menu item is shown on only. */
+    VisibleOnTab?: string;
+    /** Whether it is shown for a new record too, false by default. */
+    ShowForNew?: boolean;
+    /** The options of the component. */
+    Options?: Record<string, any>;
+}
+/** What a component of an addon gets: the dialog, the addon, and the record of the dialog. */
+export interface DialogAddonContext {
+    /** The entity dialog. */
+    dialog: EntityDialog<any, any>;
+    /** The addon, as its source gave it. */
+    addon: DialogAddon;
+    /** The entity type of the dialog, e.g. "Northwind.Order". */
+    entityType: string;
+    /** The ID of the record of the dialog, or null for a new one. */
+    entityId: any;
+    /** The record of the dialog, with the values that are being edited. */
+    entity: any;
+    /** The options of the addon, with the placeholders of the fields of the record filled. */
+    options: Record<string, any>;
+}
+/** A component that an addon shows in a tab or a dialog. */
+export interface DialogAddonComponent {
+    /** Called when the dialog loads another record, e.g. the next one, to show it. */
+    update?(context: DialogAddonContext): void;
+    /** Called when the dialog is closed. */
+    destroy?(): void;
+}
+/** Creates a component in its host element, e.g. the pane of a tab. */
+export type DialogAddonFactory = (host: HTMLElement, context: DialogAddonContext) => DialogAddonComponent | void;
+/** Gives the addons of the dialogs of an entity type, e.g. by asking the server. */
+export type DialogAddonSource = (entityType: string) => DialogAddon[] | PromiseLike<DialogAddon[]>;
+/** The arguments of the handler of {@link DialogAddons.enableAutoRegister}, which can change or cancel an addon. */
+export interface DialogAddonRegisterArgs {
+    dialog: EntityDialog<any, any>;
+    /** A copy of the addon, which the handler may change for the dialog. */
+    addon: DialogAddon;
+    /** Set to true to leave the addon out of the dialog. */
+    cancel: boolean;
+}
+/**
+ * Adds what the features give to the dialogs of the entities: tabs, e.g. the history of a record, and toolbar buttons or
+ * menu items, e.g. links to pages with the record in their addresses. The addons of an entity type come from the
+ * sources ({@link DialogAddons.addSource}), e.g. the one of Serenity.Extensions that asks the providers of the server,
+ * and the components of the tabs from {@link DialogAddons.registerComponent}.
+ */
+export declare namespace DialogAddons {
+    /**
+     * Registers a component that an addon shows, by the key that the addon gives in `Component`.
+     * @param key - The key, e.g. "Serenity.Pro.Extensions.AuditHistory".
+     * @param factory - Creates the component in its host element.
+     */
+    function registerComponent(key: string, factory: DialogAddonFactory): void;
+    /**
+     * Adds a source of the addons of the dialogs, e.g. one that asks the server. A key that two sources give is taken
+     * from the first one.
+     */
+    function addSource(source: DialogAddonSource): void;
+    /**
+     * Adds the addons to every entity dialog that is created from then on. A handler can change an addon for a dialog,
+     * or leave it out with `cancel`.
+     */
+    function enableAutoRegister(registerHandler?: (args: DialogAddonRegisterArgs) => void): void;
+    /**
+     * Fills the placeholders of the fields of a record in a text, e.g. "~/Customer?id={CustomerID}", URL-encoded when it
+     * is an address.
+     * @returns The text, or null when a placeholder has no value, so that what it is for is not shown until it has one.
+     */
+    function fillTemplate(template: string | null | undefined, data: any, encode?: boolean): string | null;
+    /** Forgets the addons that were read, e.g. after the permissions of the user change. */
+    function reset(): void;
+}
+/**
+ * Helper functions for extending jQuery UI dialogs.
+ */
+export declare namespace DialogExtensions {
+    /**
+     * Makes a jQuery UI dialog resizable and applies optional size constraints.
+     * @param dialog - The dialog element or jQuery collection.
+     * @param w - Optional width.
+     * @param h - Optional height.
+     * @param mw - Optional minimum width.
+     * @param mh - Optional minimum height.
+     */
+    function dialogResizable(dialog: HTMLElement | ArrayLike<HTMLElement>, w?: any, h?: any, mw?: any, mh?: any): void;
+    /**
+     * Adds a maximize button to a jQuery UI dialog.
+     * @param dialog - The dialog element or jQuery collection.
+     */
+    function dialogMaximizable(dialog: HTMLElement | ArrayLike<HTMLElement>): void;
+}
+/**
+ * Options for the {@link UIDialogMaximizer} widget.
+ */
+export interface UIDialogMaximizerProps {
+    /** Whether double-clicking the title bar toggles maximize. */
+    dblclick?: boolean;
+    /** Whether to show the maximize/restore buttons. */
+    showButton?: boolean;
+}
+/**
+ * Adds maximize / restore functionality to a jQuery UI dialog.
+ * Ported from the jquery.dialogextend plugin, converted from a jQuery UI widget
+ * into a plain class. Requires jQuery UI dialogs; it throws an error without them.
+ */
+export declare class UIDialogMaximizer extends Widget<UIDialogMaximizerProps> {
+    static [Symbol.typeInfo]: ClassTypeInfo<"Serenity.">;
+    /** Default options for the maximizer. */
+    static readonly defaults: UIDialogMaximizerProps;
+    private maximized;
+    private snapshot;
+    /**
+     * Creates a maximizer for the dialog containing the given element.
+     * @param props - Widget props including the dialog element.
+     */
+    constructor(props: WidgetProps<UIDialogMaximizerProps>);
+    private addButton;
+    /**
+     * Returns the current state, e.g. "normal" or "maximized".
+     * @returns True when the dialog is maximized.
+     */
+    get isMaximized(): boolean;
+    private setMaximized;
+    /**
+     * Maximizes the dialog to fill the window.
+     */
+    maximize(): void;
+    /**
+     * Restores the dialog to its previous size and position.
+     */
+    restore(): void;
+    private restoreSnapshot;
+    private saveSnapshot;
 }
 /**
  * A dialog that edits a single entity's properties using a property grid,

@@ -35,9 +35,11 @@ export class PropertyDialog<TItem, P> extends BaseDialog<P> {
      */
     constructor(props?: WidgetProps<P>) {
         super(props);
+        this.afterInitDeferred = true;
         this.syncOrAsyncThen(this.getPropertyItemsData, this.getPropertyItemsDataAsync, itemsData => {
             this.propertyItemsReady(itemsData);
             this.afterInit();
+            this.raiseAfterInit();
         });
     }
 

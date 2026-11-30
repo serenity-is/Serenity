@@ -1,4 +1,5 @@
 import { bindThis } from "@serenity-is/domwise";
+import { PubSub } from "../../base/pubsub";
 import { Dialog, DialogButton, DialogOptions, Fluent, Validator, defaultNotifyOptions, getjQuery, nsSerenity, positionToastContainer } from "../../base";
 import { isMobileView, validateOptions } from "../../compat";
 import { IDialog } from "../../interfaces";
@@ -25,6 +26,23 @@ export class BaseDialog<P> extends Widget<P> {
     declare protected dialog: Dialog;
 
     /**
+     * Static event raised after any dialog is initialized, e.g. when the form, the tabs and the toolbar of an entity
+     * dialog are there, for a feature that adds a tab or a button to some dialogs, e.g. a help or an assistant.
+     */
+    public static readonly onAfterInit = new PubSub<DialogEvent>();
+    /** Raised after this dialog is initialized. */
+    public readonly onAfterInit = new PubSub<DialogEvent>();
+
+    /** Whether {@link onAfterInit} is raised. */
+    private afterInitRaised: boolean;
+
+    /**
+     * Whether the dialog raises {@link onAfterInit} itself when its initialization ends, e.g. after its property items
+     * are loaded, else it is raised when the dialog is opened first, at the latest.
+     */
+    protected afterInitDeferred: boolean;
+
+    /**
      * Creates a base dialog widget.
      * @param props - Widget props forwarded to the base widget.
      */
@@ -41,6 +59,7 @@ export class BaseDialog<P> extends Widget<P> {
      * Cleans up tabs, toolbar, validator, and dialog resources.
      */
     public override destroy(): void {
+        this.onAfterInit?.clear();
         TabsExtensions.destroy(this.tabs);
         this.tabs = null;
 
@@ -156,6 +175,9 @@ export class BaseDialog<P> extends Widget<P> {
      * @param asPanel - When true, opens as a panel instead of a modal dialog.
      */
     public dialogOpen(asPanel?: boolean): void {
+        if (!this.afterInitDeferred)
+            this.raiseAfterInit();
+
         if (!this.dialog) {
             const opt = this.getDialogOptions();
             if (asPanel != null)
@@ -164,6 +186,19 @@ export class BaseDialog<P> extends Widget<P> {
             this.initDialog();
         }
         this.dialog.open();
+    }
+
+    /**
+     * Raises {@link onAfterInit} of the class and of the dialog, once. A dialog that sets {@link afterInitDeferred} calls
+     * it when its initialization ends; others may call it at the end of their constructor, else it is called when the
+     * dialog is opened first.
+     */
+    protected raiseAfterInit(): void {
+        if (this.afterInitRaised || !this.domNode)
+            return;
+        this.afterInitRaised = true;
+        BaseDialog.onAfterInit.notify({ dialog: this });
+        this.onAfterInit.notify({ dialog: this });
     }
 
     /**
@@ -318,3 +353,8 @@ export class BaseDialog<P> extends Widget<P> {
 
 /** @deprecated use BaseDialog */
 export const TemplatedDialog = BaseDialog;
+
+/** The arguments of the events of a dialog, e.g. {@link BaseDialog.onAfterInit}. */
+export interface DialogEvent {
+    dialog: BaseDialog<any>;
+}

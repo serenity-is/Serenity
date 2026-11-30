@@ -1,4 +1,5 @@
 import { Authorization, DeleteRequest, DeleteResponse, EntityDialogTexts, Fluent, LanguageList, RetrieveColumnSelection, RetrieveRequest, RetrieveResponse, SaveRequest, SaveResponse, ServiceOptions, TranslationConfig, UndeleteRequest, UndeleteResponse, confirmDialog, getInstanceType, getTypeFullName, localText, notifySuccess, nsSerenity, serviceCall, stringFormat, type PropertyItem, type PropertyItemsData } from "../../base";
+import { PubSub } from "../../base/pubsub";
 import { ValidationHelper, canLoadScriptData, getFormData, getFormDataAsync, validatorAbortHandler } from "../../compat";
 import { IEditDialog, IReadOnly } from "../../interfaces";
 import { DataChangeInfo } from "../../types";
@@ -41,16 +42,34 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
     declare protected localizerButton: Fluent;
 
     /**
+     * Static event raised after any entity dialog loads an entity, a new one or one by its id, once the dialog has
+     * updated its interface for it.
+     */
+    public static readonly onAfterLoadEntity = new PubSub<EntityDialogEvent>();
+    /** Raised after this dialog loads an entity. */
+    public readonly onAfterLoadEntity = new PubSub<EntityDialogEvent>();
+
+    /**
      * Creates an entity dialog and loads property items.
      * @param props - Widget props forwarded to the base dialog.
      */
     constructor(props?: WidgetProps<P>) {
         super(props);
 
+        this.afterInitDeferred = true;
         this.syncOrAsyncThen(this.getPropertyItemsData, this.getPropertyItemsDataAsync, itemsData => {
             this.propertyItemsReady(itemsData);
             this.afterInit();
+            this.raiseAfterInit();
         });
+    }
+
+    /**
+     * The entity type of the dialog, e.g. "Northwind.Order", which is the class name of the dialog without its root
+     * namespace and "Dialog" suffix, unless the dialog gives another one.
+     */
+    public get entityType(): string {
+        return this.getEntityType();
     }
 
     /**
@@ -81,6 +100,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
      * Cleans up the property grid, localizer, and toolbar buttons.
      */
     override destroy(): void {
+        this.onAfterLoadEntity?.clear();
         this.propertyGrid?.destroy();
         delete this.propertyGrid;
         this.localizer?.destroy();
@@ -498,6 +518,8 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         this.loadEntity(entity);
         this.entity = entity;
         this.afterLoadEntity();
+        EntityDialog.onAfterLoadEntity.notify({ dialog: this });
+        this.onAfterLoadEntity.notify({ dialog: this });
     }
 
     /**
@@ -1234,4 +1256,10 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
     static set defaultLanguageList(value: string[][]) {
         TranslationConfig.getLanguageList = () => value?.map(x => ({ id: x[0], text: x[1] }));
     }
+}
+
+/** The event args of the events of an entity dialog, e.g. `EntityDialog.onAfterInit`. */
+export interface EntityDialogEvent {
+    /** The dialog that raised the event. */
+    dialog: EntityDialog<any, any>;
 }

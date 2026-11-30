@@ -39,6 +39,7 @@ export * from "./ui/datagrid/quicksearchinput";
 export * from "./ui/datagrid/slickpager";
 export * from "./ui/datagrid/treegridmixin";
 export * from "./ui/dialogs/basedialog";
+export * from "./ui/dialogs/dialogaddons";
 export * from "./ui/dialogs/dialogextensions";
 export * from "./ui/dialogs/entitydialog";
 export * from "./ui/dialogs/entitylocalizer";

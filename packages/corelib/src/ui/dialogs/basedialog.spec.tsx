@@ -669,3 +669,53 @@ describe("BaseDialog additional branches", () => {
         dialog.destroy();
     });
 });
+
+describe("BaseDialog.onAfterInit", () => {
+    afterEach(() => {
+        BaseDialog.onAfterInit.clear();
+        document.body.innerHTML = "";
+    });
+
+    it("is raised once, when a plain dialog is opened first", () => {
+        const handler = vi.fn();
+        BaseDialog.onAfterInit.subscribe(handler);
+        const dialog = new BaseDialog({});
+        const own = vi.fn();
+        dialog.onAfterInit.subscribe(own);
+        expect(handler).not.toHaveBeenCalled();
+
+        dialog.dialogOpen();
+        expect(handler).toHaveBeenCalledWith({ dialog });
+        expect(own).toHaveBeenCalledTimes(1);
+
+        dialog.dialogClose();
+        dialog.dialogOpen();
+        expect(handler).toHaveBeenCalledTimes(1);
+        dialog.destroy();
+    });
+
+    it("is raised by a dialog that calls raiseAfterInit itself, before it is opened", () => {
+        class OwnDialog extends BaseDialog<any> {
+            constructor(props?: any) {
+                super(props);
+                this.raiseAfterInit();
+            }
+        }
+        const handler = vi.fn();
+        BaseDialog.onAfterInit.subscribe(handler);
+        const dialog = new OwnDialog({});
+        expect(handler).toHaveBeenCalledWith({ dialog });
+        dialog.dialogOpen();
+        expect(handler).toHaveBeenCalledTimes(1);
+        dialog.destroy();
+    });
+
+    it("clears the event of the dialog when destroyed", () => {
+        const dialog = new BaseDialog({});
+        const own = vi.fn();
+        dialog.onAfterInit.subscribe(own);
+        dialog.destroy();
+        dialog.onAfterInit.notify({ dialog });
+        expect(own).not.toHaveBeenCalled();
+    });
+});

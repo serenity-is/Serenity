@@ -295,6 +295,39 @@ export function PropertyTabPane(props: { active?: boolean, id?: string, children
 }
 
 /**
+ * Adds a tab to the tabs of a property grid, e.g. of the form of an entity dialog, after its own tabs: an item with
+ * the key, and an empty pane, which is returned to be filled, e.g. by a feature that adds a tab to the dialogs of some
+ * entities. The tab is shown by the tabs of the grid like its own ones.
+ * @param container - The element of the property grid, or one that contains it.
+ * @param opt - The key of the tab, e.g. "History", its title, and the id of its pane.
+ * @returns The pane of the tab, or null when the grid has no tabs.
+ */
+export function addPropertyTab(container: ParentNode, opt: { key: string, title: string, paneId: string }): HTMLElement | null {
+    const list = container?.querySelector<HTMLElement>("ul.property-tabs");
+    const panes = container?.querySelector<HTMLElement>(".property-panes");
+    if (!list || !panes)
+        return null;
+
+    const item = PropertyTabItem({ title: opt.title, paneId: opt.paneId });
+    const link = item.querySelector<HTMLElement>("a");
+    if (link)
+        link.dataset.tabkey = opt.key;
+    list.appendChild(item);
+    return panes.appendChild(PropertyTabPane({ id: opt.paneId }));
+}
+
+/**
+ * Gets the key of the active tab of a property grid, which is the key of a tab of its form, e.g. "General", or the key
+ * of a tab added with {@link addPropertyTab}.
+ * @param container - The element of the property grid, or one that contains it.
+ * @returns The key of the active tab, or null when the grid has no tabs.
+ */
+export function activePropertyTabKey(container: ParentNode): string | null {
+    return container?.querySelector<HTMLElement>("ul.property-tabs .active[data-tabkey], ul.property-tabs .nav-link.active")
+        ?.dataset.tabkey ?? null;
+}
+
+/**
  * Renders the categories container and populates it with fields for the given
  * property items, grouping them by category.
  * @param props - Categories rendering props.

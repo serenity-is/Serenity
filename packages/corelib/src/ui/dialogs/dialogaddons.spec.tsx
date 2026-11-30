@@ -1,0 +1,263 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { Fluent, type PropertyItemsData } from "../../base";
+import { Widget } from "../widgets/widget";
+import { DialogAddons, type DialogAddon } from "./dialogaddons";
+import { EntityDialog } from "./entitydialog";
+
+class TextEditor extends Widget<any> {
+    static override[Symbol.typeInfo] = this.registerClass("DialogAddonsTest.TextEditor");
+    static override createDefaultElement() { return document.createElement("input"); }
+    get value() { return (this.domNode as HTMLInputElement).value; }
+    set value(v: string) { (this.domNode as HTMLInputElement).value = v ?? ""; }
+}
+
+function items(withTabs: boolean): PropertyItemsData {
+    return {
+        items: [
+            { name: "OrderID", editorType: TextEditor, tab: withTabs ? "General" : undefined },
+            { name: "CustomerID", editorType: TextEditor, tab: withTabs ? "General" : undefined }
+        ],
+        additionalItems: []
+    };
+}
+
+// the entity types are "Tabbed.Order" and "Plain.Order", as the root namespace is left out
+class TabbedDialog extends EntityDialog<any, any> {
+    static override[Symbol.typeInfo] = this.registerClass("DialogAddonsTest.Tabbed.OrderDialog");
+    protected override getIdProperty() { return "OrderID"; }
+    protected override getPropertyItemsData() { return items(true); }
+}
+
+class PlainDialog extends EntityDialog<any, any> {
+    static override[Symbol.typeInfo] = this.registerClass("DialogAddonsTest.Plain.OrderDialog");
+    protected override getIdProperty() { return "OrderID"; }
+    protected override getPropertyItemsData() { return items(false); }
+}
+
+let addons: Record<string, DialogAddon[]>;
+let extra: Record<string, DialogAddon[]>;
+const factory = vi.fn();
+const update = vi.fn();
+const destroy = vi.fn();
+
+beforeAll(() => {
+    DialogAddons.registerComponent("Test.History", (host, context) => {
+        factory(host, context);
+        host.append(<div class="test-history">{String(context.entityId)}</div>);
+        return { update, destroy };
+    });
+    DialogAddons.addSource(entityType => Promise.resolve(addons[entityType] ?? []));
+    DialogAddons.addSource(entityType => extra[entityType] ?? []);
+    DialogAddons.enableAutoRegister(args => {
+        if (args.addon.Key === "Cancelled")
+            args.cancel = true;
+        if (args.addon.Key === "Renamed")
+            args.addon.Title = "Changed";
+    });
+});
+
+beforeEach(() => {
+    addons = {};
+    extra = {};
+    DialogAddons.reset();
+    factory.mockReset();
+    update.mockReset();
+    destroy.mockReset();
+});
+
+afterEach(() => {
+    document.body.innerHTML = "";
+});
+
+const historyTab: DialogAddon = {
+    Key: "History",
+    Placement: "tab",
+    Title: "History",
+    Component: "Test.History",
+    Options: { Service: "Test/History", Entity: "{OrderID}" }
+};
+
+function tabLink(dialog: EntityDialog<any, any>, key: string) {
+    return dialog.domNode.querySelector<HTMLElement>(`ul.property-tabs a[data-tabkey="${key}"]`);
+}
+
+async function ready(dialog: EntityDialog<any, any>, selector: string) {
+    await vi.waitFor(() => expect(dialog.domNode.querySelector(selector)).toBeTruthy());
+}
+
+describe("DialogAddons.fillTemplate", () => {
+    it("fills the placeholders of the fields", () => {
+        expect(DialogAddons.fillTemplate("~/Customer?id={CustomerID}&o={OrderID}", { CustomerID: "ALFKI", OrderID: 5 }))
+            .toBe("~/Customer?id=ALFKI&o=5");
+    });
+
+    it("reads nested fields and encodes when asked", () => {
+        expect(DialogAddons.fillTemplate("?q={Customer.Name}", { Customer: { Name: "A&B C" } }, true)).toBe("?q=A%26B%20C");
+    });
+
+    it("returns null when a placeholder has no value", () => {
+        expect(DialogAddons.fillTemplate("?id={CustomerID}", { CustomerID: "" })).toBeNull();
+        expect(DialogAddons.fillTemplate("?id={CustomerID}", {})).toBeNull();
+        expect(DialogAddons.fillTemplate(null, {})).toBeNull();
+    });
+
+    it("leaves a text without placeholders as it is", () => {
+        expect(DialogAddons.fillTemplate("~/Reports", {})).toBe("~/Reports");
+    });
+});
+
+describe("DialogAddons tabs", () => {
+    it("adds a tab and creates its component when the tab is shown", async () => {
+        addons["Tabbed.Order"] = [historyTab];
+        const dialog = new TabbedDialog({});
+        dialog["loadResponse"]({ Entity: { OrderID: 7, CustomerID: "ALFKI" } });
+        await vi.waitFor(() => expect(tabLink(dialog, "History")).toBeTruthy());
+
+        expect(factory).not.toHaveBeenCalled();
+        Fluent.trigger(tabLink(dialog, "History"), "shown.bs.tab");
+        expect(factory).toHaveBeenCalledTimes(1);
+        const [host, context] = factory.mock.calls[0];
+        expect(host.classList.contains("s-dialog-addon-pane")).toBe(true);
+        expect(context.entityType).toBe("Tabbed.Order");
+        expect(context.entityId).toBe(7);
+        expect(context.options).toEqual({ Service: "Test/History", Entity: "7" });
+        expect(dialog.domNode.querySelector(".test-history").textContent).toBe("7");
+
+        Fluent.trigger(tabLink(dialog, "History"), "shown.bs.tab");
+        expect(factory).toHaveBeenCalledTimes(1);
+        dialog.destroy();
+    });
+
+    it("updates the component when another record is loaded", async () => {
+        addons["Tabbed.Order"] = [historyTab];
+        const dialog = new TabbedDialog({});
+        dialog["loadResponse"]({ Entity: { OrderID: 7 } });
+        await vi.waitFor(() => expect(tabLink(dialog, "History")).toBeTruthy());
+        Fluent.trigger(tabLink(dialog, "History"), "shown.bs.tab");
+
+        dialog["loadResponse"]({ Entity: { OrderID: 8 } });
+        expect(update).toHaveBeenCalled();
+        expect(update.mock.calls.at(-1)[0].entityId).toBe(8);
+        dialog.destroy();
+    });
+
+    it("disables the tab for a new record unless ShowForNew", async () => {
+        addons["Tabbed.Order"] = [historyTab, { ...historyTab, Key: "Notes", ShowForNew: true }];
+        const dialog = new TabbedDialog({});
+        dialog["loadResponse"]({ Entity: {} });
+        await vi.waitFor(() => expect(tabLink(dialog, "Notes")).toBeTruthy());
+        expect(tabLink(dialog, "History").classList.contains("disabled")).toBe(true);
+        expect(tabLink(dialog, "Notes").classList.contains("disabled")).toBe(false);
+
+        dialog["loadResponse"]({ Entity: { OrderID: 3 } });
+        expect(tabLink(dialog, "History").classList.contains("disabled")).toBe(false);
+        dialog.destroy();
+    });
+
+    it("lets the handler leave out or change an addon", async () => {
+        addons["Tabbed.Order"] = [{ ...historyTab, Key: "Cancelled" }, { ...historyTab, Key: "Renamed" }, historyTab];
+        const dialog = new TabbedDialog({});
+        await vi.waitFor(() => expect(tabLink(dialog, "History")).toBeTruthy());
+        expect(tabLink(dialog, "Cancelled")).toBeNull();
+        expect(tabLink(dialog, "Renamed").textContent).toBe("Changed");
+        dialog.destroy();
+    });
+
+    it("merges the sources in their order, the first one winning a key", async () => {
+        addons["Tabbed.Order"] = [{ ...historyTab, Order: 2 }];
+        extra["Tabbed.Order"] = [{ ...historyTab, Title: "Other" }, { ...historyTab, Key: "First", Title: "First", Order: 1 }];
+        const dialog = new TabbedDialog({});
+        await vi.waitFor(() => expect(tabLink(dialog, "History")).toBeTruthy());
+        const keys = Array.from(dialog.domNode.querySelectorAll<HTMLElement>("ul.property-tabs a")).map(a => a.dataset.tabkey);
+        expect(keys).toEqual(["General", "First", "History"]);
+        expect(tabLink(dialog, "History").textContent).toBe("History");
+        dialog.destroy();
+    });
+
+    it("uses the key of the row of a dialog whose class has another name", async () => {
+        class SampleDialog extends EntityDialog<any, any> {
+            static override[Symbol.typeInfo] = this.registerClass("DialogAddonsTest.Samples.ProOrderDialog");
+            protected override getIdProperty() { return "OrderID"; }
+            protected override getPropertyItemsData() { return items(true); }
+            protected override getRowDefinition() { return { localTextPrefix: "Tabbed.Order" } as any; }
+        }
+        addons["Tabbed.Order"] = [historyTab];
+        const dialog = new SampleDialog({});
+        dialog["loadResponse"]({ Entity: { OrderID: 7 } });
+        await vi.waitFor(() => expect(tabLink(dialog, "History")).toBeTruthy());
+        Fluent.trigger(tabLink(dialog, "History"), "shown.bs.tab");
+        expect(factory.mock.calls[0][1].entityType).toBe("Tabbed.Order");
+        dialog.destroy();
+    });
+
+    it("adds nothing for an entity without addons", async () => {
+        const dialog = new TabbedDialog({});
+        await new Promise(r => setTimeout(r, 10));
+        expect(dialog.domNode.querySelectorAll("ul.property-tabs a").length).toBe(1);
+        expect(dialog.domNode.querySelector(".s-dialog-addons")).toBeNull();
+        dialog.destroy();
+    });
+
+    it("destroys the components when the dialog is closed", async () => {
+        addons["Tabbed.Order"] = [historyTab];
+        const dialog = new TabbedDialog({});
+        dialog["loadResponse"]({ Entity: { OrderID: 7 } });
+        await vi.waitFor(() => expect(tabLink(dialog, "History")).toBeTruthy());
+        Fluent.trigger(tabLink(dialog, "History"), "shown.bs.tab");
+        dialog.dialogOpen();
+        dialog.dialogClose();
+        expect(destroy).toHaveBeenCalled();
+    });
+});
+
+describe("DialogAddons buttons and menus", () => {
+    it("adds a toolbar button instead of a tab to a dialog without tabs", async () => {
+        addons["Plain.Order"] = [historyTab];
+        const dialog = new PlainDialog({});
+        dialog["loadResponse"]({ Entity: { OrderID: 7 } });
+        await ready(dialog, ".s-dialog-addon-button");
+        const button = dialog.domNode.querySelector<HTMLElement>(".s-dialog-addon-button");
+        expect(button.dataset.addon).toBe("History");
+        expect(button.hidden).toBe(false);
+        dialog.destroy();
+    });
+
+    it("shows a link button only when its placeholders have values, taken from the edits", async () => {
+        addons["Plain.Order"] = [{
+            Key: "Customer", Placement: "button", Title: "Customer", Url: "~/Customers?id={CustomerID}", Target: "_blank"
+        }];
+        const open = vi.spyOn(window, "open").mockImplementation(() => null);
+        const dialog = new PlainDialog({});
+        dialog["loadResponse"]({ Entity: { OrderID: 7 } });
+        await ready(dialog, ".s-dialog-addon-button");
+        const button = dialog.domNode.querySelector<HTMLElement>(".s-dialog-addon-button");
+        expect(button.hidden).toBe(true);
+
+        const input = dialog.domNode.querySelector<HTMLInputElement>(`#${dialog.idPrefix}CustomerID`);
+        input.value = "A B";
+        Fluent.trigger(input, "change");
+        expect(button.hidden).toBe(false);
+
+        button.click();
+        expect(open).toHaveBeenCalledWith(expect.stringContaining("Customers?id=A%20B"), "_blank");
+        open.mockRestore();
+        dialog.destroy();
+    });
+
+    it("puts menu items in a dropdown, shown on their tab", async () => {
+        addons["Tabbed.Order"] = [
+            { Key: "Print", Placement: "menu", Title: "Print", Url: "~/Print/{OrderID}", VisibleOnTab: "General" },
+            { Key: "Other", Placement: "menu", Title: "Other", Url: "~/Other", VisibleOnTab: "Elsewhere" }
+        ];
+        const dialog = new TabbedDialog({});
+        dialog["loadResponse"]({ Entity: { OrderID: 7 } });
+        await ready(dialog, ".s-dialog-addon-menu");
+        const menu = dialog.domNode.querySelector<HTMLElement>(".s-dialog-addon-menu");
+        const items = Array.from(menu.querySelectorAll<HTMLElement>("li"));
+        expect(items.map(x => x.textContent.trim())).toEqual(["Print", "Other"]);
+        expect(items[0].hidden).toBe(false);
+        expect(items[1].hidden).toBe(true);
+        expect(menu.hidden).toBe(false);
+        dialog.destroy();
+    });
+});

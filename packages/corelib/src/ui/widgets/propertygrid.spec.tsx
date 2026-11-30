@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { addLocalText, PropertyItem, setScriptData } from "../../base";
 import {
+    activePropertyTabKey,
+    addPropertyTab,
     PropertyCategories,
     PropertyCategory,
     PropertyCategoryTitle,
@@ -783,5 +785,57 @@ describe("PropertyFieldCaption hints", () => {
         });
         // determineText returns the hint text (without backtick) when no localized text is found
         expect(label.title).toBe("NonExistentHint");
+    });
+});
+
+describe("addPropertyTab", () => {
+    it("returns null when the grid has no tabs", () => {
+        const pg = new PropertyGrid({ items: [{ name: "F1", editorType: TestEditor }] }).init();
+        expect(addPropertyTab(pg.domNode, { key: "History", title: "History", paneId: "pane_History" })).toBeNull();
+        expect(activePropertyTabKey(pg.domNode)).toBeNull();
+        pg.destroy();
+    });
+
+    it("adds an item with the key and an empty pane after the tabs of the form", () => {
+        const pg = new PropertyGrid({
+            items: [
+                { name: "F1", editorType: TestEditor, tab: "General" },
+                { name: "F2", editorType: TestEditor, tab: "Details" }
+            ]
+        }).init();
+
+        const pane = addPropertyTab(pg.domNode, { key: "History", title: "History", paneId: "pane_History" });
+        expect(pane).toBeTruthy();
+        expect(pane.id).toBe("pane_History");
+        expect(pane.classList.contains("tab-pane")).toBe(true);
+        expect(pane.childElementCount).toBe(0);
+
+        const links = Array.from(pg.domNode.querySelectorAll<HTMLElement>("ul.property-tabs a"));
+        expect(links.map(x => x.dataset.tabkey)).toEqual(["General", "Details", "History"]);
+        expect(links[2].textContent).toBe("History");
+        expect(pg.domNode.querySelector(".property-panes").lastElementChild).toBe(pane);
+        pg.destroy();
+    });
+});
+
+describe("activePropertyTabKey", () => {
+    it("returns the key of the active tab", () => {
+        const pg = new PropertyGrid({
+            items: [
+                { name: "F1", editorType: TestEditor, tab: "General" },
+                { name: "F2", editorType: TestEditor, tab: "Details" }
+            ]
+        }).init();
+        addPropertyTab(pg.domNode, { key: "History", title: "History", paneId: "pane_History2" });
+
+        const links = Array.from(pg.domNode.querySelectorAll<HTMLElement>("ul.property-tabs a"));
+        links.forEach(x => x.classList.remove("active"));
+        links[0].classList.add("active");
+        expect(activePropertyTabKey(pg.domNode)).toBe("General");
+
+        links[0].classList.remove("active");
+        links[2].classList.add("active");
+        expect(activePropertyTabKey(pg.domNode)).toBe("History");
+        pg.destroy();
     });
 });

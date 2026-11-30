@@ -3,6 +3,7 @@ import { Authorization, Fluent, PropertyItemsData, Validator } from "../../base"
 import { ScriptData } from "../../compat";
 import { SubDialogHelper } from "../helpers/subdialoghelper";
 import { Widget } from "../widgets/widget";
+import { BaseDialog } from "./basedialog";
 import { EntityDialog } from "./entitydialog";
 
 function getIdProperty(dialog: EntityDialog<any, any>): string {
@@ -2484,4 +2485,55 @@ describe("EntityDialog.destroy", () => {
         expect(dialog.domNode == null).toBe(true);
     });
 
+});
+describe("EntityDialog events", () => {
+    class EventDialog extends EntityDialog<any, any> {
+        getPropertyItemsData() { return mockPropertyItemsData(); }
+        static [Symbol.typeInfo] = this.registerClass("MyProject.Northwind.OrderDialog");
+    }
+
+    afterEach(() => {
+        BaseDialog.onAfterInit.clear();
+        EntityDialog.onAfterLoadEntity.clear();
+    });
+
+    it("gives the entity type", () => {
+        const dialog = new EventDialog({});
+        expect(dialog.entityType).toBe("Northwind.Order");
+        dialog.destroy();
+    });
+
+    it("raises the onAfterInit of BaseDialog after it is initialized, before it is opened", () => {
+        const handler = vi.fn(({ dialog }) => {
+            expect(dialog.propertyGrid).toBeTruthy();
+        });
+        BaseDialog.onAfterInit.subscribe(handler);
+        const dialog = new EventDialog({});
+        expect(handler).toHaveBeenCalledTimes(1);
+        expect(handler.mock.calls[0][0].dialog).toBe(dialog);
+        dialog.destroy();
+    });
+
+    it("raises onAfterLoadEntity of the class and the instance after an entity is loaded", () => {
+        const dialog = new EventDialog({});
+        const staticHandler = vi.fn();
+        const instanceHandler = vi.fn(({ dialog }) => {
+            expect(dialog.entityId).toBe(5);
+        });
+        EntityDialog.onAfterLoadEntity.subscribe(staticHandler);
+        dialog.onAfterLoadEntity.subscribe(instanceHandler);
+        loadResponse(dialog, { Entity: { ID: 5 } });
+        expect(staticHandler).toHaveBeenCalledWith({ dialog });
+        expect(instanceHandler).toHaveBeenCalledTimes(1);
+        dialog.destroy();
+    });
+
+    it("clears the events of the instance when destroyed", () => {
+        const dialog = new EventDialog({});
+        const handler = vi.fn();
+        dialog.onAfterLoadEntity.subscribe(handler);
+        dialog.destroy();
+        dialog.onAfterLoadEntity.notify({ dialog });
+        expect(handler).not.toHaveBeenCalled();
+    });
 });
