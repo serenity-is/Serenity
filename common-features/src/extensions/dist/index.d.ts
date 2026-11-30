@@ -1,4 +1,4 @@
-import { BaseDialog, ClassTypeInfo, DataGrid, DeleteResponse, DialogButton, DialogOptions, DialogType, EditorProps, EditorTypeInfo, EmailAddressEditor, EntityDialog, EntityGrid, Formatter, FormatterTypeInfo, IconClassName, IGetEditValue, ISetEditValue, ListRequest, ListResponse, PasswordEditor, PrefixedContext, PropertyDialog, PropertyItem, RenderableContent, SaveInitiator, SaveResponse, ServiceError, ServiceOptions, ServiceRequest, ServiceResponse, SettingStorage, ToolButton, Widget, WidgetProps } from '@serenity-is/corelib';
+import { BaseDialog, ClassTypeInfo, DataGrid, DeleteResponse, DialogAddonSource, DialogButton, DialogOptions, DialogType, EditorProps, EditorTypeInfo, EmailAddressEditor, EntityDialog, EntityGrid, Formatter, FormatterTypeInfo, IconClassName, IGetEditValue, ISetEditValue, ListRequest, ListResponse, PasswordEditor, PrefixedContext, PropertyDialog, PropertyItem, RenderableContent, SaveInitiator, SaveResponse, ServiceError, ServiceOptions, ServiceRequest, ServiceResponse, SettingStorage, ToolButton, Widget, WidgetProps } from '@serenity-is/corelib';
 import { FormatterContext, FormatterResult, GridOptions } from '@serenity-is/sleekgrid';
 
 export declare class BasicProgressDialog<P = {}> extends BaseDialog<P> {
@@ -58,6 +58,12 @@ export declare class BulkServiceAction {
     get_errorCount(): number;
     set_errorCount(value: number): void;
 }
+/**
+ * A source of the addons of the dialogs (see DialogAddons.addSource of corelib) that asks the providers of the server
+ * (IDialogAddonProvider) with the DialogAddon service, e.g. for the History tab of the audit log. An entity type that
+ * the server can't give the addons of has none.
+ */
+export declare const serverDialogAddonSource: DialogAddonSource;
 export interface EntityLink {
     DialogType?: string;
     DialogId?: any;
@@ -526,6 +532,35 @@ export declare const ChangePasswordValidationTexts: {
     };
     readonly TooManyRequests: string;
 };
+export interface DialogAddon {
+    Key?: string;
+    Placement?: string;
+    Title?: string;
+    Icon?: string;
+    Hint?: string;
+    Order?: number;
+    Component?: string;
+    Url?: string;
+    Target?: string;
+    VisibleOnTab?: string;
+    ShowForNew?: boolean;
+    Options?: {
+        [key: string]: any;
+    };
+}
+export interface DialogAddonListRequest extends ServiceRequest {
+    EntityType?: string;
+}
+export interface DialogAddonListResponse extends ServiceResponse {
+    Addons?: DialogAddon[];
+}
+export declare namespace DialogAddonService {
+    const baseUrl = "Extensions/DialogAddon";
+    function List(request: DialogAddonListRequest, onSuccess?: (response: DialogAddonListResponse) => void, opt?: ServiceOptions<any>): PromiseLike<DialogAddonListResponse>;
+    const Methods: {
+        readonly List: "Extensions/DialogAddon/List";
+    };
+}
 export declare const DialogUtilsTexts: {
     asKey(): typeof DialogUtilsTexts;
     asTry(): typeof DialogUtilsTexts;
