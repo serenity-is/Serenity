@@ -4,6 +4,23 @@ namespace webTexts {
     export declare namespace Controls {
         export function asKey(): typeof Controls;
         export function asTry(): typeof Controls;
+        namespace Buttons {
+            export function asKey(): typeof Buttons;
+            export function asTry(): typeof Buttons;
+            export const Clear: string;
+            export const ClearFilters: string;
+            export const Close: string;
+            export const CopyLink: string;
+            export const Delete: string;
+            export const Discard: string;
+            export const Edit: string;
+            export const ExportCsv: string;
+            export const MoreActions: string;
+            export const Open: string;
+            export const Refresh: string;
+            export const Retry: string;
+            export const Save: string;
+        }
         namespace CheckTreeEditor {
             export function asKey(): typeof CheckTreeEditor;
             export function asTry(): typeof CheckTreeEditor;
@@ -279,6 +296,7 @@ namespace webTexts {
 
 const textsProxy: typeof webTexts = proxyTexts({}, '', {
     Controls: {
+        Buttons: {},
         CheckTreeEditor: {},
         ColumnPickerDialog: {},
         DataGrid: {},
@@ -300,6 +318,8 @@ const textsProxy: typeof webTexts = proxyTexts({}, '', {
     Validation: {}
 }) as any;
 
+/** The texts of the buttons that many pages and dialogs share, e.g. Save, Refresh or Discard changes. */
+export const ButtonTexts = textsProxy.Controls.Buttons;
 export const CheckTreeEditorTexts = textsProxy.Controls.CheckTreeEditor;
 export const ColumnPickerDialogTexts = textsProxy.Controls.ColumnPickerDialog;
 export const DataGridTexts = textsProxy.Controls.DataGrid;
