@@ -13,7 +13,7 @@ public class DefaultSensitiveTableRegistry : ISensitiveTableRegistry
     /// </summary>
     public static readonly IReadOnlySet<string> DefaultSchemas = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "dbo", "public" };
 
-    private readonly (SensitiveTablePattern Pattern, Regex Name)[] patterns;
+    private readonly (SensitiveTablePattern Pattern, WildcardPattern Name)[] patterns;
 
     /// <summary>
     /// Creates the registry of the rows and the assemblies of a type source.
@@ -43,10 +43,7 @@ public class DefaultSensitiveTableRegistry : ISensitiveTableRegistry
             .Where(x => x != null)
             .Select(x => x!)
             .Distinct()
-            .Select(x => (x, new Regex("^" + Regex.Escape(x.Name)
-                .Replace(@"\*", ".*", StringComparison.Ordinal)
-                .Replace(@"\?", ".", StringComparison.Ordinal) + "$",
-                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)))];
+            .Select(x => (x, new WildcardPattern(x.Name)))];
     }
 
     private static IEnumerable<string> Collect(ITypeSource typeSource)

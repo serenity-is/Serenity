@@ -74,7 +74,8 @@ public partial class LocalTextDataScript(ILocalTextRegistry localTextRegistry, I
         if (string.IsNullOrEmpty(includes))
             includes = "$^";
 
-        var regex = new Regex(includes, RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        // not compiled, as it is used once for each script that is made
+        var regex = new Regex(includes, RegexOptions.IgnoreCase);
         var texts = registry is LocalTextRegistry ltr ? 
             ltr.GetAllAvailableTextsInLanguage(languageId, isPending) : [];
 
