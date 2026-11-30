@@ -14,5 +14,15 @@ public interface IAuditLog
     /// <param name="connection">A connection to the database of the log to write it with, e.g. the one of a unit of work
     /// when the log is in the same database, so that it is written in its transaction and only if it commits. It is
     /// written with a connection of its own when null.</param>
-    void Write(AuditEvent auditEvent, IDbConnection? connection = null);
+    /// <returns>The ID of the event, or null when it is not written, e.g. as the log is turned off.</returns>
+    long? Write(AuditEvent auditEvent, IDbConnection? connection = null);
+
+    /// <summary>
+    /// Sets the texts of the values of the changes of an event that is written, e.g. the names of the records that the IDs
+    /// of foreign keys refer to, which are found after the transaction of a save commits, so that finding them doesn't
+    /// hold its locks. The changes are the ones of the event, in their order; the ones without texts are left as they are.
+    /// </summary>
+    /// <param name="eventId">The ID of the event.</param>
+    /// <param name="changes">The changes of the event, in the order they were written.</param>
+    void UpdateChangeTexts(long eventId, IReadOnlyList<AuditChange> changes);
 }

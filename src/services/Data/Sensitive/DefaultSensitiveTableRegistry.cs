@@ -25,10 +25,17 @@ public class DefaultSensitiveTableRegistry : ISensitiveTableRegistry
     }
 
     /// <summary>
-    /// Creates a registry of some patterns.
+    /// Creates a registry of some patterns, e.g. for a test.
     /// </summary>
     /// <param name="patterns">The patterns, e.g. "aud_*" or "dbo.Users".</param>
-    public DefaultSensitiveTableRegistry(IEnumerable<string> patterns)
+    public static DefaultSensitiveTableRegistry FromPatterns(IEnumerable<string> patterns) => new(patterns);
+
+    /// <summary>
+    /// Creates a registry of some patterns. It is not public, as the dependency injection would not know which of the
+    /// constructors to use.
+    /// </summary>
+    /// <param name="patterns">The patterns, e.g. "aud_*" or "dbo.Users".</param>
+    protected DefaultSensitiveTableRegistry(IEnumerable<string> patterns)
     {
         ArgumentNullException.ThrowIfNull(patterns);
         this.patterns = [.. patterns

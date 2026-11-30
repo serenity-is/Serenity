@@ -16,7 +16,7 @@ public class DefaultSensitiveTableRegistryTests
     [InlineData("hr", "Salaries", true)]
     public void A_Pattern_Matches_Its_Tables(string? schema, string table, bool sensitive)
     {
-        var registry = new DefaultSensitiveTableRegistry(["aud_*", "Log?", "sales.Payments", "[hr].[Salaries]", "", " "]);
+        var registry = DefaultSensitiveTableRegistry.FromPatterns(["aud_*", "Log?", "sales.Payments", "[hr].[Salaries]", "", " "]);
 
         Assert.Equal(sensitive, registry.IsSensitive(schema, table));
     }

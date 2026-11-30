@@ -44,4 +44,15 @@ public class AuditChange
     /// Gets or sets the value after the change in its invariant text, null when it is empty or is not kept.
     /// </summary>
     public string? NewValue { get; set; }
+
+    /// <summary>
+    /// Gets or sets the text of the value before the change, as it was then, e.g. the name of the record that an ID of a
+    /// foreign key refers to, so that it reads well after that record is renamed or deleted.
+    /// </summary>
+    public string? OldText { get; set; }
+
+    /// <summary>
+    /// Gets or sets the text of the value after the change, as it was then.
+    /// </summary>
+    public string? NewText { get; set; }
 }
