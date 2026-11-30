@@ -206,9 +206,9 @@ export class GridRadioSelectionMixin {
             toolTip: ' ',
             id: UtilityColumns.radioId,
             resizable: false,
-            width: 27,
-            minWidth: 27,
-            maxWidth: 27,
+            width: 32,
+            minWidth: 32,
+            maxWidth: 32,
             // not a data column, so the group cell should start after it and the data rows of a
             // group should be indented after it
             skipGroupCell: true,
