@@ -801,7 +801,7 @@ export declare class OrderDetailDialog extends GridEditorDialog<OrderDetailRow> 
     protected getRowDefinition(): typeof OrderDetailRow;
     protected getService(): string;
     protected form: OrderDetailForm;
-    constructor(props: WidgetProps<any>);
+    protected deferredInit(): Promise<void>;
 }
 export declare class OrderDetailsEditor<P = {}> extends GridEditorBase<OrderDetailRow, P> {
     static [Symbol.typeInfo]: EditorTypeInfo<"Serenity.Demo.Northwind.">;
@@ -1304,7 +1304,7 @@ export declare class CustomerDialog<P = {}> extends EntityDialog<CustomerRow, P>
     protected form: CustomerForm;
     private ordersGrid;
     private loadedState;
-    constructor(props: WidgetProps<P>);
+    protected deferredInit(): Promise<void>;
     initDialog(): void;
     getSaveState(): string;
     protected loadResponse(data: any): void;
@@ -1403,7 +1403,7 @@ export declare class ProductGrid<P = {}> extends EntityGrid<ProductRow, P> {
     protected getRowDefinition(): typeof ProductRow;
     protected getService(): string;
     private pendingChanges;
-    constructor(props: WidgetProps<P>);
+    protected deferredInit(): Promise<void>;
     protected getButtons(): ToolButton[];
     protected onViewProcessData(response: any): ListResponse<ProductRow>;
     private numericInputFormatter;

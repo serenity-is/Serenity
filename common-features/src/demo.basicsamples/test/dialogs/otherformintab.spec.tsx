@@ -21,8 +21,9 @@ afterEach(async () => {
     document.body.innerHTML = "";
 });
 
-function createWrapper() {
-    return new EntityDialogWrapper(new OtherFormInTabDialog({}));
+async function createWrapper() {
+    const wrapper = await new EntityDialogWrapper(new OtherFormInTabDialog({})).initAsync();
+    return wrapper;
 }
 
 async function close(wrapper: EntityDialogWrapper<any>) {
@@ -56,21 +57,21 @@ describe("OtherFormInTabGrid", () => {
 
 describe("OtherFormInTabDialog", () => {
     it("extends the order dialog and renders tabs", async () => {
-        const wrapper = createWrapper();
+        const wrapper = await createWrapper();
         expect(wrapper.actual instanceof OrderDialog).toBe(true);
         expect(wrapper.actual["renderContents"]()).toBeTruthy();
         await close(wrapper);
     });
 
     it("exposes the customer id", async () => {
-        const wrapper = createWrapper();
+        const wrapper = await createWrapper();
         wrapper.actual["form"].CustomerID.value = 5 as any;
         expect(wrapper.actual.customerId).toBe(5);
         await close(wrapper);
     });
 
     it("loads an empty customer grid when no customer is selected", async () => {
-        const wrapper = createWrapper();
+        const wrapper = await createWrapper();
         const load = vi.spyOn(wrapper.actual["customerPropertyGrid"], "load");
         wrapper.actual["form"].CustomerID.value = null;
         wrapper.actual["form"].CustomerID.element.trigger("change");
@@ -79,7 +80,7 @@ describe("OtherFormInTabDialog", () => {
     });
 
     it("retrieves the customer when a customer is selected", async () => {
-        const wrapper = createWrapper();
+        const wrapper = await createWrapper();
         const retrieve = mockRetrieve();
         const load = vi.spyOn(wrapper.actual["customerPropertyGrid"], "load");
         wrapper.actual["form"].CustomerID.value = "ALFKI";
@@ -91,7 +92,7 @@ describe("OtherFormInTabDialog", () => {
     });
 
     it("disables the customer tab on load when there is no customer", async () => {
-        const wrapper = createWrapper();
+        const wrapper = await createWrapper();
         mockRetrieve();
         const setDisabled = vi.spyOn(corelib.TabsExtensions, "setDisabled");
         wrapper.actual["loadEntity"]({ OrderID: 1 } as any);
@@ -101,7 +102,7 @@ describe("OtherFormInTabDialog", () => {
     });
 
     it("saves the customer details", async () => {
-        const wrapper = createWrapper();
+        const wrapper = await createWrapper();
         wrapper.actual["form"].CustomerID.value = "ALFKI";
         vi.spyOn(wrapper.actual["customerValidator"], "form").mockReturnValue(true);
         const update = vi.spyOn(CustomerService, "Update").mockImplementation(((request: any, onSuccess: any) => {
@@ -120,7 +121,7 @@ describe("OtherFormInTabDialog", () => {
     });
 
     it("does not save the customer when validation fails", async () => {
-        const wrapper = createWrapper();
+        const wrapper = await createWrapper();
         wrapper.actual["form"].CustomerID.value = "ALFKI";
         vi.spyOn(wrapper.actual["customerValidator"], "form").mockReturnValue(false);
         const update = vi.spyOn(CustomerService, "Update").mockImplementation((() => Promise.resolve({})) as any);
@@ -130,7 +131,7 @@ describe("OtherFormInTabDialog", () => {
     });
 
     it("does not save when there is no customer selected", async () => {
-        const wrapper = createWrapper();
+        const wrapper = await createWrapper();
         wrapper.actual["form"].CustomerID.value = null;
         const update = vi.spyOn(CustomerService, "Update").mockImplementation((() => Promise.resolve({})) as any);
         wrapper.actual["customerSaveClick"]();

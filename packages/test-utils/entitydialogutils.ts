@@ -7,6 +7,16 @@ export class EntityDialogWrapper<TDialog extends EntityDialog<any, any>> {
         this.actual.init();
     }
 
+    /**
+     * Waits until the dialog is initialized, which a dialog that defers its initialization (see Widget.isDeferredInit) may
+     * not be when it is wrapped, e.g. `const dialog = await new EntityDialogWrapper(new MyDialog()).initAsync()`.
+     * @returns A promise of this wrapper.
+     */
+    async initAsync(): Promise<this> {
+        await this.actual.initAsync();
+        return this;
+    }
+
     clickDeleteButton(): Promise<void> {
         var button = this.actual.element.findFirst(".delete-button");
         if (!button.length)

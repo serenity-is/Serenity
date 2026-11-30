@@ -9,6 +9,7 @@ import { Widget, WidgetProps } from "../widgets/widget";
 import { getWidgetFrom, tryGetWidget } from "../widgets/widgetutils";
 import { QuickFilter } from "./quickfilter";
 import { QuickFilterPlaceholder } from "./quickfilterplaceholder";
+import { Attributes } from "../../types/attributes";
 
 /**
  * Options for the {@link QuickFilterBar} widget.
@@ -32,6 +33,13 @@ export interface QuickFilterBarOptions {
      * Default is {@link QuickFilterBarDefaults.collapsible}.
      */
     collapsible?: boolean;
+    /**
+     * Asks the editors of the filters whose classes support both (see Widget.isDeferredInit) to defer their
+     * initialization (true), e.g. to load their lookups asynchronously, which a grid that defers its own sets, or to
+     * initialize in their constructors (false); {@link QuickFilterBar.getEditorsLoading} waits for the ones that defer
+     * it. The bar itself always initializes in its constructor.
+     */
+    deferInit?: boolean;
 }
 
 /** What {@link QuickFilterBarDefaults.filterAdded} is called with, for a filter that is added to a bar. */
@@ -100,7 +108,9 @@ export interface QuickFilterItemData<TWidget> {
  */
 export class QuickFilterBar<P extends QuickFilterBarOptions = QuickFilterBarOptions> extends Widget<P> {
 
-    static override[Symbol.typeInfo] = this.registerClass(nsSerenity);
+    // it has nothing to wait for, and the ones that create it use it at once, so it initializes in its constructor,
+    // whatever Widget.defaultDeferInit says
+    static override[Symbol.typeInfo] = this.registerClass(nsSerenity, [Attributes.deferInit(false)]);
 
     /** The defaults of the quick filter bars, see {@link QuickFilterBarDefaults}. */
     public static readonly defaults: QuickFilterBarDefaults = {
@@ -379,6 +389,8 @@ export class QuickFilterBar<P extends QuickFilterBarOptions = QuickFilterBarOpti
         const createWidget = (type: { new(options?: TOptions): TWidget, prototype: TWidget }, place: (el: HTMLElement) => void) => Widget.create({
             type,
             options: {
+                // an editor whose class supports both does as the grid does, see QuickFilterBarOptions.deferInit
+                deferInit: !!this.options.deferInit,
                 element: el => {
                     if (opt.field)
                         el.setAttribute('id', this.options.idPrefix + opt.field);
@@ -403,15 +415,28 @@ export class QuickFilterBar<P extends QuickFilterBarOptions = QuickFilterBarOpti
                 this.submitHandlers = this.submitHandlers?.filter(h => h !== submitHandler);
         });
 
-        const activate = (w: TWidget) => {
-            opt.init?.(w);
-            QuickFilterBar.defaults.filterAdded?.({ bar: this, filter: opt, element: qfElement, label: qfLabel, widget: w });
-            w.changeSelect2(e1 => {
-                // use timeout give cascaded dropdowns a chance to update / clear themselves; while all the filters
-                // are cleared, their changes are told once, see clear
-                window.setTimeout(() => !this.clearing && this.onChange && this.onChange(e1), 0);
-            });
+        const activate = (w: TWidget, value?: any) => {
             removeHandlerOnDisposing(w);
+            const ready = () => {
+                if (!this.domNode || !w.domNode)
+                    return;
+                // before listening to the changes, as this is not a change of the value of the quick filter
+                if (value != null)
+                    EditorUtils.setValue(w, value);
+                opt.init?.(w);
+                QuickFilterBar.defaults.filterAdded?.({ bar: this, filter: opt, element: qfElement, label: qfLabel, widget: w });
+                w.changeSelect2(e1 => {
+                    // use timeout give cascaded dropdowns a chance to update / clear themselves; while all the filters
+                    // are cleared, their changes are told once, see clear
+                    window.setTimeout(() => !this.clearing && this.onChange && this.onChange(e1), 0);
+                });
+            };
+
+            // an editor that defers its initialization, e.g. loading its lookup, gets its value once it has its items
+            if ((w as any)["initialized"] === false)
+                this.trackLoading(w.initAsync().then(ready, () => { }));
+            else
+                ready();
         };
 
         const submitHandler = (request: ListRequest) => {
@@ -460,7 +485,7 @@ export class QuickFilterBar<P extends QuickFilterBarOptions = QuickFilterBarOpti
             widget = placeholder as Widget<any> as TWidget;
             removeHandlerOnDisposing(placeholder);
 
-            opt.type.then(type => {
+            this.trackLoading(opt.type.then(type => {
                 // the bar or the quick filter is destroyed meanwhile
                 if (!this.domNode || placeholder.domNode?.parentNode !== qfElement)
                     return;
@@ -469,11 +494,8 @@ export class QuickFilterBar<P extends QuickFilterBarOptions = QuickFilterBarOpti
                 widget = loaded;
                 const value = placeholder.value;
                 placeholder.destroy();
-                // before listening to the changes, as this is not a change of the value of the quick filter
-                if (value != null)
-                    EditorUtils.setValue(loaded, value);
-                activate(loaded);
-            });
+                activate(loaded, value);
+            }));
         }
         else {
             widget = createWidget(opt.type, el => qfElement.append(el));
@@ -481,6 +503,28 @@ export class QuickFilterBar<P extends QuickFilterBarOptions = QuickFilterBarOpti
         }
 
         return widget;
+    }
+
+    /** The editors that are still loading, see {@link getEditorsLoading}. */
+    declare private loading: Set<PromiseLike<unknown>>;
+
+    private trackLoading(promise: PromiseLike<unknown>) {
+        const loading = this.loading ??= new Set();
+        const tracked = Promise.resolve(promise).then(() => { loading.delete(tracked); }, () => { loading.delete(tracked); });
+        loading.add(tracked);
+    }
+
+    /**
+     * Gets a promise for the editors of the filters that are still loading, as their types are loaded on demand, or as
+     * they defer their initialization, e.g. loading their lookups, see {@link QuickFilterBarOptions.deferInit}, so that
+     * their values, e.g. the initial ones or the ones of a restored state, are set once they have their items.
+     * @returns The promise, or null when all the editors are loaded.
+     */
+    public getEditorsLoading(): Promise<void> | null {
+        if (!this.loading?.size)
+            return null;
+        // an editor whose type loaded on demand may start its initialization after, so it is waited for too
+        return Promise.all(Array.from(this.loading)).then(() => this.getEditorsLoading());
     }
 
     /**

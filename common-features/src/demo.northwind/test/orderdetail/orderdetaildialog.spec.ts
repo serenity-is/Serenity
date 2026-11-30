@@ -23,8 +23,8 @@ afterEach(() => {
 });
 
 describe("OrderDetailDialog", () => {
-    it("wires up form, row and service", () => {
-        const dialog = new OrderDetailDialog({});
+    it("wires up form, row and service", async () => {
+        const dialog = await new OrderDetailDialog({}).initAsync();
         expect(dialog["getFormKey"]()).toBe(OrderDetailForm.formKey);
         expect(dialog["getRowDefinition"]()).toBe(OrderDetailRow);
         expect(dialog["getService"]()).toBe(OrderDetailService.baseUrl);
@@ -37,7 +37,7 @@ describe("OrderDetailDialog", () => {
         let ruleCb: any;
         vi.spyOn(DecimalEditor.prototype as any, "addValidationRule").mockImplementation((...args: any[]) => { ruleCb = args[args.length - 1]; });
 
-        const dialog = new OrderDetailDialog({});
+        const dialog = await new OrderDetailDialog({}).initAsync();
         const form: any = dialog["form"];
         const productEditor: any = { value: "1" };
         const unitPrice: any = { value: null };

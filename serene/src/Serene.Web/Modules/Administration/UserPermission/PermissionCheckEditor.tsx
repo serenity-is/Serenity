@@ -1,6 +1,6 @@
 import {
     Culture, DataGrid, Fluent, GridUtils, Grouping, IGetEditValue, ISetEditValue, SlickFormatting, SlickTreeHelper,
-    ToolButton, WidgetProps, getRemoteDataAsync, localText, stripDiacritics, toGrouping
+    ToolButton, getRemoteDataAsync, localText, stripDiacritics, toGrouping
 } from "@serenity-is/corelib";
 import { Column } from "@serenity-is/sleekgrid";
 import { UserPermissionDialogTexts, UserPermissionRow } from "../../ServerTypes/Administration";
@@ -30,8 +30,8 @@ export class PermissionCheckEditor<P extends PermissionCheckEditorOptions = Perm
     declare private searchText: string;
     declare private byParentKey: Grouping<PermissionCheckItem>;
 
-    constructor(props: WidgetProps<P>) {
-        super(props);
+    protected override async deferredInit() {
+        await super.deferredInit();
 
         const titleByKey: Record<string, string> = {};
         this.getSortedGroupAndPermissionKeys(titleByKey, (permissionKeys) => {
@@ -58,8 +58,8 @@ export class PermissionCheckEditor<P extends PermissionCheckEditorOptions = Perm
                 this.value = this.options.value as UserPermissionRow[];
         }
 
-        this.implicitPermissions = props.implicitPermissions;
-        this.rolePermissions = props.rolePermissions;
+        this.implicitPermissions = this.options.implicitPermissions;
+        this.rolePermissions = this.options.rolePermissions;
     }
 
     private getItemGrantRevokeClass(item: PermissionCheckItem, grant: boolean): string {

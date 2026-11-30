@@ -1,3 +1,4 @@
+import * as corelib from "@serenity-is/corelib";
 import { setScriptData } from "@serenity-is/corelib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PermissionCheckEditor } from "../../../Modules/Administration/UserPermission/PermissionCheckEditor";
@@ -24,14 +25,16 @@ afterEach(() => {
 });
 
 async function createEditor(props: any = {}) {
-    const editor = new PermissionCheckEditor({ implicitPermissions: {}, ...props });
+    const editor = await new PermissionCheckEditor({ implicitPermissions: {}, ...props }).initAsync();
     await new Promise(resolve => setTimeout(resolve, 20));
     return editor;
 }
 
 describe("PermissionCheckEditor", () => {
-    it("returns the passed value while not initialized", () => {
-        const editor = new PermissionCheckEditor({ value: [{ PermissionKey: "Administration:Users" }] });
+    it("returns the passed value while not initialized", async () => {
+        // the permission keys never arrive, so the items are not loaded
+        vi.spyOn(corelib, "getRemoteDataAsync").mockReturnValue(new Promise(() => { }));
+        const editor = await new PermissionCheckEditor({ value: [{ PermissionKey: "Administration:Users" }] }).initAsync();
         expect(editor.value).toEqual([{ PermissionKey: "Administration:Users" }]);
     });
 
@@ -94,7 +97,7 @@ describe("PermissionCheckEditor", () => {
     });
 
     it("ignores callbacks when destroyed before remote data resolves", async () => {
-        const editor = new PermissionCheckEditor({});
+        const editor = await new PermissionCheckEditor({}).initAsync();
         editor.destroy();
         await new Promise(resolve => setTimeout(resolve, 20));
         expect(editor.domNode == null || editor["view"] == null).toBeDefined();

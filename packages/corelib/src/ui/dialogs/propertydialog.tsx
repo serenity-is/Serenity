@@ -1,4 +1,4 @@
-import { PropertyItem, PropertyItemsData, cancelDialogButton, getInstanceType, getTypeFullName, nsSerenity, okDialogButton } from "../../base";
+import { PropertyItem, PropertyItemsData, cancelDialogButton, getInstanceType, getTypeFullName, nsSerenity, okDialogButton, nowOrThen } from "../../base";
 import { canLoadScriptData, getFormData, getFormDataAsync } from "../../compat";
 import { Attributes, StaticPanelAttribute } from "../../types/attributes";
 import { PropertyGrid, PropertyGridOptions } from "../widgets/propertygrid";
@@ -12,7 +12,7 @@ import { BaseDialog } from "./basedialog";
  * @typeParam P - Widget props type.
  */
 export class PropertyDialog<TItem, P> extends BaseDialog<P> {
-    static override[Symbol.typeInfo] = this.registerClass(nsSerenity, [Attributes.panel(false)]);
+    static override[Symbol.typeInfo] = this.registerClass(nsSerenity, [Attributes.panel(false), Attributes.deferInit("optional")]);
 
     declare private _entity: TItem;
     declare private _entityId: any;
@@ -35,24 +35,37 @@ export class PropertyDialog<TItem, P> extends BaseDialog<P> {
      */
     constructor(props?: WidgetProps<P>) {
         super(props);
-        this.afterInitDeferred = true;
-        if (!this.usesLateInit) {
-            this.syncOrAsyncThen(this.getPropertyItemsData, this.getPropertyItemsDataAsync, itemsData => {
-                this.propertyItemsReady(itemsData);
-                this.afterInit();
-                this.raiseAfterInit();
-            });
-        }
+        this.raisesAfterInitItself = true;
+        if (!this.usesDeferredInit)
+            this.#sharedInit();
     }
 
     /**
-     * Initializes a dialog that initializes late (see {@link Widget.lateInit}): its form, with the property items it
+     * Initializes a dialog that defers its initialization (see {@link Widget.isDeferredInit}): its form, with the property items it
      * loads asynchronously, and then {@link afterInit}, either of which may be async.
      */
-    protected override async lateInitialize(): Promise<void> {
-        super.lateInitialize();
-        await this.propertyItemsReady(await this.getPropertyItemsDataAsync());
-        await this.afterInit();
+    protected override deferredInit(): void | PromiseLike<void> {
+        return nowOrThen(super.deferredInit(), () => this.domNode ? this.#sharedInit() : undefined);
+    }
+
+    /**
+     * The initialization that the constructor does, or {@link deferredInit} for a dialog that defers it: its form,
+     * with the property items, and then {@link afterInit}. A dialog that defers its initialization loads the property
+     * items asynchronously and waits for them, its editors and afterInit, which may be async. It is private, so that a
+     * subclass can't override it, which would run in the constructor of this class, before the subclass's own fields
+     * are initialized.
+     */
+    #sharedInit(): void | Promise<void> {
+        if (this.usesDeferredInit)
+            return this.getPropertyItemsDataAsync()
+                .then(itemsData => this.propertyItemsReady(itemsData))
+                .then(() => this.afterInit());
+
+        this.syncOrAsyncThen(this.getPropertyItemsData, this.getPropertyItemsDataAsync, itemsData => {
+            this.propertyItemsReady(itemsData);
+            this.afterInit();
+            this.raiseAfterInit();
+        });
     }
 
     /**
@@ -63,8 +76,8 @@ export class PropertyDialog<TItem, P> extends BaseDialog<P> {
         this.propertyItemsData = itemsData;
         this.initPropertyGrid();
 
-        // the editors of a dialog that initializes late may load, e.g. their lookups, before they get their values
-        const editorsLoading = this.usesLateInit ? this.propertyGrid?.getEditorsLoading() : null;
+        // the editors of a dialog that defers its initialization may load, e.g. their lookups, before they get their values
+        const editorsLoading = this.usesDeferredInit ? this.propertyGrid?.getEditorsLoading() : null;
         if (editorsLoading)
             return editorsLoading.then(() => this.domNode && this.loadInitialEntity());
 
@@ -72,8 +85,8 @@ export class PropertyDialog<TItem, P> extends BaseDialog<P> {
     }
 
     /**
-     * Hook invoked after the dialog is initialized, which may be async in a dialog that initializes late, see
-     * {@link Widget.lateInit}.
+     * Hook invoked after the dialog is initialized, which may be async in a dialog that defers its initialization, see
+     * {@link Widget.isDeferredInit}.
      */
     protected afterInit(): void | PromiseLike<void> {
     }
@@ -81,7 +94,7 @@ export class PropertyDialog<TItem, P> extends BaseDialog<P> {
     /**
      * Whether property items should be loaded asynchronously.
      * @returns True when async loading is used; false by default.
-     * @deprecated Initialize late instead, see {@link Widget.lateInit}, which loads them asynchronously and waits for
+     * @deprecated Defer the initialization instead, see {@link Widget.isDeferredInit}, which loads them asynchronously and waits for
      * them.
      */
     protected useAsync(): boolean {
@@ -196,8 +209,8 @@ export class PropertyDialog<TItem, P> extends BaseDialog<P> {
             items: this.getPropertyItems(),
             mode: 1,
             localTextPrefix: 'Forms.' + this.getFormKey() + '.',
-            // the editors of a dialog that initializes late may initialize late too, e.g. load their lookups
-            lateInit: this.usesLateInit || undefined
+            // the editors of a dialog that defers its initialization may defer their initialization too, e.g. load their lookups
+            deferInit: this.usesDeferredInit
         };
     }
 
@@ -233,11 +246,22 @@ export class PropertyDialog<TItem, P> extends BaseDialog<P> {
     }
 
     /**
-     * Asynchronously loads the property items data.
+     * Asynchronously loads the property items data, which a dialog that defers its initialization uses. A subclass that
+     * gives its items by overriding only the sync {@link getPropertyItemsData}, or {@link getPropertyItems} without a
+     * script to load, gets them here too, as the sync loader would.
      * @returns A promise resolving to the property items data.
      */
     protected async getPropertyItemsDataAsync(): Promise<PropertyItemsData> {
+        if (this.getPropertyItemsData !== PropertyDialog.prototype.getPropertyItemsData &&
+            this.getPropertyItemsDataAsync === PropertyDialog.prototype.getPropertyItemsDataAsync)
+            return this.getPropertyItemsData();
+
         const formKey = this.getFormKey();
+        if (this.getFormKey === PropertyDialog.prototype.getFormKey &&
+            this.getPropertyItems !== PropertyDialog.prototype.getPropertyItems &&
+            !canLoadScriptData('Form.' + formKey))
+            return { items: this.getPropertyItems(), additionalItems: [] };
+
         if (formKey) {
             return await getFormDataAsync(formKey);
         }

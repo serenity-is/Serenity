@@ -13,11 +13,10 @@ export class ProductGrid<P = {}> extends EntityGrid<ProductRow, P> {
     protected override getRowDefinition() { return ProductRow; }
     protected override getService() { return ProductService.baseUrl; }
 
-    declare private pendingChanges: Record<string, any>;
+    private pendingChanges: Record<string, any> = {};
 
-    constructor(props: WidgetProps<P>) {
-        super(props);
-        this.pendingChanges = {};
+    protected override async deferredInit() {
+        await super.deferredInit();
         this.slickContainer.on('change', 'input.edit, textarea.edit, select.edit', (e) => this.inputsChange(e as any));
     }
 

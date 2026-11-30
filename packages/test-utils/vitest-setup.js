@@ -11,7 +11,7 @@ import { beforeEach, inject } from "vitest";
 // - a different address: spy on getWindowLocation / windowOpen, or call
 //   mockLocation() and check what it recorded
 if (typeof window !== "undefined") {
-    const { addLocalText } = await import("@serenity-is/corelib");
+    const { addLocalText, Widget } = await import("@serenity-is/corelib");
     const { mockDynamicData } = await import("./mocks");
     const { mockLocation } = await import("./location");
 
@@ -26,6 +26,12 @@ if (typeof window !== "undefined") {
     // jsdom does not navigate: the location records where the page would go
     // instead, installed again before each test as a spec may restore its mocks
     beforeEach(() => mockLocation().reset());
+
+    // SERENITY_DEFER_INIT=1 runs the tests as in an application whose script init turns on
+    // Widget.defaultDeferInit, to find the code that still expects the widgets to be initialized
+    // by their constructors; set before each test, as a spec may change it
+    if (globalThis.process?.env?.SERENITY_DEFER_INIT === "1")
+        beforeEach(() => { Widget.defaultDeferInit = true; });
 
     // jsdom has these but they only log "Not implemented" to the console. The stubs
     // behave the same (no scrolling, no 2d context) without the noise. A spec can

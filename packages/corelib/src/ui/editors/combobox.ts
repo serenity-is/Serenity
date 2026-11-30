@@ -603,6 +603,11 @@ export class Combobox<TItem = any> {
         if (!this.el)
             return;
 
+        // a value that is cleared replaces the one whose selection may still be loading, e.g. set just before, whose
+        // items would show it again when they arrive; a value that is set starts a load of its own, which does so
+        if (value == null || value === "")
+            this.discardInitSelection();
+
         if (value == this.getValue())
             return;
 

@@ -1,5 +1,5 @@
-import { EntityDialog, Widget, WidgetProps, gridPageInit, toId } from "@serenity-is/corelib";
-import { OrderDetailDialog, OrderDetailForm, OrderDetailsEditor, OrderGrid, OrderRow, OrderService, ProductRow } from "@serenity-is/demo.northwind";
+import { EntityDialog, Widget, gridPageInit, toId } from "@serenity-is/corelib";
+import { OrderDetailDialog, OrderDetailsEditor, OrderGrid, OrderRow, OrderService, ProductRow } from "@serenity-is/demo.northwind";
 import { FilteredLookupInDetailForm } from "../../ServerTypes/Demo";
 import { nsDemoBasicSamples } from "../../ServerTypes/Namespaces";
 import "./FilteredLookupInDetailPage.css";
@@ -22,18 +22,16 @@ export class FilteredLookupInDetailGrid extends OrderGrid {
 export class FilteredLookupOrderDetailDialog extends OrderDetailDialog {
     static override[Symbol.typeInfo] = this.registerClass(nsDemoBasicSamples);
 
-    constructor(props: any) {
-        super(props);
+    protected override async deferredInit() {
+        await super.deferredInit();
 
-        this.form = new OrderDetailForm(this);
-
-        // we can set cascade field in constructor
+        // we can set cascade field once the form is created
         // we could also use FilterField but in this case, when CategoryID is null
         // lookup editor would show all products in any category
         this.form.ProductID.cascadeField = ProductRow.Fields.CategoryID;
 
         // but CategoryID value is not yet available here as detail editor will set it 
-        // after calling constructor (creating a detail dialog) so we'll use BeforeLoadEntity
+        // after creating a detail dialog, so we'll use BeforeLoadEntity
     }
 
     /**
@@ -88,8 +86,8 @@ export class FilteredLookupInDetailDialog<P = {}> extends EntityDialog<OrderRow,
 
     declare private form: FilteredLookupInDetailForm;
 
-    constructor(props: WidgetProps<P>) {
-        super(props);
+    protected override async deferredInit() {
+        await super.deferredInit();
 
         this.form = new FilteredLookupInDetailForm(this);
         this.form.CategoryID.change(e => {

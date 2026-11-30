@@ -23,8 +23,8 @@ afterEach(() => {
 });
 
 describe("ChangePasswordPage", () => {
-    it("renders the change password form", () => {
-        pageInit();
+    it("renders the change password form", async () => {
+        await pageInit();
         const panelDiv = document.getElementById("PanelDiv");
         expect(panelDiv.querySelector(".s-container-tight > .s-Panel > h5")).toBeTruthy();
         expect(panelDiv.classList.contains("align-items-center")).toBe(true);
@@ -32,8 +32,8 @@ describe("ChangePasswordPage", () => {
         expect(panelDiv.querySelector("button[type=submit]")).toBeTruthy();
     });
 
-    it("submits the change password request", () => {
-        pageInit();
+    it("submits the change password request", async () => {
+        await pageInit();
         const panel = tryGetWidget(document.getElementById("PanelDiv"), PropertyPanel) as any;
         vi.spyOn(panel, "validateForm").mockReturnValue(true);
         const serviceCall = vi.spyOn(corelib, "serviceCall").mockImplementation((opt: any) => {
@@ -48,8 +48,8 @@ describe("ChangePasswordPage", () => {
         panel.destroy();
     });
 
-    it("does not submit when validation fails", () => {
-        pageInit();
+    it("does not submit when validation fails", async () => {
+        await pageInit();
         const panel = tryGetWidget(document.getElementById("PanelDiv"), PropertyPanel) as any;
         vi.spyOn(panel, "validateForm").mockReturnValue(false);
         const serviceCall = vi.spyOn(corelib, "serviceCall");

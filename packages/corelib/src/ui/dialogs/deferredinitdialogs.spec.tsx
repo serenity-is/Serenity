@@ -4,9 +4,11 @@ import { Widget } from "../widgets/widget";
 import { BaseDialog } from "./basedialog";
 import { EntityDialog } from "./entitydialog";
 import { PropertyDialog } from "./propertydialog";
+import { addCustomAttribute } from "../../base";
+import { Attributes } from "../../types/attributes";
 
 class TextEditor extends Widget<any> {
-    static override[Symbol.typeInfo] = this.registerClass("LateInitDialogsTest.TextEditor");
+    static override[Symbol.typeInfo] = this.registerClass("DeferredInitDialogsTest.TextEditor");
     static override createDefaultElement() { return document.createElement("input"); }
     get value() { return (this.domNode as HTMLInputElement).value; }
     set value(v: string) { (this.domNode as HTMLInputElement).value = v ?? ""; }
@@ -25,9 +27,9 @@ afterEach(() => {
     document.body.innerHTML = "";
 });
 
-describe("EntityDialog with lateInit", () => {
-    class LateDialog extends EntityDialog<any, any> {
-        static override lateInit = true;
+describe("EntityDialog deferring its initialization", () => {
+    class DeferredDialog extends EntityDialog<any, any> {
+        static { addCustomAttribute(this, Attributes.deferInit()); }
         // a field that the base constructor couldn't see, as it is set after it
         readonly extraButtonTitle = "Extra";
         protected override getIdProperty() { return "ID"; }
@@ -40,7 +42,7 @@ describe("EntityDialog with lateInit", () => {
     it("has its toolbar when init returns, its overrides see its fields, and its form when initAsync resolves", async () => {
         const afterInit = vi.fn();
         BaseDialog.onAfterInit.subscribe(afterInit);
-        const dialog = new LateDialog({});
+        const dialog = new DeferredDialog({});
         expect(dialog.domNode.querySelector(".extra-button")).toBeNull();
 
         dialog.init();
@@ -54,12 +56,12 @@ describe("EntityDialog with lateInit", () => {
     });
 });
 
-describe("EntityDialog with lateInit, waiting for its form", () => {
+describe("EntityDialog deferring its initialization, waiting for its form", () => {
     let pending: ReturnType<typeof deferred<PropertyItemsData>>;
     const steps: string[] = [];
 
     class AsyncDialog extends EntityDialog<any, any> {
-        static override lateInit = true;
+        static { addCustomAttribute(this, Attributes.deferInit()); }
         protected override getIdProperty() { return "ID"; }
         protected override getPropertyItemsData(): PropertyItemsData { throw new Error("the sync loader is not used"); }
         protected override getPropertyItemsDataAsync() { return pending.promise; }
@@ -102,16 +104,16 @@ describe("EntityDialog with lateInit, waiting for its form", () => {
     });
 });
 
-describe("EntityDialog with lateInit made read-only before it is initialized", () => {
+describe("EntityDialog deferring its initialization made read-only before it is initialized", () => {
     it("doesn't update its interface until it is, and is read-only once its entity is loaded", async () => {
         const pending = deferred<PropertyItemsData>();
         const updates: boolean[] = [];
         class ReadOnlyDialog extends EntityDialog<any, any> {
-            static override lateInit = true;
+            static { addCustomAttribute(this, Attributes.deferInit()); }
             protected override getIdProperty() { return "ID"; }
             protected override getPropertyItemsDataAsync() { return pending.promise; }
             protected override updateInterface() {
-                // an override that reads its form, which a late dialog doesn't have before it is initialized
+                // an override that reads its form, which a dialog that defers its initialization doesn't have before it is initialized
                 updates.push(!!(this as any).propertyGrid);
                 super.updateInterface();
             }
@@ -132,11 +134,11 @@ describe("EntityDialog with lateInit made read-only before it is initialized", (
     });
 });
 
-describe("PropertyDialog with lateInit", () => {
+describe("PropertyDialog deferring its initialization", () => {
     it("loads its form asynchronously", async () => {
         const pending = deferred<PropertyItemsData>();
         class AsyncPropertyDialog extends PropertyDialog<any, any> {
-            static override lateInit = true;
+            static { addCustomAttribute(this, Attributes.deferInit()); }
             protected override getPropertyItemsDataAsync() { return pending.promise; }
         }
         const dialog = new AsyncPropertyDialog({});
@@ -144,6 +146,29 @@ describe("PropertyDialog with lateInit", () => {
         pending.resolve(items());
         await ready;
         expect((dialog as any).propertyGrid).toBeTruthy();
+        dialog.destroy();
+    });
+});
+
+describe("Dialogs deferring their initialization, with sync-only item overrides", () => {
+    it("an EntityDialog uses an override of only the sync getPropertyItemsData", async () => {
+        class SyncItemsDialog extends EntityDialog<any, any> {
+            static { addCustomAttribute(this, Attributes.deferInit()); }
+            protected override getPropertyItemsData() { return items(); }
+        }
+        const dialog = await new SyncItemsDialog({}).initAsync();
+        expect((dialog as any).propertyGrid).toBeTruthy();
+        expect(dialog.domNode.querySelector("[name=Name]")).toBeTruthy();
+        dialog.destroy();
+    });
+
+    it("a PropertyDialog uses an override of getPropertyItems when there is no form script", async () => {
+        class LocalItemsDialog extends PropertyDialog<any, any> {
+            static { addCustomAttribute(this, Attributes.deferInit()); }
+            protected override getPropertyItems() { return items().items; }
+        }
+        const dialog = await new LocalItemsDialog({}).initAsync();
+        expect(dialog.domNode.querySelector("[name=Name]")).toBeTruthy();
         dialog.destroy();
     });
 });

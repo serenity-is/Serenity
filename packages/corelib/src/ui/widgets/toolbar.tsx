@@ -1,5 +1,6 @@
 import { Fluent, IconClassName, iconClassName, isArrayLike, nsSerenity } from "../../base";
 import { Widget } from "./widget";
+import { Attributes } from "../../types/attributes";
 
 /**
  * Props describing a single toolbar button.
@@ -103,7 +104,9 @@ export interface ToolbarOptions {
  * @typeParam P - Widget props type, constrained to {@link ToolbarOptions}.
  */
 export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P> {
-    static override[Symbol.typeInfo] = this.registerClass(nsSerenity);
+    // it has nothing to wait for, and the ones that create it use it at once, so it initializes in its constructor,
+    // whatever Widget.defaultDeferInit says
+    static override[Symbol.typeInfo] = this.registerClass(nsSerenity, [Attributes.deferInit(false)]);
 
     /**
      * Renders the toolbar contents, creating button groups and buttons.

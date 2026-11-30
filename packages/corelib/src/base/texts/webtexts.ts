@@ -31,6 +31,8 @@ namespace webTexts {
             export function asTry(): typeof ColumnPickerDialog;
             export const HiddenColumns: string;
             export const HideHint: string;
+            export const ResetAllSettings: string;
+            export const ResetAllSettingsConfirm: string;
             export const RestoreDefaults: string;
             export const ShowHint: string;
             export const Title: string;

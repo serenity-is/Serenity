@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setScriptData, type PropertyItemsData } from "../../base";
 import { EntityDialog } from "../dialogs/entitydialog";
 import { LookupEditor } from "./lookupeditor";
+import { addCustomAttribute } from "../../base";
+import { Attributes } from "../../types/attributes";
 
 const lookupData = { items: [{ id: 1, text: "One" }, { id: 2, text: "Two" }], idField: "id", textField: "text" };
 
@@ -15,7 +17,7 @@ let pending: ReturnType<typeof deferred>;
 let syncCalls: number;
 
 beforeEach(() => {
-    setScriptData("Lookup.LateTest", lookupData);
+    setScriptData("Lookup.DeferredTest", lookupData);
     pending = deferred();
     syncCalls = 0;
     const getLookup = (LookupEditor.prototype as any).getLookup;
@@ -35,15 +37,15 @@ afterEach(() => {
 
 const itemTexts = (editor: LookupEditor) => editor.items.map(x => x.text);
 
-describe("LookupEditor with lateInit", () => {
-    it("has its items when it is made, when nobody asks it to initialize late", () => {
-        const editor = new LookupEditor({ lookupKey: "LateTest" });
+describe("LookupEditor deferring its initialization", () => {
+    it("has its items when it is made, when nobody asks it to defer its initialization", () => {
+        const editor = new LookupEditor({ lookupKey: "DeferredTest" });
         expect(itemTexts(editor)).toEqual(["One", "Two"]);
         editor.destroy();
     });
 
     it("loads its lookup asynchronously when its creator asks, and not synchronously before", async () => {
-        const editor = new LookupEditor({ lookupKey: "LateTest", lateInit: true }).init();
+        const editor = new LookupEditor({ lookupKey: "DeferredTest", deferInit: true }).init();
         expect(editor.items).toEqual([]);
         expect(syncCalls).toBe(0);
 
@@ -55,26 +57,49 @@ describe("LookupEditor with lateInit", () => {
 
     it("a subclass initializes in its constructor unless it says so itself", () => {
         class MyLookupEditor extends LookupEditor { }
-        const editor = new MyLookupEditor({ lookupKey: "LateTest", lateInit: true });
+        const editor = new MyLookupEditor({ lookupKey: "DeferredTest", deferInit: true });
         expect(itemTexts(editor)).toEqual(["One", "Two"]);
         editor.destroy();
     });
 });
 
-describe("EntityDialog with lateInit and a lookup editor", () => {
-    class LateDialog extends EntityDialog<any, any> {
-        static override lateInit = true;
+describe("LookupEditor deferring its initialization, with a value set before its items", () => {
+    it("keeps a value set while it loads its lookup, and applies it once it did", async () => {
+        const editor = new LookupEditor({ lookupKey: "DeferredTest", deferInit: true }).init();
+        editor.value = "2";
+        expect(editor.value).toBe("2");
+        pending.resolve();
+        await editor.initAsync();
+        expect(editor.value).toBe("2");
+        expect(editor.text).toBe("Two");
+        editor.destroy();
+    });
+
+    it("keeps the values of a multiple one", async () => {
+        const editor = new LookupEditor({ lookupKey: "DeferredTest", deferInit: true, multiple: true }).init();
+        editor.values = ["1", "2"];
+        expect(editor.values).toEqual(["1", "2"]);
+        pending.resolve();
+        await editor.initAsync();
+        expect(editor.values).toEqual(["1", "2"]);
+        editor.destroy();
+    });
+});
+
+describe("EntityDialog deferring its initialization and a lookup editor", () => {
+    class DeferredDialog extends EntityDialog<any, any> {
+        static { addCustomAttribute(this, Attributes.deferInit()); }
         protected override getIdProperty() { return "ID"; }
         protected override getPropertyItemsDataAsync(): Promise<PropertyItemsData> {
             return Promise.resolve({
-                items: [{ name: "Category", editorType: LookupEditor, editorParams: { lookupKey: "LateTest" } }],
+                items: [{ name: "Category", editorType: LookupEditor, editorParams: { lookupKey: "DeferredTest" } }],
                 additionalItems: []
             });
         }
     }
 
     it("waits for the lookup of its editor, so an entity loaded before gets its value with its items", async () => {
-        const dialog = new LateDialog({});
+        const dialog = new DeferredDialog({});
         dialog.loadEntityAndOpenDialog({ ID: 1, Category: 2 });
         const ready = dialog.initAsync();
 

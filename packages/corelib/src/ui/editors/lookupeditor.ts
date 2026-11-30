@@ -1,9 +1,10 @@
 import { bindThis } from "@serenity-is/domwise";
-import { getInstanceType, getLookupAsync, getTypeFullName, IconClassName, nsSerenity, type Lookup } from "../../base";
+import { getInstanceType, getLookupAsync, getTypeFullName, IconClassName, nowOrThen, nsSerenity, type Lookup } from "../../base";
 import { ScriptData, getLookup, reloadLookup } from "../../compat";
 import { ComboboxItem, ComboboxSearchQuery, ComboboxSearchResult } from "./combobox";
 import { ComboboxEditor, ComboboxEditorOptions } from "./comboboxeditor";
 import { EditorProps } from "./editorwidget";
+import { Attributes } from "../../types/attributes";
 
 /**
  * Options for the {@link LookupEditor}.
@@ -21,10 +22,20 @@ export interface LookupEditorOptions extends ComboboxEditorOptions {
  * @typeParam TItem - The item type.
  */
 export abstract class LookupEditorBase<P extends LookupEditorOptions, TItem> extends ComboboxEditor<P, TItem> {
-
-    static override[Symbol.typeInfo] = this.registerEditor(nsSerenity);
+    /**
+     * It supports both: it loads its lookup in its constructor, or, deferring its initialization, asynchronously, see
+     * {@link deferredInit}. Its subclasses don't inherit it, see Attributes.deferInit.
+     */
+    static override[Symbol.typeInfo] = this.registerEditor(nsSerenity, [Attributes.deferInit("optional")]);
 
     declare private lookupChangeOff: any;
+    /** Whether the items are loaded, see {@link pendingValue}. */
+    declare private itemsLoaded: boolean;
+    /**
+     * A value or values set while an editor that defers its initialization still loads its items, e.g. right after it
+     * is created, which it applies once they are loaded, as the select would not find them before.
+     */
+    declare private pendingValue: { value?: string, values?: string[] };
 
     /**
      * Creates a lookup editor base.
@@ -33,28 +44,85 @@ export abstract class LookupEditorBase<P extends LookupEditorOptions, TItem> ext
     constructor(props: EditorProps<P>) {
         super(props);
 
-        if (!this.hasAsyncSource() && !this.usesLateInit) {
-            this.updateItems();
-            this.lookupChangeOff = ScriptData.bindToChange('Lookup.' + this.getLookupKey(), bindThis(this).updateItems);
-        }
+        if (!this.usesDeferredInit)
+            this.#sharedInit();
     }
 
     /**
-     * Initializes an editor that initializes late (see Widget.lateInit), which it does when its creator asks for it,
-     * e.g. the form of a dialog that initializes late: it loads its lookup asynchronously, and then its items as
-     * {@link updateItems} does, which finds the lookup loaded, so it doesn't block.
+     * Initializes an editor that defers its initialization (see Widget.isDeferredInit), e.g. as the form of a dialog that
+     * defers its own asks for it: it loads its lookup asynchronously, and then its items as {@link updateItems} does,
+     * which finds the lookup loaded, so it doesn't block.
      */
-    protected override async lateInitialize(): Promise<void> {
-        await super.lateInitialize();
+    protected override deferredInit(): void | PromiseLike<void> {
+        return nowOrThen(super.deferredInit(), () => this.domNode ? this.#sharedInit() : undefined);
+    }
+
+    /**
+     * The initialization that the constructor does, or {@link deferredInit} for an editor that defers it: the items of
+     * an editor without an async source, which follow the changes of the lookup. An editor that defers its
+     * initialization loads the lookup asynchronously first, so that {@link updateItems} finds it loaded and doesn't
+     * block. It is private, so that a subclass can't override it, which would run in the constructor of this class,
+     * before the subclass's own fields are initialized.
+     */
+    #sharedInit(): void | PromiseLike<void> {
         if (this.hasAsyncSource())
             return;
 
-        await this.getLookupAsync();
-        if (!this.domNode)
-            return;
+        const loadItems = () => {
+            if (!this.domNode)
+                return;
+            this.updateItems();
+            this.itemsLoaded = true;
+            this.lookupChangeOff = ScriptData.bindToChange('Lookup.' + this.getLookupKey(), bindThis(this).updateItems);
+            const pending = this.pendingValue;
+            if (pending) {
+                this.pendingValue = undefined;
+                if (pending.values !== undefined)
+                    this.set_values(pending.values);
+                else
+                    this.set_value(pending.value);
+            }
+        };
 
-        this.updateItems();
-        this.lookupChangeOff = ScriptData.bindToChange('Lookup.' + this.getLookupKey(), bindThis(this).updateItems);
+        if (this.usesDeferredInit)
+            return this.getLookupAsync().then(loadItems);
+
+        loadItems();
+    }
+
+    /** Whether a value set now is kept until the items are loaded, see {@link pendingValue}. */
+    private get keepsPendingValue(): boolean {
+        return this.usesDeferredInit && !this.itemsLoaded && !this.hasAsyncSource() && !!this.domNode;
+    }
+
+    override get_value(): string {
+        const pending = this.pendingValue;
+        if (pending)
+            return pending.values !== undefined ? (pending.values?.[0] ?? null) : pending.value;
+        return super.get_value();
+    }
+
+    override set_value(value: string) {
+        if (this.keepsPendingValue) {
+            this.pendingValue = { value };
+            return;
+        }
+        super.set_value(value);
+    }
+
+    protected override get_values(): string[] {
+        const pending = this.pendingValue;
+        if (pending)
+            return pending.values !== undefined ? (pending.values ?? []) : (pending.value != null && pending.value !== "" ? [pending.value] : []);
+        return super.get_values();
+    }
+
+    protected override set_values(value: string[]) {
+        if (this.keepsPendingValue) {
+            this.pendingValue = { values: value };
+            return;
+        }
+        super.set_values(value);
     }
 
     /**
@@ -271,14 +339,12 @@ export abstract class LookupEditorBase<P extends LookupEditorOptions, TItem> ext
  * @typeParam P - Widget props type.
  */
 export class LookupEditor<P extends LookupEditorOptions = LookupEditorOptions> extends LookupEditorBase<P, {}> {
-
-    static override[Symbol.typeInfo] = this.registerEditor(nsSerenity);
-
     /**
-     * It initializes late when its creator asks for it, e.g. the form of a dialog that initializes late, loading its
-     * lookup asynchronously. A subclass does so only when it says so too, see Widget.lateInit.
+     * It supports both, as {@link LookupEditorBase}: it defers its initialization when its creator asks for
+     * it, e.g. the form of a dialog that defers its own, loading its lookup asynchronously. Its subclasses don't
+     * inherit it, see Attributes.deferInit.
      */
-    static override lateInit = true;
+    static override[Symbol.typeInfo] = this.registerEditor(nsSerenity, [Attributes.deferInit("optional")]);
 
     /**
      * Creates a lookup editor.

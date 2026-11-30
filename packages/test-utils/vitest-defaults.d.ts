@@ -11,4 +11,6 @@ export default function vitestDefaults(opt?: {
     name?: string,
     projectRoot?: string,
     dynamicData?: boolean,
+    /** Runs the tests with Widget.defaultDeferInit on, as an application whose script init turns it on. */
+    deferInit?: boolean,
 }): any;

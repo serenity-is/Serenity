@@ -1,13 +1,74 @@
 import { addDisposingListener, bindThis, removeDisposingListener } from "@serenity-is/domwise";
 import { ClassTypeInfo, Config, EditorTypeInfo, Fluent, StringLiteral, addClass, addValidationRule, appendToNode, classTypeInfo, editorTypeInfo, getCustomAttribute, getInstanceType, getTypeFullName, getTypeShortName, htmlEncode, isArrayLike, nsSerenity, registerType, toggleClass, type AttributeSpecifier, type CustomAttribute, type InterfaceType } from "../../base";
+import { DeferInitAttribute } from "../../types/attributes";
 import { ensureParentOrFragment, handleElementProp, isFragmentWorkaround, setElementProps } from "./widgetinternal";
 import { IdPrefixType, associateWidget, deassociateWidget, getWidgetName, useIdPrefix, type WidgetProps } from "./widgetutils";
 export { getWidgetFrom, tryGetWidget, useIdPrefix, type IdPrefixType, type WidgetProps } from "./widgetutils";
 
 const afterRenderSymbol = Symbol();
-const lateInitSymbol = Symbol();
+const deferredInitSymbol = Symbol();
 const initPromiseSymbol = Symbol();
 const initializedSymbol = Symbol();
+
+interface DeferInitInfo {
+    /**
+     * The `true` or `false` that the type or a base class sets, which its subclasses inherit; a class that overrides
+     * deferredInit without setting it counts as `true`.
+     */
+    sticky?: boolean;
+    /** Whether the type itself sets `"optional"`. */
+    optional: boolean;
+}
+
+const deferInitInfoCache = new WeakMap<Function, DeferInitInfo>();
+
+const hasOwn = (o: any, key: string) => o != null && Object.prototype.hasOwnProperty.call(o, key);
+
+/** The value of the DeferInitAttribute of a class itself, not of its base classes. */
+const ownDeferInit = (type: Function) => getCustomAttribute(type, DeferInitAttribute, false)?.value;
+
+/**
+ * Reads the DeferInitAttribute values of a widget type and its base classes, and whether they override deferredInit,
+ * which don't change once they are defined.
+ */
+function getDeferInitInfo(type: Function): DeferInitInfo {
+    let info = deferInitInfoCache.get(type);
+    if (info)
+        return info;
+
+    let sticky: boolean;
+    let stickyWhy: string;
+    for (let t = type; t && t !== Widget && t !== Function.prototype; t = Object.getPrototypeOf(t)) {
+        // a method named like the attribute would silently never run
+        if (typeof (hasOwn(t.prototype, "deferInit") && t.prototype.deferInit) === "function")
+            throw new Error(`${getTypeFullName(t)} has a deferInit() method; did you mean deferredInit()?`);
+
+        const own = ownDeferInit(t);
+        if (own != null && own !== true && own !== false && own !== "optional")
+            throw new Error(`${getTypeFullName(t)} has deferInit ${JSON.stringify(own)}; it can be true, false or "optional".`);
+
+        // a class that overrides deferredInit, which runs only when it defers, defers unless it supports both
+        const overrides = hasOwn(t.prototype, "deferredInit");
+        if (own === false && overrides)
+            throw new Error(`${getTypeFullName(t)} has deferInit false, but overrides deferredInit(), which would never run.`);
+
+        const value = own === true || own === false ? own : own == null && overrides ? true : undefined;
+        if (value === undefined)
+            continue;
+
+        const why = `${getTypeFullName(t)} ${own == null ? "overrides deferredInit()" : "has deferInit " + own}`;
+        if (sticky === undefined) {
+            sticky = value;
+            stickyWhy = why;
+        }
+        else if (sticky !== value)
+            throw new Error(`${stickyWhy}, but its base class ${why}; a subclass can't change whether it defers its initialization.`);
+    }
+
+    info = { sticky, optional: ownDeferInit(type) === "optional" };
+    deferInitInfoCache.set(type, info);
+    return info;
+}
 
 /**
  * The base class for all Serenity widgets. A widget wraps a DOM node, manages
@@ -27,58 +88,48 @@ export class Widget<P = {}> {
     declare public readonly domNode: HTMLElement;
 
     /**
-     * Whether the widget does its initialization, e.g. rendering its contents and the work its constructor would do,
-     * in {@link lateInitialize}, which {@link init} or {@link initAsync} runs once all the constructors are done, and
-     * which may wait, e.g. for its form, instead of in its constructor. The part before its first await runs in
-     * {@link init}; the code that needs the widget fully initialized waits for {@link initAsync}. Only the class's own
-     * value counts, unless {@link inheritLateInit} is true, so a subclass written before its base class turned it on
-     * keeps working as it was. Set it with `static override lateInit = true`.
+     * Whether the classes that neither have a DeferInitAttribute (see Attributes.deferInit) nor override
+     * {@link deferredInit}, nor have a base class that says `true` or `false`, defer their initialization; false by
+     * default. An application whose widgets are written for deferred
+     * initialization turns it on in its script init, before any widget is created.
      */
-    static lateInit?: boolean;
+    static defaultDeferInit = false;
 
     /**
-     * Whether the classes inherit {@link lateInit} from their base classes, false by default, when only a class's own
-     * value counts. An application whose widgets all support late initialization can turn it on in its script init.
-     */
-    static inheritLateInit = false;
-
-    /**
-     * Gets whether a widget type initializes late, see {@link lateInit}.
+     * Gets whether a widget of a type defers its initialization to {@link deferredInit}, which {@link init} or
+     * {@link initAsync} runs once all the constructors are done, and which may wait. It is as the DeferInitAttribute
+     * (see Attributes.deferInit) of the type or a base class says, `true` for a class that overrides
+     * {@link deferredInit}, else as {@link defaultDeferInit} says. It throws when the type and its base classes say
+     * conflicting things, e.g. a class has `false` but overrides {@link deferredInit}.
      * @param type - The widget type.
+     * @param requested - Whether the creator of the widget asks for it, see WidgetProps.deferInit, which counts
+     * only for a class whose own attribute says `"optional"`.
      */
-    public static isLateInit(type: Function): boolean {
+    public static isDeferredInit(type: Function, requested?: boolean): boolean {
         if (!type)
             return false;
 
-        return (Object.prototype.hasOwnProperty.call(type, "lateInit") || Widget.inheritLateInit) && (type as any).lateInit === true;
+        const info = getDeferInitInfo(type);
+        return info.sticky ?? (info.optional && requested != null ? !!requested : Widget.defaultDeferInit);
     }
 
     /**
-     * Whether this instance of a class that can initialize late (see {@link lateInit}) does, true by default. It is
-     * called from the constructor, so it may only read the options; e.g. an editor initializes late only when its
-     * creator asks for it, see EditorProps.lateInit.
+     * Whether this widget defers its initialization, see {@link isDeferredInit}.
      */
-    protected acceptsLateInit(): boolean {
-        return true;
-    }
-
-    /**
-     * Whether this widget initializes late, see {@link lateInit}.
-     */
-    protected get usesLateInit(): boolean {
-        return !!(this as any)[lateInitSymbol];
+    protected get usesDeferredInit(): boolean {
+        return !!(this as any)[deferredInitSymbol];
     }
 
     /**
      * Whether the widget is initialized: always for one that initializes in its constructor, and for one that
-     * initializes late (see {@link lateInit}), once its {@link lateInitialize} is done.
+     * defers its initialization (see {@link isDeferredInit}), once its {@link deferredInit} is done.
      */
     protected get initialized(): boolean {
-        return !this.usesLateInit || !!(this as any)[initializedSymbol];
+        return !this.usesDeferredInit || !!(this as any)[initializedSymbol];
     }
 
     /**
-     * Starts the initialization of a widget that initializes late, if it hasn't started, and tells whether it is
+     * Starts the initialization of a widget that defers it, if it hasn't started, and tells whether it is
      * initialized now, e.g. as it had nothing to wait for. A method that needs the widget initialized waits for
      * {@link initAsync} when it is not, e.g. `if (!this.initNow()) return void this.initAsync().then(...)`.
      */
@@ -117,8 +168,8 @@ export class Widget<P = {}> {
         (this as any)[afterRenderSymbol] = [];
         this.addCssClass();
 
-        if (Widget.isLateInit(getInstanceType(this)) && this.acceptsLateInit()) {
-            (this as any)[lateInitSymbol] = true;
+        if (Widget.isDeferredInit(getInstanceType(this), (this.options as WidgetProps<{}>).deferInit)) {
+            (this as any)[deferredInitSymbol] = true;
             // the creators of the widgets call init, e.g. JSX and Widget.create; a widget made with new and used
             // without it is initialized before anything else happens
             queueMicrotask(() => this.domNode && this.init());
@@ -301,24 +352,25 @@ export class Widget<P = {}> {
     }
 
     /**
-     * Initializes the widget: one that initializes late (see {@link lateInit}) starts its initialization, which may
-     * end later, see {@link initAsync}; others are initialized by their constructors already.
+     * Initializes the widget: one that defers its initialization (see {@link isDeferredInit}) starts it, and it may end
+     * later, see {@link initAsync}; others are initialized by their constructors already.
      * @returns This widget instance.
      */
     public init(): this {
-        if (this.usesLateInit)
+        if (this.usesDeferredInit)
             // the error is reported by initAsync, and the ones that wait for it get it
             this.initAsync().then(null, () => { });
         return this;
     }
 
     /**
-     * Initializes the widget once and waits until it is initialized: one that initializes late (see {@link lateInit})
-     * runs its {@link lateInitialize}, the first time it is called; others are initialized by their constructors.
+     * Initializes the widget once and waits until it is initialized: one that defers its initialization (see
+     * {@link isDeferredInit}) runs its {@link deferredInit}, the first time it is called; others are initialized by their
+     * constructors.
      * @returns A promise of this widget, which is rejected when its initialization fails.
      */
     public initAsync(): Promise<this> {
-        if (!this.usesLateInit)
+        if (!this.usesDeferredInit)
             return Promise.resolve(this);
 
         let promise: Promise<this> = (this as any)[initPromiseSymbol];
@@ -331,9 +383,9 @@ export class Widget<P = {}> {
         try {
             const done = () => {
                 (this as any)[initializedSymbol] = true;
-                this.domNode && this.lateInitDone();
+                this.domNode && this.deferredInitDone();
             };
-            const result = this.domNode ? this.lateInitialize() : undefined;
+            const result = this.domNode ? this.deferredInit() : undefined;
             if (typeof (result as any)?.then === "function") {
                 (result as PromiseLike<void>).then(() => { done(); resolve(this); }, error => {
                     console.error(error);
@@ -354,19 +406,22 @@ export class Widget<P = {}> {
     }
 
     /**
-     * Called once the {@link lateInitialize} of a widget that initializes late is done, e.g. to raise an event that
-     * tells it is initialized. It is for the base classes; the subclasses override their own hooks, e.g. afterInit.
+     * Called once the whole {@link deferredInit} of a widget that defers its initialization is done, including the
+     * code of its subclasses after their `await super.deferredInit()`, for a base class that raises an event telling
+     * the widget is initialized. The subclasses put their initialization in {@link deferredInit}.
+     * @internal
      */
-    protected lateInitDone(): void {
+    protected deferredInitDone(): void {
     }
 
     /**
-     * Does the initialization of a widget that initializes late (see {@link lateInit}), once, when {@link init} or
-     * {@link initAsync} is called after all its constructors are done: the base renders its contents, and the
-     * subclasses do the work that their constructors would do, which may wait, e.g. for the form. The part before its
-     * first await runs at once, so a widget that is made and inited has its contents.
+     * Does the initialization of a widget that defers it (see {@link isDeferredInit}), once, when {@link init} or
+     * {@link initAsync} is called after all its constructors are done. The base classes initialize what their
+     * constructors would, e.g. the contents, the form or the columns, and a subclass does the work its constructor
+     * would do after `await super.deferredInit()`, which may wait too. The part before its first await runs at once,
+     * so a widget that is made and inited has its contents.
      */
-    protected lateInitialize(): void | PromiseLike<void> {
+    protected deferredInit(): void | PromiseLike<void> {
         this.internalRenderContents();
     }
 

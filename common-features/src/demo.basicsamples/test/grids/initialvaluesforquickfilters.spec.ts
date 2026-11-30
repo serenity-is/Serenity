@@ -1,6 +1,6 @@
 import * as corelib from "@serenity-is/corelib";
-import { OrderGrid, OrderRow, OrderShippingState } from "@serenity-is/demo.northwind";
-import { mockFetch, mockGridSize, unmockFetch } from "test-utils";
+import { OrderGrid, OrderRow, OrderShippingState, ShipperRow } from "@serenity-is/demo.northwind";
+import { mockFetch, mockGridSize, mockRowLookup, unmockFetch } from "test-utils";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import initPage, { InitialValuesForQuickFilters } from "../../Modules/Grids/InitialValuesForQuickFilters/InitialValuesForQuickFiltersPage";
 
@@ -68,6 +68,26 @@ describe("InitialValuesForQuickFilters", () => {
         vi.spyOn(grid, "findQuickFilter" as any).mockImplementation((_t: any, field: any) => field === fld.ShipVia ? shipVia : null);
         grid["createQuickFilters"]();
         expect(shipVia.values).toEqual(["1", "2"]);
+        grid.destroy();
+    });
+});
+
+describe("InitialValuesForQuickFilters deferring its initialization", () => {
+    it("sends the shipper values that createQuickFilters sets with its first request", async () => {
+        mockRowLookup(ShipperRow, [
+            { ShipperID: 1, CompanyName: "Speedy Express" },
+            { ShipperID: 2, CompanyName: "United Package" },
+            { ShipperID: 3, CompanyName: "Federal Shipping" }
+        ] as any);
+        const fetchSpy = mockFetch({ "*": () => ({ Entities: [], TotalCount: 0 }) });
+        class DeferredGrid extends InitialValuesForQuickFilters {
+            static { corelib.addCustomAttribute(this, corelib.Attributes.deferInit()); }
+        }
+        const grid = await new DeferredGrid({ element: document.body.appendChild(document.createElement("div")) }).initAsync();
+        // the values are set right after the editors are created, before the lookup editor has its items
+        await vi.waitFor(() => expect(fetchSpy.requests.some(r => r.url.includes("/List"))).toBe(true));
+        const list = fetchSpy.requests.filter(r => r.url.includes("/List"));
+        expect(list[0].data.EqualityFilter.ShipVia).toEqual(["1", "2"]);
         grid.destroy();
     });
 });

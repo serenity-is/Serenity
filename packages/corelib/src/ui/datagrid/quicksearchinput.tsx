@@ -1,6 +1,7 @@
 import { bindThis } from "@serenity-is/domwise";
 import { Fluent, nsSerenity, QuickSearchTexts } from "../../base";
 import { Widget, WidgetProps } from "../widgets/widget";
+import { Attributes } from "../../types/attributes";
 
 /**
  * Describes a selectable quick search field.
@@ -52,7 +53,9 @@ export interface QuickSearchInputOptions {
  * @typeParam P - Options type for the widget.
  */
 export class QuickSearchInput<P extends QuickSearchInputOptions = QuickSearchInputOptions> extends Widget<P> {
-    static override[Symbol.typeInfo] = this.registerClass(nsSerenity);
+    // it has nothing to wait for, and the ones that create it use it at once, so it initializes in its constructor,
+    // whatever Widget.defaultDeferInit says
+    static override[Symbol.typeInfo] = this.registerClass(nsSerenity, [Attributes.deferInit(false)]);
 
     static override createDefaultElement() { return <input type="text" /> as HTMLInputElement; }
     declare readonly domNode: HTMLInputElement;

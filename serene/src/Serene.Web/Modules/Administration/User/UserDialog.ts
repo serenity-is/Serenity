@@ -16,8 +16,8 @@ export class UserDialog extends EntityDialog<UserRow, any> {
 
     protected form = new UserForm(this);
 
-    constructor(props?: any) {
-        super(props);
+    protected override async deferredInit() {
+        await super.deferredInit();
 
         this.form.Password.change(() => {
             EditorUtils.setRequired(this.form.PasswordConfirm, this.form.Password.value.length > 0);

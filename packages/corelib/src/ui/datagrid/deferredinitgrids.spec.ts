@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { type PropertyItemsData } from "../../base";
 import { DataGrid } from "./datagrid";
 import { EntityGrid } from "./entitygrid";
+import { addCustomAttribute } from "../../base";
+import { Attributes } from "../../types/attributes";
 
 const items = (): PropertyItemsData => ({ items: [{ name: "Name", title: "Name" }], additionalItems: [] });
 
@@ -16,17 +18,17 @@ afterEach(() => {
     document.body.innerHTML = "";
 });
 
-describe("DataGrid with lateInit", () => {
+describe("DataGrid deferring its initialization", () => {
     it("has its title when init returns, its overrides see its fields, and its columns when initAsync resolves", async () => {
-        class LateGrid extends DataGrid<any, any> {
-            static override lateInit = true;
+        class DeferredGrid extends DataGrid<any, any> {
+            static { addCustomAttribute(this, Attributes.deferInit()); }
             readonly title = "From a field";
             protected override getInitialTitle() { return this.title; }
             protected override getPropertyItemsDataAsync() { return Promise.resolve(items()); }
         }
         const afterInit = vi.fn();
         DataGrid.onAfterInit.subscribe(afterInit);
-        const grid = new LateGrid({});
+        const grid = new DeferredGrid({});
         expect(grid.slickGrid).toBeUndefined();
 
         grid.init();
@@ -39,12 +41,12 @@ describe("DataGrid with lateInit", () => {
     });
 });
 
-describe("DataGrid with lateInit, waiting for its columns", () => {
+describe("DataGrid deferring its initialization, waiting for its columns", () => {
     it("has its view at once, its columns when its property items arrive, and waits for an async afterInit", async () => {
         const pending = deferred<PropertyItemsData>();
         const steps: string[] = [];
         class AsyncGrid extends EntityGrid<any, any> {
-            static override lateInit = true;
+            static { addCustomAttribute(this, Attributes.deferInit()); }
             protected override getPropertyItemsData(): PropertyItemsData { throw new Error("the sync loader is not used"); }
             protected override getPropertyItemsDataAsync() { return pending.promise; }
             protected override async afterInit() {
@@ -57,7 +59,7 @@ describe("DataGrid with lateInit, waiting for its columns", () => {
         // before the property items: the view, so that e.g. setEquality can be called
         expect(grid.view).toBeTruthy();
         expect(grid.slickGrid).toBeUndefined();
-        grid.setEquality("Name", "a");
+        grid["setEquality"]("Name", "a");
         expect(() => grid.refresh()).not.toThrow();
 
         pending.resolve(items());
@@ -82,6 +84,29 @@ describe("DataGrid useAsync", () => {
         expect(sync).not.toHaveBeenCalled();
         pending.resolve(items());
         await vi.waitFor(() => expect(grid.slickGrid).toBeTruthy());
+        grid.destroy();
+    });
+});
+
+describe("DataGrid deferring its initialization, with sync-only item overrides", () => {
+    it("uses an override of only the sync getPropertyItemsData", async () => {
+        class SyncItemsGrid extends DataGrid<any, any> {
+            static { addCustomAttribute(this, Attributes.deferInit()); }
+            protected override getPropertyItemsData() { return items(); }
+        }
+        const grid = await new SyncItemsGrid({}).initAsync();
+        expect(grid.slickGrid.getColumns().map(x => x.field)).toContain("Name");
+        grid.destroy();
+    });
+
+    it("uses an override of getPropertyItems when there is no columns script", async () => {
+        class LocalItemsGrid extends DataGrid<any, any> {
+            static { addCustomAttribute(this, Attributes.deferInit()); }
+            protected override getColumnsKey() { return undefined as string; }
+            protected override getPropertyItems() { return items().items; }
+        }
+        const grid = await new LocalItemsGrid({}).initAsync();
+        expect(grid.slickGrid.getColumns().map(x => x.field)).toContain("Name");
         grid.destroy();
     });
 });

@@ -39,19 +39,19 @@ function loginButton() {
 }
 
 describe("LoginPage", () => {
-    it("renders and pre-fills the activated user", () => {
-        pageInit({ activated: "john" });
+    it("renders and pre-fills the activated user", async () => {
+        await pageInit({ activated: "john" });
         expect(getForm().Username.value).toBe("john");
     });
 
-    it("does not call the service when the form is invalid", () => {
-        pageInit();
+    it("does not call the service when the form is invalid", async () => {
+        await pageInit();
         loginButton().click();
         expect(calls.length).toBe(0);
     });
 
-    it("calls the service on valid login and redirects on success", () => {
-        pageInit();
+    it("calls the service on valid login and redirects on success", async () => {
+        await pageInit();
         const form = getForm();
         typeText(form.Username, "john");
         typeText(form.Password, "secret");
@@ -62,8 +62,8 @@ describe("LoginPage", () => {
         expect(location.href).not.toBe("");
     });
 
-    it("handles RedirectUserTo errors", () => {
-        pageInit();
+    it("handles RedirectUserTo errors", async () => {
+        await pageInit();
         const form = getForm();
         typeText(form.Username, "john");
         typeText(form.Password, "secret");
@@ -72,9 +72,9 @@ describe("LoginPage", () => {
         expect(location.href).toBe("/somewhere");
     });
 
-    it("notifies on message errors", () => {
+    it("notifies on message errors", async () => {
         const notify = vi.spyOn(corelib, "notifyError").mockImplementation(() => void 0);
-        pageInit();
+        await pageInit();
         const form = getForm();
         typeText(form.Username, "john");
         typeText(form.Password, "secret");
@@ -83,9 +83,9 @@ describe("LoginPage", () => {
         expect(notify).toHaveBeenCalled();
     });
 
-    it("shows service error for generic errors", () => {
+    it("shows service error for generic errors", async () => {
         const show = vi.spyOn(corelib.ErrorHandling, "showServiceError").mockImplementation(() => void 0);
-        pageInit();
+        await pageInit();
         const form = getForm();
         typeText(form.Username, "john");
         typeText(form.Password, "secret");

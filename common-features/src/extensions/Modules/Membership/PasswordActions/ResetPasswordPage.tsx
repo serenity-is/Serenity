@@ -9,7 +9,7 @@ import { AccountPanelTitle } from "../AccountPanelTitle";
 import { addPasswordStrengthValidation } from "../PasswordStrength/PasswordStrengthValidation";
 
 export default function pageInit(opt: ResetPasswordOptions) {
-    new ResetPasswordPanel({ element: '#PanelDiv', class: 's-full-page justify-content-center s-Form', ...opt });
+    return new ResetPasswordPanel({ element: '#PanelDiv', class: 's-full-page justify-content-center s-Form', ...opt }).initAsync();
 }
 
 export interface ResetPasswordOptions extends TransformInclude<typeof nsExtensions> {
@@ -24,8 +24,8 @@ export class ResetPasswordPanel extends PropertyPanel<ResetPasswordRequest, Rese
     private form = new ResetPasswordForm(this);
     declare private tokenInput: HTMLInputElement;
 
-    constructor(props: WidgetProps<ResetPasswordOptions>) {
-        super(props);
+    protected override async deferredInit() {
+        await super.deferredInit();
 
         addPasswordStrengthValidation(this.form.NewPassword, this.uniqueName);
 

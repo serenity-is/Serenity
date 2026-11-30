@@ -1,4 +1,4 @@
-﻿import { EntityDialog, WidgetProps, gridPageInit, toId } from "@serenity-is/corelib";
+﻿import { EntityDialog, gridPageInit, toId } from "@serenity-is/corelib";
 import { CustomerRow, CustomerService, OrderGrid, OrderRow, OrderService } from "@serenity-is/demo.northwind";
 import { PopulateLinkedDataForm } from "../../ServerTypes/Demo";
 import { nsDemoBasicSamples } from "../../ServerTypes/Namespaces";
@@ -23,8 +23,8 @@ export class PopulateLinkedDataDialog<P = {}> extends EntityDialog<OrderRow, P> 
 
     protected form = new PopulateLinkedDataForm(this);
 
-    constructor(props: WidgetProps<P>) {
-        super(props);
+    protected override async deferredInit() {
+        await super.deferredInit();
 
         // "changeSelect2" is only fired when user changes the selection
         // but "change" is fired when dialog sets customer on load too

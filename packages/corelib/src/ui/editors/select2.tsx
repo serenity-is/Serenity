@@ -3285,6 +3285,16 @@ export class SingleSelect2 extends AbstractSelect2 {
         } else {
             // val is an id. !val is true for [undefined,null,'',0] - 0 is legal
             if (!val && val as any !== 0) {
+                // clear only works on a selection that is shown, so a value whose selection still loads, e.g. through
+                // initSelection, is cleared here
+                if (!(this.selection as any)?.select2data && this.opts.element.value) {
+                    const placeholderOption = this.getPlaceholderOption();
+                    this.opts.element.value = placeholderOption ? placeholderOption.value : "";
+                    this.setPlaceholder();
+                    if (triggerChange)
+                        this.triggerChange({ removed: null });
+                    return;
+                }
                 this.clear(triggerChange);
                 return;
             }

@@ -1,10 +1,10 @@
-import { ErrorHandling, getReturnUrl, getWindowLocation, notifyError, parseQueryString, PropertyPanel, resolveUrl, serviceCall, WidgetProps } from "@serenity-is/corelib";
+import { ErrorHandling, getReturnUrl, getWindowLocation, notifyError, parseQueryString, PropertyPanel, resolveUrl, serviceCall } from "@serenity-is/corelib";
 import { LoginForm, LoginRequest } from "../../../ServerTypes/Membership";
 import { AccountPanelTitle } from "../AccountPanelTitle";
 import { LoginFormTexts } from "../../../ServerTypes/Texts/LoginFormTexts";
 
-export default function pageInit(opt?: { activated: string }) {
-    const loginPanel = new LoginPanel({ element: '#LoginPanel' });
+export default async function pageInit(opt?: { activated: string }) {
+    const loginPanel = await new LoginPanel({ element: '#LoginPanel' }).initAsync();
 
     if (opt?.activated) {
         loginPanel.form.Username.value = opt.activated;
@@ -17,10 +17,6 @@ class LoginPanel extends PropertyPanel<LoginRequest, any> {
     public readonly form = new LoginForm(this);
 
     protected override getFormKey() { return LoginForm.formKey; }
-
-    constructor(props?: WidgetProps<any>) {
-        super(props);
-    }
 
     protected loginClick() {
         if (!this.validateForm())

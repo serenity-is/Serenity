@@ -6,6 +6,7 @@ import { checkValidationRules, loadValidationRules } from "../helpers/validation
 import { isPropertyConditionMet } from "./propertyconditions";
 import { ReflectionOptionsSetter } from "./reflectionoptionssetter";
 import { Widget } from "./widget";
+import { Attributes } from "../../types/attributes";
 
 /**
  * A field element rendered by the property grid, augmented with the editor
@@ -16,7 +17,7 @@ export type PropertyFieldElement = HTMLElement & {
     editorWidget?: Widget<any>;
     /** A promise that resolves when the editor type finishes loading. */
     editorPromise?: PromiseLike<void>;
-    /** A promise that resolves when an editor that initializes late, see PropertyGridOptions.lateInit, is initialized. */
+    /** A promise that resolves when an editor that defers its initialization, see PropertyGridOptions.deferInit, is initialized. */
     editorInitPromise?: PromiseLike<void>;
     /** The property item this field was rendered from. */
     propertyItem?: PropertyItem;
@@ -70,9 +71,9 @@ export function PropertyFieldEditor(props: {
     item: Pick<PropertyItem, "editorCssClass" | "editorType" | "editorParams" | "maxLength" | "name" | "editorAddons" | "placeholder">,
     idPrefix?: string,
     localTextPrefix?: string,
-    lateInit?: boolean
+    deferInit?: boolean
 }): void {
-    const { fieldElement, item, idPrefix, localTextPrefix, lateInit } = props;
+    const { fieldElement, item, idPrefix, localTextPrefix, deferInit } = props;
 
     const placeHolder = determineText(localTextPrefix, item.placeholder, p => p + item.name + '_Placeholder');
 
@@ -84,7 +85,8 @@ export function PropertyFieldEditor(props: {
 
         const editor = new editorType({
             ...item.editorParams,
-            ...(lateInit ? { lateInit: true } : null),
+            // an editor whose class supports both does as the form does, see Widget.isDeferredInit
+            deferInit: !!deferInit,
             id: idPrefix + item.name,
             element: (el: HTMLElement) => {
                 !el.id && (el.id = idPrefix + item.name);
@@ -132,8 +134,9 @@ export function PropertyFieldEditor(props: {
 
         fieldElement.editorWidget = editor;
 
-        // an editor that initializes late, e.g. loading its lookup, which the form waits for; its errors are reported
-        if (lateInit) {
+        // an editor that defers its initialization, e.g. loading its lookup, which a form that defers its own waits
+        // for; its errors are reported
+        if (!editor["initialized"]) {
             const initPromise = fieldElement.editorInitPromise = editor.initAsync().then(() => { }, () => { }).then(() => {
                 if (fieldElement.editorInitPromise === initPromise)
                     delete fieldElement.editorInitPromise;
@@ -190,7 +193,7 @@ export function PropertyField(props: {
     container?: ParentNode,
     idPrefix?: string,
     localTextPrefix?: string,
-    lateInit?: boolean
+    deferInit?: boolean
 }): PropertyFieldElement {
 
     const { item, container, localTextPrefix } = props;
@@ -215,7 +218,7 @@ export function PropertyField(props: {
         item,
         idPrefix,
         localTextPrefix,
-        lateInit: props.lateInit
+        deferInit: props.deferInit
     });
 
     fieldElement.appendChild(<div class="vx" />);
@@ -353,7 +356,7 @@ export function PropertyCategories(props: {
     fieldElements?: PropertyFieldElement[],
     idPrefix?: string,
     localTextPrefix?: string,
-    lateInit?: boolean
+    deferInit?: boolean
 }): HTMLElement {
     const categoriesDiv = <div class="categories" /> as HTMLElement;
     props.container && props.container.appendChild(categoriesDiv);
@@ -371,7 +374,7 @@ export function PropertyCategories(props: {
         }
 
         const fieldElement = <PropertyField item={item} container={categoryEl} idPrefix={idPrefix} localTextPrefix={localTextPrefix}
-            lateInit={props.lateInit} /> as PropertyFieldElement;
+            deferInit={props.deferInit} /> as PropertyFieldElement;
         fieldElements?.push(fieldElement);
         priorCategory = category;
     }
@@ -415,7 +418,7 @@ export function PropertyTabs(props: {
     idPrefix?: string,
     localTextPrefix?: string,
     paneIdPrefix?: string,
-    lateInit?: boolean
+    deferInit?: boolean
 }): DocumentFragment | null {
 
     const { items, container, fieldElements, idPrefix, localTextPrefix, paneIdPrefix } = props;
@@ -428,7 +431,7 @@ export function PropertyTabs(props: {
         fieldElements,
         idPrefix,
         localTextPrefix,
-        lateInit: props.lateInit
+        deferInit: props.deferInit
     });
 
     const itemsWithoutTab = items.filter(f => !f.tab);
@@ -475,7 +478,9 @@ export function PropertyTabs(props: {
  */
 export class PropertyGrid<P extends PropertyGridOptions = PropertyGridOptions> extends Widget<P> {
 
-    static override[Symbol.typeInfo] = this.registerClass(nsSerenity);
+    // it has nothing to wait for, and the ones that create it use it at once, so it initializes in its constructor,
+    // whatever Widget.defaultDeferInit says
+    static override[Symbol.typeInfo] = this.registerClass(nsSerenity, [Attributes.deferInit(false)]);
 
     declare private fieldElements: PropertyFieldElement[];
     /** What the conditions made of the fields that have some, when they were last applied. */
@@ -501,7 +506,7 @@ export class PropertyGrid<P extends PropertyGridOptions = PropertyGridOptions> e
             fieldElements: this.fieldElements,
             idPrefix: this.idPrefix,
             localTextPrefix: this.options.localTextPrefix,
-            lateInit: this.options.lateInit
+            deferInit: this.options.deferInit
         }
 
         if (items.some(x => !!x.tab)) {
@@ -773,7 +778,7 @@ export class PropertyGrid<P extends PropertyGridOptions = PropertyGridOptions> e
 
     /**
      * Gets a promise for the editors that are still loading, as their types are loaded on demand, e.g. a lazily loaded
-     * editor, or as they initialize late, e.g. loading their lookups, see {@link PropertyGridOptions.lateInit}. The
+     * editor, or as they defer their initialization, e.g. loading their lookups, see {@link PropertyGridOptions.deferInit}. The
      * values can't be saved, see {@link save}, until they are loaded.
      * @returns The promise, or null when all the editors are loaded.
      */
@@ -1137,8 +1142,9 @@ export interface PropertyGridOptions {
     /** The grid mode; defaults to {@link PropertyGridMode.insert}. */
     mode?: PropertyGridMode;
     /**
-     * Asks the editors whose classes can initialize late (see Widget.lateInit) to do so, e.g. to load their lookups
-     * asynchronously, which a form that initializes late sets; {@link PropertyGrid.getEditorsLoading} waits for them.
+     * Asks the editors whose classes support both (see Widget.isDeferredInit) to defer their initialization (true), e.g. to
+     * load their lookups asynchronously, which a form that defers its own sets, or to initialize in their constructors
+     * (false); {@link PropertyGrid.getEditorsLoading} waits for the ones that defer it.
      */
-    lateInit?: boolean;
+    deferInit?: boolean;
 }

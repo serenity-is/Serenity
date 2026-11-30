@@ -1,5 +1,5 @@
 ﻿import { bindThis } from "@serenity-is/domwise";
-import { FilterPanelTexts, Fluent, PropertyItem, localText, nsSerenity } from "../../base";
+import { FilterPanelTexts, Fluent, PropertyItem, localText, nsSerenity, nowOrThen } from "../../base";
 import { Combobox } from "../editors/combobox";
 import { ComboboxEditor } from "../editors/comboboxeditor";
 import { ReflectionOptionsSetter } from "../widgets/reflectionoptionssetter";
@@ -9,6 +9,7 @@ import { FilterLine } from "./filterline";
 import { FilterOperator } from "./filteroperator";
 import { FilterWidgetBase } from "./filterwidgetbase";
 import { IFiltering } from "./ifiltering";
+import { Attributes } from "../../types/attributes";
 
 /**
  * Options for the {@link FilterFieldSelect}.
@@ -106,7 +107,7 @@ export class FilterOperatorSelect extends ComboboxEditor<any, FilterOperator> {
  * @typeParam P - Widget props type.
  */
 export class FilterPanel<P = {}> extends FilterWidgetBase<P> {
-    static override[Symbol.typeInfo] = this.registerClass(nsSerenity);
+    static override[Symbol.typeInfo] = this.registerClass(nsSerenity, [Attributes.deferInit("optional")]);
 
     declare private rowsDiv: HTMLElement;
     declare private resetButton: HTMLButtonElement;
@@ -120,6 +121,24 @@ export class FilterPanel<P = {}> extends FilterWidgetBase<P> {
         super(props);
 
         this.domNode.classList.add("s-FilterPanel")
+        if (!this.usesDeferredInit)
+            this.#sharedInit();
+    }
+
+    /**
+     * Initializes a panel that defers its initialization (see Widget.isDeferredInit): its contents, and then what the
+     * constructor does for the others.
+     */
+    protected override deferredInit(): void | PromiseLike<void> {
+        return nowOrThen(super.deferredInit(), () => this.domNode ? this.#sharedInit() : undefined);
+    }
+
+    /**
+     * The initialization that the constructor does, or {@link deferredInit} for a panel that defers it, which needs
+     * the contents: the rows and the buttons. It is private, so that a subclass can't override it, which would run in the constructor of this class,
+     * before the subclass's own fields are initialized.
+     */
+    #sharedInit(): void {
         this.rowsDiv = this.findById('Rows');
         this.updateButtons();
     }

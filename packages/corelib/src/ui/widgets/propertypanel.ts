@@ -1,8 +1,9 @@
-﻿import { PropertyItem, getInstanceType, getTypeFullName, nsSerenity } from "../../base";
-import { getForm } from "../../compat";
+﻿import { PropertyItem, getFormScript, getInstanceType, getTypeFullName, nsSerenity, nowOrThen, peekScriptData } from "../../base";
+import { canLoadScriptData, getForm } from "../../compat";
 import { BasePanel } from "./basepanel";
 import { PropertyGrid, PropertyGridMode, PropertyGridOptions } from "./propertygrid";
 import { WidgetProps } from "./widget";
+import { Attributes } from "../../types/attributes";
 
 /**
  * A panel that hosts a {@link PropertyGrid} for editing an entity, providing
@@ -12,7 +13,7 @@ import { WidgetProps } from "./widget";
  * @typeParam P - Widget props type.
  */
 export class PropertyPanel<TItem, P> extends BasePanel<P> {
-    static override[Symbol.typeInfo] = this.registerClass(nsSerenity);
+    static override[Symbol.typeInfo] = this.registerClass(nsSerenity, [Attributes.deferInit("optional")]);
 
     declare private _entity: TItem;
     declare private _entityId: any;
@@ -25,6 +26,39 @@ export class PropertyPanel<TItem, P> extends BasePanel<P> {
     constructor(props: WidgetProps<P>) {
         super(props);
 
+        if (!this.usesDeferredInit)
+            this.#sharedInit();
+    }
+
+    /**
+     * Initializes a panel that defers its initialization (see Widget.isDeferredInit): what the base panel does, its form
+     * loaded asynchronously unless it is loaded already, and then what the constructor does for the others.
+     */
+    protected override deferredInit(): void | PromiseLike<void> {
+        return nowOrThen(super.deferredInit(), () => nowOrThen(this.#loadForm(), () => this.domNode ? this.#sharedInit() : undefined));
+    }
+
+    /**
+     * Loads the form of a panel that defers its initialization asynchronously, unless it is loaded already, so that
+     * {@link getPropertyItems}, which reads it synchronously, finds it loaded and doesn't block. A panel whose
+     * getPropertyItems gives its own items loads it only when the form is registered, as it may not have one.
+     */
+    #loadForm(): void | Promise<unknown> {
+        const formKey = this.getFormKey();
+        const name = "Form." + formKey;
+        if (!formKey || peekScriptData(name) != null)
+            return;
+        if (this.getPropertyItems !== PropertyPanel.prototype.getPropertyItems && !canLoadScriptData(name))
+            return;
+        return getFormScript(formKey);
+    }
+
+    /**
+     * The initialization that the constructor does, or {@link deferredInit} for a panel that defers it: the property
+     * grid and the initial entity. It is private, so that a subclass can't override it, which would run in the constructor of this class,
+     * before the subclass's own fields are initialized.
+     */
+    #sharedInit(): void {
         this.initPropertyGrid();
         this.loadInitialEntity();
     }

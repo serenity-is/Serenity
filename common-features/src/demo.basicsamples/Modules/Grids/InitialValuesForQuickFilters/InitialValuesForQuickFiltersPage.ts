@@ -40,7 +40,7 @@ export class InitialValuesForQuickFilters extends OrderGrid {
         let shippingState = filters.find(x => x.field === fld.ShippingState);
         shippingState && (shippingState.init = (w: EnumEditor) => {
             // enum editor has a string value, so need to call toString()
-            w.value = OrderShippingState.NotShipped.toString()
+            w.value = OrderShippingState.Shipped.toString()
         });
 
         return filters;

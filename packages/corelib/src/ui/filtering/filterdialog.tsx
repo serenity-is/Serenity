@@ -1,14 +1,15 @@
-﻿import { cancelDialogButton, FilterPanelTexts, notifyError, nsSerenity, okDialogButton } from "../../base";
+﻿import { cancelDialogButton, FilterPanelTexts, notifyError, nsSerenity, okDialogButton, nowOrThen } from "../../base";
 import { BaseDialog } from "../dialogs/basedialog";
 import { WidgetProps } from "../widgets/widget";
 import { FilterPanel } from "./filterpanel";
+import { Attributes } from "../../types/attributes";
 
 /**
  * A dialog that hosts a {@link FilterPanel} for editing filters.
  * @typeParam P - Widget props type.
  */
 export class FilterDialog<P = {}> extends BaseDialog<P> {
-    static override[Symbol.typeInfo] = this.registerClass(nsSerenity);
+    static override[Symbol.typeInfo] = this.registerClass(nsSerenity, [Attributes.deferInit("optional")]);
 
     declare private filterPanel: FilterPanel;
 
@@ -19,7 +20,26 @@ export class FilterDialog<P = {}> extends BaseDialog<P> {
     constructor(props: WidgetProps<P>) {
         super(props);
 
-        this.filterPanel = new FilterPanel({ element: this.findById('FilterPanel') });
+        if (!this.usesDeferredInit)
+            this.#sharedInit();
+    }
+
+    /**
+     * Initializes a dialog that defers its initialization (see Widget.isDeferredInit): its contents, and then what the
+     * constructor does for the others.
+     */
+    protected override deferredInit(): void | PromiseLike<void> {
+        return nowOrThen(super.deferredInit(), () => this.domNode ? this.#sharedInit() : undefined);
+    }
+
+    /**
+     * The initialization that the constructor does, or {@link deferredInit} for a dialog that defers it, which needs
+     * the contents: the filter panel and the title. It is private, so that a subclass can't override it, which would run in the constructor of this class,
+     * before the subclass's own fields are initialized.
+     */
+    #sharedInit(): void {
+        // init, as a panel that defers its initialization has its rows once init returns
+        this.filterPanel = new FilterPanel({ element: this.findById('FilterPanel') }).init();
         this.filterPanel.showInitialLine = true;
         this.filterPanel.showSearchButton = false;
         this.filterPanel.updateStoreOnReset = false;

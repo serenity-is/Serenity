@@ -18,4 +18,9 @@ export class UserPreferenceStorage implements SettingStorage {
             Value: data
         }) as any);
     }
+
+    /** Deletes the preference, which the update does for an empty value. */
+    async removeItem(key: string): Promise<void> {
+        return this.setItem(key, null);
+    }
 }

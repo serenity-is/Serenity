@@ -1,10 +1,10 @@
-import { BaseDialog, PropertyGrid, WidgetProps, faIcon, resolveUrl, serviceCall } from "@serenity-is/corelib";
+import { Attributes, BaseDialog, PropertyGrid, WidgetProps, faIcon, resolveUrl, serviceCall, nowOrThen } from "@serenity-is/corelib";
 import { nsExtensions } from "../ServerTypes/Namespaces";
 import { ReportRetrieveResult } from "../ServerTypes/Reporting";
 import { ReportHelper } from "./ReportHelper";
 
 export class ReportDialog<P extends ReportDialogOptions = ReportDialogOptions> extends BaseDialog<P> {
-    static override[Symbol.typeInfo] = this.registerClass(nsExtensions);
+    static override[Symbol.typeInfo] = this.registerClass(nsExtensions, [Attributes.deferInit("optional")]);
 
     declare private report: ReportRetrieveResult;
     declare private propertyGrid: PropertyGrid;
@@ -12,6 +12,24 @@ export class ReportDialog<P extends ReportDialogOptions = ReportDialogOptions> e
     constructor(props: WidgetProps<P>) {
         super(props);
 
+        if (!this.usesDeferredInit)
+            this.#sharedInit();
+    }
+
+    /**
+     * Initializes a dialog that defers its initialization (see Widget.isDeferredInit): its contents and toolbar, and then
+     * what the constructor does for the others.
+     */
+    protected override deferredInit(): void | PromiseLike<void> {
+        return nowOrThen(super.deferredInit(), () => this.domNode ? this.#sharedInit() : undefined);
+    }
+
+    /**
+     * The initialization that the constructor does, or {@link deferredInit} for a dialog that defers it: the buttons
+     * and the report. It is private, so that a subclass can't override it, which would run in the constructor of this
+     * class, before the subclass's own fields are initialized.
+     */
+    #sharedInit(): void {
         this.updateInterface();
         this.loadReport(this.options.reportKey);
     }

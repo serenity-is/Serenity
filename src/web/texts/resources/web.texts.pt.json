@@ -15,6 +15,8 @@
   "Controls.CheckTreeEditor.SelectAll": "Selecionar tudo",
   "Controls.ColumnPickerDialog.HiddenColumns": "Colunas ocultas",
   "Controls.ColumnPickerDialog.HideHint": "Ocultar",
+  "Controls.ColumnPickerDialog.ResetAllSettings": "Repor todas as definições",
+  "Controls.ColumnPickerDialog.ResetAllSettingsConfirm": "Repor as colunas, os filtros, a ordenação e as restantes definições desta grelha para os valores predefinidos?",
   "Controls.ColumnPickerDialog.RestoreDefaults": "Restaurar valores padrão",
   "Controls.ColumnPickerDialog.ShowHint": "Mostrar",
   "Controls.ColumnPickerDialog.Title": "Selecionador de colunas",

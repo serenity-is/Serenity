@@ -16,8 +16,8 @@ export class SerialAutoNumberGrid extends CustomerGrid {
 export class SerialAutoNumberDialog extends CustomerDialog {
     static override[Symbol.typeInfo] = this.registerClass(nsDemoBasicSamples);
 
-    constructor(props: {}) {
-        super(props);
+    protected override async deferredInit() {
+        await super.deferredInit();
 
         this.form.CustomerID.element.on('keyup', (e: KeyboardEvent) => {
             // only auto number when a key between 'A' and 'Z' is pressed

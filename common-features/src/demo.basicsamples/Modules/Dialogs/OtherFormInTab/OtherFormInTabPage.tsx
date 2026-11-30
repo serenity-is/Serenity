@@ -1,4 +1,4 @@
-import { EntityDialogTexts, Fluent, PropertyGrid, TabsExtensions, Toolbar, Validator, WidgetProps, getForm, gridPageInit, notifySuccess, reloadLookup, toId, validateOptions } from "@serenity-is/corelib";
+import { EntityDialogTexts, Fluent, PropertyGrid, TabsExtensions, Toolbar, Validator, getForm, gridPageInit, notifySuccess, reloadLookup, toId, validateOptions } from "@serenity-is/corelib";
 import { CustomerForm, CustomerRow, CustomerService, OrderDialog, OrderGrid, OrderRow } from "@serenity-is/demo.northwind";
 import { nsDemoBasicSamples } from "../../ServerTypes/Namespaces";
 
@@ -21,12 +21,11 @@ export class OtherFormInTabDialog<P = {}> extends OrderDialog<P> {
 
     declare private customerValidator: any;
     declare private customerPropertyGrid: PropertyGrid;
-    declare private selfChange: number;
+    private selfChange = 0;
 
-    constructor(props: WidgetProps<P>) {
-        super(props);
+    protected override async deferredInit() {
+        await super.deferredInit();
 
-        this.selfChange = 0;
         this.form.CustomerID.change(e => {
             if (this.selfChange)
                 return;

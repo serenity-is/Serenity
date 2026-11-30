@@ -29,4 +29,18 @@ describe("UserPreferenceStorage", () => {
         const storage = new UserPreferenceStorage();
         await expect(storage.setItem("my-key", "my-value")).resolves.toEqual({});
     });
+
+    it("removes an item by updating it without a value, which deletes it", async () => {
+        let sent: any;
+        mockFetch({
+            "Extensions/UserPreference/Update": info => {
+                sent = info.data;
+                return {};
+            }
+        });
+        const storage = new UserPreferenceStorage();
+        await storage.removeItem("my-key");
+        expect(sent.Name).toBe("my-key");
+        expect(sent.Value ?? null).toBeNull();
+    });
 });

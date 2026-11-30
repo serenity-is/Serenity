@@ -15,8 +15,8 @@ afterEach(() => {
 });
 
 describe("RoleDialog", () => {
-    it("can load new entity and open", () => {
-        const dlg = new RoleDialog();
+    it("can load new entity and open", async () => {
+        const dlg = await new RoleDialog().initAsync();
         dlg.loadNewAndOpenDialog();
         const instance = Dialog.getInstance(dlg.element);
         expect(instance).toBeTruthy();
@@ -37,7 +37,7 @@ describe("RoleDialog", () => {
                 } satisfies RetrieveResponse<RoleRow>;
             }
         });
-        const dlg = new EntityDialogWrapper(new RoleDialog());
+        const dlg = await new EntityDialogWrapper(new RoleDialog()).initAsync();
         await new Promise((resolve, reject) => dlg.actual.loadByIdAndOpenDialog(7, void 0, resolve, reject));
         expect(fetchSpy.requests.length).toBe(1);
         expect(dlg.actual.entityId).toBe(7);
@@ -46,7 +46,7 @@ describe("RoleDialog", () => {
     });
 
     it("calls create service on save button click for new mode", async () => {
-        const dlg = new EntityDialogWrapper(new RoleDialog());
+        const dlg = await new EntityDialogWrapper(new RoleDialog()).initAsync();
         dlg.actual.loadNewAndOpenDialog();
         const form = dlg.getForm(RoleForm);
         typeText(form.RoleName, "MyRole");
@@ -65,7 +65,7 @@ describe("RoleDialog", () => {
     });
 
     it("calls update service on save button click for edit mode", async () => {
-        const dlg = new EntityDialogWrapper(new RoleDialog());
+        const dlg = await new EntityDialogWrapper(new RoleDialog()).initAsync();
         dlg.actual.loadEntityAndOpenDialog({
             RoleId: 7,
             RoleName: "MyRole"
@@ -91,7 +91,7 @@ describe("RoleDialog", () => {
     });
 
     it("calls delete service on delete button click", async () => {
-        const dlg = new EntityDialogWrapper(new RoleDialog());
+        const dlg = await new EntityDialogWrapper(new RoleDialog()).initAsync();
         dlg.actual.loadEntityAndOpenDialog({
             RoleId: 7,
             RoleName: "MyRole"
@@ -109,8 +109,8 @@ describe("RoleDialog", () => {
         expect(fetchSpy.requests.length).toBe(1);
     });
 
-    it("disables the edit-permissions button for a new entity and enables it when loaded", () => {
-        const dlg = new EntityDialogWrapper(new RoleDialog());
+    it("disables the edit-permissions button for a new entity and enables it when loaded", async () => {
+        const dlg = await new EntityDialogWrapper(new RoleDialog()).initAsync();
         dlg.actual.loadNewAndOpenDialog();
         expect(dlg.actual["toolbar"].findButton("edit-permissions").hasClass("disabled")).toBe(true);
 
@@ -118,9 +118,9 @@ describe("RoleDialog", () => {
         expect(dlg.actual["toolbar"].findButton("edit-permissions").hasClass("disabled")).toBe(false);
     });
 
-    it("opens the role permission dialog from the edit-permissions button", () => {
+    it("opens the role permission dialog from the edit-permissions button", async () => {
         const spy = vi.spyOn(RolePermissionModule, "RolePermissionDialog").mockResolvedValue(undefined);
-        const dlg = new EntityDialogWrapper(new RoleDialog());
+        const dlg = await new EntityDialogWrapper(new RoleDialog()).initAsync();
         dlg.actual.loadEntityAndOpenDialog({ RoleId: 7, RoleName: "MyRole" });
         dlg.actual["toolbar"].findButton("edit-permissions").click();
         expect(spy).toHaveBeenCalledWith({ roleID: 7, roleName: "MyRole" });

@@ -1,6 +1,6 @@
 import { bindThis } from "@serenity-is/domwise";
 import { PubSub } from "../../base/pubsub";
-import { Dialog, DialogButton, DialogOptions, Fluent, Validator, defaultNotifyOptions, getjQuery, nsSerenity, positionToastContainer } from "../../base";
+import { Dialog, DialogButton, DialogOptions, Fluent, Validator, defaultNotifyOptions, getjQuery, nsSerenity, positionToastContainer, nowOrThen } from "../../base";
 import { isMobileView, validateOptions } from "../../compat";
 import { IDialog } from "../../interfaces";
 import { CloseButtonAttribute, MaximizableAttribute, PanelAttribute, ResizableAttribute, StaticPanelAttribute } from "../../types/attributes";
@@ -9,6 +9,7 @@ import { ToolButton, Toolbar } from "../widgets/toolbar";
 import { Widget, WidgetProps } from "../widgets/widget";
 import { applyCssSizes, handleUIDialogResponsive } from "./basedialog-internal";
 import { DialogExtensions } from "./dialogextensions";
+import { Attributes } from "../../types/attributes";
 
 /**
  * Base class for dialog widgets, providing dialog/modal/panel behavior,
@@ -16,7 +17,7 @@ import { DialogExtensions } from "./dialogextensions";
  * @typeParam P - Widget props type.
  */
 export class BaseDialog<P> extends Widget<P> {
-    static override[Symbol.typeInfo] = this.registerClass(nsSerenity, [IDialog]);
+    static override[Symbol.typeInfo] = this.registerClass(nsSerenity, [IDialog, Attributes.deferInit("optional")]);
 
     static override createDefaultElement() { return document.body.appendChild(<div hidden />) as HTMLDivElement; }
 
@@ -37,10 +38,13 @@ export class BaseDialog<P> extends Widget<P> {
     private afterInitRaised: boolean;
 
     /**
-     * Whether the dialog raises {@link onAfterInit} itself when its initialization ends, e.g. after its property items
-     * are loaded, else it is raised when the dialog is opened first, at the latest.
+     * Whether the dialog raises {@link onAfterInit} itself when its initialization ends, after its property items are
+     * loaded, which PropertyDialog and EntityDialog set; else it is raised when the dialog is opened first, at the
+     * latest. It matters only when the property items are loaded asynchronously in a dialog that initializes in its
+     * constructor (the deprecated useAsync), as they may come after the dialog is opened.
+     * @internal
      */
-    protected afterInitDeferred: boolean;
+    protected raisesAfterInitItself: boolean;
 
     /**
      * Creates a base dialog widget.
@@ -50,30 +54,36 @@ export class BaseDialog<P> extends Widget<P> {
         super(props);
 
         this.domNode.setAttribute("id", this.domNode.getAttribute("id") || this.uniqueName);
-        if (!this.usesLateInit) {
-            this.initValidator();
-            this.initTabs();
-            this.initToolbar();
-        }
+        if (!this.usesDeferredInit)
+            this.#sharedInit();
     }
 
     /**
-     * Initializes a dialog that initializes late (see {@link Widget.lateInit}): its contents, validator, tabs and
-     * toolbar, which the constructor does for the others.
+     * Initializes a dialog that defers its initialization (see {@link Widget.isDeferredInit}): its contents, and then what
+     * the constructor does for the others.
      */
-    protected override lateInitialize(): void | PromiseLike<void> {
-        super.lateInitialize();
+    protected override deferredInit(): void | PromiseLike<void> {
+        return nowOrThen(super.deferredInit(), () => this.domNode ? this.#sharedInit() : undefined);
+    }
+
+    /**
+     * The initialization that the constructor does, or {@link deferredInit} for a dialog that defers it: the validator,
+     * tabs and toolbar. It is private, so that a subclass can't override it, which would run in the constructor of
+     * this class, before the subclass's own fields are initialized.
+     */
+    #sharedInit(): void {
         this.initValidator();
         this.initTabs();
         this.initToolbar();
     }
 
     /**
-     * Raises {@link onAfterInit} once the late initialization is done, unless the dialog raises it itself, see
-     * {@link afterInitDeferred}.
+     * Raises {@link onAfterInit} once the deferred initialization is done, including the code of the subclasses after
+     * their `await super.deferredInit()`.
+     * @internal
      */
-    protected override lateInitDone(): void {
-        super.lateInitDone();
+    protected override deferredInitDone(): void {
+        super.deferredInitDone();
         this.raiseAfterInit();
     }
 
@@ -197,13 +207,13 @@ export class BaseDialog<P> extends Widget<P> {
      * @param asPanel - When true, opens as a panel instead of a modal dialog.
      */
     public dialogOpen(asPanel?: boolean): void {
-        // a dialog that initializes late and is not initialized yet opens once it is
+        // a dialog that defers its initialization and is not initialized yet opens once it is
         if (!this.initNow()) {
             this.initAsync().then(() => this.domNode && this.dialogOpen(asPanel), () => { });
             return;
         }
 
-        if (!this.afterInitDeferred)
+        if (!this.raisesAfterInitItself)
             this.raiseAfterInit();
 
         if (!this.dialog) {
@@ -217,7 +227,7 @@ export class BaseDialog<P> extends Widget<P> {
     }
 
     /**
-     * Raises {@link onAfterInit} of the class and of the dialog, once. A dialog that sets {@link afterInitDeferred} calls
+     * Raises {@link onAfterInit} of the class and of the dialog, once. A dialog that raises it itself, e.g. PropertyDialog, calls
      * it when its initialization ends; others may call it at the end of their constructor, else it is called when the
      * dialog is opened first.
      */

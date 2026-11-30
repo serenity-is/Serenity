@@ -201,6 +201,9 @@ export default (opt) => {
             ].filter(x => x != null),
             pool: "vmThreads",
             provide,
+            // an application whose script init turns on Widget.defaultDeferInit runs its tests that way too, see
+            // vitest-setup.js; SERENITY_DEFER_INIT=1 does so for any project
+            env: opt?.deferInit ? { SERENITY_DEFER_INIT: "1" } : undefined,
             coverage: {
                 reporter: ["json", "html", "text"],
                 include: ["Modules/**/*.{ts,tsx}"]

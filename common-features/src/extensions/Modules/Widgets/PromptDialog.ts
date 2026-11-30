@@ -1,4 +1,4 @@
-import { Dialog, DialogTexts, PropertyDialog, Widget, WidgetProps, cancelDialogButton, getTypeFullName, getWidgetFrom, okDialogButton, sanitizeHtml, toggleClass, type DialogOptions, type RenderableContent } from "@serenity-is/corelib";
+import { Attributes, Dialog, DialogTexts, PropertyDialog, nowOrThen, Widget, WidgetProps, cancelDialogButton, getTypeFullName, getWidgetFrom, okDialogButton, sanitizeHtml, toggleClass, type DialogOptions, type RenderableContent } from "@serenity-is/corelib";
 import { nsExtensions } from "../ServerTypes/Namespaces";
 
 export interface PromptDialogOptions {
@@ -17,7 +17,7 @@ export interface PromptDialogOptions {
 }
 
 export class PromptDialog<P extends PromptDialogOptions = PromptDialogOptions> extends PropertyDialog<any, P> {
-    static override[Symbol.typeInfo] = this.registerClass(nsExtensions);
+    static override[Symbol.typeInfo] = this.registerClass(nsExtensions, [Attributes.deferInit("optional")]);
 
     static readonly defaultOptions: Partial<PromptDialogOptions> = {
         required: true,
@@ -34,6 +34,26 @@ export class PromptDialog<P extends PromptDialogOptions = PromptDialogOptions> e
         if (this.options.cssClass)
             toggleClass(this.domNode, this.options.cssClass);
 
+        this.dialogTitle = this.options.title ?? DialogTexts.PromptTitle;
+
+        if (!this.usesDeferredInit)
+            this.#sharedInit();
+    }
+
+    /**
+     * Initializes a dialog that defers its initialization (see Widget.isDeferredInit): its form, and then what the
+     * constructor does for the others.
+     */
+    protected override deferredInit(): void | PromiseLike<void> {
+        return nowOrThen(super.deferredInit(), () => this.domNode ? this.#sharedInit() : undefined);
+    }
+
+    /**
+     * The initialization that the constructor does, or {@link deferredInit} for a dialog that defers it, which needs the
+     * form: the message and the enter key of the value. It is private, so that a subclass can't override it, which
+     * would run in the constructor of this class, before the subclass's own fields are initialized.
+     */
+    #sharedInit(): void {
         if (this.options.message) {
             const msg = document.createElement("div");
             msg.classList.add("message");
@@ -45,7 +65,6 @@ export class PromptDialog<P extends PromptDialogOptions = PromptDialogOptions> e
                 msg.append(this.options.message ?? "");
         }
 
-        this.dialogTitle = this.options.title ?? DialogTexts.PromptTitle;
         if (this.options.submitOnEnter ?? true) {
             this.byId("Value").on("keydown", (e) => {
                 if (e.key === "Enter") {

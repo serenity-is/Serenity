@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { implementedInterfacesSymbol, isAssignableFromSymbol, isInstanceOfTypeSymbol } from "./symbols";
-import { CustomAttribute, EditorAttribute, Enum, EnumKeyAttribute, ISlickFormatter, addCustomAttribute, classTypeInfo, editorTypeInfo, fieldsProxy, formatterTypeInfo, getBaseType, getCustomAttribute, getCustomAttributes, getInstanceType, getType, getTypeFullName, getTypeNameProp, getTypeShortName, hasCustomAttribute, initFormType, interfaceTypeInfo, isAssignableFrom, isEnum, isInstanceOfType, registerClass, registerEditor, registerEnum, registerFormatter, registerInterface, registerType, type InterfaceType, type InterfaceTypeInfo } from "./system";
+import { CustomAttribute, EditorAttribute, Enum, EnumKeyAttribute, ISlickFormatter, addCustomAttribute, classTypeInfo, editorTypeInfo, fieldsProxy, formatterTypeInfo, getBaseType, getCustomAttribute, getCustomAttributes, getInstanceType, getType, getTypeFullName, getTypeNameProp, getTypeShortName, hasCustomAttribute, initFormType, interfaceTypeInfo, isAssignableFrom, isEnum, isInstanceOfType, nowOrThen, registerClass, registerEditor, registerEnum, registerFormatter, registerInterface, registerType, type InterfaceType, type InterfaceTypeInfo } from "./system";
 import { ensureTypeInfo, getGlobalTypeRegistry, peekTypeInfo } from "./system-internal";
 
 afterEach(() => {
@@ -1406,3 +1406,30 @@ describe("isEnum", () => {
     });
 });
 
+describe("nowOrThen", () => {
+    it("runs the callback at once with a value that is not a promise", () => {
+        let ran = false;
+        const result = nowOrThen(5, v => { ran = true; return v + 1; });
+        expect(ran).toBe(true);
+        expect(result).toBe(6);
+    });
+
+    it("runs the callback at once for undefined, e.g. a sync method that returns nothing", () => {
+        let ran = false;
+        nowOrThen(undefined, () => { ran = true; });
+        expect(ran).toBe(true);
+    });
+
+    it("runs the callback once a promise resolves, and returns a promise of its result", async () => {
+        let ran = false;
+        const result = nowOrThen(Promise.resolve(5), v => { ran = true; return v + 1; });
+        expect(ran).toBe(false);
+        expect(await result).toBe(6);
+        expect(ran).toBe(true);
+    });
+
+    it("waits for a thenable without catch too", async () => {
+        const thenable = { then: (resolve: (v: number) => any) => Promise.resolve(7).then(resolve) };
+        expect(await nowOrThen(thenable as PromiseLike<number>, v => v * 2)).toBe(14);
+    });
+});

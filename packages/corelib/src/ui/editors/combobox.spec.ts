@@ -156,6 +156,41 @@ describe("Combobox", () => {
         combobox.dispose();
     });
 
+    it("doesn't show the selection of values that are cleared while it loads again", async () => {
+        const element = document.createElement("input");
+        document.body.appendChild(element);
+        const deferred = createDeferred<any>();
+        const combobox = new Combobox({ element, multiple: true, search: () => deferred.promise });
+
+        combobox.setValues(["1", "2"]);
+        expect(combobox.selectionLoadState).toBe("loading");
+        // e.g. the restored state of a quick filter, set before the texts of the earlier values arrive
+        combobox.setValues([]);
+        expect(combobox.selectionLoadState).toBe("idle");
+
+        deferred.resolve({ items: [{ id: "1", text: "One" }, { id: "2", text: "Two" }], more: false });
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(combobox.getValues()).toEqual([]);
+        await expect(combobox.ensureSelectionLoaded()).resolves.toBeUndefined();
+        combobox.dispose();
+    });
+
+    it("doesn't show the selection of a single value that is cleared while it loads", async () => {
+        const element = document.createElement("input");
+        document.body.appendChild(element);
+        const deferred = createDeferred<any>();
+        const combobox = new Combobox({ element, search: () => deferred.promise });
+
+        combobox.setValue("1");
+        combobox.setValue(null);
+        deferred.resolve({ items: [{ id: "1", text: "One" }], more: false });
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(combobox.getValue()).toBeFalsy();
+        combobox.dispose();
+    });
+
     it("resolves immediately when no initial selection load is pending", async () => {
         const element = document.createElement("input");
         document.body.appendChild(element);

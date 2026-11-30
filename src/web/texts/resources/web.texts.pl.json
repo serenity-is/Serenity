@@ -15,6 +15,8 @@
   "Controls.CheckTreeEditor.SelectAll": "Zaznacz wszystko",
   "Controls.ColumnPickerDialog.HiddenColumns": "Ukryte kolumny",
   "Controls.ColumnPickerDialog.HideHint": "Ukryj",
+  "Controls.ColumnPickerDialog.ResetAllSettings": "Przywróć wszystkie ustawienia",
+  "Controls.ColumnPickerDialog.ResetAllSettingsConfirm": "Przywrócić kolumny, filtry, sortowanie i pozostałe ustawienia tej tabeli do wartości domyślnych?",
   "Controls.ColumnPickerDialog.RestoreDefaults": "Przywróć domyślne",
   "Controls.ColumnPickerDialog.ShowHint": "Pokaż",
   "Controls.ColumnPickerDialog.Title": "Wybór kolumn",

@@ -15,6 +15,8 @@
   "Controls.CheckTreeEditor.SelectAll": "اختيار الكل",
   "Controls.ColumnPickerDialog.HiddenColumns": "الأعمدة المخفية",
   "Controls.ColumnPickerDialog.HideHint": "إخفاء",
+  "Controls.ColumnPickerDialog.ResetAllSettings": "إعادة تعيين كل الإعدادات",
+  "Controls.ColumnPickerDialog.ResetAllSettingsConfirm": "هل تريد إعادة الأعمدة وعوامل التصفية والترتيب والإعدادات الأخرى لهذه الشبكة إلى قيمها الافتراضية؟",
   "Controls.ColumnPickerDialog.RestoreDefaults": "استعادة الافتراضيات",
   "Controls.ColumnPickerDialog.ShowHint": "إظهار",
   "Controls.ColumnPickerDialog.Title": "اختيار الأعمدة",

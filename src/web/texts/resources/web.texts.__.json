@@ -16,6 +16,8 @@
   "Controls.CheckTreeEditor.SelectAll": "Select All",
   "Controls.ColumnPickerDialog.HiddenColumns": "Hidden Columns",
   "Controls.ColumnPickerDialog.HideHint": "hide",
+  "Controls.ColumnPickerDialog.ResetAllSettings": "Reset All Settings",
+  "Controls.ColumnPickerDialog.ResetAllSettingsConfirm": "Reset the columns, filters, sorting and the other settings of this grid to their defaults?",
   "Controls.ColumnPickerDialog.RestoreDefaults": "Restore Defaults",
   "Controls.ColumnPickerDialog.ShowHint": "show",
   "Controls.ColumnPickerDialog.Title": "Column Picker",

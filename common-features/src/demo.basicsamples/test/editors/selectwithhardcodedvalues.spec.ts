@@ -32,10 +32,10 @@ function setupDom() {
 }
 
 describe("SelectWithHardcodedValuesPage", () => {
-    it("opens the dialog and creates the editors", () => {
+    it("opens the dialog and creates the editors", async () => {
         setupDom();
         const open = vi.spyOn(HardcodedValuesDialog.prototype, "dialogOpen").mockImplementation((() => ({})) as any);
-        initPage();
+        await initPage();
         expect(open).toHaveBeenCalled();
         expect(document.querySelector("#UsingWidgetCreate label")).toBeTruthy();
         expect(document.querySelector("#CreatingOnInput input")).toBeTruthy();
@@ -54,8 +54,8 @@ describe("HardcodedValuesEditor", () => {
 });
 
 describe("HardcodedValuesDialog", () => {
-    it("extends the property dialog and wires the form", () => {
-        const wrapper = new EntityDialogWrapper(new HardcodedValuesDialog({}) as any);
+    it("extends the property dialog and wires the form", async () => {
+        const wrapper = await new EntityDialogWrapper(new HardcodedValuesDialog({}) as any).initAsync();
         expect(wrapper.actual instanceof PropertyDialog).toBe(true);
         expect(wrapper.actual["getFormKey"]()).toBe(HardcodedValuesForm.formKey);
         expect(wrapper.actual["dialogTitle"]).toBe("Please select some value");
@@ -63,8 +63,8 @@ describe("HardcodedValuesDialog", () => {
         wrapper.actual.destroy();
     });
 
-    it("notifies when a value is selected", () => {
-        const wrapper = new EntityDialogWrapper(new HardcodedValuesDialog({}) as any);
+    it("notifies when a value is selected", async () => {
+        const wrapper = await new EntityDialogWrapper(new HardcodedValuesDialog({}) as any).initAsync();
         const notify = vi.spyOn(corelib, "notifySuccess").mockImplementation((() => ({})) as any);
         const form = wrapper.actual["form"];
         form.SomeValue.element.val("key1");

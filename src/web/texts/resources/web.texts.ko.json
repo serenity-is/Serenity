@@ -15,6 +15,8 @@
   "Controls.CheckTreeEditor.SelectAll": "모두 선택",
   "Controls.ColumnPickerDialog.HiddenColumns": "숨겨진 열",
   "Controls.ColumnPickerDialog.HideHint": "숨기기",
+  "Controls.ColumnPickerDialog.ResetAllSettings": "모든 설정 초기화",
+  "Controls.ColumnPickerDialog.ResetAllSettingsConfirm": "이 그리드의 열, 필터, 정렬 및 기타 설정을 기본값으로 되돌리시겠습니까?",
   "Controls.ColumnPickerDialog.RestoreDefaults": "기본값 복원",
   "Controls.ColumnPickerDialog.ShowHint": "보이기",
   "Controls.ColumnPickerDialog.Title": "열 선택",

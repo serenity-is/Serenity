@@ -106,6 +106,34 @@ export class ResizableAttribute extends CustomAttribute {
 }
 
 /**
+ * Sets whether a widget class defers its initialization to `deferredInit()`, which runs once all its constructors are
+ * done and may wait, instead of doing it in its constructor, see Widget.isDeferredInit.
+ *
+ * - `true`: the class defers its initialization, and so must its subclasses. A class that overrides `deferredInit()`
+ *   counts as `true` without it; set it for one that defers without overriding it, e.g. to load its columns
+ *   asynchronously.
+ * - `false`: the class initializes in its constructor, which uses what its base classes initialize, and so must its
+ *   subclasses.
+ * - `"optional"`: the class supports both, which its subclasses don't inherit; it defers its initialization when its
+ *   creator asks for it (WidgetProps.deferInit), else when Widget.defaultDeferInit is on.
+ *
+ * Without it, and without a base class that sets `true` or `false`, a class follows Widget.defaultDeferInit. A class
+ * that is not registered can add it with `static { addCustomAttribute(this, Attributes.deferInit()); }`.
+ */
+export class DeferInitAttribute extends CustomAttribute {
+    static override[Symbol.typeInfo] = classTypeInfo(nsSerenity); static { registerType(this); }
+
+    /**
+     * Creates a new {@link DeferInitAttribute}.
+     * @param value - Whether the class defers its initialization, or `"optional"` when it supports both. Defaults
+     * to `true`.
+     */
+    constructor(public value: boolean | "optional" = true) {
+        super();
+    }
+}
+
+/**
  * Indicates that the widget should render as a static panel (plain div embedded
  * in the page without title bar / modal behavior).
  * Useful for embedding widgets directly in page layout.
@@ -129,6 +157,11 @@ export class StaticPanelAttribute extends CustomAttribute {
 export namespace Attributes {
     /** Creates an {@link AdvancedFilteringAttribute}. @param value - True to enable (default `true`). */
     export function advancedFiltering(value = true) { return new AdvancedFilteringAttribute(value); }
+    /**
+     * Creates a {@link DeferInitAttribute}. @param value - True to defer the initialization (default `true`), false to
+     * initialize in the constructor, or `"optional"` to support both.
+     */
+    export function deferInit(value: boolean | "optional" = true) { return new DeferInitAttribute(value); }
     /** Creates a {@link CloseButtonAttribute}. @param value - True to show close button (default `true`). */
     export function closeButton(value = true) { return new CloseButtonAttribute(value); }
     /** Creates a {@link ResizableAttribute}. @param value - True to allow resizing (default `true`). */

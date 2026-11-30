@@ -311,11 +311,12 @@ class DialogAddonHost {
             if (!link)
                 continue;
 
+            // a tab of a record, e.g. its history, is hidden while the record is new, unless it says otherwise
             const disabled = isNew && !addon.ShowForNew;
-            link.classList.toggle("disabled", disabled);
-            link.toggleAttribute("aria-disabled", disabled);
+            const item = (link.closest("li") ?? link) as HTMLElement;
+            item.hidden = disabled;
             if (disabled && link.classList.contains("active"))
-                (this.propertyGrid?.domNode?.querySelector("ul.property-tabs a.nav-link:not(.disabled)") as HTMLElement)?.click();
+                (this.propertyGrid?.domNode?.querySelector("ul.property-tabs li:not([hidden]) a.nav-link") as HTMLElement)?.click();
 
             const component = this.created.get(addon.Key);
             if (component?.update && !disabled)

@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Config, classTypeInfo, getTypeFullName } from "../../base";
 import * as widgetDeprecations from "./widget";
 import { Widget, useIdPrefix } from "./widget";
+import { addCustomAttribute } from "../../base";
+import { Attributes } from "../../types/attributes";
 
 describe('Widget.getCssClass', () => {
     let oldNamespaces: string[];
@@ -313,9 +315,9 @@ describe('Widget.create', () => {
 describe('Widget.afterRender', () => {
     it('calls callback immediately when called after renderContents', () => {
         const callback = vi.fn();
-        // a late init widget, so internalRenderContents hasn't run yet
+        // a widget that defers its initialization, so internalRenderContents hasn't run yet
         class DeferredWidget extends Widget {
-            static override lateInit = true;
+            static { addCustomAttribute(this, Attributes.deferInit()); }
         }
         const widget = new DeferredWidget({});
         // afterRender queues the callback
@@ -374,23 +376,23 @@ describe('Widget.legacyTemplateRender', () => {
     });
 });
 
-describe('Widget.lateInit', () => {
+describe('Widget.deferInit', () => {
     afterEach(() => {
-        Widget.inheritLateInit = false;
+        Widget.defaultDeferInit = false;
     });
 
-    class LateWidget extends Widget {
-        static override lateInit = true;
+    class DeferredWidget extends Widget {
+        static { addCustomAttribute(this, Attributes.deferInit()); }
         declare ready: boolean;
         steps: string[] = [];
         protected override renderContents(): any {
             const span = document.createElement("span");
-            span.textContent = "late";
+            span.textContent = "deferred";
             return span;
         }
-        protected override async lateInitialize() {
+        protected override async deferredInit() {
             this.steps.push("before");
-            super.lateInitialize();
+            super.deferredInit();
             await Promise.resolve();
             this.steps.push("after");
             this.ready = true;
@@ -398,17 +400,17 @@ describe('Widget.lateInit', () => {
     }
 
     it('renders the contents in init, not in the constructor', () => {
-        const widget = new LateWidget({});
+        const widget = new DeferredWidget({});
         expect(widget.domNode.children.length).toBe(0);
         widget.init();
         // the part before the first await runs at once
-        expect(widget.domNode.querySelector('span')?.textContent).toBe('late');
+        expect(widget.domNode.querySelector('span')?.textContent).toBe('deferred');
         expect(widget.steps).toEqual(["before"]);
         widget.destroy();
     });
 
     it('initAsync runs the initialization once and resolves when it is done', async () => {
-        const widget = new LateWidget({});
+        const widget = new DeferredWidget({});
         const first = widget.initAsync();
         widget.init();
         expect(widget.initAsync()).toBe(first);
@@ -419,41 +421,145 @@ describe('Widget.lateInit', () => {
     });
 
     it('is initialized at the next microtask when nobody calls init', async () => {
-        const widget = new LateWidget({});
+        const widget = new DeferredWidget({});
         await Promise.resolve();
         expect(widget.domNode.children.length).toBe(1);
         widget.destroy();
     });
 
     it('is not initialized when it is destroyed before', async () => {
-        const widget = new LateWidget({});
+        const widget = new DeferredWidget({});
         widget.destroy();
         await Promise.resolve();
         expect(widget.steps).toEqual([]);
     });
 
-    it('counts only the own value of a class, unless inheritLateInit is on', () => {
-        class Inheriting extends LateWidget { }
-        class OptedOut extends LateWidget { static override lateInit = false; }
-        expect(Widget.isLateInit(LateWidget)).toBe(true);
-        expect(Widget.isLateInit(Inheriting)).toBe(false);
-        expect(Widget.isLateInit(Widget)).toBe(false);
+    it('is inherited when it is true, and so is false', () => {
+        class Inheriting extends DeferredWidget { }
+        class Classic extends Widget { static { addCustomAttribute(this, Attributes.deferInit(false)); } }
+        class InheritingClassic extends Classic { }
+        expect(Widget.isDeferredInit(DeferredWidget)).toBe(true);
+        expect(Widget.isDeferredInit(Inheriting)).toBe(true);
+        expect(Widget.isDeferredInit(Widget)).toBe(false);
 
-        const widget = new Inheriting({});
-        expect(widget.domNode.children.length).toBe(1);
+        Widget.defaultDeferInit = true;
+        expect(Widget.isDeferredInit(Classic)).toBe(false);
+        expect(Widget.isDeferredInit(InheritingClassic)).toBe(false);
+    });
+
+    it('ignores the creator unless the class is optional', () => {
+        class Inheriting extends DeferredWidget { }
+        class Classic extends Widget { static { addCustomAttribute(this, Attributes.deferInit(false)); } }
+        class Unset extends Widget { }
+        expect(Widget.isDeferredInit(Inheriting, false)).toBe(true);
+        expect(Widget.isDeferredInit(Classic, true)).toBe(false);
+        expect(Widget.isDeferredInit(Unset, true)).toBe(false);
+
+        Widget.defaultDeferInit = true;
+        expect(Widget.isDeferredInit(Unset, false)).toBe(true);
+    });
+
+    it('does as the creator asks for an optional class, else as the default says', () => {
+        class Optional extends Widget { static { addCustomAttribute(this, Attributes.deferInit("optional")); } }
+        expect(Widget.isDeferredInit(Optional)).toBe(false);
+        expect(Widget.isDeferredInit(Optional, true)).toBe(true);
+
+        const widget = new Optional({ deferInit: true });
+        expect(widget["usesDeferredInit"]).toBe(true);
         widget.destroy();
 
-        Widget.inheritLateInit = true;
-        expect(Widget.isLateInit(Inheriting)).toBe(true);
-        expect(Widget.isLateInit(OptedOut)).toBe(false);
+        Widget.defaultDeferInit = true;
+        expect(Widget.isDeferredInit(Optional)).toBe(true);
+        expect(Widget.isDeferredInit(Optional, false)).toBe(false);
+    });
+
+    it('does not pass optional on to the subclasses, which follow the default', () => {
+        class Optional extends Widget { static { addCustomAttribute(this, Attributes.deferInit("optional")); } }
+        class Unset extends Optional { }
+        expect(Widget.isDeferredInit(Unset, true)).toBe(false);
+
+        Widget.defaultDeferInit = true;
+        expect(Widget.isDeferredInit(Unset)).toBe(true);
+        expect(Widget.isDeferredInit(Unset, false)).toBe(true);
+    });
+
+    it('defers the classes that set nothing when defaultDeferInit is on', () => {
+        class Unset extends Widget {
+            protected override renderContents(): any {
+                return document.createElement("span");
+            }
+        }
+        Widget.defaultDeferInit = true;
+        const widget = new Unset({});
+        expect(widget.domNode.children.length).toBe(0);
+        widget.init();
+        expect(widget.domNode.children.length).toBe(1);
+        widget.destroy();
+    });
+
+    it('throws when a class changes what its base class sets', () => {
+        class Classic extends DeferredWidget { static { addCustomAttribute(this, Attributes.deferInit(false)); } }
+        expect(() => Widget.isDeferredInit(Classic)).toThrow(/has deferInit false, but its base class/);
+        class Classic2 extends Widget { static { addCustomAttribute(this, Attributes.deferInit(false)); } }
+        class Deferred2 extends Classic2 { static { addCustomAttribute(this, Attributes.deferInit()); } }
+        expect(() => new Deferred2({})).toThrow(/has deferInit true, but its base class/);
+    });
+
+    it('throws for a value other than true, false or optional', () => {
+        class Wrong extends Widget { static { addCustomAttribute(this, Attributes.deferInit("yes" as any)); } }
+        expect(() => Widget.isDeferredInit(Wrong)).toThrow(/true, false or "optional"/);
+    });
+
+    it('defers a class that overrides deferredInit, and its subclasses, unless it is optional', () => {
+        class Overriding extends Widget {
+            protected override deferredInit() { super.deferredInit(); }
+        }
+        class OverridingSub extends Overriding { }
+        expect(Widget.isDeferredInit(Overriding)).toBe(true);
+        expect(Widget.isDeferredInit(OverridingSub)).toBe(true);
+        const widget = new Overriding({});
+        expect(widget["usesDeferredInit"]).toBe(true);
+        widget.destroy();
+
+        class Optional extends Widget {
+            static { addCustomAttribute(this, Attributes.deferInit("optional")); }
+            protected override deferredInit() { super.deferredInit(); }
+        }
+        expect(Widget.isDeferredInit(Optional)).toBe(false);
+        expect(Widget.isDeferredInit(Optional, true)).toBe(true);
+
+        // optional is not inherited, so a subclass that overrides it too defers
+        class OptionalSub extends Optional {
+            protected override deferredInit() { super.deferredInit(); }
+        }
+        expect(Widget.isDeferredInit(OptionalSub, false)).toBe(true);
+    });
+
+    it('throws when a class that overrides deferredInit, or a subclass of it, sets false', () => {
+        class Classic extends Widget {
+            static { addCustomAttribute(this, Attributes.deferInit(false)); }
+            protected override deferredInit() { super.deferredInit(); }
+        }
+        expect(() => Widget.isDeferredInit(Classic)).toThrow(/Classic has deferInit false, but overrides deferredInit\(\)/);
+
+        class Overriding extends Widget {
+            protected override deferredInit() { super.deferredInit(); }
+        }
+        class ClassicSub extends Overriding { static { addCustomAttribute(this, Attributes.deferInit(false)); } }
+        expect(() => new ClassicSub({})).toThrow(/ClassicSub has deferInit false, but its base class .*Overriding overrides deferredInit\(\)/);
+    });
+
+    it('throws for a deferInit method, mixed up with deferredInit', () => {
+        class MethodTypo extends Widget { protected deferInit() { } }
+        expect(() => Widget.isDeferredInit(MethodTypo)).toThrow(/did you mean deferredInit\(\)/);
     });
 
     it('is initialized when init returns if it has nothing to wait for', () => {
         class SyncWidget extends Widget {
-            static override lateInit = true;
+            static { addCustomAttribute(this, Attributes.deferInit()); }
             ready = false;
-            protected override lateInitialize() {
-                super.lateInitialize();
+            protected override deferredInit() {
+                super.deferredInit();
                 this.ready = true;
             }
         }
@@ -466,8 +572,8 @@ describe('Widget.lateInit', () => {
     it('rejects initAsync when the initialization fails', async () => {
         const error = vi.spyOn(console, "error").mockImplementation(() => { });
         class Failing extends Widget {
-            static override lateInit = true;
-            protected override async lateInitialize() {
+            static { addCustomAttribute(this, Attributes.deferInit()); }
+            protected override async deferredInit() {
                 await Promise.resolve();
                 throw new Error("failed");
             }
@@ -479,7 +585,7 @@ describe('Widget.lateInit', () => {
         widget.destroy();
     });
 
-    it('initAsync resolves at once for a widget that does not initialize late', async () => {
+    it('initAsync resolves at once for a widget that initializes in its constructor', async () => {
         const widget = new Widget({});
         expect(await widget.initAsync()).toBe(widget);
         widget.destroy();

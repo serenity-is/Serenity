@@ -1,7 +1,7 @@
 ﻿import { bindThis } from "@serenity-is/domwise";
 import { Column, type ISleekGrid } from "@serenity-is/sleekgrid";
 import { UtilityColumns } from "../helpers/utilitycolumns";
-import { ColumnPickerDialogTexts, DialogButton, faIcon, Fluent, localText, nsSerenity, tryGetText } from "../../base";
+import { ColumnPickerDialogTexts, confirmDialog, DialogButton, faIcon, Fluent, localText, nsSerenity, tryGetText } from "../../base";
 import { Router } from "../../compat/router";
 import type { IRemoteView } from "../../slick";
 import { BaseDialog } from "../dialogs/basedialog";
@@ -232,10 +232,21 @@ export class ColumnPickerDialog<P extends ColumnPickerDialogOptions = ColumnPick
                     <div class="s-QuickSearchBar flex-grow-1" ref={bindThis(this).createSearch}>
                     </div>
                     <div class="search-sep" />
-                    <button id={this.uniqueName + "_RestoreDefaults"} class="btn btn-sm btn-outline-danger float-end"
-                        type="button" title={ColumnPickerDialogTexts.RestoreDefaults} onClick={bindThis(this).handleRestoreDefaults}>
-                        <i class={faIcon("redo")} />
-                    </button>
+                    <div class="btn-group restore-defaults">
+                        <button id={this.uniqueName + "_RestoreDefaults"} class="btn btn-sm btn-outline-danger"
+                            type="button" title={ColumnPickerDialogTexts.RestoreDefaults} onClick={bindThis(this).handleRestoreDefaults}>
+                            <i class={faIcon("redo")} />
+                        </button>
+                        {this.canResetAllSettings() && <>
+                            <button type="button" class="btn btn-sm btn-outline-danger dropdown-toggle dropdown-toggle-split"
+                                data-bs-toggle="dropdown" aria-expanded="false" title={ColumnPickerDialogTexts.ResetAllSettings}
+                                aria-label={ColumnPickerDialogTexts.ResetAllSettings} />
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item reset-all-settings" href="#" onClick={bindThis(this).handleResetAllSettings}>
+                                    {ColumnPickerDialogTexts.ResetAllSettings}</a></li>
+                            </ul>
+                        </>}
+                    </div>
                 </div>
                 <div class="column-list">
                     <ul ref={ref => this.list = ref} />
@@ -267,6 +278,24 @@ export class ColumnPickerDialog<P extends ColumnPickerDialogOptions = ColumnPick
         if (this.reorderColumnsHandler(columnIds, setVisible)) {
             this.onChange({ toggledColumns: null, reorderedColumns: true, restoredDefaults });
         }
+    }
+
+    /** Whether the grid of the picker can reset all its settings, see DataGrid.resetSettings. */
+    protected canResetAllSettings(): boolean {
+        return typeof (this.options.dataGrid as any)?.resetSettings === "function";
+    }
+
+    /**
+     * Resets all the settings of the grid, not only its columns, after a confirmation, and closes the picker, see
+     * DataGrid.resetSettings.
+     */
+    protected handleResetAllSettings(e: Event) {
+        e?.preventDefault();
+        confirmDialog(ColumnPickerDialogTexts.ResetAllSettingsConfirm, () => {
+            const dataGrid = this.options.dataGrid as DataGrid<any>;
+            this.dialogClose();
+            dataGrid?.resetSettings();
+        });
     }
 
     /**

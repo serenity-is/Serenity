@@ -28,6 +28,13 @@ export interface SettingStorage {
      * @returns Void or a promise that resolves when the write completes.
      */
     setItem(key: string, value: string): void | Promise<void>;
+    /**
+     * Removes the value of the given key, e.g. when the settings of a grid are reset, see DataGrid.resetSettings. A
+     * storage without it gets a null value, which it may delete, and which a grid does not restore.
+     * @param key - Storage key.
+     * @returns Void or a promise that resolves when the removal completes.
+     */
+    removeItem?(key: string): void | Promise<void>;
 }
 
 /**

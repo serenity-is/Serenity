@@ -2,8 +2,8 @@ import { ComboboxEditor, EditorProps, PropertyDialog, WidgetProps, notifySuccess
 import { HardcodedValuesForm } from "../../ServerTypes/Demo";
 import { nsDemoBasicSamples } from "../../ServerTypes/Namespaces";
 
-export default function pageInit() {
-    const dlg = new HardcodedValuesDialog({});
+export default async function pageInit() {
+    const dlg = await new HardcodedValuesDialog({}).initAsync();
     dlg.dialogOpen();
     dlg.element.findFirst('.field.SomeValue .editor').tryGetWidget(ComboboxEditor)?.openDropdown();
 
@@ -59,6 +59,10 @@ export class HardcodedValuesDialog<P = {}> extends PropertyDialog<any, P> {
         super(props);
 
         this.dialogTitle = "Please select some value";
+    }
+
+    protected override async deferredInit() {
+        await super.deferredInit();
 
         this.form.SomeValue.changeSelect2(() => {
             notifySuccess("You selected item with key: " + this.form.SomeValue.value);

@@ -579,6 +579,21 @@ export function isPromiseLike(obj: any): obj is PromiseLike<any> {
 }
 
 /**
+ * Runs a callback with a value at once when it is not a promise, or once it resolves when it is, so that the code after
+ * a call that may or may not wait doesn't wait when it doesn't, which `await` would, as it always yields. E.g. a widget
+ * that defers its initialization goes on after its base class's `deferredInit()`, so that `init()` still does the work
+ * before the first wait: `return nowOrThen(super.deferredInit(), () => this.initMyPart());`.
+ * @param value - The value, or a promise of it.
+ * @param then - The callback.
+ * @returns What the callback returns, or a promise of it when the value is a promise.
+ */
+export function nowOrThen<T, TResult>(value: T | PromiseLike<T>, then: (value: T) => TResult | PromiseLike<TResult>): TResult | PromiseLike<TResult> {
+    if (value != null && typeof (value as any).then === "function")
+        return (value as PromiseLike<T>).then(then);
+    return then(value as T);
+}
+
+/**
  * Utility type that prevents TypeScript from inferring `T` from a specific position.
  * Prefers the inferred type from other positions. TypeScript 5.4+ provides a built-in `NoInfer<T>` that can be used instead.
  * @typeParam T - Type to block inference for.

@@ -1,6 +1,7 @@
 import { appendToNode, Fluent, nsSerenity, PagerTexts, RenderableContent } from "../../base";
 import { IGridBoundView, IRemoteView, PagerOptions, PagingInfo, PagingRowRange } from "../../slick";
 import { Widget, WidgetProps } from "../widgets/widget";
+import { Attributes } from "../../types/attributes";
 
 /**
  * Pager widget for SlickGrid / SleekGrid views that provides page navigation, page size selection, and
@@ -9,7 +10,9 @@ import { Widget, WidgetProps } from "../widgets/widget";
  * @typeParam P - Options type for the widget.
  */
 export class SlickPager<P extends PagerOptions = PagerOptions> extends Widget<P> {
-    static override[Symbol.typeInfo] = this.registerClass(nsSerenity);
+    // it has nothing to wait for, and the ones that create it use it at once, so it initializes in its constructor,
+    // whatever Widget.defaultDeferInit says
+    static override[Symbol.typeInfo] = this.registerClass(nsSerenity, [Attributes.deferInit(false)]);
 
     /**
      * The defaults of the options of every pager, which a pager or an application can change, e.g. to

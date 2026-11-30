@@ -1,4 +1,4 @@
-import { EntityDialog, LazyLoadInclude, SaveInitiator, SaveResponse, TabsExtensions, WidgetProps, reloadLookup } from "@serenity-is/corelib";
+import { EntityDialog, LazyLoadInclude, SaveInitiator, SaveResponse, TabsExtensions, reloadLookup } from "@serenity-is/corelib";
 import { DialogUtils } from "@serenity-is/extensions";
 import { CustomerForm } from "../ServerTypes/Demo/Northwind.CustomerForm";
 import { CustomerRow } from "../ServerTypes/Demo/Northwind.CustomerRow";
@@ -20,8 +20,8 @@ export class CustomerDialog<P = {}> extends EntityDialog<CustomerRow, P> impleme
     declare private ordersGrid: CustomerOrdersGrid;
     declare private loadedState: string;
 
-    constructor(props: WidgetProps<P>) {
-        super(props);
+    protected override async deferredInit() {
+        await super.deferredInit();
 
         this.byId('NoteList').closest('.field').hide();
         this.byId('NoteList').appendTo(this.byId('TabNotes'));

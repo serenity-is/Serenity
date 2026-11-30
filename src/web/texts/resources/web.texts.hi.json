@@ -15,6 +15,8 @@
   "Controls.CheckTreeEditor.SelectAll": "सभी का चयन करें",
   "Controls.ColumnPickerDialog.HiddenColumns": "छिपे हुए स्तंभ",
   "Controls.ColumnPickerDialog.HideHint": "छिपाना",
+  "Controls.ColumnPickerDialog.ResetAllSettings": "सभी सेटिंग्स रीसेट करें",
+  "Controls.ColumnPickerDialog.ResetAllSettingsConfirm": "इस ग्रिड के कॉलम, फ़िल्टर, क्रम और अन्य सेटिंग्स को डिफ़ॉल्ट पर रीसेट करें?",
   "Controls.ColumnPickerDialog.RestoreDefaults": "डिफ़ॉल्ट पुनर्स्थापित करें",
   "Controls.ColumnPickerDialog.ShowHint": "दिखाएं",
   "Controls.ColumnPickerDialog.Title": "कॉलम चुनाव",

@@ -21,14 +21,14 @@ afterEach(() => {
 });
 
 describe("UserDialog", () => {
-    it("can load new entity and open", () => {
-        const dlg = new UserDialog();
+    it("can load new entity and open", async () => {
+        const dlg = await new UserDialog().initAsync();
         dlg.loadNewAndOpenDialog();
         expect(dlg["toolbar"].findButton("edit-permissions-button").hasClass("disabled")).toBe(true);
     });
 
-    it("toggles password required state on new versus loaded entity", () => {
-        const dlg = new UserDialog();
+    it("toggles password required state on new versus loaded entity", async () => {
+        const dlg = await new UserDialog().initAsync();
         dlg.loadNewAndOpenDialog();
         const form = new UserForm(dlg.idPrefix);
         expect(form.Password.element.hasClass("required")).toBe(true);
@@ -47,14 +47,14 @@ describe("UserDialog", () => {
                 return { Entity: { UserId: 7, Username: "john" } } satisfies RetrieveResponse<UserRow>;
             }
         });
-        const dlg = new EntityDialogWrapper(new UserDialog());
+        const dlg = await new EntityDialogWrapper(new UserDialog()).initAsync();
         await new Promise((resolve, reject) => dlg.actual.loadByIdAndOpenDialog(7, void 0, resolve, reject));
         expect(fetchSpy.requests.length).toBe(1);
         expect(new UserForm(dlg.actual.idPrefix).Username.value).toBe("john");
     });
 
     it("calls create service on save for new mode", async () => {
-        const dlg = new EntityDialogWrapper(new UserDialog());
+        const dlg = await new EntityDialogWrapper(new UserDialog()).initAsync();
         dlg.actual.loadNewAndOpenDialog();
         const form = dlg.getForm(UserForm);
         typeText(form.Username, "john");
@@ -69,7 +69,7 @@ describe("UserDialog", () => {
     });
 
     it("calls update service on save for edit mode", async () => {
-        const dlg = new EntityDialogWrapper(new UserDialog());
+        const dlg = await new EntityDialogWrapper(new UserDialog()).initAsync();
         dlg.actual.loadEntityAndOpenDialog({ UserId: 7, Username: "john", DisplayName: "John" });
         const form = dlg.getForm(UserForm);
         typeText(form.Username, "john2");
@@ -84,7 +84,7 @@ describe("UserDialog", () => {
     });
 
     it("calls delete service on delete", async () => {
-        const dlg = new EntityDialogWrapper(new UserDialog());
+        const dlg = await new EntityDialogWrapper(new UserDialog()).initAsync();
         dlg.actual.loadEntityAndOpenDialog({ UserId: 7, Username: "john" });
         const fetchSpy = mockFetch({
             [UserService.Methods.Delete]: (info) => {
@@ -96,16 +96,16 @@ describe("UserDialog", () => {
         expect(fetchSpy.requests.length).toBe(1);
     });
 
-    it("toggles password confirm required when password changes", () => {
-        const dlg = new UserDialog();
+    it("toggles password confirm required when password changes", async () => {
+        const dlg = await new UserDialog().initAsync();
         dlg.loadNewAndOpenDialog();
         const form = new UserForm(dlg.idPrefix);
         typeText(form.Password, "secret");
         expect(form.PasswordConfirm.element.hasClass("required")).toBe(true);
     });
 
-    it("validates password length and confirmation", () => {
-        const dlg = new UserDialog();
+    it("validates password length and confirmation", async () => {
+        const dlg = await new UserDialog().initAsync();
         dlg.loadNewAndOpenDialog();
         const form = new UserForm(dlg.idPrefix);
         typeText(form.Username, "john");
@@ -122,9 +122,9 @@ describe("UserDialog", () => {
         expect(dlg["validateForm"]()).toBe(true);
     });
 
-    it("opens user permission dialog from toolbar", () => {
+    it("opens user permission dialog from toolbar", async () => {
         const spy = vi.spyOn(UserPermissionModule, "UserPermissionDialog").mockResolvedValue(undefined);
-        const dlg = new UserDialog();
+        const dlg = await new UserDialog().initAsync();
         dlg.loadEntityAndOpenDialog({ UserId: 7, Username: "john" });
         dlg["toolbar"].findButton("edit-permissions-button").click();
         expect(spy).toHaveBeenCalledWith({ userID: 7, username: "john" });

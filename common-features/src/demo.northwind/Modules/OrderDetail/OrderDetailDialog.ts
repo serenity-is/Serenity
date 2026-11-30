@@ -1,4 +1,4 @@
-import { toId, WidgetProps } from "@serenity-is/corelib";
+import { toId } from "@serenity-is/corelib";
 import { GridEditorDialog } from "@serenity-is/extensions";
 import { OrderDetailForm, OrderDetailRow, OrderDetailService, ProductRow } from "../ServerTypes/Demo";
 import { nsDemoNorthwind } from "../ServerTypes/Namespaces";
@@ -13,8 +13,8 @@ export class OrderDetailDialog extends GridEditorDialog<OrderDetailRow> {
 
     declare protected form: OrderDetailForm;
 
-    constructor(props: WidgetProps<any>) {
-        super(props);
+    protected override async deferredInit() {
+        await super.deferredInit();
 
         this.form = new OrderDetailForm(this);
 

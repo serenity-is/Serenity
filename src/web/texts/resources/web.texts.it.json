@@ -15,6 +15,8 @@
   "Controls.CheckTreeEditor.SelectAll": "Seleziona tutto",
   "Controls.ColumnPickerDialog.HiddenColumns": "Colonne nascoste",
   "Controls.ColumnPickerDialog.HideHint": "Nascondi",
+  "Controls.ColumnPickerDialog.ResetAllSettings": "Ripristina tutte le impostazioni",
+  "Controls.ColumnPickerDialog.ResetAllSettingsConfirm": "Ripristinare le colonne, i filtri, l'ordinamento e le altre impostazioni di questa griglia ai valori predefiniti?",
   "Controls.ColumnPickerDialog.RestoreDefaults": "Ripristina valori predefiniti",
   "Controls.ColumnPickerDialog.ShowHint": "Mostrare",
   "Controls.ColumnPickerDialog.Title": "Selezione colonne",

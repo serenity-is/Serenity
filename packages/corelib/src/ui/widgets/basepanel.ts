@@ -1,8 +1,9 @@
-﻿import { Fluent, nsSerenity, Validator } from "../../base";
+﻿import { Fluent, nsSerenity, Validator, nowOrThen } from "../../base";
 import { validateOptions } from "../../compat";
 import { TabsExtensions } from "../helpers/tabsextensions";
 import { Toolbar, ToolButton } from "./toolbar";
 import { Widget, WidgetProps } from "./widget";
+import { Attributes } from "../../types/attributes";
 
 /**
  * Base class for panel-style widgets that manage a form, tabs and a toolbar.
@@ -11,7 +12,7 @@ import { Widget, WidgetProps } from "./widget";
  * @typeParam P - Widget props type.
  */
 export class BasePanel<P = {}> extends Widget<P> {
-    static override[Symbol.typeInfo] = this.registerClass(nsSerenity);
+    static override[Symbol.typeInfo] = this.registerClass(nsSerenity, [Attributes.deferInit("optional")]);
 
     /**
      * Creates a panel, initializing the validator, tabs and toolbar.
@@ -20,6 +21,24 @@ export class BasePanel<P = {}> extends Widget<P> {
     constructor(props: WidgetProps<P>) {
         super(props);
 
+        if (!this.usesDeferredInit)
+            this.#sharedInit();
+    }
+
+    /**
+     * Initializes a panel that defers its initialization (see Widget.isDeferredInit): its contents, and then what the
+     * constructor does for the others.
+     */
+    protected override deferredInit(): void | PromiseLike<void> {
+        return nowOrThen(super.deferredInit(), () => this.domNode ? this.#sharedInit() : undefined);
+    }
+
+    /**
+     * The initialization that the constructor does, or {@link deferredInit} for a panel that defers it: the validator,
+     * tabs and toolbar. It is private, so that a subclass can't override it, which would run in the constructor of this class,
+     * before the subclass's own fields are initialized.
+     */
+    #sharedInit(): void {
         this.initValidator();
         this.initTabs();
         this.initToolbar();

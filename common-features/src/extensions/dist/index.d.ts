@@ -394,10 +394,16 @@ export interface PasswordStrengthRules {
 export declare function getPasswordStrengthRules(): Promise<PasswordStrengthRules>;
 export declare function addPasswordStrengthValidation(passwordEditor: PasswordEditor, uniqueName?: string): void;
 export declare class ReportDialog<P extends ReportDialogOptions = ReportDialogOptions> extends BaseDialog<P> {
+    #private;
     static [Symbol.typeInfo]: ClassTypeInfo<"Serenity.Extensions.">;
     private report;
     private propertyGrid;
     constructor(props: WidgetProps<P>);
+    /**
+     * Initializes a dialog that defers its initialization (see Widget.isDeferredInit): its contents and toolbar, and then
+     * what the constructor does for the others.
+     */
+    protected deferredInit(): void | PromiseLike<void>;
     protected getDialogButtons(): any;
     protected createPropertyGrid(): void;
     protected loadReport(reportKey: string): void;
@@ -977,6 +983,8 @@ export interface ReportRetrieveResult extends ServiceResponse {
 export declare class UserPreferenceStorage implements SettingStorage {
     getItem(key: string): Promise<string>;
     setItem(key: string, data: string): Promise<void>;
+    /** Deletes the preference, which the update does for an empty value. */
+    removeItem(key: string): Promise<void>;
 }
 export declare namespace DialogUtils {
     function pendingChangesConfirmation(element: ArrayLike<HTMLElement> | HTMLElement, hasPendingChanges: () => boolean): void;
@@ -998,9 +1006,15 @@ export interface PromptDialogOptions {
     validateValue: (v: any) => boolean;
 }
 export declare class PromptDialog<P extends PromptDialogOptions = PromptDialogOptions> extends PropertyDialog<any, P> {
+    #private;
     static [Symbol.typeInfo]: ClassTypeInfo<"Serenity.Extensions.">;
     static readonly defaultOptions: Partial<PromptDialogOptions>;
     constructor(props: WidgetProps<P>);
+    /**
+     * Initializes a dialog that defers its initialization (see Widget.isDeferredInit): its form, and then what the
+     * constructor does for the others.
+     */
+    protected deferredInit(): void | PromiseLike<void>;
     protected getDialogOptions(): DialogOptions;
     protected getDialogButtons(): DialogButton[];
     protected loadInitialEntity(): void;

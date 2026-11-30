@@ -21,8 +21,9 @@ afterEach(async () => {
     document.body.innerHTML = "";
 });
 
-function createWrapper() {
-    return new EntityDialogWrapper(new OtherFormOneBarDialog({}));
+async function createWrapper() {
+    const wrapper = await new EntityDialogWrapper(new OtherFormOneBarDialog({})).initAsync();
+    return wrapper;
 }
 
 async function close(wrapper: EntityDialogWrapper<any>) {
@@ -56,21 +57,21 @@ describe("OtherFormInTabOneBarGrid", () => {
 
 describe("OtherFormOneBarDialog", () => {
     it("extends the order dialog and renders contents", async () => {
-        const wrapper = createWrapper();
+        const wrapper = await createWrapper();
         expect(wrapper.actual instanceof OrderDialog).toBe(true);
         expect(wrapper.actual["renderContents"]()).toBeTruthy();
         await close(wrapper);
     });
 
     it("exposes the customer id", async () => {
-        const wrapper = createWrapper();
+        const wrapper = await createWrapper();
         wrapper.actual["form"].CustomerID.value = 7 as any;
         expect(wrapper.actual.customerId).toBe(7);
         await close(wrapper);
     });
 
     it("handles customer change with and without an id", async () => {
-        const wrapper = createWrapper();
+        const wrapper = await createWrapper();
         const load = vi.spyOn(wrapper.actual["customerPropertyGrid"], "load");
 
         wrapper.actual["form"].CustomerID.value = null;
@@ -86,7 +87,7 @@ describe("OtherFormOneBarDialog", () => {
     });
 
     it("disables the customer tab on load", async () => {
-        const wrapper = createWrapper();
+        const wrapper = await createWrapper();
         mockRetrieve();
         const setDisabled = vi.spyOn(corelib.TabsExtensions, "setDisabled");
         wrapper.actual["loadEntity"]({ OrderID: 1 } as any);
@@ -96,7 +97,7 @@ describe("OtherFormOneBarDialog", () => {
     });
 
     it("saves only the order when there is no customer", async () => {
-        const wrapper = createWrapper();
+        const wrapper = await createWrapper();
         wrapper.actual["form"].CustomerID.value = null;
         const saveOrder = vi.spyOn(wrapper.actual as any, "saveOrder").mockImplementation((() => ({})) as any);
         const onSuccess = vi.fn();
@@ -107,7 +108,7 @@ describe("OtherFormOneBarDialog", () => {
     });
 
     it("skips saving when customer validation fails", async () => {
-        const wrapper = createWrapper();
+        const wrapper = await createWrapper();
         wrapper.actual["form"].CustomerID.value = "ALFKI";
         vi.spyOn(wrapper.actual["customerValidator"], "form").mockReturnValue(false);
         const update = vi.spyOn(CustomerService, "Update").mockImplementation((() => Promise.resolve({})) as any);
@@ -119,7 +120,7 @@ describe("OtherFormOneBarDialog", () => {
     });
 
     it("saves the customer and notifies success", async () => {
-        const wrapper = createWrapper();
+        const wrapper = await createWrapper();
         wrapper.actual["form"].CustomerID.value = "ALFKI";
         vi.spyOn(wrapper.actual["customerValidator"], "form").mockReturnValue(true);
         const update = vi.spyOn(CustomerService, "Update").mockImplementation(((request: any, onSuccess: any) => {
@@ -137,7 +138,7 @@ describe("OtherFormOneBarDialog", () => {
     });
 
     it("saveAll saves the order when there is no customer", async () => {
-        const wrapper = createWrapper();
+        const wrapper = await createWrapper();
         wrapper.actual["form"].CustomerID.value = null;
         const saveOrder = vi.spyOn(wrapper.actual as any, "saveOrder").mockImplementation((() => ({})) as any);
         wrapper.actual["saveAll"](() => { });
@@ -146,7 +147,7 @@ describe("OtherFormOneBarDialog", () => {
     });
 
     it("saveAll saves the customer then the order", async () => {
-        const wrapper = createWrapper();
+        const wrapper = await createWrapper();
         wrapper.actual["form"].CustomerID.value = "ALFKI";
         vi.spyOn(wrapper.actual["customerValidator"], "form").mockReturnValue(true);
         vi.spyOn(CustomerService, "Update").mockImplementation(((request: any, onSuccess: any) => {
@@ -161,7 +162,7 @@ describe("OtherFormOneBarDialog", () => {
     });
 
     it("save delegates to saveAll", async () => {
-        const wrapper = createWrapper();
+        const wrapper = await createWrapper();
         const saveAll = vi.spyOn(wrapper.actual as any, "saveAll").mockImplementation((() => ({})) as any);
         wrapper.actual["save"](() => { });
         expect(saveAll).toHaveBeenCalled();

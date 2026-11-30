@@ -1,6 +1,6 @@
 import { bindThis } from "@serenity-is/domwise";
 import { AutoTooltips, Column, ColumnSort, FormatterContext, SleekGrid, type CellKeyboardEvent, type CellMouseEvent, type GridOptions, type GridSortEvent, type ISleekGrid } from "@serenity-is/sleekgrid";
-import { Authorization, Criteria, DataGridTexts, Fluent, ListResponse, RenderableContent, cssEscape, debounce, getInstanceType, getTypeFullName, getjQuery, nsSerenity, tryGetText, type PropertyItem, type PropertyItemsData, type RecordViewInfo } from "../../base";
+import { Authorization, Criteria, DataGridTexts, Fluent, ListResponse, RenderableContent, cssEscape, debounce, getInstanceType, getTypeFullName, getjQuery, nsSerenity, tryGetText, type PropertyItem, type PropertyItemsData, type RecordViewInfo, nowOrThen } from "../../base";
 import { PubSub } from "../../base/pubsub";
 import { LayoutTimer, canLoadScriptData, getColumnsData, getColumnsDataAsync } from "../../compat";
 import { IReadOnly } from "../../interfaces";
@@ -31,6 +31,7 @@ import { QuickFilter } from "./quickfilter";
 import { QuickFilterBar } from "./quickfilterbar";
 import { QuickSearchField } from "./quicksearchinput";
 import { SlickPager } from "./slickpager";
+import { Attributes } from "../../types/attributes";
 
 export type { AutoRegisterArgs, AutoRegisterHandler } from "./datagrid-autoregisterargs";
 export { omitAllGridPersistenceFlags } from "./datagrid-persistence";
@@ -56,8 +57,7 @@ const quietEditLink = Symbol("quietEditLink");
  * @typeParam P - Widget props type.
  */
 export class DataGrid<TItem, P = {}> extends Widget<P> implements IDataGrid, IReadOnly {
-
-    static override[Symbol.typeInfo] = this.registerClass(nsSerenity, [IReadOnly]);
+    static override[Symbol.typeInfo] = this.registerClass(nsSerenity, [IReadOnly, Attributes.deferInit("optional")]);
 
     declare private _grid: ISleekGrid<TItem>;
     declare private _initialSettings: PersistedGridSettings;
@@ -152,23 +152,33 @@ export class DataGrid<TItem, P = {}> extends Widget<P> implements IDataGrid, IRe
     constructor(props: WidgetProps<P>) {
         super(props);
 
-        if (!this.usesLateInit) {
-            this.initDataGrid();
-            this.syncOrAsyncThen(this.getPropertyItemsData, this.getPropertyItemsDataAsync, itemsData => {
-                this.propertyItemsReady(itemsData);
-            });
-        }
+        if (!this.usesDeferredInit)
+            this.#sharedInit();
     }
 
     /**
-     * Initializes a grid that initializes late (see {@link Widget.lateInit}): what the constructor does for the
+     * Initializes a grid that defers its initialization (see {@link Widget.isDeferredInit}): what the constructor does for the
      * others, and then its columns, with the property items it loads asynchronously. The part before the property
      * items runs at once, e.g. the toolbar and the view.
      */
-    protected override async lateInitialize(): Promise<void> {
-        super.lateInitialize();
+    protected override deferredInit(): void | PromiseLike<void> {
+        return nowOrThen(super.deferredInit(), () => this.domNode ? this.#sharedInit() : undefined);
+    }
+
+    /**
+     * The initialization that the constructor does, or {@link deferredInit} for a grid that defers it: the grid, and
+     * then its columns, with the property items. A grid that defers its initialization loads the property items
+     * asynchronously and waits for them. It is private, so that a subclass can't override it, which would run in the
+     * constructor of this class, before the subclass's own fields are initialized.
+     */
+    #sharedInit(): void | Promise<void> {
         this.initDataGrid();
-        await this.propertyItemsReady(await this.getPropertyItemsDataAsync());
+        if (this.usesDeferredInit)
+            return this.getPropertyItemsDataAsync().then(itemsData => this.propertyItemsReady(itemsData));
+
+        this.syncOrAsyncThen(this.getPropertyItemsData, this.getPropertyItemsDataAsync, itemsData => {
+            this.propertyItemsReady(itemsData);
+        });
     }
 
     /**
@@ -254,10 +264,11 @@ export class DataGrid<TItem, P = {}> extends Widget<P> implements IDataGrid, IRe
                 window.setTimeout(() => this.initialPopulate(), 0);
         };
 
-        // a grid that initializes late waits for an async afterInit and the restore of its settings, so that it is
+        // a grid that defers its initialization waits for an async afterInit, for its quick filter editors that load, e.g.
+        // their lookups, so that the restored values find their items, and for the restore of its settings, so that it is
         // initialized when they are done; the others go on as they did
-        if (this.usesLateInit)
-            return Promise.resolve(afterInit).then(restore);
+        if (this.usesDeferredInit)
+            return Promise.resolve(afterInit).then(() => this.quickFiltersBar?.getEditorsLoading()).then(restore);
 
         restore();
     }
@@ -299,7 +310,10 @@ export class DataGrid<TItem, P = {}> extends Widget<P> implements IDataGrid, IRe
     }
 
     /**
-     * Hook invoked after the grid is initialized and settings are restored.
+     * Called once the columns, toolbar and quick filters of the grid are ready, before its settings are restored. In a
+     * grid that initializes in its constructor, this is during the constructor of DataGrid, before the subclasses'
+     * constructors and field initializers run. A grid that defers its initialization (see Widget.isDeferredInit) does
+     * this work after `await super.deferredInit()` instead.
      */
     protected afterInit() {
     }
@@ -307,7 +321,7 @@ export class DataGrid<TItem, P = {}> extends Widget<P> implements IDataGrid, IRe
     /**
      * Whether the grid should load property items asynchronously.
      * @returns True when async loading is used; false by default.
-     * @deprecated Initialize late instead, see {@link Widget.lateInit}, which loads them asynchronously and waits for
+     * @deprecated Defer the initialization instead, see {@link Widget.isDeferredInit}, which loads them asynchronously and waits for
      * them.
      */
     protected useAsync(): boolean {
@@ -443,7 +457,9 @@ export class DataGrid<TItem, P = {}> extends Widget<P> implements IDataGrid, IRe
                 filters: filters,
                 getTitle: (filter: QuickFilter<Widget<any>, any>) => this.determineText(pre => pre + filter.field),
                 idPrefix: this.uniqueName + '_QuickFilter_',
-                element: this.quickFiltersDiv
+                element: this.quickFiltersDiv,
+                // the editors of a grid that defers its initialization may defer theirs too, e.g. load their lookups
+                deferInit: this.usesDeferredInit
             });
             this.quickFiltersBar.onChange = (e) => this.quickFilterChange(e);
         }
@@ -1365,11 +1381,22 @@ export class DataGrid<TItem, P = {}> extends Widget<P> implements IDataGrid, IRe
     }
 
     /**
-     * Asynchronously loads the property items data.
+     * Asynchronously loads the property items data, which a grid that defers its initialization uses. A subclass that
+     * gives its items by overriding only the sync {@link getPropertyItemsData}, or {@link getPropertyItems} without a
+     * script to load, gets them here too, as the sync loader would.
      * @returns A promise resolving to the property items data.
      */
     protected async getPropertyItemsDataAsync(): Promise<PropertyItemsData> {
+        if (this.getPropertyItemsData !== DataGrid.prototype.getPropertyItemsData &&
+            this.getPropertyItemsDataAsync === DataGrid.prototype.getPropertyItemsDataAsync)
+            return this.getPropertyItemsData();
+
         const columnsKey = this.getColumnsKey();
+        if (this.getColumnsKey === DataGrid.prototype.getColumnsKey &&
+            this.getPropertyItems !== DataGrid.prototype.getPropertyItems &&
+            !canLoadScriptData('Columns.' + columnsKey))
+            return { items: this.getPropertyItems(), additionalItems: [] };
+
         if (columnsKey) {
             return await getColumnsDataAsync(columnsKey);
         }
@@ -1542,7 +1569,7 @@ export class DataGrid<TItem, P = {}> extends Widget<P> implements IDataGrid, IRe
      * Refreshes the grid data, waiting for visibility if configured to do so.
      */
     public refresh() {
-        // a grid that initializes late populates itself once it is initialized
+        // a grid that defers its initialization populates itself once it is initialized
         if (!this.initialized)
             return;
 
@@ -2049,6 +2076,37 @@ export class DataGrid<TItem, P = {}> extends Widget<P> implements IDataGrid, IRe
 
         const settings = this.getCurrentSettings(flags);
         return storage.setItem(this.getPersistenceKey(), JSON.stringify(settings));
+    }
+
+    /**
+     * Resets the grid to its initial settings, the ones it had before its saved settings were restored, e.g. its
+     * columns, their widths, the sorting, the quick filters with their initial values, the filters and the quick search,
+     * and deletes its saved settings, so that they are not restored the next time, and loads its rows again.
+     * @returns Void or a promise that resolves when the saved settings are deleted.
+     */
+    public resetSettings(): void | Promise<void> {
+        const initial = this.initialSettings;
+        if (initial) {
+            this.restoreSettingsFrom(initial, {
+                columnPinning: true,
+                columnWidths: true,
+                columnVisibility: true,
+                sortColumns: true,
+                filterItems: true,
+                quickFilters: true,
+                quickFilterText: true,
+                quickSearch: true,
+                includeDeleted: true,
+                restoreOptions: { newVisibleColumns: false, onRevisionMismatch: null }
+            });
+        }
+
+        // a storage without removeItem gets a null, which it may delete, or keeps as a value that is not restored
+        const storage = this.getPersistenceStorage();
+        const key = this.getPersistenceKey();
+        const deleted = typeof storage?.removeItem === "function" ? storage.removeItem(key) : storage?.setItem(key, null);
+        this.refresh();
+        return deleted;
     }
 
     /**

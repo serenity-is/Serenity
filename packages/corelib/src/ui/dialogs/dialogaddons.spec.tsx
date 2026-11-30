@@ -141,16 +141,17 @@ describe("DialogAddons tabs", () => {
         dialog.destroy();
     });
 
-    it("disables the tab for a new record unless ShowForNew", async () => {
+    it("hides the tab for a new record unless ShowForNew", async () => {
         addons["Tabbed.Order"] = [historyTab, { ...historyTab, Key: "Notes", ShowForNew: true }];
         const dialog = new TabbedDialog({});
         dialog["loadResponse"]({ Entity: {} });
         await vi.waitFor(() => expect(tabLink(dialog, "Notes")).toBeTruthy());
-        expect(tabLink(dialog, "History").classList.contains("disabled")).toBe(true);
-        expect(tabLink(dialog, "Notes").classList.contains("disabled")).toBe(false);
+        const shown = (key: string) => !tabLink(dialog, key).closest("li").hidden;
+        expect(shown("History")).toBe(false);
+        expect(shown("Notes")).toBe(true);
 
         dialog["loadResponse"]({ Entity: { OrderID: 3 } });
-        expect(tabLink(dialog, "History").classList.contains("disabled")).toBe(false);
+        expect(shown("History")).toBe(true);
         dialog.destroy();
     });
 

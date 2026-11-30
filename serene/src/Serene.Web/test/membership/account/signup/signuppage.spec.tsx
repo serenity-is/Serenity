@@ -43,19 +43,19 @@ function fillValid(form: SignUpForm) {
 }
 
 describe("SignUpPage", () => {
-    it("renders the sign up panel", () => {
-        pageInit({});
+    it("renders the sign up panel", async () => {
+        await pageInit({});
         expect(getForm().DisplayName).toBeTruthy();
     });
 
-    it("does not submit when the form is invalid", () => {
-        pageInit({});
+    it("does not submit when the form is invalid", async () => {
+        await pageInit({});
         submitButton().click();
         expect(calls.length).toBe(0);
     });
 
-    it("does not submit when emails do not match", () => {
-        pageInit({});
+    it("does not submit when emails do not match", async () => {
+        await pageInit({});
         const form = getForm();
         fillValid(form);
         typeText(form.ConfirmEmail, "other@example.com");
@@ -63,8 +63,8 @@ describe("SignUpPage", () => {
         expect(calls.length).toBe(0);
     });
 
-    it("does not submit when passwords do not match", () => {
-        pageInit({});
+    it("does not submit when passwords do not match", async () => {
+        await pageInit({});
         const form = getForm();
         fillValid(form);
         typeText(form.ConfirmPassword, "otherpass");
@@ -72,11 +72,11 @@ describe("SignUpPage", () => {
         expect(calls.length).toBe(0);
     });
 
-    it("submits a valid form and shows the success dialog", () => {
+    it("submits a valid form and shows the success dialog", async () => {
         const info = vi.spyOn(corelib, "informationDialog").mockImplementation(((...args: any[]) => {
             args[1]?.();
         }) as any);
-        pageInit({});
+        await pageInit({});
         const form = getForm();
         fillValid(form);
         submitButton().click();

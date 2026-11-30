@@ -23,9 +23,9 @@ afterEach(() => {
 });
 
 describe("ChangingLookupTextPage", () => {
-    it("initializes the dialog page", () => {
+    it("initializes the dialog page", async () => {
         const open = vi.spyOn(ChangingLookupTextDialog.prototype, "loadNewAndOpenDialog").mockImplementation((() => ({})) as any);
-        initPage();
+        await initPage();
         expect(open).toHaveBeenCalled();
     });
 });
@@ -61,8 +61,8 @@ describe("ChangingLookupTextEditor", () => {
 });
 
 describe("ChangingLookupTextDialog", () => {
-    it("extends the grid editor dialog and wires form", () => {
-        const wrapper = new EntityDialogWrapper(new ChangingLookupTextDialog({}));
+    it("extends the grid editor dialog and wires form", async () => {
+        const wrapper = await new EntityDialogWrapper(new ChangingLookupTextDialog({})).initAsync();
         expect(wrapper.actual instanceof GridEditorDialog).toBe(true);
         expect(wrapper.actual["getFormKey"]()).toBe(ChangingLookupTextForm.formKey);
         expect(wrapper.actual["getLocalTextPrefix"]()).toBe(OrderDetailRow.localTextPrefix);
@@ -70,8 +70,8 @@ describe("ChangingLookupTextDialog", () => {
         wrapper.actual.destroy();
     });
 
-    it("hides apply changes and save and close buttons", () => {
-        const wrapper = new EntityDialogWrapper(new ChangingLookupTextDialog({}));
+    it("hides apply changes and save and close buttons", async () => {
+        const wrapper = await new EntityDialogWrapper(new ChangingLookupTextDialog({})).initAsync();
         const hide = vi.spyOn(wrapper.actual["toolbar"], "findButton").mockReturnValue({ hide: vi.fn() } as any);
         wrapper.actual["updateInterface"]();
         expect(hide).toHaveBeenCalledWith("apply-changes-button");
@@ -80,7 +80,7 @@ describe("ChangingLookupTextDialog", () => {
     });
 
     it("updates unit price when a product is selected", async () => {
-        const wrapper = new EntityDialogWrapper(new ChangingLookupTextDialog({}));
+        const wrapper = await new EntityDialogWrapper(new ChangingLookupTextDialog({})).initAsync();
         const form = wrapper.actual["form"] as ChangingLookupTextForm;
         form.ProductID.value = 1 as any;
         form.ProductID.element.trigger("change");
@@ -90,7 +90,7 @@ describe("ChangingLookupTextDialog", () => {
     });
 
     it("does not update unit price when the product is cleared", async () => {
-        const wrapper = new EntityDialogWrapper(new ChangingLookupTextDialog({}));
+        const wrapper = await new EntityDialogWrapper(new ChangingLookupTextDialog({})).initAsync();
         const form = wrapper.actual["form"] as ChangingLookupTextForm;
         form.UnitPrice.value = 99 as any;
         form.ProductID.value = null;
@@ -100,10 +100,10 @@ describe("ChangingLookupTextDialog", () => {
         wrapper.actual.destroy();
     });
 
-    it("validates that discount is not higher than total price", () => {
+    it("validates that discount is not higher than total price", async () => {
         let rule: any;
         vi.spyOn(DecimalEditor.prototype, "addValidationRule").mockImplementation((_uniqueName: string, r: any) => { rule = r; });
-        const wrapper = new EntityDialogWrapper(new ChangingLookupTextDialog({}));
+        const wrapper = await new EntityDialogWrapper(new ChangingLookupTextDialog({})).initAsync();
         const form = wrapper.actual["form"] as ChangingLookupTextForm;
         form.UnitPrice.value = 10 as any;
         form.Quantity.value = 2;

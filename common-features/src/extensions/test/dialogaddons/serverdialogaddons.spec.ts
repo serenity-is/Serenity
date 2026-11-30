@@ -9,7 +9,7 @@ describe("serverDialogAddonSource", () => {
         const requests: any[] = [];
         mockFetch({
             "*": info => {
-                requests.push({ url: info.url, body: JSON.parse(info.init?.body as string) });
+                requests.push({ url: info.url, body: JSON.parse((info.init as RequestInit)?.body as string) });
                 return { Addons: [{ Key: "History", Placement: "tab" }] };
             }
         });

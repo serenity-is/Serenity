@@ -176,6 +176,12 @@ export type WidgetProps<P> = {
     /** The element to bind the widget to, as an element, array-like, selector
      *  or a callback that receives the created element. */
     element?: ((el: HTMLElement) => void) | HTMLElement | ArrayLike<HTMLElement> | string;
+    /**
+     * Asks a widget whose class has `Attributes.deferInit("optional")` to defer its initialization (true), or to
+     * initialize in its constructor (false), as its creator can wait for it, e.g. a form that defers its own, or
+     * can't. The other classes ignore it, see Widget.isDeferredInit.
+     */
+    deferInit?: boolean;
 } & SNoInfer<P>
 
 function applyGetWidgetExtensions($: any) {

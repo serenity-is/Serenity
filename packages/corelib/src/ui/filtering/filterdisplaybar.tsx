@@ -2,13 +2,16 @@
 import { type ToolButton, type ToolButtonProps } from "../widgets/toolbar";
 import { FilterDialog } from "./filterdialog";
 import { FilterWidgetBase } from "./filterwidgetbase";
+import { Attributes } from "../../types/attributes";
 
 /**
  * A bar that displays the effective filter and lets users edit or reset it.
  * @typeParam P - Widget props type.
  */
 export class FilterDisplayBar<P = {}> extends FilterWidgetBase<P> {
-    static override[Symbol.typeInfo] = this.registerClass(nsSerenity);
+    // it has nothing to wait for, and the ones that create it use it at once, so it initializes in its constructor,
+    // whatever Widget.defaultDeferInit says
+    static override[Symbol.typeInfo] = this.registerClass(nsSerenity, [Attributes.deferInit(false)]);
 
     /**
      * Renders the filter display bar contents.

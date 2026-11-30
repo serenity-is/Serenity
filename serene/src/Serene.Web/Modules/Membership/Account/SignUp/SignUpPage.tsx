@@ -4,19 +4,17 @@ import { SignUpFormTexts } from "../../../ServerTypes/Texts/SignUpFormTexts";
 import { AccountPanelTitle } from "../AccountPanelTitle";
 
 export default function pageInit(opt: any) {
-    new SignUpPanel({ element: '#SignUpPanel', ...opt });
+    return new SignUpPanel({ element: '#SignUpPanel', ...opt }).initAsync();
 }
 
 class SignUpPanel extends PropertyPanel<SignUpRequest, any> {
 
     protected override getFormKey() { return SignUpForm.formKey; }
 
-    private form: SignUpForm;
+    private form = new SignUpForm(this);
 
-    constructor(props: { element?: any } & any) {
-        super(props);
-
-        this.form = new SignUpForm(this);
+    protected override async deferredInit() {
+        await super.deferredInit();
 
         this.form.Email.element.attr("autocomplete", "off");
         this.form.Password.element.attr("autocomplete", "new-password");

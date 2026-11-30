@@ -1,12 +1,11 @@
-import { EntityGrid } from "@serenity-is/corelib";
+import { Attributes, EntityGrid } from "@serenity-is/corelib";
 import { LanguageColumns, LanguageRow, LanguageService } from "../../ServerTypes/Administration";
 import { nsAdministration } from "../../ServerTypes/Namespaces";
 import { LanguageDialog } from "./LanguageDialog";
 
 export class LanguageGrid extends EntityGrid<LanguageRow, any> {
-    static override[Symbol.typeInfo] = this.registerClass(nsAdministration);
+    static override[Symbol.typeInfo] = this.registerClass(nsAdministration, [Attributes.deferInit()]);
 
-    static override lateInit = true;
     protected override getColumnsKey() { return LanguageColumns.columnsKey; }
     protected override getDialogType() { return LanguageDialog; }
     protected override getIdProperty() { return LanguageRow.idProperty; }

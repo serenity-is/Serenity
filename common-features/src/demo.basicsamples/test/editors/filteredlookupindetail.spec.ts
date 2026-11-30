@@ -43,8 +43,8 @@ describe("FilteredLookupInDetailGrid", () => {
 });
 
 describe("FilteredLookupOrderDetailDialog", () => {
-    it("sets the product cascade field and value", () => {
-        const dialog = new FilteredLookupOrderDetailDialog({});
+    it("sets the product cascade field and value", async () => {
+        const dialog = await new FilteredLookupOrderDetailDialog({}).initAsync();
         expect(dialog instanceof OrderDetailDialog).toBe(true);
         expect(dialog["form"].ProductID.cascadeField).toBe(ProductRow.Fields.CategoryID);
         dialog.categoryID = 3;
@@ -61,10 +61,10 @@ describe("FilteredLookupDetailEditor", () => {
         editor.destroy();
     });
 
-    it("passes the category id to the detail dialog", () => {
+    it("passes the category id to the detail dialog", async () => {
         const editor = new FilteredLookupDetailEditor({});
         editor.categoryID = 7;
-        const dialog = new FilteredLookupOrderDetailDialog({});
+        const dialog = await new FilteredLookupOrderDetailDialog({}).initAsync();
         editor["initEntityDialog"](editor["getItemType"](), dialog);
         expect(dialog.categoryID).toBe(7);
         dialog.destroy();
@@ -73,16 +73,16 @@ describe("FilteredLookupDetailEditor", () => {
 });
 
 describe("FilteredLookupInDetailDialog", () => {
-    it("wires up form, row and service", () => {
-        const dialog = new FilteredLookupInDetailDialog({});
+    it("wires up form, row and service", async () => {
+        const dialog = await new FilteredLookupInDetailDialog({}).initAsync();
         expect(dialog["getFormKey"]()).toBe(FilteredLookupInDetailForm.formKey);
         expect(dialog["getRowDefinition"]()).toBe(OrderRow);
         expect(dialog["getService"]()).toBe(OrderService.baseUrl);
         dialog.destroy();
     });
 
-    it("passes the category id to the detail list on change", () => {
-        const wrapper = new EntityDialogWrapper(new FilteredLookupInDetailDialog({}));
+    it("passes the category id to the detail list on change", async () => {
+        const wrapper = await new EntityDialogWrapper(new FilteredLookupInDetailDialog({})).initAsync();
         const form = wrapper.actual["form"];
         form.CategoryID.element.val("2");
         form.CategoryID.element.trigger("change");

@@ -6,6 +6,8 @@ export default defineConfig({
         name: "corelib",
         ...serenityTestOptions(import.meta.dirname),
         environment: "jsdom",
+        // SERENITY_DEFER_INIT=1 runs the tests with Widget.defaultDeferInit on
+        setupFiles: (globalThis as any).process.env.SERENITY_DEFER_INIT === "1" ? ["src/test/deferinit-setup.ts"] : [],
         coverage: {
             exclude: [
                 ...(configDefaults?.coverage?.exclude ?? []),

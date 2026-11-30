@@ -23,7 +23,7 @@ afterEach(() => {
 describe("LanguageGrid", () => {
     it("wires up late init, columns, dialog, id, localText and service", async () => {
         const grid = new LanguageGrid({});
-        expect(grid["usesLateInit"]).toBe(true);
+        expect(grid["usesDeferredInit"]).toBe(true);
         expect(grid["getColumnsKey"]()).toBe(LanguageColumns.columnsKey);
         expect(grid["getDialogType"]()).toBe(LanguageDialog);
         expect(grid["getIdProperty"]()).toBe(LanguageRow.idProperty);

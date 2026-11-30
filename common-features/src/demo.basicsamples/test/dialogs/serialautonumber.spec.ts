@@ -45,8 +45,8 @@ describe("SerialAutoNumberGrid", () => {
 });
 
 describe("SerialAutoNumberDialog", () => {
-    it("extends the customer dialog", () => {
-        const dialog = new SerialAutoNumberDialog({});
+    it("extends the customer dialog", async () => {
+        const dialog = await new SerialAutoNumberDialog({}).initAsync();
         expect(dialog instanceof CustomerDialog).toBe(true);
         dialog.destroy();
     });

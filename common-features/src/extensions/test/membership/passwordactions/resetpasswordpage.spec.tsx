@@ -22,8 +22,8 @@ afterEach(() => {
 });
 
 describe("ResetPasswordPage", () => {
-    it("renders the reset password form with a token input", () => {
-        pageInit({ token: "abc", minPasswordLength: 6 });
+    it("renders the reset password form with a token input", async () => {
+        await pageInit({ token: "abc", minPasswordLength: 6 });
         const panelDiv = document.getElementById("PanelDiv");
         expect(panelDiv.querySelector("h5")).toBeTruthy();
         const token = panelDiv.querySelector<HTMLInputElement>("input[type=hidden]");
@@ -31,8 +31,8 @@ describe("ResetPasswordPage", () => {
         expect(token.value).toBe("abc");
     });
 
-    it("submits the reset password request with the token", () => {
-        const panel = new ResetPasswordPanel({ element: "#PanelDiv", token: "tok", minPasswordLength: 6 });
+    it("submits the reset password request with the token", async () => {
+        const panel = await new ResetPasswordPanel({ element: "#PanelDiv", token: "tok", minPasswordLength: 6 }).initAsync();
         vi.spyOn(panel as any, "validateForm").mockReturnValue(true);
         const serviceCall = vi.spyOn(corelib, "serviceCall").mockImplementation((opt: any) => {
             opt.onSuccess?.({});
@@ -47,8 +47,8 @@ describe("ResetPasswordPage", () => {
         panel.destroy();
     });
 
-    it("redirects home when response asks for it", () => {
-        const panel = new ResetPasswordPanel({ element: "#PanelDiv", token: "tok", minPasswordLength: 6 });
+    it("redirects home when response asks for it", async () => {
+        const panel = await new ResetPasswordPanel({ element: "#PanelDiv", token: "tok", minPasswordLength: 6 }).initAsync();
         vi.spyOn(panel as any, "validateForm").mockReturnValue(true);
         const serviceCall = vi.spyOn(corelib, "serviceCall").mockImplementation((opt: any) => {
             opt.onSuccess?.({ RedirectHome: true });
@@ -59,8 +59,8 @@ describe("ResetPasswordPage", () => {
         panel.destroy();
     });
 
-    it("does not submit when validation fails", () => {
-        const panel = new ResetPasswordPanel({ element: "#PanelDiv", token: "tok", minPasswordLength: 6 });
+    it("does not submit when validation fails", async () => {
+        const panel = await new ResetPasswordPanel({ element: "#PanelDiv", token: "tok", minPasswordLength: 6 }).initAsync();
         vi.spyOn(panel as any, "validateForm").mockReturnValue(false);
         const serviceCall = vi.spyOn(corelib, "serviceCall");
         (document.querySelector("button[type=submit]") as HTMLElement).click();

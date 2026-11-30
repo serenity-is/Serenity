@@ -1,11 +1,11 @@
-import { ComboboxEditor, Lookup, LookupEditorBase, LookupEditorOptions, WidgetProps, formatNumber, toId, tryGetWidget } from "@serenity-is/corelib";
+import { ComboboxEditor, Lookup, LookupEditorBase, LookupEditorOptions, formatNumber, toId, tryGetWidget } from "@serenity-is/corelib";
 import { OrderDetailRow, ProductRow } from "@serenity-is/demo.northwind";
 import { GridEditorDialog } from "@serenity-is/extensions";
 import { ChangingLookupTextForm } from "../../ServerTypes/Demo";
 import { nsDemoBasicSamples } from "../../ServerTypes/Namespaces";
 
-export default function pageInit() {
-    const dlg = new ChangingLookupTextDialog({});
+export default async function pageInit() {
+    const dlg = await new ChangingLookupTextDialog({}).initAsync();
     dlg.loadNewAndOpenDialog();
     tryGetWidget(dlg.domNode.querySelector(".field.ProductID .editor"), ComboboxEditor)?.openDropdown();
 }
@@ -38,8 +38,8 @@ export class ChangingLookupTextDialog<P = {}> extends GridEditorDialog<OrderDeta
 
     declare protected form: ChangingLookupTextForm;
 
-    constructor(props: WidgetProps<P>) {
-        super(props);
+    protected override async deferredInit() {
+        await super.deferredInit();
 
         this.form = new ChangingLookupTextForm(this);
 

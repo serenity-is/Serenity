@@ -26,8 +26,8 @@ function html(result: any): string {
     return div.innerHTML;
 }
 
-function setupGrid(): any {
-    const grid = new ProductGrid({}) as any;
+async function setupGrid(): Promise<any> {
+    const grid = await new ProductGrid({}).initAsync() as any;
     grid.view.setItems([{ ...product }], true);
     grid.sleekGrid.getCellFromEvent = () => ({ row: 0 });
     return grid;
@@ -50,8 +50,8 @@ afterEach(() => {
 });
 
 describe("ProductGrid", () => {
-    it("wires up columns, dialog, row and service", () => {
-        const grid = setupGrid();
+    it("wires up columns, dialog, row and service", async () => {
+        const grid = await setupGrid();
         expect(grid["getColumnsKey"]()).toBe(ProductColumns.columnsKey);
         expect(grid["getDialogType"]()).toBe(ProductDialog);
         expect(grid["getRowDefinition"]()).toBe(ProductRow);
@@ -59,8 +59,8 @@ describe("ProductGrid", () => {
         grid.destroy();
     });
 
-    it("adds export and save buttons", () => {
-        const grid = setupGrid();
+    it("adds export and save buttons", async () => {
+        const grid = await setupGrid();
         const classes = grid["getButtons"]().map((x: any) => x.cssClass);
         expect(classes).toContain("export-xlsx-button");
         expect(classes).toContain("export-pdf-button");
@@ -68,8 +68,8 @@ describe("ProductGrid", () => {
         grid.destroy();
     });
 
-    it("resets pending changes when processing data", () => {
-        const grid = setupGrid();
+    it("resets pending changes when processing data", async () => {
+        const grid = await setupGrid();
         grid.pendingChanges = { 1: { UnitPrice: 5 } };
         const state = vi.spyOn(grid, "setSaveButtonState").mockImplementation(() => { });
         grid["onViewProcessData"]({ Entities: [], TotalCount: 0 });
@@ -78,8 +78,8 @@ describe("ProductGrid", () => {
         grid.destroy();
     });
 
-    it("renders editable numeric inputs", () => {
-        const grid = setupGrid();
+    it("renders editable numeric inputs", async () => {
+        const grid = await setupGrid();
         const columns = grid["createColumns"]();
         const unitPrice = columns.find((x: any) => x.field === ProductRow.Fields.UnitPrice);
         const markup = unitPrice.format(formatterContext({ item: product, column: { field: "UnitPrice" } }));
@@ -87,8 +87,8 @@ describe("ProductGrid", () => {
         grid.destroy();
     });
 
-    it("renders editable string inputs", () => {
-        const grid = setupGrid();
+    it("renders editable string inputs", async () => {
+        const grid = await setupGrid();
         const columns = grid["createColumns"]();
         const quantity = columns.find((x: any) => x.field === ProductRow.Fields.QuantityPerUnit);
         const markup = quantity.format(formatterContext({ item: product, column: { field: "QuantityPerUnit", sourceItem: { name: "QuantityPerUnit", maxLength: 20 } } }));
@@ -96,8 +96,8 @@ describe("ProductGrid", () => {
         grid.destroy();
     });
 
-    it("renders lookup selects", () => {
-        const grid = setupGrid();
+    it("renders lookup selects", async () => {
+        const grid = await setupGrid();
         const columns = grid["createColumns"]();
         const category = columns.find((x: any) => x.field === ProductRow.Fields.CategoryName);
         const markup = category.format(formatterContext({ item: product, column: { field: "CategoryName" } }));
@@ -105,8 +105,8 @@ describe("ProductGrid", () => {
         grid.destroy();
     });
 
-    it("renders non data rows through escape", () => {
-        const grid = setupGrid();
+    it("renders non data rows through escape", async () => {
+        const grid = await setupGrid();
         const columns = grid["createColumns"]();
         const unitPrice = columns.find((x: any) => x.field === ProductRow.Fields.UnitPrice);
         const markup = unitPrice.format(formatterContext({ item: { __nonDataRow: true } as any, value: 18, column: { field: "UnitPrice" } }));
@@ -114,8 +114,8 @@ describe("ProductGrid", () => {
         grid.destroy();
     });
 
-    it("renders non data rows for string and lookup columns", () => {
-        const grid = setupGrid();
+    it("renders non data rows for string and lookup columns", async () => {
+        const grid = await setupGrid();
         const columns = grid["createColumns"]();
         const quantity = columns.find((x: any) => x.field === ProductRow.Fields.QuantityPerUnit);
         expect(quantity.format(formatterContext({ item: { __nonDataRow: true } as any, value: "x", column: { field: "QuantityPerUnit" } }))).toBe("x");
@@ -124,8 +124,8 @@ describe("ProductGrid", () => {
         grid.destroy();
     });
 
-    it("invokes saveClick from the save button", () => {
-        const grid = setupGrid();
+    it("invokes saveClick from the save button", async () => {
+        const grid = await setupGrid();
         const button = grid["getButtons"]().find((b: any) => b.cssClass?.includes("apply-changes-button"));
         expect(button).toBeTruthy();
         const save = vi.spyOn(grid, "saveClick").mockImplementation(() => { });
@@ -134,8 +134,8 @@ describe("ProductGrid", () => {
         grid.destroy();
     });
 
-    it("captures input changes through the slick container delegation", () => {
-        const grid = setupGrid();
+    it("captures input changes through the slick container delegation", async () => {
+        const grid = await setupGrid();
         const input = document.createElement("input");
         input.className = "edit numeric";
         input.setAttribute("data-field", "UnitsInStock");
@@ -146,8 +146,8 @@ describe("ProductGrid", () => {
         grid.destroy();
     });
 
-    it("marks dirty cells based on pending changes", () => {
-        const grid = setupGrid();
+    it("marks dirty cells based on pending changes", async () => {
+        const grid = await setupGrid();
         const columns = grid["createColumns"]();
         const unitPrice = columns.find((x: any) => x.field === ProductRow.Fields.UnitPrice);
         grid.pendingChanges = { 1: { UnitPrice: 5 } };
@@ -157,8 +157,8 @@ describe("ProductGrid", () => {
         grid.destroy();
     });
 
-    it("captures numeric input changes", () => {
-        const grid = setupGrid();
+    it("captures numeric input changes", async () => {
+        const grid = await setupGrid();
         const input = document.createElement("input");
         input.className = "edit numeric";
         input.setAttribute("data-field", "UnitsInStock");
@@ -169,8 +169,8 @@ describe("ProductGrid", () => {
         grid.destroy();
     });
 
-    it("rejects invalid numeric input", () => {
-        const grid = setupGrid();
+    it("rejects invalid numeric input", async () => {
+        const grid = await setupGrid();
         const error = vi.spyOn(corelib, "notifyError").mockImplementation(() => { });
         const input = document.createElement("input");
         input.className = "edit numeric";
@@ -182,8 +182,8 @@ describe("ProductGrid", () => {
         grid.destroy();
     });
 
-    it("rejects out of range numeric input", () => {
-        const grid = setupGrid();
+    it("rejects out of range numeric input", async () => {
+        const grid = await setupGrid();
         vi.spyOn(corelib, "notifyError").mockImplementation(() => { });
         const input = document.createElement("input");
         input.className = "edit numeric";
@@ -193,8 +193,8 @@ describe("ProductGrid", () => {
         grid.destroy();
     });
 
-    it("captures decimal unit price changes", () => {
-        const grid = setupGrid();
+    it("captures decimal unit price changes", async () => {
+        const grid = await setupGrid();
         const input = document.createElement("input");
         input.className = "edit numeric";
         input.setAttribute("data-field", "UnitPrice");
@@ -204,8 +204,8 @@ describe("ProductGrid", () => {
         grid.destroy();
     });
 
-    it("rejects invalid decimal input", () => {
-        const grid = setupGrid();
+    it("rejects invalid decimal input", async () => {
+        const grid = await setupGrid();
         vi.spyOn(corelib, "notifyError").mockImplementation(() => { });
         const input = document.createElement("input");
         input.className = "edit numeric";
@@ -215,8 +215,8 @@ describe("ProductGrid", () => {
         grid.destroy();
     });
 
-    it("captures select input changes", () => {
-        const grid = setupGrid();
+    it("captures select input changes", async () => {
+        const grid = await setupGrid();
         const select = document.createElement("select");
         select.className = "edit";
         select.setAttribute("data-field", "CategoryID");
@@ -226,8 +226,8 @@ describe("ProductGrid", () => {
         grid.destroy();
     });
 
-    it("captures string input changes", () => {
-        const grid = setupGrid();
+    it("captures string input changes", async () => {
+        const grid = await setupGrid();
         const input = document.createElement("input");
         input.className = "edit";
         input.setAttribute("data-field", "ProductName");
@@ -237,8 +237,8 @@ describe("ProductGrid", () => {
         grid.destroy();
     });
 
-    it("toggles the save button state", () => {
-        const grid = setupGrid();
+    it("toggles the save button state", async () => {
+        const grid = await setupGrid();
         grid.pendingChanges = {};
         expect(() => grid["setSaveButtonState"]()).not.toThrow();
         grid.pendingChanges = { 1: { UnitPrice: 5 } };
@@ -246,8 +246,8 @@ describe("ProductGrid", () => {
         grid.destroy();
     });
 
-    it("saves all pending changes", () => {
-        const grid = setupGrid();
+    it("saves all pending changes", async () => {
+        const grid = await setupGrid();
         grid.pendingChanges = { 1: { UnitPrice: 5 }, 2: { UnitPrice: 6 } };
         const request = vi.spyOn(corelib, "serviceRequest").mockImplementation(((_s: any, _r: any, cb: any) => {
             cb?.({});
@@ -261,8 +261,8 @@ describe("ProductGrid", () => {
         grid.destroy();
     });
 
-    it("does nothing on save with no pending changes", () => {
-        const grid = setupGrid();
+    it("does nothing on save with no pending changes", async () => {
+        const grid = await setupGrid();
         grid.pendingChanges = {};
         const request = vi.spyOn(corelib, "serviceRequest").mockImplementation((() => ({})) as any);
         grid["saveClick"]();
@@ -270,8 +270,8 @@ describe("ProductGrid", () => {
         grid.destroy();
     });
 
-    it("applies the category query string to quick filters", () => {
-        const grid = setupGrid();
+    it("applies the category query string to quick filters", async () => {
+        const grid = await setupGrid();
         vi.spyOn(corelib, "parseQueryString").mockReturnValue({ cat: "1" } as any);
         const setValue = vi.spyOn(corelib.EditorUtils, "setValue").mockImplementation(() => { });
         const filters = grid["getQuickFilters"]();

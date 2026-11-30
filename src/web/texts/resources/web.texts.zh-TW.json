@@ -15,6 +15,8 @@
   "Controls.CheckTreeEditor.SelectAll": "全選",
   "Controls.ColumnPickerDialog.HiddenColumns": "隱藏欄",
   "Controls.ColumnPickerDialog.HideHint": "隱藏",
+  "Controls.ColumnPickerDialog.ResetAllSettings": "重設所有設定",
+  "Controls.ColumnPickerDialog.ResetAllSettingsConfirm": "將此表格的欄、篩選、排序和其他設定重設為預設值？",
   "Controls.ColumnPickerDialog.RestoreDefaults": "恢復預設值",
   "Controls.ColumnPickerDialog.ShowHint": "顯示",
   "Controls.ColumnPickerDialog.Title": "欄位選擇器",

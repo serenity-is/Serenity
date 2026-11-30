@@ -14,8 +14,8 @@ afterEach(() => {
 });
 
 describe("LanguageDialog", () => {
-    it("can load new entity and open", () => {
-        const dlg = new LanguageDialog();
+    it("can load new entity and open", async () => {
+        const dlg = await new LanguageDialog().initAsync();
         dlg.loadNewAndOpenDialog();
         const instance = Dialog.getInstance(dlg.element);
         expect(instance).toBeTruthy();
@@ -36,7 +36,7 @@ describe("LanguageDialog", () => {
                 } satisfies RetrieveResponse<LanguageRow>;
             }
         });
-        const dlg = new EntityDialogWrapper(new LanguageDialog());
+        const dlg = await new EntityDialogWrapper(new LanguageDialog()).initAsync();
         await new Promise((resolve, reject) => dlg.actual.loadByIdAndOpenDialog("en", void 0, resolve, reject));
         expect(fetchSpy.requests.length).toBe(1);
         expect(dlg.actual.entityId).toBe("en");
@@ -46,7 +46,7 @@ describe("LanguageDialog", () => {
     });
 
     it("calls create service on save button click for new mode", async () => {
-        const dlg = new EntityDialogWrapper(new LanguageDialog());
+        const dlg = await new EntityDialogWrapper(new LanguageDialog()).initAsync();
         dlg.actual.loadNewAndOpenDialog();
         const form = dlg.getForm(LanguageForm);
         typeText(form.LanguageId, "en");
@@ -67,7 +67,7 @@ describe("LanguageDialog", () => {
     });
 
     it("calls update service on save button click for edit mode", async () => {
-        const dlg = new EntityDialogWrapper(new LanguageDialog());
+        const dlg = await new EntityDialogWrapper(new LanguageDialog()).initAsync();
         dlg.actual.loadEntityAndOpenDialog({
             LanguageId: "en",
             LanguageName: "English"
@@ -93,7 +93,7 @@ describe("LanguageDialog", () => {
     });
 
     it("calls delete service on delete button click", async () => {
-        const dlg = new EntityDialogWrapper(new LanguageDialog());
+        const dlg = await new EntityDialogWrapper(new LanguageDialog()).initAsync();
         dlg.actual.loadEntityAndOpenDialog({
             LanguageId: "en",
             LanguageName: "English"

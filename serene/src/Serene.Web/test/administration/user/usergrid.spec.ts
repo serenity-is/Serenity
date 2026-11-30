@@ -26,7 +26,7 @@ afterEach(() => {
 
 describe("UserGrid", () => {
     it("wires up columns, dialog, id, isActive, localText and service", async () => {
-        const grid = new UserGrid({});
+        const grid = await new UserGrid({}).initAsync();
         expect(grid["getColumnsKey"]()).toBe(UserColumns.columnsKey);
         expect(grid["getDialogType"]()).toBe(UserDialog);
         expect(grid["getIdProperty"]()).toBe(UserRow.idProperty);
@@ -40,7 +40,7 @@ describe("UserGrid", () => {
     });
 
     it("formats the roles column with role names", async () => {
-        const grid = new UserGrid({});
+        const grid = await new UserGrid({}).initAsync();
         const columns = grid["createColumns"]();
         const roles = columns.find((x: any) => x.field == UserRow.Fields.Roles);
         expect(roles).toBeTruthy();

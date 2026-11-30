@@ -4078,6 +4078,16 @@ export declare function isArrayLike(obj: any): obj is ArrayLike<any>;
  */
 export declare function isPromiseLike(obj: any): obj is PromiseLike<any>;
 /**
+ * Runs a callback with a value at once when it is not a promise, or once it resolves when it is, so that the code after
+ * a call that may or may not wait doesn't wait when it doesn't, which `await` would, as it always yields. E.g. a widget
+ * that defers its initialization goes on after its base class's `deferredInit()`, so that `init()` still does the work
+ * before the first wait: `return nowOrThen(super.deferredInit(), () => this.initMyPart());`.
+ * @param value - The value, or a promise of it.
+ * @param then - The callback.
+ * @returns What the callback returns, or a promise of it when the value is a promise.
+ */
+export declare function nowOrThen<T, TResult>(value: T | PromiseLike<T>, then: (value: T) => TResult | PromiseLike<TResult>): TResult | PromiseLike<TResult>;
+/**
  * Utility type that prevents TypeScript from inferring `T` from a specific position.
  * Prefers the inferred type from other positions. TypeScript 5.4+ provides a built-in `NoInfer<T>` that can be used instead.
  * @typeParam T - Type to block inference for.
@@ -4352,6 +4362,8 @@ declare namespace webTexts {
             function asTry(): typeof ColumnPickerDialog;
             const HiddenColumns: string;
             const HideHint: string;
+            const ResetAllSettings: string;
+            const ResetAllSettingsConfirm: string;
             const RestoreDefaults: string;
             const ShowHint: string;
             const Title: string;
@@ -5952,6 +5964,12 @@ export type WidgetProps<P> = {
     /** The element to bind the widget to, as an element, array-like, selector
      *  or a callback that receives the created element. */
     element?: ((el: HTMLElement) => void) | HTMLElement | ArrayLike<HTMLElement> | string;
+    /**
+     * Asks a widget whose class has `Attributes.deferInit("optional")` to defer its initialization (true), or to
+     * initialize in its constructor (false), as its creator can wait for it, e.g. a form that defers its own, or
+     * can't. The other classes ignore it, see Widget.isDeferredInit.
+     */
+    deferInit?: boolean;
 } & SNoInfer<P>;
 /**
  * The base class for all Serenity widgets. A widget wraps a DOM node, manages
@@ -5970,41 +5988,34 @@ export declare class Widget<P = {}> {
     /** The DOM node this widget is bound to. */
     readonly domNode: HTMLElement;
     /**
-     * Whether the widget does its initialization, e.g. rendering its contents and the work its constructor would do,
-     * in {@link lateInitialize}, which {@link init} or {@link initAsync} runs once all the constructors are done, and
-     * which may wait, e.g. for its form, instead of in its constructor. The part before its first await runs in
-     * {@link init}; the code that needs the widget fully initialized waits for {@link initAsync}. Only the class's own
-     * value counts, unless {@link inheritLateInit} is true, so a subclass written before its base class turned it on
-     * keeps working as it was. Set it with `static override lateInit = true`.
+     * Whether the classes that neither have a DeferInitAttribute (see Attributes.deferInit) nor override
+     * {@link deferredInit}, nor have a base class that says `true` or `false`, defer their initialization; false by
+     * default. An application whose widgets are written for deferred
+     * initialization turns it on in its script init, before any widget is created.
      */
-    static lateInit?: boolean;
+    static defaultDeferInit: boolean;
     /**
-     * Whether the classes inherit {@link lateInit} from their base classes, false by default, when only a class's own
-     * value counts. An application whose widgets all support late initialization can turn it on in its script init.
-     */
-    static inheritLateInit: boolean;
-    /**
-     * Gets whether a widget type initializes late, see {@link lateInit}.
+     * Gets whether a widget of a type defers its initialization to {@link deferredInit}, which {@link init} or
+     * {@link initAsync} runs once all the constructors are done, and which may wait. It is as the DeferInitAttribute
+     * (see Attributes.deferInit) of the type or a base class says, `true` for a class that overrides
+     * {@link deferredInit}, else as {@link defaultDeferInit} says. It throws when the type and its base classes say
+     * conflicting things, e.g. a class has `false` but overrides {@link deferredInit}.
      * @param type - The widget type.
+     * @param requested - Whether the creator of the widget asks for it, see WidgetProps.deferInit, which counts
+     * only for a class whose own attribute says `"optional"`.
      */
-    static isLateInit(type: Function): boolean;
+    static isDeferredInit(type: Function, requested?: boolean): boolean;
     /**
-     * Whether this instance of a class that can initialize late (see {@link lateInit}) does, true by default. It is
-     * called from the constructor, so it may only read the options; e.g. an editor initializes late only when its
-     * creator asks for it, see EditorProps.lateInit.
+     * Whether this widget defers its initialization, see {@link isDeferredInit}.
      */
-    protected acceptsLateInit(): boolean;
-    /**
-     * Whether this widget initializes late, see {@link lateInit}.
-     */
-    protected get usesLateInit(): boolean;
+    protected get usesDeferredInit(): boolean;
     /**
      * Whether the widget is initialized: always for one that initializes in its constructor, and for one that
-     * initializes late (see {@link lateInit}), once its {@link lateInitialize} is done.
+     * defers its initialization (see {@link isDeferredInit}), once its {@link deferredInit} is done.
      */
     protected get initialized(): boolean;
     /**
-     * Starts the initialization of a widget that initializes late, if it hasn't started, and tells whether it is
+     * Starts the initialization of a widget that defers it, if it hasn't started, and tells whether it is
      * initialized now, e.g. as it had nothing to wait for. A method that needs the widget initialized waits for
      * {@link initAsync} when it is not, e.g. `if (!this.initNow()) return void this.initAsync().then(...)`.
      */
@@ -6103,29 +6114,26 @@ export declare class Widget<P = {}> {
      */
     protected afterRender(callback: () => void): void;
     /**
-     * Initializes the widget: one that initializes late (see {@link lateInit}) starts its initialization, which may
-     * end later, see {@link initAsync}; others are initialized by their constructors already.
+     * Initializes the widget: one that defers its initialization (see {@link isDeferredInit}) starts it, and it may end
+     * later, see {@link initAsync}; others are initialized by their constructors already.
      * @returns This widget instance.
      */
     init(): this;
     /**
-     * Initializes the widget once and waits until it is initialized: one that initializes late (see {@link lateInit})
-     * runs its {@link lateInitialize}, the first time it is called; others are initialized by their constructors.
+     * Initializes the widget once and waits until it is initialized: one that defers its initialization (see
+     * {@link isDeferredInit}) runs its {@link deferredInit}, the first time it is called; others are initialized by their
+     * constructors.
      * @returns A promise of this widget, which is rejected when its initialization fails.
      */
     initAsync(): Promise<this>;
     /**
-     * Called once the {@link lateInitialize} of a widget that initializes late is done, e.g. to raise an event that
-     * tells it is initialized. It is for the base classes; the subclasses override their own hooks, e.g. afterInit.
+     * Does the initialization of a widget that defers it (see {@link isDeferredInit}), once, when {@link init} or
+     * {@link initAsync} is called after all its constructors are done. The base classes initialize what their
+     * constructors would, e.g. the contents, the form or the columns, and a subclass does the work its constructor
+     * would do after `await super.deferredInit()`, which may wait too. The part before its first await runs at once,
+     * so a widget that is made and inited has its contents.
      */
-    protected lateInitDone(): void;
-    /**
-     * Does the initialization of a widget that initializes late (see {@link lateInit}), once, when {@link init} or
-     * {@link initAsync} is called after all its constructors are done: the base renders its contents, and the
-     * subclasses do the work that their constructors would do, which may wait, e.g. for the form. The part before its
-     * first await runs at once, so a widget that is made and inited has its contents.
-     */
-    protected lateInitialize(): void | PromiseLike<void>;
+    protected deferredInit(): void | PromiseLike<void>;
     /**
      * Returns the main element for this widget or the document fragment.
      * As widgets may get their elements from props unlike regular JSX widgets,
@@ -8623,6 +8631,31 @@ export declare class ResizableAttribute extends CustomAttribute {
     constructor(value?: boolean);
 }
 /**
+ * Sets whether a widget class defers its initialization to `deferredInit()`, which runs once all its constructors are
+ * done and may wait, instead of doing it in its constructor, see Widget.isDeferredInit.
+ *
+ * - `true`: the class defers its initialization, and so must its subclasses. A class that overrides `deferredInit()`
+ *   counts as `true` without it; set it for one that defers without overriding it, e.g. to load its columns
+ *   asynchronously.
+ * - `false`: the class initializes in its constructor, which uses what its base classes initialize, and so must its
+ *   subclasses.
+ * - `"optional"`: the class supports both, which its subclasses don't inherit; it defers its initialization when its
+ *   creator asks for it (WidgetProps.deferInit), else when Widget.defaultDeferInit is on.
+ *
+ * Without it, and without a base class that sets `true` or `false`, a class follows Widget.defaultDeferInit. A class
+ * that is not registered can add it with `static { addCustomAttribute(this, Attributes.deferInit()); }`.
+ */
+export declare class DeferInitAttribute extends CustomAttribute {
+    value: boolean | "optional";
+    static [Symbol.typeInfo]: ClassTypeInfo<"Serenity.">;
+    /**
+     * Creates a new {@link DeferInitAttribute}.
+     * @param value - Whether the class defers its initialization, or `"optional"` when it supports both. Defaults
+     * to `true`.
+     */
+    constructor(value?: boolean | "optional");
+}
+/**
  * Indicates that the widget should render as a static panel (plain div embedded
  * in the page without title bar / modal behavior).
  * Useful for embedding widgets directly in page layout.
@@ -8643,6 +8676,11 @@ export declare class StaticPanelAttribute extends CustomAttribute {
 export declare namespace Attributes {
     /** Creates an {@link AdvancedFilteringAttribute}. @param value - True to enable (default `true`). */
     function advancedFiltering(value?: boolean): AdvancedFilteringAttribute;
+    /**
+     * Creates a {@link DeferInitAttribute}. @param value - True to defer the initialization (default `true`), false to
+     * initialize in the constructor, or `"optional"` to support both.
+     */
+    function deferInit(value?: boolean | "optional"): DeferInitAttribute;
     /** Creates a {@link CloseButtonAttribute}. @param value - True to show close button (default `true`). */
     function closeButton(value?: boolean): CloseButtonAttribute;
     /** Creates a {@link ResizableAttribute}. @param value - True to allow resizing (default `true`). */
@@ -9057,6 +9095,7 @@ export declare class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends 
  * @typeParam P - Widget props type.
  */
 export declare class BaseDialog<P> extends Widget<P> {
+    #private;
     static [Symbol.typeInfo]: ClassTypeInfo<"Serenity.">;
     static createDefaultElement(): HTMLDivElement;
     protected tabs: Fluent<HTMLElement>;
@@ -9073,25 +9112,15 @@ export declare class BaseDialog<P> extends Widget<P> {
     /** Whether {@link onAfterInit} is raised. */
     private afterInitRaised;
     /**
-     * Whether the dialog raises {@link onAfterInit} itself when its initialization ends, e.g. after its property items
-     * are loaded, else it is raised when the dialog is opened first, at the latest.
-     */
-    protected afterInitDeferred: boolean;
-    /**
      * Creates a base dialog widget.
      * @param props - Widget props forwarded to the base widget.
      */
     constructor(props?: WidgetProps<P>);
     /**
-     * Initializes a dialog that initializes late (see {@link Widget.lateInit}): its contents, validator, tabs and
-     * toolbar, which the constructor does for the others.
+     * Initializes a dialog that defers its initialization (see {@link Widget.isDeferredInit}): its contents, and then what
+     * the constructor does for the others.
      */
-    protected lateInitialize(): void | PromiseLike<void>;
-    /**
-     * Raises {@link onAfterInit} once the late initialization is done, unless the dialog raises it itself, see
-     * {@link afterInitDeferred}.
-     */
-    protected lateInitDone(): void;
+    protected deferredInit(): void | PromiseLike<void>;
     /**
      * Cleans up tabs, toolbar, validator, and dialog resources.
      */
@@ -9129,7 +9158,7 @@ export declare class BaseDialog<P> extends Widget<P> {
      */
     dialogOpen(asPanel?: boolean): void;
     /**
-     * Raises {@link onAfterInit} of the class and of the dialog, once. A dialog that sets {@link afterInitDeferred} calls
+     * Raises {@link onAfterInit} of the class and of the dialog, once. A dialog that raises it itself, e.g. PropertyDialog, calls
      * it when its initialization ends; others may call it at the end of their constructor, else it is called when the
      * dialog is opened first.
      */
@@ -9523,6 +9552,13 @@ export declare class ColumnPickerDialog<P extends ColumnPickerDialogOptions = Co
      * @param restoredDefaults - Whether this reorder restores defaults.
      */
     protected reorderColumns(columnIds: string[], setVisible?: string[], restoredDefaults?: boolean): void;
+    /** Whether the grid of the picker can reset all its settings, see DataGrid.resetSettings. */
+    protected canResetAllSettings(): boolean;
+    /**
+     * Resets all the settings of the grid, not only its columns, after a confirmation, and closes the picker, see
+     * DataGrid.resetSettings.
+     */
+    protected handleResetAllSettings(e: Event): void;
     /**
      * Restores the default column order and visibility.
      */
@@ -9585,12 +9621,6 @@ export declare class ColumnPickerDialog<P extends ColumnPickerDialogOptions = Co
 export type EditorProps<T> = WidgetProps<T> & {
     /** Initial value for the editor. */
     initialValue?: any;
-    /**
-     * Asks an editor whose class can initialize late (see Widget.lateInit) to do so, e.g. to load its lookup
-     * asynchronously, which the property grid of a form that initializes late does, and which waits for it. An editor
-     * made without it initializes in its constructor, as before.
-     */
-    lateInit?: boolean;
     /** Maximum input length. */
     maxLength?: number;
     /** Field name. */
@@ -9613,11 +9643,6 @@ export declare class EditorWidget<P> extends Widget<EditorProps<P>> {
      * @param props - Widget props.
      */
     constructor(props: EditorProps<P>);
-    /**
-     * An editor initializes late only when its creator asks for it, see {@link EditorProps.lateInit}, as the code that
-     * makes an editor may expect it to be ready, e.g. to have its items.
-     */
-    protected acceptsLateInit(): boolean;
     /**
      * Returns whether the editor is read-only.
      * @returns True when read-only.
@@ -11718,6 +11743,13 @@ export interface SettingStorage {
      * @returns Void or a promise that resolves when the write completes.
      */
     setItem(key: string, value: string): void | Promise<void>;
+    /**
+     * Removes the value of the given key, e.g. when the settings of a grid are reset, see DataGrid.resetSettings. A
+     * storage without it gets a null value, which it may delete, and which a grid does not restore.
+     * @param key - Storage key.
+     * @returns Void or a promise that resolves when the removal completes.
+     */
+    removeItem?(key: string): void | Promise<void>;
 }
 /**
  * Persisted state for a single grid column.
@@ -12122,6 +12154,13 @@ export interface QuickFilterBarOptions {
      * Default is {@link QuickFilterBarDefaults.collapsible}.
      */
     collapsible?: boolean;
+    /**
+     * Asks the editors of the filters whose classes support both (see Widget.isDeferredInit) to defer their
+     * initialization (true), e.g. to load their lookups asynchronously, which a grid that defers its own sets, or to
+     * initialize in their constructors (false); {@link QuickFilterBar.getEditorsLoading} waits for the ones that defer
+     * it. The bar itself always initializes in its constructor.
+     */
+    deferInit?: boolean;
 }
 /** What {@link QuickFilterBarDefaults.filterAdded} is called with, for a filter that is added to a bar. */
 export interface QuickFilterAddedArgs {
@@ -12254,6 +12293,16 @@ export declare class QuickFilterBar<P extends QuickFilterBarOptions = QuickFilte
      * @returns The created widget instance, or a placeholder if the type of the widget has to be loaded.
      */
     add<TWidget extends Widget<any>, TOptions>(opt: QuickFilter<TWidget, TOptions>): TWidget;
+    /** The editors that are still loading, see {@link getEditorsLoading}. */
+    private loading;
+    private trackLoading;
+    /**
+     * Gets a promise for the editors of the filters that are still loading, as their types are loaded on demand, or as
+     * they defer their initialization, e.g. loading their lookups, see {@link QuickFilterBarOptions.deferInit}, so that
+     * their values, e.g. the initial ones or the ones of a restored state, are set once they have their items.
+     * @returns The promise, or null when all the editors are loaded.
+     */
+    getEditorsLoading(): Promise<void> | null;
     /**
      * Adds a date range quick filter for the specified field.
      * @param field - Field name the filter is bound to.
@@ -12352,6 +12401,7 @@ export declare class QuickFilterBar<P extends QuickFilterBarOptions = QuickFilte
  * @typeParam P - Widget props type.
  */
 export declare class DataGrid<TItem, P = {}> extends Widget<P> implements IDataGrid, IReadOnly {
+    #private;
     static [Symbol.typeInfo]: ClassTypeInfo<"Serenity.">;
     private _grid;
     private _initialSettings;
@@ -12451,11 +12501,11 @@ export declare class DataGrid<TItem, P = {}> extends Widget<P> implements IDataG
      */
     constructor(props: WidgetProps<P>);
     /**
-     * Initializes a grid that initializes late (see {@link Widget.lateInit}): what the constructor does for the
+     * Initializes a grid that defers its initialization (see {@link Widget.isDeferredInit}): what the constructor does for the
      * others, and then its columns, with the property items it loads asynchronously. The part before the property
      * items runs at once, e.g. the toolbar and the view.
      */
-    protected lateInitialize(): Promise<void>;
+    protected deferredInit(): void | PromiseLike<void>;
     /**
      * What the grid does before its property items are loaded: its style, layout, title, toolbar, container and view.
      */
@@ -12495,13 +12545,16 @@ export declare class DataGrid<TItem, P = {}> extends Widget<P> implements IDataG
      */
     protected initRowSelector(): void;
     /**
-     * Hook invoked after the grid is initialized and settings are restored.
+     * Called once the columns, toolbar and quick filters of the grid are ready, before its settings are restored. In a
+     * grid that initializes in its constructor, this is during the constructor of DataGrid, before the subclasses'
+     * constructors and field initializers run. A grid that defers its initialization (see Widget.isDeferredInit) does
+     * this work after `await super.deferredInit()` instead.
      */
     protected afterInit(): void;
     /**
      * Whether the grid should load property items asynchronously.
      * @returns True when async loading is used; false by default.
-     * @deprecated Initialize late instead, see {@link Widget.lateInit}, which loads them asynchronously and waits for
+     * @deprecated Defer the initialization instead, see {@link Widget.isDeferredInit}, which loads them asynchronously and waits for
      * them.
      */
     protected useAsync(): boolean;
@@ -12956,7 +13009,9 @@ export declare class DataGrid<TItem, P = {}> extends Widget<P> implements IDataG
      */
     protected getPropertyItemsData(): PropertyItemsData;
     /**
-     * Asynchronously loads the property items data.
+     * Asynchronously loads the property items data, which a grid that defers its initialization uses. A subclass that
+     * gives its items by overriding only the sync {@link getPropertyItemsData}, or {@link getPropertyItems} without a
+     * script to load, gets them here too, as the sync loader would.
      * @returns A promise resolving to the property items data.
      */
     protected getPropertyItemsDataAsync(): Promise<PropertyItemsData>;
@@ -13220,6 +13275,13 @@ export declare class DataGrid<TItem, P = {}> extends Widget<P> implements IDataG
      * @returns Void or a promise that resolves when the write completes.
      */
     persistSettings(flags?: GridPersistenceFlags): void | Promise<void>;
+    /**
+     * Resets the grid to its initial settings, the ones it had before its saved settings were restored, e.g. its
+     * columns, their widths, the sorting, the quick filters with their initial values, the filters and the quick search,
+     * and deletes its saved settings, so that they are not restored the next time, and loads its rows again.
+     * @returns Void or a promise that resolves when the saved settings are deleted.
+     */
+    resetSettings(): void | Promise<void>;
     /**
      * Returns the current grid settings snapshot.
      * @param flags - Optional persistence flags.
@@ -13683,7 +13745,7 @@ export type PropertyFieldElement = HTMLElement & {
     editorWidget?: Widget<any>;
     /** A promise that resolves when the editor type finishes loading. */
     editorPromise?: PromiseLike<void>;
-    /** A promise that resolves when an editor that initializes late, see PropertyGridOptions.lateInit, is initialized. */
+    /** A promise that resolves when an editor that defers its initialization, see PropertyGridOptions.deferInit, is initialized. */
     editorInitPromise?: PromiseLike<void>;
     /** The property item this field was rendered from. */
     propertyItem?: PropertyItem;
@@ -13722,7 +13784,7 @@ export declare function PropertyFieldEditor(props: {
     item: Pick<PropertyItem, "editorCssClass" | "editorType" | "editorParams" | "maxLength" | "name" | "editorAddons" | "placeholder">;
     idPrefix?: string;
     localTextPrefix?: string;
-    lateInit?: boolean;
+    deferInit?: boolean;
 }): void;
 /**
  * Renders a line-break element when the item's form CSS class requests one at
@@ -13744,7 +13806,7 @@ export declare function PropertyField(props: {
     container?: ParentNode;
     idPrefix?: string;
     localTextPrefix?: string;
-    lateInit?: boolean;
+    deferInit?: boolean;
 }): PropertyFieldElement;
 /**
  * Renders a category title with localized text.
@@ -13819,7 +13881,7 @@ export declare function PropertyCategories(props: {
     fieldElements?: PropertyFieldElement[];
     idPrefix?: string;
     localTextPrefix?: string;
-    lateInit?: boolean;
+    deferInit?: boolean;
 }): HTMLElement;
 /**
  * Renders the tab list (nav) element for the property tabs.
@@ -13848,7 +13910,7 @@ export declare function PropertyTabs(props: {
     idPrefix?: string;
     localTextPrefix?: string;
     paneIdPrefix?: string;
-    lateInit?: boolean;
+    deferInit?: boolean;
 }): DocumentFragment | null;
 /**
  * A widget that renders a set of {@link PropertyItem}s as a form, organizing
@@ -13932,7 +13994,7 @@ export declare class PropertyGrid<P extends PropertyGridOptions = PropertyGridOp
     get_idPrefix(): string;
     /**
      * Gets a promise for the editors that are still loading, as their types are loaded on demand, e.g. a lazily loaded
-     * editor, or as they initialize late, e.g. loading their lookups, see {@link PropertyGridOptions.lateInit}. The
+     * editor, or as they defer their initialization, e.g. loading their lookups, see {@link PropertyGridOptions.deferInit}. The
      * values can't be saved, see {@link save}, until they are loaded.
      * @returns The promise, or null when all the editors are loaded.
      */
@@ -14054,10 +14116,11 @@ export interface PropertyGridOptions {
     /** The grid mode; defaults to {@link PropertyGridMode.insert}. */
     mode?: PropertyGridMode;
     /**
-     * Asks the editors whose classes can initialize late (see Widget.lateInit) to do so, e.g. to load their lookups
-     * asynchronously, which a form that initializes late sets; {@link PropertyGrid.getEditorsLoading} waits for them.
+     * Asks the editors whose classes support both (see Widget.isDeferredInit) to defer their initialization (true), e.g. to
+     * load their lookups asynchronously, which a form that defers its own sets, or to initialize in their constructors
+     * (false); {@link PropertyGrid.getEditorsLoading} waits for the ones that defer it.
      */
-    lateInit?: boolean;
+    deferInit?: boolean;
 }
 /**
  * Options for the {@link EntityLocalizer}.
@@ -14234,6 +14297,7 @@ export declare function cloneToolButton(opt?: ToolButton): ToolButton;
  * @typeParam P - Widget props type.
  */
 export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditDialog, IReadOnly {
+    #private;
     static [Symbol.typeInfo]: ClassTypeInfo<"Serenity.">;
     private _entity;
     private _entityId;
@@ -14260,10 +14324,10 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
      */
     constructor(props?: WidgetProps<P>);
     /**
-     * Initializes a dialog that initializes late (see {@link Widget.lateInit}): its form and localizer, with the
+     * Initializes a dialog that defers its initialization (see {@link Widget.isDeferredInit}): its form and localizer, with the
      * property items it loads asynchronously, and then {@link afterInit}, either of which may be async.
      */
-    protected lateInitialize(): Promise<void>;
+    protected deferredInit(): void | PromiseLike<void>;
     /**
      * The entity type of the dialog, e.g. "Northwind.Order", which is the class name of the dialog without its root
      * namespace and "Dialog" suffix, unless the dialog gives another one.
@@ -14275,14 +14339,14 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
      */
     protected propertyItemsReady(itemsData: PropertyItemsData): void | PromiseLike<void>;
     /**
-     * Hook invoked after the dialog is initialized, which may be async in a dialog that initializes late, see
-     * {@link Widget.lateInit}.
+     * Hook invoked after the dialog is initialized, which may be async in a dialog that defers its initialization, see
+     * {@link Widget.isDeferredInit}.
      */
     protected afterInit(): void | PromiseLike<void>;
     /**
      * Whether property items should be loaded asynchronously.
      * @returns True when async loading is used; false by default.
-     * @deprecated Initialize late instead, see {@link Widget.lateInit}, which loads them asynchronously and waits for
+     * @deprecated Defer the initialization instead, see {@link Widget.isDeferredInit}, which loads them asynchronously and waits for
      * them.
      */
     protected useAsync(): boolean;
@@ -14572,7 +14636,9 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
      */
     protected getPropertyItemsData(): PropertyItemsData;
     /**
-     * Asynchronously loads the property items data.
+     * Asynchronously loads the property items data, which a dialog that defers its initialization uses. A subclass that
+     * gives its items by overriding only the sync {@link getPropertyItemsData}, or {@link getPropertyItems} without a
+     * script to load, gets them here too, as the sync loader would.
      * @returns A promise resolving to the property items data.
      */
     protected getPropertyItemsDataAsync(): Promise<PropertyItemsData>;
@@ -14964,6 +15030,7 @@ export declare class UIDialogMaximizer extends Widget<UIDialogMaximizerProps> {
  * @typeParam P - Widget props type.
  */
 export declare class PropertyDialog<TItem, P> extends BaseDialog<P> {
+    #private;
     static [Symbol.typeInfo]: ClassTypeInfo<"Serenity.">;
     private _entity;
     private _entityId;
@@ -14984,24 +15051,24 @@ export declare class PropertyDialog<TItem, P> extends BaseDialog<P> {
      */
     constructor(props?: WidgetProps<P>);
     /**
-     * Initializes a dialog that initializes late (see {@link Widget.lateInit}): its form, with the property items it
+     * Initializes a dialog that defers its initialization (see {@link Widget.isDeferredInit}): its form, with the property items it
      * loads asynchronously, and then {@link afterInit}, either of which may be async.
      */
-    protected lateInitialize(): Promise<void>;
+    protected deferredInit(): void | PromiseLike<void>;
     /**
      * Called once property items are available; initializes the property grid and loads the initial entity.
      * @param itemsData - Property items data.
      */
     protected propertyItemsReady(itemsData: PropertyItemsData): void | PromiseLike<void>;
     /**
-     * Hook invoked after the dialog is initialized, which may be async in a dialog that initializes late, see
-     * {@link Widget.lateInit}.
+     * Hook invoked after the dialog is initialized, which may be async in a dialog that defers its initialization, see
+     * {@link Widget.isDeferredInit}.
      */
     protected afterInit(): void | PromiseLike<void>;
     /**
      * Whether property items should be loaded asynchronously.
      * @returns True when async loading is used; false by default.
-     * @deprecated Initialize late instead, see {@link Widget.lateInit}, which loads them asynchronously and waits for
+     * @deprecated Defer the initialization instead, see {@link Widget.isDeferredInit}, which loads them asynchronously and waits for
      * them.
      */
     protected useAsync(): boolean;
@@ -15056,7 +15123,9 @@ export declare class PropertyDialog<TItem, P> extends BaseDialog<P> {
      */
     protected getPropertyItemsData(): PropertyItemsData;
     /**
-     * Asynchronously loads the property items data.
+     * Asynchronously loads the property items data, which a dialog that defers its initialization uses. A subclass that
+     * gives its items by overriding only the sync {@link getPropertyItemsData}, or {@link getPropertyItems} without a
+     * script to load, gets them here too, as the sync loader would.
      * @returns A promise resolving to the property items data.
      */
     protected getPropertyItemsDataAsync(): Promise<PropertyItemsData>;
@@ -15353,6 +15422,7 @@ export interface CheckTreeItem<TSource> {
  * @typeParam P - Widget props type.
  */
 export declare class CheckTreeEditor<TItem extends CheckTreeItem<TItem>, P = {}> extends DataGrid<TItem, P> implements IGetEditValue, ISetEditValue, IReadOnly {
+    #private;
     static [Symbol.typeInfo]: EditorTypeInfo<"Serenity.">;
     /** Creates the default div element for the check tree editor.
      * @returns The div element. */
@@ -15363,6 +15433,11 @@ export declare class CheckTreeEditor<TItem extends CheckTreeItem<TItem>, P = {}>
      * @param props - Widget props.
      */
     constructor(props: EditorProps<P>);
+    /**
+     * Initializes an editor that defers its initialization (see Widget.isDeferredInit): the grid, and then what the
+     * constructor does for the others.
+     */
+    protected deferredInit(): void | PromiseLike<void>;
     /**
      * Returns the id property name.
      * @returns "id".
@@ -15558,6 +15633,7 @@ export interface CheckLookupEditorOptions {
  * @typeParam P - Widget props type.
  */
 export declare class CheckLookupEditor<TItem extends CheckTreeItem<TItem> = any, P extends CheckLookupEditorOptions = CheckLookupEditorOptions> extends CheckTreeEditor<CheckTreeItem<TItem>, P> {
+    #private;
     static [Symbol.typeInfo]: EditorTypeInfo<"Serenity.">;
     private searchText;
     private enableUpdateItems;
@@ -15567,6 +15643,12 @@ export declare class CheckLookupEditor<TItem extends CheckTreeItem<TItem> = any,
      * @param props - Widget props.
      */
     constructor(props: EditorProps<P>);
+    /**
+     * Initializes an editor that defers its initialization (see Widget.isDeferredInit), e.g. as the form of a dialog that
+     * defers its own asks for it: the grid, and then, with its lookup loaded asynchronously, what the constructor does
+     * for the others, so that it doesn't block.
+     */
+    protected deferredInit(): void | PromiseLike<void>;
     /**
      * Cleans up lookup change handlers, unbinds the cascade link and delegates to the base destroy.
      */
@@ -16325,19 +16407,37 @@ export interface LookupEditorOptions extends ComboboxEditorOptions {
  * @typeParam TItem - The item type.
  */
 export declare abstract class LookupEditorBase<P extends LookupEditorOptions, TItem> extends ComboboxEditor<P, TItem> {
+    #private;
+    /**
+     * It supports both: it loads its lookup in its constructor, or, deferring its initialization, asynchronously, see
+     * {@link deferredInit}. Its subclasses don't inherit it, see Attributes.deferInit.
+     */
     static [Symbol.typeInfo]: EditorTypeInfo<"Serenity.">;
     private lookupChangeOff;
+    /** Whether the items are loaded, see {@link pendingValue}. */
+    private itemsLoaded;
+    /**
+     * A value or values set while an editor that defers its initialization still loads its items, e.g. right after it
+     * is created, which it applies once they are loaded, as the select would not find them before.
+     */
+    private pendingValue;
     /**
      * Creates a lookup editor base.
      * @param props - Widget props.
      */
     constructor(props: EditorProps<P>);
     /**
-     * Initializes an editor that initializes late (see Widget.lateInit), which it does when its creator asks for it,
-     * e.g. the form of a dialog that initializes late: it loads its lookup asynchronously, and then its items as
-     * {@link updateItems} does, which finds the lookup loaded, so it doesn't block.
+     * Initializes an editor that defers its initialization (see Widget.isDeferredInit), e.g. as the form of a dialog that
+     * defers its own asks for it: it loads its lookup asynchronously, and then its items as {@link updateItems} does,
+     * which finds the lookup loaded, so it doesn't block.
      */
-    protected lateInitialize(): Promise<void>;
+    protected deferredInit(): void | PromiseLike<void>;
+    /** Whether a value set now is kept until the items are loaded, see {@link pendingValue}. */
+    private get keepsPendingValue();
+    get_value(): string;
+    set_value(value: string): void;
+    protected get_values(): string[];
+    protected set_values(value: string[]): void;
     /**
      * Whether the editor has an asynchronous item source.
      * @returns True when async.
@@ -16437,12 +16537,12 @@ export declare abstract class LookupEditorBase<P extends LookupEditorOptions, TI
  * @typeParam P - Widget props type.
  */
 export declare class LookupEditor<P extends LookupEditorOptions = LookupEditorOptions> extends LookupEditorBase<P, {}> {
-    static [Symbol.typeInfo]: EditorTypeInfo<"Serenity.">;
     /**
-     * It initializes late when its creator asks for it, e.g. the form of a dialog that initializes late, loading its
-     * lookup asynchronously. A subclass does so only when it says so too, see Widget.lateInit.
+     * It supports both, as {@link LookupEditorBase}: it defers its initialization when its creator asks for
+     * it, e.g. the form of a dialog that defers its own, loading its lookup asynchronously. Its subclasses don't
+     * inherit it, see Attributes.deferInit.
      */
-    static lateInit: boolean;
+    static [Symbol.typeInfo]: EditorTypeInfo<"Serenity.">;
     /**
      * Creates a lookup editor.
      * @param props - Widget props.
@@ -17965,6 +18065,7 @@ export declare class FilterOperatorSelect extends ComboboxEditor<any, FilterOper
  * @typeParam P - Widget props type.
  */
 export declare class FilterPanel<P = {}> extends FilterWidgetBase<P> {
+    #private;
     static [Symbol.typeInfo]: ClassTypeInfo<"Serenity.">;
     private rowsDiv;
     private resetButton;
@@ -17974,6 +18075,11 @@ export declare class FilterPanel<P = {}> extends FilterWidgetBase<P> {
      * @param props - Widget props.
      */
     constructor(props: WidgetProps<P>);
+    /**
+     * Initializes a panel that defers its initialization (see Widget.isDeferredInit): its contents, and then what the
+     * constructor does for the others.
+     */
+    protected deferredInit(): void | PromiseLike<void>;
     private _showInitialLine;
     /**
      * Whether an initial empty line is shown.
@@ -18116,6 +18222,7 @@ export declare class FilterPanel<P = {}> extends FilterWidgetBase<P> {
  * @typeParam P - Widget props type.
  */
 export declare class FilterDialog<P = {}> extends BaseDialog<P> {
+    #private;
     static [Symbol.typeInfo]: ClassTypeInfo<"Serenity.">;
     private filterPanel;
     /**
@@ -18123,6 +18230,11 @@ export declare class FilterDialog<P = {}> extends BaseDialog<P> {
      * @param props - Widget props.
      */
     constructor(props: WidgetProps<P>);
+    /**
+     * Initializes a dialog that defers its initialization (see Widget.isDeferredInit): its contents, and then what the
+     * constructor does for the others.
+     */
+    protected deferredInit(): void | PromiseLike<void>;
     /**
      * Returns the filter panel.
      * @returns The filter panel.
@@ -19368,12 +19480,18 @@ export declare function checkValidationRules(validationRules: ClientValidationRu
  * @typeParam P - Widget props type.
  */
 export declare class BasePanel<P = {}> extends Widget<P> {
+    #private;
     static [Symbol.typeInfo]: ClassTypeInfo<"Serenity.">;
     /**
      * Creates a panel, initializing the validator, tabs and toolbar.
      * @param props - Widget props forwarded to {@link Widget}.
      */
     constructor(props: WidgetProps<P>);
+    /**
+     * Initializes a panel that defers its initialization (see Widget.isDeferredInit): its contents, and then what the
+     * constructor does for the others.
+     */
+    protected deferredInit(): void | PromiseLike<void>;
     /**
      * Destroys the tabs, toolbar and validator, then delegates to the base destroy.
      */
@@ -19491,6 +19609,7 @@ export declare function isPropertyConditionMet(condition: PropertyCondition, val
  * @typeParam P - Widget props type.
  */
 export declare class PropertyPanel<TItem, P> extends BasePanel<P> {
+    #private;
     static [Symbol.typeInfo]: ClassTypeInfo<"Serenity.">;
     private _entity;
     private _entityId;
@@ -19500,6 +19619,11 @@ export declare class PropertyPanel<TItem, P> extends BasePanel<P> {
      * @param props - Widget props forwarded to {@link BasePanel}.
      */
     constructor(props: WidgetProps<P>);
+    /**
+     * Initializes a panel that defers its initialization (see Widget.isDeferredInit): what the base panel does, its form
+     * loaded asynchronously unless it is loaded already, and then what the constructor does for the others.
+     */
+    protected deferredInit(): void | PromiseLike<void>;
     /**
      * Destroys the property grid and validator, then delegates to the base destroy.
      */

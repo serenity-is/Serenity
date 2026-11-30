@@ -39,24 +39,24 @@ describe("PopulateLinkedDataGrid", () => {
 });
 
 describe("PopulateLinkedDataDialog", () => {
-    it("wires up form, row and service", () => {
-        const dialog = new PopulateLinkedDataDialog({});
+    it("wires up form, row and service", async () => {
+        const dialog = await new PopulateLinkedDataDialog({}).initAsync();
         expect(dialog["getFormKey"]()).toBe(PopulateLinkedDataForm.formKey);
         expect(dialog["getRowDefinition"]()).toBe(OrderRow);
         expect(dialog["getService"]()).toBe(OrderService.baseUrl);
         dialog.destroy();
     });
 
-    it("adds default order dialog css classes", () => {
-        const dialog = new PopulateLinkedDataDialog({});
+    it("adds default order dialog css classes", async () => {
+        const dialog = await new PopulateLinkedDataDialog({}).initAsync();
         const css = dialog["getCssClass"]();
         expect(css).toContain("s-OrderDialog");
         expect(css).toContain("s-Demo-Northwind-OrderDialog");
         dialog.destroy();
     });
 
-    it("populates linked fields from customer details", () => {
-        const wrapper = new EntityDialogWrapper(new PopulateLinkedDataDialog({}));
+    it("populates linked fields from customer details", async () => {
+        const wrapper = await new EntityDialogWrapper(new PopulateLinkedDataDialog({})).initAsync();
         wrapper.actual["setCustomerDetails"]({
             City: "Berlin",
             ContactName: "Maria",
@@ -77,8 +77,8 @@ describe("PopulateLinkedDataDialog", () => {
         wrapper.actual.destroy();
     });
 
-    it("retrieves the customer on change", () => {
-        const wrapper = new EntityDialogWrapper(new PopulateLinkedDataDialog({}));
+    it("retrieves the customer on change", async () => {
+        const wrapper = await new EntityDialogWrapper(new PopulateLinkedDataDialog({})).initAsync();
         const form = wrapper.actual["form"] as PopulateLinkedDataForm;
         form.CustomerID.value = "ALFKI";
         const retrieve = vi.spyOn(CustomerService, "Retrieve").mockImplementation(((request: any, onSuccess: any) => {
@@ -91,8 +91,8 @@ describe("PopulateLinkedDataDialog", () => {
         wrapper.actual.destroy();
     });
 
-    it("clears linked fields when the customer is emptied", () => {
-        const wrapper = new EntityDialogWrapper(new PopulateLinkedDataDialog({}));
+    it("clears linked fields when the customer is emptied", async () => {
+        const wrapper = await new EntityDialogWrapper(new PopulateLinkedDataDialog({})).initAsync();
         const form = wrapper.actual["form"] as PopulateLinkedDataForm;
         form.CustomerID.value = null;
         const setDetails = vi.spyOn(wrapper.actual as any, "setCustomerDetails");

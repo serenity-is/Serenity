@@ -12,8 +12,10 @@ export interface ChangePasswordPageOptions {
 }
 
 export default function pageInit(options?: ChangePasswordPageOptions) {
+    const panel = new ChangePasswordPanel({ element: "#PanelDiv", class: "s-Form", ...options });
     // in the middle of the page, as tall as its content, like the other pages of the account
-    new ChangePasswordPanel({ element: "#PanelDiv", class: "s-Form", ...options }).domNode?.classList.add("d-flex", "flex-grow-1", "align-items-center");
+    panel.domNode.classList.add("d-flex", "flex-grow-1", "align-items-center");
+    return panel.initAsync();
 }
 
 class ChangePasswordPanel<P extends ChangePasswordPageOptions = ChangePasswordPageOptions> extends PropertyPanel<ChangePasswordRequest, P> {
@@ -22,8 +24,8 @@ class ChangePasswordPanel<P extends ChangePasswordPageOptions = ChangePasswordPa
 
     private form = new ChangePasswordForm(this);
 
-    constructor(props: WidgetProps<P>) {
-        super(props);
+    protected override async deferredInit() {
+        await super.deferredInit();
 
         addPasswordStrengthValidation(this.form.NewPassword, this.uniqueName);
 

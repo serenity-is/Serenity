@@ -15,6 +15,8 @@
   "Controls.CheckTreeEditor.SelectAll": "Vybrat vše",
   "Controls.ColumnPickerDialog.HiddenColumns": "Skryté sloupce",
   "Controls.ColumnPickerDialog.HideHint": "Skrýt",
+  "Controls.ColumnPickerDialog.ResetAllSettings": "Obnovit všechna nastavení",
+  "Controls.ColumnPickerDialog.ResetAllSettingsConfirm": "Obnovit sloupce, filtry, řazení a ostatní nastavení této tabulky na výchozí?",
   "Controls.ColumnPickerDialog.RestoreDefaults": "Obnovit výchozí",
   "Controls.ColumnPickerDialog.ShowHint": "Zobrazit",
   "Controls.ColumnPickerDialog.Title": "Výběr sloupců",

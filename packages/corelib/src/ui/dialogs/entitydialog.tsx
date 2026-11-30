@@ -1,4 +1,4 @@
-import { Authorization, DeleteRequest, DeleteResponse, EntityDialogTexts, Fluent, LanguageList, RetrieveColumnSelection, RetrieveRequest, RetrieveResponse, SaveRequest, SaveResponse, ServiceOptions, TranslationConfig, UndeleteRequest, UndeleteResponse, confirmDialog, getInstanceType, getTypeFullName, localText, notifySuccess, nsSerenity, serviceCall, stringFormat, type PropertyItem, type PropertyItemsData } from "../../base";
+import { Authorization, DeleteRequest, DeleteResponse, EntityDialogTexts, Fluent, LanguageList, RetrieveColumnSelection, RetrieveRequest, RetrieveResponse, SaveRequest, SaveResponse, ServiceOptions, TranslationConfig, UndeleteRequest, UndeleteResponse, confirmDialog, getInstanceType, getTypeFullName, localText, notifySuccess, nsSerenity, serviceCall, stringFormat, type PropertyItem, type PropertyItemsData, nowOrThen } from "../../base";
 import { PubSub } from "../../base/pubsub";
 import { ValidationHelper, canLoadScriptData, getFormData, getFormDataAsync, validatorAbortHandler } from "../../compat";
 import { IEditDialog, IReadOnly } from "../../interfaces";
@@ -22,8 +22,7 @@ import { SaveInitiator, applyChangesToolButton, cloneToolButton, deleteToolButto
  * @typeParam P - Widget props type.
  */
 export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditDialog, IReadOnly {
-
-    static override[Symbol.typeInfo] = this.registerClass(nsSerenity, [IEditDialog, IReadOnly, Attributes.panel]);
+    static override[Symbol.typeInfo] = this.registerClass(nsSerenity, [IEditDialog, IReadOnly, Attributes.panel, Attributes.deferInit("optional")]);
 
     declare private _entity: TItem;
     declare private _entityId: any;
@@ -56,24 +55,37 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
     constructor(props?: WidgetProps<P>) {
         super(props);
 
-        this.afterInitDeferred = true;
-        if (!this.usesLateInit) {
-            this.syncOrAsyncThen(this.getPropertyItemsData, this.getPropertyItemsDataAsync, itemsData => {
-                this.propertyItemsReady(itemsData);
-                this.afterInit();
-                this.raiseAfterInit();
-            });
-        }
+        this.raisesAfterInitItself = true;
+        if (!this.usesDeferredInit)
+            this.#sharedInit();
     }
 
     /**
-     * Initializes a dialog that initializes late (see {@link Widget.lateInit}): its form and localizer, with the
+     * Initializes a dialog that defers its initialization (see {@link Widget.isDeferredInit}): its form and localizer, with the
      * property items it loads asynchronously, and then {@link afterInit}, either of which may be async.
      */
-    protected override async lateInitialize(): Promise<void> {
-        super.lateInitialize();
-        await this.propertyItemsReady(await this.getPropertyItemsDataAsync());
-        await this.afterInit();
+    protected override deferredInit(): void | PromiseLike<void> {
+        return nowOrThen(super.deferredInit(), () => this.domNode ? this.#sharedInit() : undefined);
+    }
+
+    /**
+     * The initialization that the constructor does, or {@link deferredInit} for a dialog that defers it: its form and localizer,
+     * with the property items, and then {@link afterInit}. A dialog that defers its initialization loads the property
+     * items asynchronously and waits for them, its editors and afterInit, which may be async. It is private, so that a
+     * subclass can't override it, which would run in the constructor of this class, before the subclass's own fields
+     * are initialized.
+     */
+    #sharedInit(): void | Promise<void> {
+        if (this.usesDeferredInit)
+            return this.getPropertyItemsDataAsync()
+                .then(itemsData => this.propertyItemsReady(itemsData))
+                .then(() => this.afterInit());
+
+        this.syncOrAsyncThen(this.getPropertyItemsData, this.getPropertyItemsDataAsync, itemsData => {
+            this.propertyItemsReady(itemsData);
+            this.afterInit();
+            this.raiseAfterInit();
+        });
     }
 
     /**
@@ -93,14 +105,14 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         this.initPropertyGrid();
         this.initLocalizer();
 
-        // the editors of a dialog that initializes late may load, e.g. their lookups, so it is initialized once they are
-        if (this.usesLateInit)
+        // the editors of a dialog that defers its initialization may load, e.g. their lookups, so it is initialized once they are
+        if (this.usesDeferredInit)
             return this.propertyGrid?.getEditorsLoading() ?? undefined;
     }
 
     /**
-     * Hook invoked after the dialog is initialized, which may be async in a dialog that initializes late, see
-     * {@link Widget.lateInit}.
+     * Hook invoked after the dialog is initialized, which may be async in a dialog that defers its initialization, see
+     * {@link Widget.isDeferredInit}.
      */
     protected afterInit(): void | PromiseLike<void> {
     }
@@ -108,7 +120,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
     /**
      * Whether property items should be loaded asynchronously.
      * @returns True when async loading is used; false by default.
-     * @deprecated Initialize late instead, see {@link Widget.lateInit}, which loads them asynchronously and waits for
+     * @deprecated Defer the initialization instead, see {@link Widget.isDeferredInit}, which loads them asynchronously and waits for
      * them.
      */
     protected useAsync(): boolean {
@@ -529,7 +541,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
      * @param data - The retrieve response data.
      */
     protected loadResponse(data: any): void {
-        // a dialog that initializes "async" late and is not initialized yet loads it once it is
+        // a dialog that defers its initialization and is not initialized yet loads it once it is
         if (!this.initNow()) {
             this.initAsync().then(() => this.domNode && this.loadResponse(data), () => { });
             return;
@@ -783,11 +795,22 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
     }
 
     /**
-     * Asynchronously loads the property items data.
+     * Asynchronously loads the property items data, which a dialog that defers its initialization uses. A subclass that
+     * gives its items by overriding only the sync {@link getPropertyItemsData}, or {@link getPropertyItems} without a
+     * script to load, gets them here too, as the sync loader would.
      * @returns A promise resolving to the property items data.
      */
     protected async getPropertyItemsDataAsync(): Promise<PropertyItemsData> {
+        if (this.getPropertyItemsData !== EntityDialog.prototype.getPropertyItemsData &&
+            this.getPropertyItemsDataAsync === EntityDialog.prototype.getPropertyItemsDataAsync)
+            return this.getPropertyItemsData();
+
         const formKey = this.getFormKey();
+        if (this.getFormKey === EntityDialog.prototype.getFormKey &&
+            this.getPropertyItems !== EntityDialog.prototype.getPropertyItems &&
+            !canLoadScriptData('Form.' + formKey))
+            return { items: this.getPropertyItems(), additionalItems: [] };
+
         return formKey ? await getFormDataAsync(formKey) : { items: [], additionalItems: [] };
     }
 
@@ -801,8 +824,8 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
             items: this.getPropertyItems(),
             mode: PropertyGridMode.insert,
             localTextPrefix: 'Forms.' + this.getFormKey() + '.',
-            // the editors of a dialog that initializes late may initialize late too, e.g. load their lookups
-            lateInit: this.usesLateInit || undefined
+            // the editors of a dialog that defers its initialization may defer their initialization too, e.g. load their lookups
+            deferInit: this.usesDeferredInit
         };
     }
 
@@ -1152,7 +1175,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
     public set_readOnly(value: boolean) {
         if (!!this._readonly != !!value) {
             this._readonly = !!value;
-            // a dialog that initializes late and is not initialized yet, e.g. one that a read-only grid makes, has no
+            // a dialog that defers its initialization and is not initialized yet, e.g. one that a read-only grid makes, has no
             // form yet; loading its entity updates its interface
             if (!this.initialized)
                 return;

@@ -1,6 +1,6 @@
 ﻿import { bindThis } from "@serenity-is/domwise";
 import { Column, FormatterContext, GridOptions, type FormatterResult } from "@serenity-is/sleekgrid";
-import { CheckTreeEditorTexts, Culture, Fluent, ListResponse, nsSerenity, type Lookup, type PropertyItem } from "../../base";
+import { CheckTreeEditorTexts, Culture, Fluent, ListResponse, getLookupAsync, nsSerenity, type Lookup, type PropertyItem, nowOrThen } from "../../base";
 import { ScriptData, getLookup } from "../../compat";
 import { IGetEditValue, IReadOnly, ISetEditValue } from "../../interfaces";
 import { DataGrid } from "../datagrid/datagrid";
@@ -14,6 +14,7 @@ import { CascadedWidgetLink } from "./cascadedwidgetlink";
 import { stripDiacritics } from "./combobox";
 import { EditorUtils } from "./editorutils";
 import { EditorProps } from "./editorwidget";
+import { Attributes } from "../../types/attributes";
 
 /**
  * A single item in a check tree editor.
@@ -45,7 +46,7 @@ export interface CheckTreeItem<TSource> {
  */
 export class CheckTreeEditor<TItem extends CheckTreeItem<TItem>, P = {}> extends DataGrid<TItem, P>
     implements IGetEditValue, ISetEditValue, IReadOnly {
-    static override[Symbol.typeInfo] = this.registerEditor(nsSerenity, [IGetEditValue, ISetEditValue, IReadOnly]);
+    static override[Symbol.typeInfo] = this.registerEditor(nsSerenity, [IGetEditValue, ISetEditValue, IReadOnly, Attributes.deferInit("optional")]);
 
     /** Creates the default div element for the check tree editor.
      * @returns The div element. */
@@ -61,6 +62,24 @@ export class CheckTreeEditor<TItem extends CheckTreeItem<TItem>, P = {}> extends
         super(props);
 
         this.domNode.classList.add('s-CheckTreeEditor');
+        if (!this.usesDeferredInit)
+            this.#sharedInit();
+    }
+
+    /**
+     * Initializes an editor that defers its initialization (see Widget.isDeferredInit): the grid, and then what the
+     * constructor does for the others.
+     */
+    protected override deferredInit(): void | PromiseLike<void> {
+        return nowOrThen(super.deferredInit(), () => this.domNode ? this.#sharedInit() : undefined);
+    }
+
+    /**
+     * The initialization that the constructor does, or {@link deferredInit} for an editor that defers it, which needs
+     * the view of the grid: the items. It is private, so that a subclass can't override it, which would run in the constructor of this class,
+     * before the subclass's own fields are initialized.
+     */
+    #sharedInit(): void {
         this.updateItems();
     }
 
@@ -638,7 +657,7 @@ export interface CheckLookupEditorOptions {
  * @typeParam P - Widget props type.
  */
 export class CheckLookupEditor<TItem extends CheckTreeItem<TItem> = any, P extends CheckLookupEditorOptions = CheckLookupEditorOptions> extends CheckTreeEditor<CheckTreeItem<TItem>, P> {
-    static override[Symbol.typeInfo] = this.registerEditor(nsSerenity);
+    static override[Symbol.typeInfo] = this.registerEditor(nsSerenity, [Attributes.deferInit("optional")]);
 
     declare private searchText: string;
     declare private enableUpdateItems: boolean;
@@ -651,6 +670,29 @@ export class CheckLookupEditor<TItem extends CheckTreeItem<TItem> = any, P exten
     constructor(props: EditorProps<P>) {
         super(props);
 
+        if (!this.usesDeferredInit)
+            this.#sharedInit();
+    }
+
+    /**
+     * Initializes an editor that defers its initialization (see Widget.isDeferredInit), e.g. as the form of a dialog that
+     * defers its own asks for it: the grid, and then, with its lookup loaded asynchronously, what the constructor does
+     * for the others, so that it doesn't block.
+     */
+    protected override deferredInit(): void | PromiseLike<void> {
+        return nowOrThen(super.deferredInit(), async () => {
+            await getLookupAsync(this.getLookupKey());
+            if (this.domNode)
+                this.#sharedInit();
+        });
+    }
+
+    /**
+     * The initialization that the constructor does, or {@link deferredInit} for an editor that defers it: the cascade
+     * and the items, which follow the changes of the lookup. The base class's updateItems is a no-op until then.
+     * It is private, so that a subclass can't override it, which would run in the constructor of this class, before the subclass's own fields are initialized.
+     */
+    #sharedInit(): void {
         this.enableUpdateItems = true;
         this.setCascadeFrom(this.options.cascadeFrom);
         this.updateItems();
