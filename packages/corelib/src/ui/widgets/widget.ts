@@ -5,6 +5,9 @@ import { IdPrefixType, associateWidget, deassociateWidget, getWidgetName, useIdP
 export { getWidgetFrom, tryGetWidget, useIdPrefix, type IdPrefixType, type WidgetProps } from "./widgetutils";
 
 const afterRenderSymbol = Symbol();
+const lateInitSymbol = Symbol();
+const initPromiseSymbol = Symbol();
+const initializedSymbol = Symbol();
 
 /**
  * The base class for all Serenity widgets. A widget wraps a DOM node, manages
@@ -22,6 +25,68 @@ export class Widget<P = {}> {
     declare public readonly idPrefix: string;
     /** The DOM node this widget is bound to. */
     declare public readonly domNode: HTMLElement;
+
+    /**
+     * Whether the widget does its initialization, e.g. rendering its contents and the work its constructor would do,
+     * in {@link lateInitialize}, which {@link init} or {@link initAsync} runs once all the constructors are done, and
+     * which may wait, e.g. for its form, instead of in its constructor. The part before its first await runs in
+     * {@link init}; the code that needs the widget fully initialized waits for {@link initAsync}. Only the class's own
+     * value counts, unless {@link inheritLateInit} is true, so a subclass written before its base class turned it on
+     * keeps working as it was. Set it with `static override lateInit = true`.
+     */
+    static lateInit?: boolean;
+
+    /**
+     * Whether the classes inherit {@link lateInit} from their base classes, false by default, when only a class's own
+     * value counts. An application whose widgets all support late initialization can turn it on in its script init.
+     */
+    static inheritLateInit = false;
+
+    /**
+     * Gets whether a widget type initializes late, see {@link lateInit}.
+     * @param type - The widget type.
+     */
+    public static isLateInit(type: Function): boolean {
+        if (!type)
+            return false;
+
+        return (Object.prototype.hasOwnProperty.call(type, "lateInit") || Widget.inheritLateInit) && (type as any).lateInit === true;
+    }
+
+    /**
+     * Whether this instance of a class that can initialize late (see {@link lateInit}) does, true by default. It is
+     * called from the constructor, so it may only read the options; e.g. an editor initializes late only when its
+     * creator asks for it, see EditorProps.lateInit.
+     */
+    protected acceptsLateInit(): boolean {
+        return true;
+    }
+
+    /**
+     * Whether this widget initializes late, see {@link lateInit}.
+     */
+    protected get usesLateInit(): boolean {
+        return !!(this as any)[lateInitSymbol];
+    }
+
+    /**
+     * Whether the widget is initialized: always for one that initializes in its constructor, and for one that
+     * initializes late (see {@link lateInit}), once its {@link lateInitialize} is done.
+     */
+    protected get initialized(): boolean {
+        return !this.usesLateInit || !!(this as any)[initializedSymbol];
+    }
+
+    /**
+     * Starts the initialization of a widget that initializes late, if it hasn't started, and tells whether it is
+     * initialized now, e.g. as it had nothing to wait for. A method that needs the widget initialized waits for
+     * {@link initAsync} when it is not, e.g. `if (!this.initNow()) return void this.initAsync().then(...)`.
+     */
+    protected initNow(): boolean {
+        if (!this.initialized)
+            this.init();
+        return this.initialized;
+    }
 
     /**
      * Creates a widget bound to the given props, resolving the DOM node,
@@ -51,7 +116,15 @@ export class Widget<P = {}> {
 
         (this as any)[afterRenderSymbol] = [];
         this.addCssClass();
-        !this.deferRender() && this.internalRenderContents();
+
+        if (Widget.isLateInit(getInstanceType(this)) && this.acceptsLateInit()) {
+            (this as any)[lateInitSymbol] = true;
+            // the creators of the widgets call init, e.g. JSX and Widget.create; a widget made with new and used
+            // without it is initialized before anything else happens
+            queueMicrotask(() => this.domNode && this.init());
+        }
+        else
+            this.internalRenderContents();
     }
 
     /**
@@ -88,15 +161,6 @@ export class Widget<P = {}> {
      */
     protected addCssClass(): void {
         addClass(this.domNode, this.getCssClass());
-    }
-
-    /**
-     * Determines whether rendering should be deferred until {@link init} is
-     * called.
-     * @returns True to defer rendering.
-     */
-    protected deferRender() {
-        return false;
     }
 
     /**
@@ -237,12 +301,73 @@ export class Widget<P = {}> {
     }
 
     /**
-     * Initializes the widget, rendering its contents if rendering was deferred.
+     * Initializes the widget: one that initializes late (see {@link lateInit}) starts its initialization, which may
+     * end later, see {@link initAsync}; others are initialized by their constructors already.
      * @returns This widget instance.
      */
     public init(): this {
-        this.deferRender() && this.internalRenderContents();
+        if (this.usesLateInit)
+            // the error is reported by initAsync, and the ones that wait for it get it
+            this.initAsync().then(null, () => { });
         return this;
+    }
+
+    /**
+     * Initializes the widget once and waits until it is initialized: one that initializes late (see {@link lateInit})
+     * runs its {@link lateInitialize}, the first time it is called; others are initialized by their constructors.
+     * @returns A promise of this widget, which is rejected when its initialization fails.
+     */
+    public initAsync(): Promise<this> {
+        if (!this.usesLateInit)
+            return Promise.resolve(this);
+
+        let promise: Promise<this> = (this as any)[initPromiseSymbol];
+        if (promise)
+            return promise;
+
+        // kept before the initialization starts, so that an init call while it runs doesn't start another
+        let resolve: (value: this) => void, reject: (reason: any) => void;
+        (this as any)[initPromiseSymbol] = promise = new Promise<this>((res, rej) => { resolve = res; reject = rej; });
+        try {
+            const done = () => {
+                (this as any)[initializedSymbol] = true;
+                this.domNode && this.lateInitDone();
+            };
+            const result = this.domNode ? this.lateInitialize() : undefined;
+            if (typeof (result as any)?.then === "function") {
+                (result as PromiseLike<void>).then(() => { done(); resolve(this); }, error => {
+                    console.error(error);
+                    reject(error);
+                });
+            }
+            else {
+                // an initialization that had nothing to wait for is done when init returns
+                done();
+                resolve(this);
+            }
+        }
+        catch (error) {
+            console.error(error);
+            reject(error);
+        }
+        return promise;
+    }
+
+    /**
+     * Called once the {@link lateInitialize} of a widget that initializes late is done, e.g. to raise an event that
+     * tells it is initialized. It is for the base classes; the subclasses override their own hooks, e.g. afterInit.
+     */
+    protected lateInitDone(): void {
+    }
+
+    /**
+     * Does the initialization of a widget that initializes late (see {@link lateInit}), once, when {@link init} or
+     * {@link initAsync} is called after all its constructors are done: the base renders its contents, and the
+     * subclasses do the work that their constructors would do, which may wait, e.g. for the form. The part before its
+     * first await runs at once, so a widget that is made and inited has its contents.
+     */
+    protected lateInitialize(): void | PromiseLike<void> {
+        this.internalRenderContents();
     }
 
     /**

@@ -57,11 +57,23 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         super(props);
 
         this.afterInitDeferred = true;
-        this.syncOrAsyncThen(this.getPropertyItemsData, this.getPropertyItemsDataAsync, itemsData => {
-            this.propertyItemsReady(itemsData);
-            this.afterInit();
-            this.raiseAfterInit();
-        });
+        if (!this.usesLateInit) {
+            this.syncOrAsyncThen(this.getPropertyItemsData, this.getPropertyItemsDataAsync, itemsData => {
+                this.propertyItemsReady(itemsData);
+                this.afterInit();
+                this.raiseAfterInit();
+            });
+        }
+    }
+
+    /**
+     * Initializes a dialog that initializes late (see {@link Widget.lateInit}): its form and localizer, with the
+     * property items it loads asynchronously, and then {@link afterInit}, either of which may be async.
+     */
+    protected override async lateInitialize(): Promise<void> {
+        super.lateInitialize();
+        await this.propertyItemsReady(await this.getPropertyItemsDataAsync());
+        await this.afterInit();
     }
 
     /**
@@ -76,23 +88,30 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
      * Called once property items are available; initializes the property grid and localizer.
      * @param itemsData - Property items data.
      */
-    protected propertyItemsReady(itemsData: PropertyItemsData) {
+    protected propertyItemsReady(itemsData: PropertyItemsData): void | PromiseLike<void> {
         this.propertyItemsData = itemsData;
         this.initPropertyGrid();
         this.initLocalizer();
+
+        // the editors of a dialog that initializes late may load, e.g. their lookups, so it is initialized once they are
+        if (this.usesLateInit)
+            return this.propertyGrid?.getEditorsLoading() ?? undefined;
     }
 
     /**
-     * Hook invoked after the dialog is initialized.
+     * Hook invoked after the dialog is initialized, which may be async in a dialog that initializes late, see
+     * {@link Widget.lateInit}.
      */
-    protected afterInit() {
+    protected afterInit(): void | PromiseLike<void> {
     }
 
     /**
      * Whether property items should be loaded asynchronously.
-     * @returns True when async loading is used.
+     * @returns True when async loading is used; false by default.
+     * @deprecated Initialize late instead, see {@link Widget.lateInit}, which loads them asynchronously and waits for
+     * them.
      */
-    protected useAsync() {
+    protected useAsync(): boolean {
         return false;
     }
 
@@ -510,7 +529,12 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
      * @param data - The retrieve response data.
      */
     protected loadResponse(data: any): void {
-        this.init();
+        // a dialog that initializes "async" late and is not initialized yet loads it once it is
+        if (!this.initNow()) {
+            this.initAsync().then(() => this.domNode && this.loadResponse(data), () => { });
+            return;
+        }
+
         data = data || {};
         this.onLoadingData(data);
         const entity = data.Entity || new Object();
@@ -776,7 +800,9 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
             idPrefix: this.idPrefix,
             items: this.getPropertyItems(),
             mode: PropertyGridMode.insert,
-            localTextPrefix: 'Forms.' + this.getFormKey() + '.'
+            localTextPrefix: 'Forms.' + this.getFormKey() + '.',
+            // the editors of a dialog that initializes late may initialize late too, e.g. load their lookups
+            lateInit: this.usesLateInit || undefined
         };
     }
 

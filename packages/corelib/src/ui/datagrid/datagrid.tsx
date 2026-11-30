@@ -152,6 +152,29 @@ export class DataGrid<TItem, P = {}> extends Widget<P> implements IDataGrid, IRe
     constructor(props: WidgetProps<P>) {
         super(props);
 
+        if (!this.usesLateInit) {
+            this.initDataGrid();
+            this.syncOrAsyncThen(this.getPropertyItemsData, this.getPropertyItemsDataAsync, itemsData => {
+                this.propertyItemsReady(itemsData);
+            });
+        }
+    }
+
+    /**
+     * Initializes a grid that initializes late (see {@link Widget.lateInit}): what the constructor does for the
+     * others, and then its columns, with the property items it loads asynchronously. The part before the property
+     * items runs at once, e.g. the toolbar and the view.
+     */
+    protected override async lateInitialize(): Promise<void> {
+        super.lateInitialize();
+        this.initDataGrid();
+        await this.propertyItemsReady(await this.getPropertyItemsDataAsync());
+    }
+
+    /**
+     * What the grid does before its property items are loaded: its style, layout, title, toolbar, container and view.
+     */
+    private initDataGrid() {
         this.restoringSettings = 0;
         this.domNode.classList.add('s-DataGrid');
         this.setGridStyle(this.getInitialGridStyle());
@@ -171,10 +194,6 @@ export class DataGrid<TItem, P = {}> extends Widget<P> implements IDataGrid, IRe
 
         this.slickContainer = this.createSlickContainer();
         this.view = this.createView();
-
-        this.syncOrAsyncThen(this.getPropertyItemsData, this.getPropertyItemsDataAsync, itemsData => {
-            this.propertyItemsReady(itemsData);
-        });
     }
 
     /**
@@ -195,7 +214,7 @@ export class DataGrid<TItem, P = {}> extends Widget<P> implements IDataGrid, IRe
      * pager, quick filters, and restores persisted settings.
      * @param itemsData - Property items and additional items for the grid.
      */
-    protected propertyItemsReady(itemsData: PropertyItemsData) {
+    protected propertyItemsReady(itemsData: PropertyItemsData): void | PromiseLike<void> {
         this.propertyItemsData = itemsData;
         const sleekGrid = (this as any).createSlickGrid();
         this._grid ??= sleekGrid;
@@ -223,15 +242,24 @@ export class DataGrid<TItem, P = {}> extends Widget<P> implements IDataGrid, IRe
         // call before restoring settings so global handlers can add mixins/plugins before that
         DataGrid.onAfterInit.notify({ dataGrid: this });
         this.onAfterInit.notify({ dataGrid: this });
-        this.afterInit();
+        const afterInit = this.afterInit();
 
-        this.initialSettings = this.getCurrentSettings({ columnWidths: true });
+        const restore = () => {
+            this.initialSettings = this.getCurrentSettings({ columnWidths: true });
 
-        const restoreResult = this.restoreSettings(null, null);
-        if ((restoreResult as any)?.then)
-            (restoreResult as Promise<void>).then(() => window.setTimeout(() => this.initialPopulate(), 0));
-        else
-            window.setTimeout(() => this.initialPopulate(), 0);
+            const restoreResult = this.restoreSettings(null, null);
+            if ((restoreResult as any)?.then)
+                return (restoreResult as Promise<void>).then(() => { window.setTimeout(() => this.initialPopulate(), 0); });
+            else
+                window.setTimeout(() => this.initialPopulate(), 0);
+        };
+
+        // a grid that initializes late waits for an async afterInit and the restore of its settings, so that it is
+        // initialized when they are done; the others go on as they did
+        if (this.usesLateInit)
+            return Promise.resolve(afterInit).then(restore);
+
+        restore();
     }
 
     /**
@@ -278,9 +306,11 @@ export class DataGrid<TItem, P = {}> extends Widget<P> implements IDataGrid, IRe
 
     /**
      * Whether the grid should load property items asynchronously.
-     * @returns True when async loading is used.
+     * @returns True when async loading is used; false by default.
+     * @deprecated Initialize late instead, see {@link Widget.lateInit}, which loads them asynchronously and waits for
+     * them.
      */
-    protected useAsync() {
+    protected useAsync(): boolean {
         return false;
     }
 
@@ -1512,6 +1542,10 @@ export class DataGrid<TItem, P = {}> extends Widget<P> implements IDataGrid, IRe
      * Refreshes the grid data, waiting for visibility if configured to do so.
      */
     public refresh() {
+        // a grid that initializes late populates itself once it is initialized
+        if (!this.initialized)
+            return;
+
         if (!this.populateWhenVisible()) {
             this.internalRefresh();
             return;

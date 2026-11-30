@@ -5970,6 +5970,46 @@ export declare class Widget<P = {}> {
     /** The DOM node this widget is bound to. */
     readonly domNode: HTMLElement;
     /**
+     * Whether the widget does its initialization, e.g. rendering its contents and the work its constructor would do,
+     * in {@link lateInitialize}, which {@link init} or {@link initAsync} runs once all the constructors are done, and
+     * which may wait, e.g. for its form, instead of in its constructor. The part before its first await runs in
+     * {@link init}; the code that needs the widget fully initialized waits for {@link initAsync}. Only the class's own
+     * value counts, unless {@link inheritLateInit} is true, so a subclass written before its base class turned it on
+     * keeps working as it was. Set it with `static override lateInit = true`.
+     */
+    static lateInit?: boolean;
+    /**
+     * Whether the classes inherit {@link lateInit} from their base classes, false by default, when only a class's own
+     * value counts. An application whose widgets all support late initialization can turn it on in its script init.
+     */
+    static inheritLateInit: boolean;
+    /**
+     * Gets whether a widget type initializes late, see {@link lateInit}.
+     * @param type - The widget type.
+     */
+    static isLateInit(type: Function): boolean;
+    /**
+     * Whether this instance of a class that can initialize late (see {@link lateInit}) does, true by default. It is
+     * called from the constructor, so it may only read the options; e.g. an editor initializes late only when its
+     * creator asks for it, see EditorProps.lateInit.
+     */
+    protected acceptsLateInit(): boolean;
+    /**
+     * Whether this widget initializes late, see {@link lateInit}.
+     */
+    protected get usesLateInit(): boolean;
+    /**
+     * Whether the widget is initialized: always for one that initializes in its constructor, and for one that
+     * initializes late (see {@link lateInit}), once its {@link lateInitialize} is done.
+     */
+    protected get initialized(): boolean;
+    /**
+     * Starts the initialization of a widget that initializes late, if it hasn't started, and tells whether it is
+     * initialized now, e.g. as it had nothing to wait for. A method that needs the widget initialized waits for
+     * {@link initAsync} when it is not, e.g. `if (!this.initNow()) return void this.initAsync().then(...)`.
+     */
+    protected initNow(): boolean;
+    /**
      * Creates a widget bound to the given props, resolving the DOM node,
      * associating the widget with it and rendering its contents.
      * @param props - The widget props, including the target element.
@@ -5993,12 +6033,6 @@ export declare class Widget<P = {}> {
      * Adds the widget's CSS class to its DOM node.
      */
     protected addCssClass(): void;
-    /**
-     * Determines whether rendering should be deferred until {@link init} is
-     * called.
-     * @returns True to defer rendering.
-     */
-    protected deferRender(): boolean;
     /**
      * Returns the CSS class(es) applied to the widget's DOM node.
      * @returns The space-separated CSS class string.
@@ -6069,10 +6103,29 @@ export declare class Widget<P = {}> {
      */
     protected afterRender(callback: () => void): void;
     /**
-     * Initializes the widget, rendering its contents if rendering was deferred.
+     * Initializes the widget: one that initializes late (see {@link lateInit}) starts its initialization, which may
+     * end later, see {@link initAsync}; others are initialized by their constructors already.
      * @returns This widget instance.
      */
     init(): this;
+    /**
+     * Initializes the widget once and waits until it is initialized: one that initializes late (see {@link lateInit})
+     * runs its {@link lateInitialize}, the first time it is called; others are initialized by their constructors.
+     * @returns A promise of this widget, which is rejected when its initialization fails.
+     */
+    initAsync(): Promise<this>;
+    /**
+     * Called once the {@link lateInitialize} of a widget that initializes late is done, e.g. to raise an event that
+     * tells it is initialized. It is for the base classes; the subclasses override their own hooks, e.g. afterInit.
+     */
+    protected lateInitDone(): void;
+    /**
+     * Does the initialization of a widget that initializes late (see {@link lateInit}), once, when {@link init} or
+     * {@link initAsync} is called after all its constructors are done: the base renders its contents, and the
+     * subclasses do the work that their constructors would do, which may wait, e.g. for the form. The part before its
+     * first await runs at once, so a widget that is made and inited has its contents.
+     */
+    protected lateInitialize(): void | PromiseLike<void>;
     /**
      * Returns the main element for this widget or the document fragment.
      * As widgets may get their elements from props unlike regular JSX widgets,
@@ -9030,6 +9083,16 @@ export declare class BaseDialog<P> extends Widget<P> {
      */
     constructor(props?: WidgetProps<P>);
     /**
+     * Initializes a dialog that initializes late (see {@link Widget.lateInit}): its contents, validator, tabs and
+     * toolbar, which the constructor does for the others.
+     */
+    protected lateInitialize(): void | PromiseLike<void>;
+    /**
+     * Raises {@link onAfterInit} once the late initialization is done, unless the dialog raises it itself, see
+     * {@link afterInitDeferred}.
+     */
+    protected lateInitDone(): void;
+    /**
      * Cleans up tabs, toolbar, validator, and dialog resources.
      */
     destroy(): void;
@@ -9522,6 +9585,12 @@ export declare class ColumnPickerDialog<P extends ColumnPickerDialogOptions = Co
 export type EditorProps<T> = WidgetProps<T> & {
     /** Initial value for the editor. */
     initialValue?: any;
+    /**
+     * Asks an editor whose class can initialize late (see Widget.lateInit) to do so, e.g. to load its lookup
+     * asynchronously, which the property grid of a form that initializes late does, and which waits for it. An editor
+     * made without it initializes in its constructor, as before.
+     */
+    lateInit?: boolean;
     /** Maximum input length. */
     maxLength?: number;
     /** Field name. */
@@ -9544,6 +9613,11 @@ export declare class EditorWidget<P> extends Widget<EditorProps<P>> {
      * @param props - Widget props.
      */
     constructor(props: EditorProps<P>);
+    /**
+     * An editor initializes late only when its creator asks for it, see {@link EditorProps.lateInit}, as the code that
+     * makes an editor may expect it to be ready, e.g. to have its items.
+     */
+    protected acceptsLateInit(): boolean;
     /**
      * Returns whether the editor is read-only.
      * @returns True when read-only.
@@ -12377,6 +12451,16 @@ export declare class DataGrid<TItem, P = {}> extends Widget<P> implements IDataG
      */
     constructor(props: WidgetProps<P>);
     /**
+     * Initializes a grid that initializes late (see {@link Widget.lateInit}): what the constructor does for the
+     * others, and then its columns, with the property items it loads asynchronously. The part before the property
+     * items runs at once, e.g. the toolbar and the view.
+     */
+    protected lateInitialize(): Promise<void>;
+    /**
+     * What the grid does before its property items are loaded: its style, layout, title, toolbar, container and view.
+     */
+    private initDataGrid;
+    /**
      * Hook invoked when the grid is registered as an auto-registering plugin.
      * @param args - Auto-registration arguments.
      */
@@ -12387,7 +12471,7 @@ export declare class DataGrid<TItem, P = {}> extends Widget<P> implements IDataG
      * pager, quick filters, and restores persisted settings.
      * @param itemsData - Property items and additional items for the grid.
      */
-    protected propertyItemsReady(itemsData: PropertyItemsData): void;
+    protected propertyItemsReady(itemsData: PropertyItemsData): void | PromiseLike<void>;
     /**
      * Returns the record views that the columns class of the grid has as a whole, e.g. a card view that is an
      * alternate view of its rows, from the `RecordViewTypeAttribute`s on the class, which the mixins of the grid read to
@@ -12416,7 +12500,9 @@ export declare class DataGrid<TItem, P = {}> extends Widget<P> implements IDataG
     protected afterInit(): void;
     /**
      * Whether the grid should load property items asynchronously.
-     * @returns True when async loading is used.
+     * @returns True when async loading is used; false by default.
+     * @deprecated Initialize late instead, see {@link Widget.lateInit}, which loads them asynchronously and waits for
+     * them.
      */
     protected useAsync(): boolean;
     /**
@@ -13597,6 +13683,8 @@ export type PropertyFieldElement = HTMLElement & {
     editorWidget?: Widget<any>;
     /** A promise that resolves when the editor type finishes loading. */
     editorPromise?: PromiseLike<void>;
+    /** A promise that resolves when an editor that initializes late, see PropertyGridOptions.lateInit, is initialized. */
+    editorInitPromise?: PromiseLike<void>;
     /** The property item this field was rendered from. */
     propertyItem?: PropertyItem;
 };
@@ -13634,6 +13722,7 @@ export declare function PropertyFieldEditor(props: {
     item: Pick<PropertyItem, "editorCssClass" | "editorType" | "editorParams" | "maxLength" | "name" | "editorAddons" | "placeholder">;
     idPrefix?: string;
     localTextPrefix?: string;
+    lateInit?: boolean;
 }): void;
 /**
  * Renders a line-break element when the item's form CSS class requests one at
@@ -13655,6 +13744,7 @@ export declare function PropertyField(props: {
     container?: ParentNode;
     idPrefix?: string;
     localTextPrefix?: string;
+    lateInit?: boolean;
 }): PropertyFieldElement;
 /**
  * Renders a category title with localized text.
@@ -13729,6 +13819,7 @@ export declare function PropertyCategories(props: {
     fieldElements?: PropertyFieldElement[];
     idPrefix?: string;
     localTextPrefix?: string;
+    lateInit?: boolean;
 }): HTMLElement;
 /**
  * Renders the tab list (nav) element for the property tabs.
@@ -13757,6 +13848,7 @@ export declare function PropertyTabs(props: {
     idPrefix?: string;
     localTextPrefix?: string;
     paneIdPrefix?: string;
+    lateInit?: boolean;
 }): DocumentFragment | null;
 /**
  * A widget that renders a set of {@link PropertyItem}s as a form, organizing
@@ -13840,7 +13932,8 @@ export declare class PropertyGrid<P extends PropertyGridOptions = PropertyGridOp
     get_idPrefix(): string;
     /**
      * Gets a promise for the editors that are still loading, as their types are loaded on demand, e.g. a lazily loaded
-     * editor. The values can't be saved, see {@link save}, until they are loaded.
+     * editor, or as they initialize late, e.g. loading their lookups, see {@link PropertyGridOptions.lateInit}. The
+     * values can't be saved, see {@link save}, until they are loaded.
      * @returns The promise, or null when all the editors are loaded.
      */
     getEditorsLoading(): Promise<void> | null;
@@ -13960,6 +14053,11 @@ export interface PropertyGridOptions {
     value?: any;
     /** The grid mode; defaults to {@link PropertyGridMode.insert}. */
     mode?: PropertyGridMode;
+    /**
+     * Asks the editors whose classes can initialize late (see Widget.lateInit) to do so, e.g. to load their lookups
+     * asynchronously, which a form that initializes late sets; {@link PropertyGrid.getEditorsLoading} waits for them.
+     */
+    lateInit?: boolean;
 }
 /**
  * Options for the {@link EntityLocalizer}.
@@ -14162,6 +14260,11 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
      */
     constructor(props?: WidgetProps<P>);
     /**
+     * Initializes a dialog that initializes late (see {@link Widget.lateInit}): its form and localizer, with the
+     * property items it loads asynchronously, and then {@link afterInit}, either of which may be async.
+     */
+    protected lateInitialize(): Promise<void>;
+    /**
      * The entity type of the dialog, e.g. "Northwind.Order", which is the class name of the dialog without its root
      * namespace and "Dialog" suffix, unless the dialog gives another one.
      */
@@ -14170,14 +14273,17 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
      * Called once property items are available; initializes the property grid and localizer.
      * @param itemsData - Property items data.
      */
-    protected propertyItemsReady(itemsData: PropertyItemsData): void;
+    protected propertyItemsReady(itemsData: PropertyItemsData): void | PromiseLike<void>;
     /**
-     * Hook invoked after the dialog is initialized.
+     * Hook invoked after the dialog is initialized, which may be async in a dialog that initializes late, see
+     * {@link Widget.lateInit}.
      */
-    protected afterInit(): void;
+    protected afterInit(): void | PromiseLike<void>;
     /**
      * Whether property items should be loaded asynchronously.
-     * @returns True when async loading is used.
+     * @returns True when async loading is used; false by default.
+     * @deprecated Initialize late instead, see {@link Widget.lateInit}, which loads them asynchronously and waits for
+     * them.
      */
     protected useAsync(): boolean;
     /**
@@ -14878,17 +14984,25 @@ export declare class PropertyDialog<TItem, P> extends BaseDialog<P> {
      */
     constructor(props?: WidgetProps<P>);
     /**
+     * Initializes a dialog that initializes late (see {@link Widget.lateInit}): its form, with the property items it
+     * loads asynchronously, and then {@link afterInit}, either of which may be async.
+     */
+    protected lateInitialize(): Promise<void>;
+    /**
      * Called once property items are available; initializes the property grid and loads the initial entity.
      * @param itemsData - Property items data.
      */
-    protected propertyItemsReady(itemsData: PropertyItemsData): void;
+    protected propertyItemsReady(itemsData: PropertyItemsData): void | PromiseLike<void>;
     /**
-     * Hook invoked after the dialog is initialized.
+     * Hook invoked after the dialog is initialized, which may be async in a dialog that initializes late, see
+     * {@link Widget.lateInit}.
      */
-    protected afterInit(): void;
+    protected afterInit(): void | PromiseLike<void>;
     /**
      * Whether property items should be loaded asynchronously.
-     * @returns True when async loading is used.
+     * @returns True when async loading is used; false by default.
+     * @deprecated Initialize late instead, see {@link Widget.lateInit}, which loads them asynchronously and waits for
+     * them.
      */
     protected useAsync(): boolean;
     /**
@@ -16219,6 +16333,12 @@ export declare abstract class LookupEditorBase<P extends LookupEditorOptions, TI
      */
     constructor(props: EditorProps<P>);
     /**
+     * Initializes an editor that initializes late (see Widget.lateInit), which it does when its creator asks for it,
+     * e.g. the form of a dialog that initializes late: it loads its lookup asynchronously, and then its items as
+     * {@link updateItems} does, which finds the lookup loaded, so it doesn't block.
+     */
+    protected lateInitialize(): Promise<void>;
+    /**
      * Whether the editor has an asynchronous item source.
      * @returns True when async.
      */
@@ -16318,6 +16438,11 @@ export declare abstract class LookupEditorBase<P extends LookupEditorOptions, TI
  */
 export declare class LookupEditor<P extends LookupEditorOptions = LookupEditorOptions> extends LookupEditorBase<P, {}> {
     static [Symbol.typeInfo]: EditorTypeInfo<"Serenity.">;
+    /**
+     * It initializes late when its creator asks for it, e.g. the form of a dialog that initializes late, loading its
+     * lookup asynchronously. A subclass does so only when it says so too, see Widget.lateInit.
+     */
+    static lateInit: boolean;
     /**
      * Creates a lookup editor.
      * @param props - Widget props.

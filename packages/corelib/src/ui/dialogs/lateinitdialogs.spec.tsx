@@ -1,0 +1,134 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { type PropertyItemsData } from "../../base";
+import { Widget } from "../widgets/widget";
+import { BaseDialog } from "./basedialog";
+import { EntityDialog } from "./entitydialog";
+import { PropertyDialog } from "./propertydialog";
+
+class TextEditor extends Widget<any> {
+    static override[Symbol.typeInfo] = this.registerClass("LateInitDialogsTest.TextEditor");
+    static override createDefaultElement() { return document.createElement("input"); }
+    get value() { return (this.domNode as HTMLInputElement).value; }
+    set value(v: string) { (this.domNode as HTMLInputElement).value = v ?? ""; }
+}
+
+const items = (): PropertyItemsData => ({ items: [{ name: "Name", editorType: TextEditor }], additionalItems: [] });
+
+function deferred<T>() {
+    let resolve: (value: T) => void;
+    const promise = new Promise<T>(r => resolve = r);
+    return { promise, resolve: (value: T) => resolve(value) };
+}
+
+afterEach(() => {
+    BaseDialog.onAfterInit.clear();
+    document.body.innerHTML = "";
+});
+
+describe("EntityDialog with lateInit", () => {
+    class LateDialog extends EntityDialog<any, any> {
+        static override lateInit = true;
+        // a field that the base constructor couldn't see, as it is set after it
+        readonly extraButtonTitle = "Extra";
+        protected override getIdProperty() { return "ID"; }
+        protected override getPropertyItemsDataAsync() { return Promise.resolve(items()); }
+        protected override getToolbarButtons() {
+            return [...super.getToolbarButtons(), { title: this.extraButtonTitle, cssClass: "extra-button", onClick: () => { } }];
+        }
+    }
+
+    it("has its toolbar when init returns, its overrides see its fields, and its form when initAsync resolves", async () => {
+        const afterInit = vi.fn();
+        BaseDialog.onAfterInit.subscribe(afterInit);
+        const dialog = new LateDialog({});
+        expect(dialog.domNode.querySelector(".extra-button")).toBeNull();
+
+        dialog.init();
+        expect(dialog.domNode.querySelector(".extra-button")?.textContent).toContain("Extra");
+        expect(afterInit).not.toHaveBeenCalled();
+
+        await dialog.initAsync();
+        expect((dialog as any).propertyGrid).toBeTruthy();
+        expect(afterInit).toHaveBeenCalledTimes(1);
+        dialog.destroy();
+    });
+});
+
+describe("EntityDialog with lateInit, waiting for its form", () => {
+    let pending: ReturnType<typeof deferred<PropertyItemsData>>;
+    const steps: string[] = [];
+
+    class AsyncDialog extends EntityDialog<any, any> {
+        static override lateInit = true;
+        protected override getIdProperty() { return "ID"; }
+        protected override getPropertyItemsData(): PropertyItemsData { throw new Error("the sync loader is not used"); }
+        protected override getPropertyItemsDataAsync() { return pending.promise; }
+        protected override async afterInit() {
+            await Promise.resolve();
+            steps.push("afterInit");
+        }
+    }
+
+    it("loads its form asynchronously, and raises onAfterInit after its async afterInit", async () => {
+        pending = deferred();
+        steps.length = 0;
+        BaseDialog.onAfterInit.subscribe(() => steps.push("onAfterInit"));
+        const dialog = new AsyncDialog({});
+        const ready = dialog.initAsync();
+        expect((dialog as any).propertyGrid).toBeUndefined();
+
+        pending.resolve(items());
+        expect(await ready).toBe(dialog);
+        expect((dialog as any).propertyGrid).toBeTruthy();
+        expect(steps).toEqual(["afterInit", "onAfterInit"]);
+        dialog.destroy();
+    });
+
+    it("loads an entity and opens once its form is there, when asked before", async () => {
+        pending = deferred();
+        const dialog = new AsyncDialog({});
+        dialog.loadEntityAndOpenDialog({ ID: 5, Name: "b" });
+        expect(dialog.entityId).toBeUndefined();
+        expect((dialog as any).dialog).toBeUndefined();
+
+        pending.resolve(items());
+        await dialog.initAsync();
+        await vi.waitFor(() => expect(dialog.entityId).toBe(5));
+        expect((dialog.domNode.querySelector("input") as HTMLInputElement).value).toBe("b");
+        // opened once it was loaded, as it was asked
+        await vi.waitFor(() => expect((dialog as any).dialog).toBeTruthy());
+        dialog.dialogClose();
+        dialog.destroy();
+    });
+});
+
+describe("PropertyDialog with lateInit", () => {
+    it("loads its form asynchronously", async () => {
+        const pending = deferred<PropertyItemsData>();
+        class AsyncPropertyDialog extends PropertyDialog<any, any> {
+            static override lateInit = true;
+            protected override getPropertyItemsDataAsync() { return pending.promise; }
+        }
+        const dialog = new AsyncPropertyDialog({});
+        const ready = dialog.initAsync();
+        pending.resolve(items());
+        await ready;
+        expect((dialog as any).propertyGrid).toBeTruthy();
+        dialog.destroy();
+    });
+});
+
+describe("useAsync", () => {
+    it("an override of the deprecated method still works", async () => {
+        const pending = deferred<PropertyItemsData>();
+        class OverrideDialog extends EntityDialog<any, any> {
+            protected override useAsync() { return true; }
+            protected override getPropertyItemsData(): PropertyItemsData { throw new Error("not used"); }
+            protected override getPropertyItemsDataAsync() { return pending.promise; }
+        }
+        const dialog = new OverrideDialog({});
+        pending.resolve(items());
+        await vi.waitFor(() => expect((dialog as any).propertyGrid).toBeTruthy());
+        dialog.destroy();
+    });
+});

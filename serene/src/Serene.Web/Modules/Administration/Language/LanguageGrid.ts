@@ -6,7 +6,7 @@ import { LanguageDialog } from "./LanguageDialog";
 export class LanguageGrid extends EntityGrid<LanguageRow, any> {
     static override[Symbol.typeInfo] = this.registerClass(nsAdministration);
 
-    protected override useAsync() { return true; }
+    static override lateInit = true;
     protected override getColumnsKey() { return LanguageColumns.columnsKey; }
     protected override getDialogType() { return LanguageDialog; }
     protected override getIdProperty() { return LanguageRow.idProperty; }

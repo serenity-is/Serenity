@@ -313,9 +313,9 @@ describe('Widget.create', () => {
 describe('Widget.afterRender', () => {
     it('calls callback immediately when called after renderContents', () => {
         const callback = vi.fn();
-        // Create a deferred render widget so internalRenderContents hasn't run yet
+        // a late init widget, so internalRenderContents hasn't run yet
         class DeferredWidget extends Widget {
-            protected override deferRender() { return true; }
+            static override lateInit = true;
         }
         const widget = new DeferredWidget({});
         // afterRender queues the callback
@@ -374,31 +374,114 @@ describe('Widget.legacyTemplateRender', () => {
     });
 });
 
-describe('Widget.deferRender', () => {
-    it('returns false by default', () => {
-        const widget = new Widget({});
-        expect((widget as any).deferRender()).toBe(false);
+describe('Widget.lateInit', () => {
+    afterEach(() => {
+        Widget.inheritLateInit = false;
+    });
+
+    class LateWidget extends Widget {
+        static override lateInit = true;
+        declare ready: boolean;
+        steps: string[] = [];
+        protected override renderContents(): any {
+            const span = document.createElement("span");
+            span.textContent = "late";
+            return span;
+        }
+        protected override async lateInitialize() {
+            this.steps.push("before");
+            super.lateInitialize();
+            await Promise.resolve();
+            this.steps.push("after");
+            this.ready = true;
+        }
+    }
+
+    it('renders the contents in init, not in the constructor', () => {
+        const widget = new LateWidget({});
+        expect(widget.domNode.children.length).toBe(0);
+        widget.init();
+        // the part before the first await runs at once
+        expect(widget.domNode.querySelector('span')?.textContent).toBe('late');
+        expect(widget.steps).toEqual(["before"]);
         widget.destroy();
     });
 
-    it('when true, renderContents is called from init instead of constructor', () => {
-        class DeferredWidget extends Widget {
-            protected override deferRender() { return true; }
-            protected override renderContents(): any {
-                const span = document.createElement("span");
-                span.textContent = "deferred";
-                return span;
+    it('initAsync runs the initialization once and resolves when it is done', async () => {
+        const widget = new LateWidget({});
+        const first = widget.initAsync();
+        widget.init();
+        expect(widget.initAsync()).toBe(first);
+        expect(await first).toBe(widget);
+        expect(widget.ready).toBe(true);
+        expect(widget.steps).toEqual(["before", "after"]);
+        widget.destroy();
+    });
+
+    it('is initialized at the next microtask when nobody calls init', async () => {
+        const widget = new LateWidget({});
+        await Promise.resolve();
+        expect(widget.domNode.children.length).toBe(1);
+        widget.destroy();
+    });
+
+    it('is not initialized when it is destroyed before', async () => {
+        const widget = new LateWidget({});
+        widget.destroy();
+        await Promise.resolve();
+        expect(widget.steps).toEqual([]);
+    });
+
+    it('counts only the own value of a class, unless inheritLateInit is on', () => {
+        class Inheriting extends LateWidget { }
+        class OptedOut extends LateWidget { static override lateInit = false; }
+        expect(Widget.isLateInit(LateWidget)).toBe(true);
+        expect(Widget.isLateInit(Inheriting)).toBe(false);
+        expect(Widget.isLateInit(Widget)).toBe(false);
+
+        const widget = new Inheriting({});
+        expect(widget.domNode.children.length).toBe(1);
+        widget.destroy();
+
+        Widget.inheritLateInit = true;
+        expect(Widget.isLateInit(Inheriting)).toBe(true);
+        expect(Widget.isLateInit(OptedOut)).toBe(false);
+    });
+
+    it('is initialized when init returns if it has nothing to wait for', () => {
+        class SyncWidget extends Widget {
+            static override lateInit = true;
+            ready = false;
+            protected override lateInitialize() {
+                super.lateInitialize();
+                this.ready = true;
             }
         }
+        const widget = new SyncWidget({});
+        expect(widget.ready).toBe(false);
+        expect(widget.init().ready).toBe(true);
+        widget.destroy();
+    });
 
-        // Before init, domNode should be empty
-        const widget = new DeferredWidget({});
-        expect(widget.domNode.children.length).toBe(0);
+    it('rejects initAsync when the initialization fails', async () => {
+        const error = vi.spyOn(console, "error").mockImplementation(() => { });
+        class Failing extends Widget {
+            static override lateInit = true;
+            protected override async lateInitialize() {
+                await Promise.resolve();
+                throw new Error("failed");
+            }
+        }
+        const widget = new Failing({});
+        await expect(widget.initAsync()).rejects.toThrow("failed");
+        expect(error).toHaveBeenCalled();
+        error.mockRestore();
+        widget.destroy();
+    });
 
-        // After init, renderContents should have been called
-        widget.init();
-        expect(widget.domNode.children.length).toBe(1);
-        expect(widget.domNode.querySelector('span')?.textContent).toBe('deferred');
+    it('initAsync resolves at once for a widget that does not initialize late', async () => {
+        const widget = new Widget({});
+        expect(await widget.initAsync()).toBe(widget);
         widget.destroy();
     });
 });
@@ -408,20 +491,6 @@ describe('Widget.init', () => {
         const widget = new Widget({});
         const result = widget.init();
         expect(result).toBe(widget);
-        widget.destroy();
-    });
-
-    it('calls renderContents on deferred render widgets', () => {
-        class InitWidget extends Widget {
-            protected override deferRender() { return true; }
-            protected override renderContents(): any {
-                return document.createElement("br");
-            }
-        }
-        const widget = new InitWidget({});
-        expect(widget.domNode.children.length).toBe(0);
-        widget.init();
-        expect(widget.domNode.children.length).toBe(1);
         widget.destroy();
     });
 });

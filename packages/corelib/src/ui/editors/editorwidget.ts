@@ -8,6 +8,12 @@ import { Widget, WidgetProps } from "../widgets/widget";
 export type EditorProps<T> = WidgetProps<T> & {
     /** Initial value for the editor. */
     initialValue?: any;
+    /**
+     * Asks an editor whose class can initialize late (see Widget.lateInit) to do so, e.g. to load its lookup
+     * asynchronously, which the property grid of a form that initializes late does, and which waits for it. An editor
+     * made without it initializes in its constructor, as before.
+     */
+    lateInit?: boolean;
     /** Maximum input length. */
     maxLength?: number;
     /** Field name. */
@@ -33,6 +39,14 @@ export class EditorWidget<P> extends Widget<EditorProps<P>> {
      */
     constructor(props: EditorProps<P>) {
         super(props);
+    }
+
+    /**
+     * An editor initializes late only when its creator asks for it, see {@link EditorProps.lateInit}, as the code that
+     * makes an editor may expect it to be ready, e.g. to have its items.
+     */
+    protected override acceptsLateInit(): boolean {
+        return !!(this.options as EditorProps<P>)?.lateInit;
     }
 
     /**

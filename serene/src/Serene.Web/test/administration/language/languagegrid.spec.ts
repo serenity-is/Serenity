@@ -21,16 +21,17 @@ afterEach(() => {
 });
 
 describe("LanguageGrid", () => {
-    it("wires up async, columns, dialog, id, localText and service", async () => {
+    it("wires up late init, columns, dialog, id, localText and service", async () => {
         const grid = new LanguageGrid({});
-        expect(grid["useAsync"]()).toBe(true);
+        expect(grid["usesLateInit"]).toBe(true);
         expect(grid["getColumnsKey"]()).toBe(LanguageColumns.columnsKey);
         expect(grid["getDialogType"]()).toBe(LanguageDialog);
         expect(grid["getIdProperty"]()).toBe(LanguageRow.idProperty);
         expect(grid["getLocalTextPrefix"]()).toBe(LanguageRow.localTextPrefix);
         expect(grid["getService"]()).toBe(LanguageService.baseUrl);
         expect(grid["getDefaultSortBy"]()).toEqual([LanguageRow.Fields.LanguageName]);
-        await new Promise(resolve => setTimeout(resolve, 10));
+        await grid.initAsync();
+        expect(grid.slickGrid).toBeTruthy();
         grid.destroy();
     });
 });

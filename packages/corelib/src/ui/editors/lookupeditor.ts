@@ -33,10 +33,28 @@ export abstract class LookupEditorBase<P extends LookupEditorOptions, TItem> ext
     constructor(props: EditorProps<P>) {
         super(props);
 
-        if (!this.hasAsyncSource()) {
+        if (!this.hasAsyncSource() && !this.usesLateInit) {
             this.updateItems();
             this.lookupChangeOff = ScriptData.bindToChange('Lookup.' + this.getLookupKey(), bindThis(this).updateItems);
         }
+    }
+
+    /**
+     * Initializes an editor that initializes late (see Widget.lateInit), which it does when its creator asks for it,
+     * e.g. the form of a dialog that initializes late: it loads its lookup asynchronously, and then its items as
+     * {@link updateItems} does, which finds the lookup loaded, so it doesn't block.
+     */
+    protected override async lateInitialize(): Promise<void> {
+        await super.lateInitialize();
+        if (this.hasAsyncSource())
+            return;
+
+        await this.getLookupAsync();
+        if (!this.domNode)
+            return;
+
+        this.updateItems();
+        this.lookupChangeOff = ScriptData.bindToChange('Lookup.' + this.getLookupKey(), bindThis(this).updateItems);
     }
 
     /**
@@ -255,6 +273,12 @@ export abstract class LookupEditorBase<P extends LookupEditorOptions, TItem> ext
 export class LookupEditor<P extends LookupEditorOptions = LookupEditorOptions> extends LookupEditorBase<P, {}> {
 
     static override[Symbol.typeInfo] = this.registerEditor(nsSerenity);
+
+    /**
+     * It initializes late when its creator asks for it, e.g. the form of a dialog that initializes late, loading its
+     * lookup asynchronously. A subclass does so only when it says so too, see Widget.lateInit.
+     */
+    static override lateInit = true;
 
     /**
      * Creates a lookup editor.

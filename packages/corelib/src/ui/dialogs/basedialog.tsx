@@ -50,9 +50,31 @@ export class BaseDialog<P> extends Widget<P> {
         super(props);
 
         this.domNode.setAttribute("id", this.domNode.getAttribute("id") || this.uniqueName);
+        if (!this.usesLateInit) {
+            this.initValidator();
+            this.initTabs();
+            this.initToolbar();
+        }
+    }
+
+    /**
+     * Initializes a dialog that initializes late (see {@link Widget.lateInit}): its contents, validator, tabs and
+     * toolbar, which the constructor does for the others.
+     */
+    protected override lateInitialize(): void | PromiseLike<void> {
+        super.lateInitialize();
         this.initValidator();
         this.initTabs();
         this.initToolbar();
+    }
+
+    /**
+     * Raises {@link onAfterInit} once the late initialization is done, unless the dialog raises it itself, see
+     * {@link afterInitDeferred}.
+     */
+    protected override lateInitDone(): void {
+        super.lateInitDone();
+        this.raiseAfterInit();
     }
 
     /**
@@ -175,6 +197,12 @@ export class BaseDialog<P> extends Widget<P> {
      * @param asPanel - When true, opens as a panel instead of a modal dialog.
      */
     public dialogOpen(asPanel?: boolean): void {
+        // a dialog that initializes late and is not initialized yet opens once it is
+        if (!this.initNow()) {
+            this.initAsync().then(() => this.domNode && this.dialogOpen(asPanel), () => { });
+            return;
+        }
+
         if (!this.afterInitDeferred)
             this.raiseAfterInit();
 
