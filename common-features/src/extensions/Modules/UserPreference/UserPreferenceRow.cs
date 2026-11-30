@@ -7,6 +7,7 @@ namespace Serenity.Extensions.Entities;
 [DisplayText("User Preferences"), InstanceName("UserPreference")]
 [ReadPermission(SpecialPermissionKeys.LoggedIn)]
 [ModifyPermission(SpecialPermissionKeys.LoggedIn)]
+[DataAuditLog(false)]
 public sealed class UserPreferenceRow : Row<UserPreferenceRow.RowFields>, IIdRow, INameRow
 {
     /// <summary>
