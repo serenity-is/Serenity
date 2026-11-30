@@ -102,6 +102,36 @@ describe("EntityDialog with lateInit, waiting for its form", () => {
     });
 });
 
+describe("EntityDialog with lateInit made read-only before it is initialized", () => {
+    it("doesn't update its interface until it is, and is read-only once its entity is loaded", async () => {
+        const pending = deferred<PropertyItemsData>();
+        const updates: boolean[] = [];
+        class ReadOnlyDialog extends EntityDialog<any, any> {
+            static override lateInit = true;
+            protected override getIdProperty() { return "ID"; }
+            protected override getPropertyItemsDataAsync() { return pending.promise; }
+            protected override updateInterface() {
+                // an override that reads its form, which a late dialog doesn't have before it is initialized
+                updates.push(!!(this as any).propertyGrid);
+                super.updateInterface();
+            }
+        }
+        const dialog = new ReadOnlyDialog({}).init();
+        dialog.readOnly = true;
+        expect(updates).toEqual([]);
+
+        dialog.loadEntityAndOpenDialog({ ID: 1, Name: "a" });
+        pending.resolve(items());
+        await dialog.initAsync();
+        await vi.waitFor(() => expect(dialog.entityId).toBe(1));
+        expect(updates.length).toBeGreaterThan(0);
+        expect(updates.every(x => x)).toBe(true);
+        expect((dialog.domNode.querySelector("input") as HTMLInputElement).readOnly).toBe(true);
+        dialog.dialogClose();
+        dialog.destroy();
+    });
+});
+
 describe("PropertyDialog with lateInit", () => {
     it("loads its form asynchronously", async () => {
         const pending = deferred<PropertyItemsData>();

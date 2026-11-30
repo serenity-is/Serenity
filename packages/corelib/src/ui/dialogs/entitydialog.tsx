@@ -1152,6 +1152,10 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
     public set_readOnly(value: boolean) {
         if (!!this._readonly != !!value) {
             this._readonly = !!value;
+            // a dialog that initializes late and is not initialized yet, e.g. one that a read-only grid makes, has no
+            // form yet; loading its entity updates its interface
+            if (!this.initialized)
+                return;
             this.updateInterface();
             this.updateTitle();
         }
