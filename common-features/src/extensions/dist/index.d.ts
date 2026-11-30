@@ -58,6 +58,24 @@ export declare class BulkServiceAction {
     get_errorCount(): number;
     set_errorCount(value: number): void;
 }
+export interface EntityLink {
+    DialogType?: string;
+    DialogId?: any;
+    DialogTab?: string;
+    Url?: string;
+    Title?: string;
+}
+/**
+ * Whether a link of a record can be opened: it has a page, or a dialog type that is registered or can be loaded
+ * lazily. A link of a record that has no dialog in the client is shown as text instead.
+ */
+export declare function canOpenEntityLink(link: EntityLink | null | undefined): boolean;
+/**
+ * Opens the record of a link, as the server resolved it (see IEntityLinkResolver): its dialog in place, on its tab if
+ * the link has one, or its page.
+ * @returns The dialog that was opened, if any.
+ */
+export declare function openEntityLink(link: EntityLink | null | undefined): Promise<any>;
 export interface ExcelExportOptions {
     grid: DataGrid<any, any>;
     service: string;

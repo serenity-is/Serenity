@@ -7,6 +7,7 @@ export * from "./Extensions/ChangePasswordFormTexts";
 export * from "./Extensions/ChangePasswordRequest";
 export * from "./Extensions/ChangePasswordValidationTexts";
 export * from "./Extensions/DialogUtilsTexts";
+export * from "./Extensions/EntityLink";
 export * from "./Extensions/ExcelImportRequest";
 export * from "./Extensions/ExcelImportResponse";
 export * from "./Extensions/ExtensionsTexts";

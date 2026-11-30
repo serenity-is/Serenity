@@ -4,6 +4,7 @@ namespace Serenity.Extensions;
 /// How to open a record that an <see cref="EntityReference"/> refers to: a dialog to open in place, or a page to go to.
 /// It may open another record than the one referred to, e.g. the order of an order line.
 /// </summary>
+[ScriptInclude]
 public class EntityLink
 {
     /// <summary>
