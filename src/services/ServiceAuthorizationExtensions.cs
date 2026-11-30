@@ -144,4 +144,27 @@ public static class ServiceAuthorizationExtensions
     {
         AuthorizeOperation(context.Permissions, context.Localizer, typeof(TRow), typeof(UndeletePermissionAttribute), typeof(DeletePermissionAttribute), typeof(ModifyPermissionAttribute), typeof(ReadPermissionAttribute));
     }
+
+    /// <summary>
+    /// Gets the permission to see the history of the records of a row type: its <see cref="HistoryPermissionAttribute"/>,
+    /// else its <see cref="ReadPermissionAttribute"/>, or null when it has neither, which should be denied.
+    /// </summary>
+    /// <param name="rowType">The row type.</param>
+    public static string? GetHistoryPermission(Type rowType)
+    {
+        ArgumentNullException.ThrowIfNull(rowType);
+        return (rowType.GetCustomAttribute<HistoryPermissionAttribute>(true) as PermissionAttributeBase ??
+            rowType.GetCustomAttribute<ReadPermissionAttribute>(true))?.Permission;
+    }
+
+    /// <summary>
+    /// Authorizes seeing the history of the records of a row type, by its History, else Read permission attribute.
+    /// </summary>
+    /// <param name="context">Request context</param>
+    /// <param name="rowType">The row type.</param>
+    public static void AuthorizeHistory(this IRequestContext context, Type rowType)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        context.Permissions.ValidatePermission(GetHistoryPermission(rowType) ?? SpecialPermissionKeys.Deny, context.Localizer);
+    }
 }
