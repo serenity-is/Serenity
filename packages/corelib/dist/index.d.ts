@@ -4325,6 +4325,23 @@ declare namespace webTexts {
     namespace Controls {
         function asKey(): typeof Controls;
         function asTry(): typeof Controls;
+        namespace Buttons {
+            function asKey(): typeof Buttons;
+            function asTry(): typeof Buttons;
+            const Clear: string;
+            const ClearFilters: string;
+            const Close: string;
+            const CopyLink: string;
+            const Delete: string;
+            const Discard: string;
+            const Edit: string;
+            const ExportCsv: string;
+            const MoreActions: string;
+            const Open: string;
+            const Refresh: string;
+            const Retry: string;
+            const Save: string;
+        }
         namespace CheckTreeEditor {
             function asKey(): typeof CheckTreeEditor;
             function asTry(): typeof CheckTreeEditor;
@@ -4590,6 +4607,8 @@ declare namespace webTexts {
         const Xss: string;
     }
 }
+/** The texts of the buttons that many pages and dialogs share, e.g. Save, Refresh or Discard changes. */
+export declare const ButtonTexts: typeof webTexts.Controls.Buttons;
 export declare const CheckTreeEditorTexts: typeof webTexts.Controls.CheckTreeEditor;
 export declare const ColumnPickerDialogTexts: typeof webTexts.Controls.ColumnPickerDialog;
 export declare const DataGridTexts: typeof webTexts.Controls.DataGrid;
