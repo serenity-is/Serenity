@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Config } from "../../base";
+import { EditorTypeRegistry } from "../../types/editortyperegistry";
 import { StringEditor } from "../editors/stringeditor";
 import { Widget } from "../widgets/widget";
 import { EditorFiltering } from "./editorfiltering";
@@ -28,7 +29,9 @@ describe("EditorFiltering with an editor type that has to be loaded", () => {
         filtering.set_container(container);
         filtering.set_operator({ key: operator });
 
-        return { filtering, container, key, load: async () => { resolve(); await new Promise(r => setTimeout(r)); } };
+        // the type is registered when it is loaded, and a timer of waitFor runs after the promise callbacks that use it
+        const load = async () => { resolve(); await vi.waitFor(() => expect(EditorTypeRegistry.tryGet(key)).toBe(LazyEditor)); };
+        return { filtering, container, key, load };
     }
 
     it("creates the editor when the type is loaded, where it was requested", async () => {

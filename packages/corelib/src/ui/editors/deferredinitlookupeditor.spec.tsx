@@ -109,7 +109,8 @@ describe("EntityDialog deferring its initialization and a lookup editor", () => 
         dialog.loadEntityAndOpenDialog({ ID: 1, Category: 2 });
         const ready = dialog.initAsync();
 
-        await new Promise(r => setTimeout(r, 0));
+        // the initialization went as far as it can until the lookup is released
+        await vi.waitFor(() => expect(LookupEditor.prototype["getLookupAsync"]).toHaveBeenCalled());
         expect(dialog.entityId).toBeUndefined();
 
         pending.resolve();

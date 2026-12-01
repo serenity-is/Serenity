@@ -78,21 +78,22 @@ describe('Toastr', () => {
         expect(toastr.getContainer()).toBeNull();
     });
 
-    it('hides toasts', () => new Promise(done => {
-        let onHidden = vi.fn(() => { });
-        const toast = toastr.info('Test', null, {
-            onHidden,
-            timeOut: 1
-        });
-        setTimeout(() => {
-            try {
-                expect(onHidden).toHaveBeenCalledTimes(1);
-            }
-            finally {
-                done(void 0);
-            }
-        }, 5);
-    }));
+    it('hides toasts', () => {
+        vi.useFakeTimers();
+        try {
+            let onHidden = vi.fn(() => { });
+            const toast = toastr.info('Test', null, {
+                onHidden,
+                timeOut: 1
+            });
+            expect(onHidden).not.toHaveBeenCalled();
+            vi.advanceTimersByTime(1);
+            expect(onHidden).toHaveBeenCalledTimes(1);
+        }
+        finally {
+            vi.useRealTimers();
+        }
+    });
 
     it('does not create duplicate toast if preventDuplicates is true', () => {
         const toast1 = toastr.info('Test Message', null, {
@@ -113,7 +114,7 @@ describe('Toastr', () => {
         expect(toast.classList.contains("rtl")).toBe(true);
     });
 
-    it('can create a close button', () => new Promise(done => {
+    it('can create a close button', () => {
         const toast = toastr.info('Test Message', null, {
             closeButton: true,
             closeClass: 'my-close-button',
@@ -122,31 +123,19 @@ describe('Toastr', () => {
         expect(toast).toBeDefined();
         let closeButton = toast.querySelector('.my-close-button') as HTMLElement;
         expect(closeButton).toBeTruthy();
+        // the click handlers hide the toast synchronously
         closeButton.click();
-        setTimeout(() => {
-            try {
-                expect(toast.parentElement).toBeNull();
-            }
-            finally {
-                done(void 0);
-            }
-        }, 0);
-    }));
+        expect(toast.parentElement).toBeNull();
+    });
 
-    it('does not close if tapToDismiss is false and onClick is null', () => new Promise(done => {
+    it('does not close if tapToDismiss is false and onClick is null', () => {
         const toast = toastr.info('Test Message', null, {
             tapToDismiss: false,
             timeOut: 1000
         });
         expect(toast).toBeDefined();
+        // a click handler would hide the toast synchronously
         toast.click();
-        setTimeout(() => {
-            try {
-                expect(toast.parentElement).not.toBeNull();
-            }
-            finally {
-                done(void 0);
-            }
-        }, 0);
-    }));
+        expect(toast.parentElement).not.toBeNull();
+    });
 });

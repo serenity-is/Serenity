@@ -1,6 +1,6 @@
 import * as corelib from "@serenity-is/corelib";
 import { Fluent } from "@serenity-is/corelib";
-import { mockAdmin, mockDynamicData, mockFetch, mockGridSize, mockRowLookup, unmockFetch } from "test-utils";
+import { mockAdmin, mockDynamicData, mockFetch, mockGridSize, mockRowLookup, unmockFetch, waitForAjaxRequests } from "test-utils";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { TranslationGrid } from "../../../Modules/Administration/Translation/TranslationGrid";
 import { LanguageRow, TranslationService } from "../../../Modules/ServerTypes/Administration";
@@ -22,9 +22,20 @@ afterEach(() => {
     document.body.innerHTML = "";
 });
 
+function requestCount(method: string) {
+    return (window.fetch as ReturnType<typeof mockFetch>).requests.filter(x => x.url.endsWith("/" + method)).length;
+}
+
+// waits until the service method is called the given number of times, and the calls are done
+async function waitForRequests(method: string, count: number) {
+    await vi.waitFor(() => expect(requestCount(method)).toBeGreaterThanOrEqual(count), { timeout: 5000 });
+    await waitForAjaxRequests();
+}
+
 async function createGrid() {
-    const grid = new TranslationGrid({});
-    await new Promise(resolve => setTimeout(resolve, 20));
+    const grid = await new TranslationGrid({}).initAsync();
+    // the initial load
+    await waitForRequests("List", 1);
     return grid;
 }
 
@@ -61,7 +72,9 @@ describe("TranslationGrid", () => {
         const button = grid.element.findFirst(".apply-changes-button");
         expect(button.length).toBe(1);
         button.click();
-        await new Promise(resolve => setTimeout(resolve, 20));
+        // saves, then refreshes
+        await waitForRequests("Update", 1);
+        await waitForRequests("List", 2);
         expect(fetchSpy.requests.some(x => x.url.indexOf("Update") >= 0)).toBe(true);
         grid.destroy();
     });
@@ -188,7 +201,7 @@ describe("TranslationGrid", () => {
         const grid = await createGrid();
         grid["hasChanges"] = false;
         Fluent(grid["sourceLanguage"].domNode).trigger("change");
-        await new Promise(resolve => setTimeout(resolve, 20));
+        await waitForRequests("List", 2);
         expect(fetchSpy.requests.length).toBeGreaterThan(0);
         grid.destroy();
     });
@@ -199,7 +212,8 @@ describe("TranslationGrid", () => {
         grid["hasChanges"] = true;
         grid["targetLanguageKey"] = "tr";
         Fluent(grid["sourceLanguage"].domNode).trigger("change");
-        await new Promise(resolve => setTimeout(resolve, 20));
+        await waitForRequests("Update", 1);
+        await waitForRequests("List", 2);
         expect(fetchSpy.requests.some(x => x.url.indexOf("Update") >= 0)).toBe(true);
         grid.destroy();
     });
@@ -209,11 +223,13 @@ describe("TranslationGrid", () => {
         const grid = await createGrid();
         grid["hasChanges"] = false;
         Fluent(grid["targetLanguage"].domNode).trigger("change");
-        await new Promise(resolve => setTimeout(resolve, 10));
+        await waitForRequests("List", 2);
+        expect(requestCount("Update")).toBe(0);
         grid["hasChanges"] = true;
         grid["targetLanguageKey"] = "tr";
         Fluent(grid["targetLanguage"].domNode).trigger("change");
-        await new Promise(resolve => setTimeout(resolve, 10));
+        await waitForRequests("Update", 1);
+        await waitForRequests("List", 3);
         grid.destroy();
     });
 
@@ -221,9 +237,17 @@ describe("TranslationGrid", () => {
         const grid = await createGrid();
         const input = grid["toolbar"].domNode.querySelector(".s-QuickSearchBar input") as HTMLInputElement;
         expect(input).toBeTruthy();
-        input.value = "abc";
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-        await new Promise(resolve => setTimeout(resolve, 600));
+        // the search runs after the type delay
+        vi.useFakeTimers();
+        try {
+            input.value = "abc";
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+            expect(grid["searchText"]).toBeUndefined();
+            vi.advanceTimersByTime(500);
+        }
+        finally {
+            vi.useRealTimers();
+        }
         expect(grid["searchText"]).toBe("abc");
         grid.destroy();
     });

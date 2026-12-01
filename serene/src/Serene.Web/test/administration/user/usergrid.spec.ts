@@ -1,4 +1,4 @@
-import { mockAdmin, mockDynamicData, mockFetch, mockGridSize, mockRowLookup, unmockFetch } from "test-utils";
+import { mockAdmin, mockDynamicData, mockFetch, mockGridSize, mockRowLookup, unmockFetch, waitForAjaxRequests } from "test-utils";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { UserDialog } from "../../../Modules/Administration/User/UserDialog";
 import { UserGrid } from "../../../Modules/Administration/User/UserGrid";
@@ -19,6 +19,17 @@ beforeEach(() => {
     mockRowLookup(RoleRow, [{ RoleId: 1, RoleName: "Admin" }] as any);
 });
 
+// waits for the initial load of a grid
+async function waitForInitialLoad() {
+    const fetchSpy = mockFetch();
+    await vi.waitFor(() => expect(fetchSpy.requests.some(x => x.url.endsWith("/List"))).toBe(true), { timeout: 5000 });
+    await waitForAjaxRequests();
+}
+
+beforeEach(() => {
+    mockFetch().requests.length = 0;
+});
+
 afterEach(() => {
     vi.restoreAllMocks();
     document.body.innerHTML = "";
@@ -35,7 +46,7 @@ describe("UserGrid", () => {
         expect(grid["getService"]()).toBe(UserService.baseUrl);
         expect(grid["getDefaultSortBy"]()).toEqual([UserRow.Fields.Username]);
         expect(grid["createIncludeDeletedButton"]()).toBeUndefined();
-        await new Promise(resolve => setTimeout(resolve, 20));
+        await waitForInitialLoad();
         grid.destroy();
     });
 
@@ -44,9 +55,9 @@ describe("UserGrid", () => {
         const columns = grid["createColumns"]();
         const roles = columns.find((x: any) => x.field == UserRow.Fields.Roles);
         expect(roles).toBeTruthy();
-        await new Promise(resolve => setTimeout(resolve, 20));
-        const result = roles.format({ value: [1], escape: (x: string) => x, item: {} } as any);
-        expect(result).toContain("Admin");
+        // the roles lookup loads asynchronously
+        await vi.waitFor(() => expect(roles.format({ value: [1], escape: (x: string) => x, item: {} } as any)).toContain("Admin"), { timeout: 5000 });
+        await waitForInitialLoad();
         grid.destroy();
     });
 

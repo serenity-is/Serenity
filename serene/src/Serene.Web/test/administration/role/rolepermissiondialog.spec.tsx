@@ -1,5 +1,5 @@
 import { setScriptData } from "@serenity-is/corelib";
-import { mockAdmin, mockDynamicData, mockFetch, unmockFetch } from "test-utils";
+import { mockAdmin, mockDynamicData, mockFetch, unmockFetch, waitForAjaxRequests } from "test-utils";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { RolePermissionDialog } from "../../../Modules/Administration/RolePermission/RolePermissionDialog";
 import { RolePermissionService } from "../../../Modules/ServerTypes/Administration";
@@ -36,8 +36,8 @@ describe("RolePermissionDialog", () => {
         expect(okButton).toBeTruthy();
         okButton.click();
 
-        await new Promise(resolve => setTimeout(resolve, 20));
-        const fetchSpy = (window.fetch as any);
-        expect(fetchSpy.requests.some((x: any) => x.url.indexOf("Update") >= 0)).toBe(true);
+        const fetchSpy = mockFetch();
+        await vi.waitFor(() => expect(fetchSpy.requests.some(x => x.url.indexOf("Update") >= 0)).toBe(true), { timeout: 5000 });
+        await waitForAjaxRequests();
     });
 });

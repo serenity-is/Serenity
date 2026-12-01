@@ -85,7 +85,8 @@ describe("DataGrid deferring its initialization, with a lookup quick filter", ()
         const ready = grid.initAsync();
         let done = false;
         ready.then(() => done = true);
-        await new Promise(r => setTimeout(r, 0));
+        // the initialization went as far as it can until the lookup is released
+        await vi.waitFor(() => expect(LookupEditor.prototype["getLookupAsync"]).toHaveBeenCalled());
         expect(done).toBe(false);
 
         release();

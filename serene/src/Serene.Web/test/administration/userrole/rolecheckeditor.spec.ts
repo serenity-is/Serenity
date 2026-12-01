@@ -17,7 +17,6 @@ describe("RoleCheckEditor", () => {
         const editor = await new RoleCheckEditor({}).initAsync();
         expect(editor["getButtons"]()).toEqual([]);
         expect(editor["getTreeItems"]().map((x: any) => x.text)).toEqual(["Admin", "Editor"]);
-        await new Promise(resolve => setTimeout(resolve, 10));
         editor.destroy();
     });
 
@@ -26,7 +25,6 @@ describe("RoleCheckEditor", () => {
         editor["searchText"] = "ADM";
         expect(editor["onViewFilter"]({ id: "1", text: "Admin" })).toBe(true);
         expect(editor["onViewFilter"]({ id: "2", text: "Editor" })).toBe(false);
-        await new Promise(resolve => setTimeout(resolve, 10));
         editor.destroy();
     });
 
@@ -34,9 +32,18 @@ describe("RoleCheckEditor", () => {
         const editor = await new RoleCheckEditor({}).initAsync();
         const input = editor.domNode.querySelector(".s-QuickSearchBar input") as HTMLInputElement;
         expect(input).toBeTruthy();
-        input.value = "Admin";
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-        await new Promise(resolve => setTimeout(resolve, 600));
+        // the search runs after the type delay
+        vi.useFakeTimers();
+        try {
+            input.value = "Admin";
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+            expect(editor["searchText"]).toBeUndefined();
+            vi.advanceTimersByTime(500);
+        }
+        finally {
+            vi.useRealTimers();
+        }
+        expect(editor["searchText"]).toBe("ADMIN");
         editor.destroy();
     });
 });

@@ -192,8 +192,10 @@ describe("DialogAddons tabs", () => {
     });
 
     it("adds nothing for an entity without addons", async () => {
-        const dialog = new TabbedDialog({});
-        await new Promise(r => setTimeout(r, 10));
+        const dialog = await new TabbedDialog({}).initAsync();
+        // after the initialization, reading the addons of these test sources takes only microtasks, which a
+        // macrotask lets run, and DialogAddons doesn't expose that promise, so there is nothing else to wait for
+        await new Promise(r => setTimeout(r, 0));
         expect(dialog.domNode.querySelectorAll("ul.property-tabs a").length).toBe(1);
         expect(dialog.domNode.querySelector(".s-dialog-addons")).toBeNull();
         dialog.destroy();

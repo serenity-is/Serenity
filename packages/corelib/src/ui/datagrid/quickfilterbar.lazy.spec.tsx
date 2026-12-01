@@ -23,7 +23,6 @@ describe("QuickFilterBar with a widget type that has to be loaded", () => {
 
     const uniqueName = "Grid";
     const fieldSelector = "#Grid_QuickFilter_Field1";
-    const flush = () => new Promise(r => setTimeout(r));
 
     function setup(override?: (filter: any) => void) {
         // types stay registered after they are loaded, so each test needs its own key
@@ -39,7 +38,7 @@ describe("QuickFilterBar with a widget type that has to be loaded", () => {
 
         const div = document.body.appendChild(document.createElement("div"));
         const bar = new QuickFilterBar({ filters: [filter], idPrefix: uniqueName + "_QuickFilter_", element: div });
-        return { bar, div, key, load: async () => { resolve(); await flush(); } };
+        return { bar, div, key, load: async () => { resolve(); await bar.getEditorsLoading(); } };
     }
 
     function submit(bar: QuickFilterBar) {
@@ -110,15 +109,22 @@ describe("QuickFilterBar with a widget type that has to be loaded", () => {
         bar.onChange = vi.fn();
         restore(div, { Field1: "saved" });
 
-        await load();
-        await flush();
+        // the bar tells the changes with a timeout
+        vi.useFakeTimers();
+        try {
+            await load();
+            vi.runAllTimers();
 
-        expect(bar.onChange).not.toHaveBeenCalled();
+            expect(bar.onChange).not.toHaveBeenCalled();
 
-        bar.find(LazyEditor, "Field1").domNode.dispatchEvent(new Event("change"));
-        await flush();
+            bar.find(LazyEditor, "Field1").domNode.dispatchEvent(new Event("change"));
+            vi.runAllTimers();
 
-        expect(bar.onChange).toHaveBeenCalledTimes(1);
+            expect(bar.onChange).toHaveBeenCalledTimes(1);
+        }
+        finally {
+            vi.useRealTimers();
+        }
     });
 
     it("calls init and element only for the actual widget", async () => {

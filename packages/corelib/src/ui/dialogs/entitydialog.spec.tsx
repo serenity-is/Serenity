@@ -1529,11 +1529,8 @@ it("load with string id calls loadById with null fail", async () => {
         const promise = (dialog as any).loadByIdAndOpenDialog(42);
         expect(promise).toBeInstanceOf(Promise);
 
-        // Wait for setTimeout(0) to fire and dialogOpen to be called
-        await new Promise(r => setTimeout(r, 1));
-        expect(dlgOpenSpy).toHaveBeenCalledWith(undefined);
-
         await expect(promise).resolves.toBe(response);
+        expect(dlgOpenSpy).toHaveBeenCalledWith(undefined);
         dialog.destroy();
     });
 });

@@ -1,6 +1,6 @@
 import * as corelib from "@serenity-is/corelib";
 import { CustomerRow, CustomerService, OrderDialog, OrderGrid } from "@serenity-is/demo.northwind";
-import { EntityDialogWrapper, mockAdmin, mockFetch, mockGridSize, mockRowLookup, unmockFetch } from "test-utils";
+import { EntityDialogWrapper, mockAdmin, mockFetch, mockGridSize, mockRowLookup, unmockFetch, waitForAjaxRequests } from "test-utils";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import initPage, { OtherFormInTabOneBarGrid, OtherFormOneBarDialog } from "../../Modules/Dialogs/OtherFormInTabOneBar/OtherFormInTabOneBarPage";
 
@@ -16,7 +16,7 @@ afterAll(() => {
 });
 
 afterEach(async () => {
-    await new Promise(resolve => setTimeout(resolve, 20));
+    await waitForAjaxRequests();
     vi.restoreAllMocks();
     document.body.innerHTML = "";
 });
@@ -27,7 +27,7 @@ async function createWrapper() {
 }
 
 async function close(wrapper: EntityDialogWrapper<any>) {
-    await new Promise(resolve => setTimeout(resolve, 20));
+    await waitForAjaxRequests();
     wrapper.actual.destroy();
 }
 
@@ -81,7 +81,7 @@ describe("OtherFormOneBarDialog", () => {
         const retrieve = mockRetrieve();
         wrapper.actual["form"].CustomerID.value = "ALFKI";
         wrapper.actual["form"].CustomerID.element.trigger("change");
-        await new Promise(resolve => setTimeout(resolve, 20));
+        await vi.waitFor(() => expect(retrieve).toHaveBeenCalled(), { timeout: 5000 });
         expect(retrieve).toHaveBeenCalled();
         await close(wrapper);
     });
@@ -91,7 +91,7 @@ describe("OtherFormOneBarDialog", () => {
         mockRetrieve();
         const setDisabled = vi.spyOn(corelib.TabsExtensions, "setDisabled");
         wrapper.actual["loadEntity"]({ OrderID: 1 } as any);
-        await new Promise(resolve => setTimeout(resolve, 20));
+        await vi.waitFor(() => expect(setDisabled).toHaveBeenCalled(), { timeout: 5000 });
         expect(setDisabled).toHaveBeenCalledWith(wrapper.actual["tabs"], "Customer", true);
         await close(wrapper);
     });

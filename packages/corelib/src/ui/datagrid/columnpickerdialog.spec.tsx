@@ -90,7 +90,7 @@ describe("ColumnPickerDialog", () => {
         expect(inputs[3].checked).toBe(false);
     });
 
-    it("should filter columns based on search query", async () => {
+    it("should filter columns based on search query", () => {
         const dialog = new ColumnPickerDialog({
             columns: [
                 { id: "A", name: "Apple Column" },
@@ -112,7 +112,7 @@ describe("ColumnPickerDialog", () => {
         searchInput.value = "Apple";
         searchInput.dispatchEvent(new Event("execute-search"));
 
-        await new Promise(resolve => setTimeout(resolve, 0));
+        // the execute-search event filters the list synchronously
 
         listItems = dialog.element.findAll("li[data-key]");
         expect(listItems.filter(li => !li.hidden).length).toBe(1);
@@ -160,7 +160,7 @@ describe("ColumnPickerDialog", () => {
         expect(inputs[3].checked).toBe(true); // D (not togglable, should stay true)
     });
 
-    it("should only toggle filtered columns when toggle all checkbox is clicked", async () => {
+    it("should only toggle filtered columns when toggle all checkbox is clicked", () => {
         const dialog = new ColumnPickerDialog({
             columns: [
                 { id: "A", name: "Apple", visible: true },
@@ -178,7 +178,7 @@ describe("ColumnPickerDialog", () => {
         searchInput.value = "A";
         searchInput.dispatchEvent(new Event("execute-search"));
 
-        await new Promise(resolve => setTimeout(resolve, 0));
+        // the execute-search event filters the list synchronously
 
         // Check toggle all
         toggleAllCheckbox.click();

@@ -230,17 +230,24 @@ describe("DateTimeEditor_WithFlatPicker", () => {
             (el as any)._flatpickr = { destroy, calendarContainer };
         });
         DateEditor.useFlatpickr = true;
-        const editor = newEditor({});
-        editor.getFlatpickrOptions();
-        const modal = document.createElement("div");
-        modal.className = "modal";
-        modal.appendChild(editor.domNode);
-        document.body.appendChild(modal);
-        await new Promise(r => setTimeout(r, 10));
-        expect(calendarContainer.parentElement).toBe(modal);
-        editor.destroy();
-        modal.remove();
-        delete (window as any).flatpickr;
+        const editor = await newEditor({}).initAsync();
+        // getFlatpickrOptions moves the calendar with a timeout
+        vi.useFakeTimers();
+        try {
+            editor.getFlatpickrOptions();
+            const modal = document.createElement("div");
+            modal.className = "modal";
+            modal.appendChild(editor.domNode);
+            document.body.appendChild(modal);
+            vi.runAllTimers();
+            expect(calendarContainer.parentElement).toBe(modal);
+            editor.destroy();
+            modal.remove();
+        }
+        finally {
+            vi.useRealTimers();
+            delete (window as any).flatpickr;
+        }
     });
 });
 

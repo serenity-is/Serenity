@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Config, FilterPanelTexts, Fluent } from "../../base";
 import { StringEditor } from "../editors/stringeditor";
+import { EditorTypeRegistry } from "../../types/editortyperegistry";
 import { getWidgetFrom } from "../widgets/widget";
 import { EditorFiltering } from "./editorfiltering";
 import { FilteringTypeRegistry } from "./filteringtyperegistry";
@@ -43,7 +44,8 @@ describe("FilterPanel with an editor type that has to be loaded", () => {
         return {
             panel, store, row,
             input: () => row.isConnected ? row.querySelector<HTMLInputElement>("div.v input") : panel.domNode.querySelector<HTMLInputElement>("div.filter-line div.v input"),
-            load: async () => { resolve(); await new Promise(r => setTimeout(r)); }
+            // the type is registered when it is loaded, and a timer of waitFor runs after the promise callbacks that use it
+            load: async () => { resolve(); await vi.waitFor(() => expect(EditorTypeRegistry.tryGet(key)).toBe(LazyEditor)); }
         };
     }
 

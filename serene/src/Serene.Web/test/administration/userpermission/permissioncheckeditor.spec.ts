@@ -26,7 +26,8 @@ afterEach(() => {
 
 async function createEditor(props: any = {}) {
     const editor = await new PermissionCheckEditor({ implicitPermissions: {}, ...props }).initAsync();
-    await new Promise(resolve => setTimeout(resolve, 20));
+    // the items are set once the permission keys arrive
+    await vi.waitFor(() => expect(editor.view.getItems().length).toBeGreaterThan(0), { timeout: 5000 });
     return editor;
 }
 
@@ -97,10 +98,17 @@ describe("PermissionCheckEditor", () => {
     });
 
     it("ignores callbacks when destroyed before remote data resolves", async () => {
+        let resolveKeys: (keys: string[]) => void;
+        const keys = new Promise<string[]>(resolve => resolveKeys = resolve);
+        vi.spyOn(corelib, "getRemoteDataAsync").mockReturnValue(keys);
         const editor = await new PermissionCheckEditor({}).initAsync();
+        const setItems = vi.spyOn(editor, "setItems");
         editor.destroy();
-        await new Promise(resolve => setTimeout(resolve, 20));
+        resolveKeys(permissionKeys);
+        // the editor's callback was attached first, so it has run once this await returns
+        await keys;
         expect(editor.domNode == null || editor["view"] == null).toBeDefined();
+        expect(setItems).not.toHaveBeenCalled();
     });
 
     it("handles empty and duplicate permission keys", async () => {
@@ -115,9 +123,17 @@ describe("PermissionCheckEditor", () => {
         const editor = await createEditor();
         const input = editor["toolbar"].domNode.querySelector(".s-QuickSearchBar input") as HTMLInputElement;
         expect(input).toBeTruthy();
-        input.value = "users";
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-        await new Promise(resolve => setTimeout(resolve, 600));
+        // the search runs after the type delay
+        vi.useFakeTimers();
+        try {
+            input.value = "users";
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+            expect(editor["searchText"]).toBeUndefined();
+            vi.advanceTimersByTime(500);
+        }
+        finally {
+            vi.useRealTimers();
+        }
         expect(editor["searchText"]).toBe("users");
         editor.destroy();
     });
