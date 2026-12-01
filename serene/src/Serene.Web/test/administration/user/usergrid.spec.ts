@@ -22,7 +22,7 @@ beforeEach(() => {
 // waits for the initial load of a grid
 async function waitForInitialLoad() {
     const fetchSpy = mockFetch();
-    await vi.waitFor(() => expect(fetchSpy.requests.some(x => x.url.endsWith("/List"))).toBe(true), { timeout: 5000 });
+    await fetchSpy.waitForMethod(UserService.Methods.List);
     await waitForAjaxRequests();
 }
 

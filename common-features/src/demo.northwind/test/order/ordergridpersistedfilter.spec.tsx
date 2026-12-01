@@ -2,7 +2,7 @@ import { addCustomAttribute, Attributes } from "@serenity-is/corelib";
 import { mockFetch, mockGridSize, mockRowLookup, unmockFetch } from "test-utils";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { OrderGrid } from "../../Modules/Order/OrderGrid";
-import { ShipperRow } from "../../Modules/ServerTypes/Demo";
+import { OrderService, ShipperRow } from "../../Modules/ServerTypes/Demo";
 
 let fetchSpy: ReturnType<typeof mockFetch>;
 
@@ -33,7 +33,7 @@ describe("OrderGrid deferring its initialization, with a persisted shipper filte
             }
         }
         const grid = await new DeferredOrderGrid({ element: document.body.appendChild(document.createElement("div")) }).initAsync();
-        await vi.waitFor(() => expect(fetchSpy.requests.some(r => r.url.includes("/List"))).toBe(true));
+        await fetchSpy.waitForMethod(OrderService.Methods.List);
         // the first request has the restored value, read from an async storage after the lookup of the editor loaded
         const list = fetchSpy.requests.filter(r => r.url.includes("/List"));
         expect(list[0].data.EqualityFilter.ShipVia).toEqual(["1", "2"]);

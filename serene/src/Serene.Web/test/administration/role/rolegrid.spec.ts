@@ -31,7 +31,7 @@ describe("RoleGrid", () => {
         expect(grid["getService"]()).toBe(RoleService.baseUrl);
         expect(grid["getDefaultSortBy"]()).toEqual([RoleRow.Fields.RoleName]);
         // the initial load
-        await vi.waitFor(() => expect(fetchSpy.requests.some(x => x.url.endsWith("/List"))).toBe(true), { timeout: 5000 });
+        await fetchSpy.waitForMethod(RoleService.Methods.List);
         await waitForAjaxRequests();
         grid.destroy();
     });

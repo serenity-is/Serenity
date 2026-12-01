@@ -38,7 +38,7 @@ describe("UserPermissionDialog", () => {
         okButton.click();
 
         const fetchSpy = mockFetch();
-        await vi.waitFor(() => expect(fetchSpy.requests.some(x => x.url.indexOf("Update") >= 0)).toBe(true), { timeout: 5000 });
+        await fetchSpy.waitForMethod(UserPermissionService.Methods.Update);
         await waitForAjaxRequests();
     });
 });

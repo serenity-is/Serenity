@@ -1,5 +1,5 @@
 import * as corelib from "@serenity-is/corelib";
-import { OrderGrid, OrderRow, OrderShippingState, ShipperRow } from "@serenity-is/demo.northwind";
+import { OrderGrid, OrderRow, OrderService, OrderShippingState, ShipperRow } from "@serenity-is/demo.northwind";
 import { mockFetch, mockGridSize, mockRowLookup, unmockFetch } from "test-utils";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import initPage, { InitialValuesForQuickFilters } from "../../Modules/Grids/InitialValuesForQuickFilters/InitialValuesForQuickFiltersPage";
@@ -87,7 +87,7 @@ describe("InitialValuesForQuickFilters deferring its initialization", () => {
         }
         const grid = await new DeferredGrid({ element: document.body.appendChild(document.createElement("div")) }).initAsync();
         // the values are set right after the editors are created, before the lookup editor has its items
-        await vi.waitFor(() => expect(fetchSpy.requests.some(r => r.url.includes("/List"))).toBe(true));
+        await fetchSpy.waitForMethod(OrderService.Methods.List);
         const list = fetchSpy.requests.filter(r => r.url.includes("/List"));
         expect(list[0].data.EqualityFilter.ShipVia).toEqual(["1", "2"]);
         grid.destroy();

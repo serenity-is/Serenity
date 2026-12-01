@@ -52,11 +52,28 @@ export type MockFetchInfo = {
     responseHeaders: Record<string, string>;
 }
 
+export type MockFetchSpy = Mock<(url: string, init: RequestInit) => Promise<any>> & {
+    /** The requests made to the mock, in order. */
+    requests: MockFetchInfo[];
+    /**
+     * Waits until a request that the predicate matches is made, e.g. `await fetchSpy.waitForRequest(r => r.url.includes("/List"))`,
+     * and returns it. Use `count` to wait for the n-th matching request, e.g. the one after a refresh, counting the ones made before.
+     * Waiting for the request itself is needed before `waitForAjaxRequests()`, which returns at once if the request
+     * has not started yet, e.g. the first list request of a grid that defers its initialization.
+     */
+    waitForRequest(predicate: (info: MockFetchInfo) => boolean, options?: { count?: number, timeout?: number }): Promise<MockFetchInfo>;
+    /**
+     * Waits until a request to a service method is made, e.g. `await fetchSpy.waitForMethod(EmployeeService.Methods.List)`,
+     * and returns it. The method is resolved as the keys of the mockFetch map are. See {@link waitForRequest} for `count`.
+     */
+    waitForMethod(method: string, options?: { count?: number, timeout?: number }): Promise<MockFetchInfo>;
+}
+
 var orgFetch: any;
-var fetchSpy: Mock<(url: string, init: RequestInit) => Promise<any>> & { requests: MockFetchInfo[] }
+var fetchSpy: MockFetchSpy;
 var fetchMap: Record<string, (info: MockFetchInfo) => any> = {};
 
-export function mockFetch(map?: { [urlOrService: string]: ((info: MockFetchInfo) => any) }) {
+export function mockFetch(map?: { [urlOrService: string]: ((info: MockFetchInfo) => any) }): MockFetchSpy {
     if (!fetchSpy) {
         orgFetch = (window as any).fetch;
         fetchSpy = (window as any).fetch = vi.fn(async (url: string, init: RequestInit) => {
@@ -89,6 +106,23 @@ export function mockFetch(map?: { [urlOrService: string]: ((info: MockFetchInfo)
             return new JsonResponse(responseData, info);
         }) as any;
         fetchSpy.requests = [];
+        const spy = fetchSpy;
+        spy.waitForRequest = async (predicate, options) => {
+            const count = options?.count ?? 1;
+            let found: MockFetchInfo;
+            await vi.waitFor(() => {
+                const matching = spy.requests.filter(predicate);
+                if (matching.length < count)
+                    throw new Error(`Expected ${count} request(s) matching ${predicate.toString()}, got ${matching.length}: ` +
+                        (spy.requests.map(x => x.url).join(", ") || "no requests"));
+                found = matching[count - 1];
+            }, { timeout: options?.timeout ?? 5000, interval: 10 });
+            return found;
+        };
+        spy.waitForMethod = (method, options) => {
+            const url = resolveServiceUrl(method);
+            return spy.waitForRequest(x => x.url === url, options);
+        };
     }
 
     if (map) {
