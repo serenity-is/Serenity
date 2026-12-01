@@ -37,6 +37,11 @@
   </ItemGroup>
   <ItemGroup Condition="'$(ReferenceTestSdk)' != 'false'">
     <None Remove="testsettings*.json;testsettings.machine.json" />
+    <Content Include="testsettings.json" Condition="Exists('testsettings.json')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
     <Content Include="testsettings.machine.json" Condition="Exists('testsettings.machine.json')">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <ExcludeFromSingleFile>true</ExcludeFromSingleFile>

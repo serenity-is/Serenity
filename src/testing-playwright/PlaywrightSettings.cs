@@ -21,22 +21,33 @@ public class PlaywrightSettings
         if (initialized) return;
         initialized = true;
 
-        new PlaywrightSettings()
+        var settings = PlaywrightTestSettings.Load();
+        var playwrightSettings = new PlaywrightSettings()
         {
             LaunchOptions = new()
             {
-                Headless = IsHeadless()
+                Headless = IsHeadless(settings),
+                SlowMo = settings.SlowMo
             }
-        }.Install();
+        };
+
+        if (!string.IsNullOrWhiteSpace(settings.Browser))
+            playwrightSettings.Browser = settings.Browser.Trim();
+
+        if (settings.ExpectTimeout != null)
+            playwrightSettings.ExpectTimeout = TimeSpan.FromMilliseconds(settings.ExpectTimeout.Value);
+
+        playwrightSettings.Install();
     }
 
     /// <summary>
     /// Gets whether the browser runs headless. The HEADLESS environment variable decides when it is set,
     /// e.g. "HEADLESS=1 dotnet test" runs headless and "HEADLESS=0" shows the browser, as does Playwright's
-    /// own HEADED=1. Otherwise the browser is shown on Windows, where the tests are usually run by a developer,
-    /// and is headless elsewhere, e.g. in a CI build.
+    /// own HEADED=1. Then the Headless setting of testsettings.machine.json or testsettings.json decides.
+    /// Otherwise the browser is shown on Windows, where the tests are usually run by a developer, and is
+    /// headless elsewhere, e.g. in a CI build.
     /// </summary>
-    public static bool IsHeadless()
+    public static bool IsHeadless(PlaywrightTestSettings settings = null)
     {
         var headless = Environment.GetEnvironmentVariable("HEADLESS")?.Trim().ToLowerInvariant();
         if (headless is "1" or "true" or "yes")
@@ -45,6 +56,9 @@ public class PlaywrightSettings
         if (headless is "0" or "false" or "no" ||
             Environment.GetEnvironmentVariable("HEADED") == "1")
             return false;
+
+        if (settings?.Headless != null)
+            return settings.Headless.Value;
 
         return Environment.OSVersion.Platform != PlatformID.Win32NT;
     }

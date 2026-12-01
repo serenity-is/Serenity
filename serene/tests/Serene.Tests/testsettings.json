@@ -1,0 +1,25 @@
+{
+  "__comment": [
+    "Settings of the tests, copied to the test output folder. To change one on your machine only, put it in",
+    "testsettings.machine.json next to this file, which is not checked in, e.g. { \"Playwright\": { \"Headless\": true } }.",
+    "A null value keeps the default."
+  ],
+  "Playwright": {
+    "__comment": [
+      "Headless: true runs the browser headless, false shows it; by default it is shown on Windows and headless elsewhere.",
+      "The HEADLESS environment variable (1 or 0) and Playwright's HEADED=1 win over it.",
+      "Browser: Chromium (default), Firefox or WebKit; Playwright's BROWSER environment variable wins over it.",
+      "SlowMo: milliseconds to wait after each browser operation, to watch what a test does.",
+      "ExpectTimeout: milliseconds the assertions wait for their condition (Playwright's default is 5000)."
+    ],
+    "Headless": null,
+    "Browser": null,
+    "SlowMo": null,
+    "ExpectTimeout": null
+  },
+  "TestUsers": {
+    "__comment": "The user names that the test helpers log in with; null keeps the defaults, admin and guest.",
+    "SysAdmin": null,
+    "Guest": null
+  }
+}
