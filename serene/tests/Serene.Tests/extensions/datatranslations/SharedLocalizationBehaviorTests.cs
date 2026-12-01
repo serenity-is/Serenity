@@ -199,6 +199,6 @@ public class SharedLocalizationBehaviorTests
     public void The_Info_Refuses_A_Localizable_Field_That_Is_Not_A_String()
     {
         var error = Assert.Throws<InvalidProgramException>(() => SharedLocalizationInfo.For(typeof(DataTranslationsTestBadRow)));
-        Assert.Contains("Count", error.Message);
+        Assert.Contains("Quantity", error.Message);
     }
 }

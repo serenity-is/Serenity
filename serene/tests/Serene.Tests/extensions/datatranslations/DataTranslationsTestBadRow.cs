@@ -10,11 +10,11 @@ public sealed class DataTranslationsTestBadRow : Row<DataTranslationsTestBadRow.
     public int? Id { get => fields.Id[this]; set => fields.Id[this] = value; }
 
     [Localizable(true)]
-    public int? Count { get => fields.Count[this]; set => fields.Count[this] = value; }
+    public int? Quantity { get => fields.Quantity[this]; set => fields.Quantity[this] = value; }
 
     public class RowFields : RowFieldsBase
     {
         public Int32Field Id = null!;
-        public Int32Field Count = null!;
+        public Int32Field Quantity = null!;
     }
 }

@@ -150,7 +150,7 @@ public class EmailPersonalizerTests
         Assert.Equal("<p>Jane</p>", message.HtmlBody);
         var attachment = Assert.IsType<MimePart>(Assert.Single(message.Attachments), exactMatch: false);
         using var ms = new System.IO.MemoryStream();
-        attachment.Content.DecodeTo(ms);
+        attachment.Content.DecodeTo(ms, TestContext.Current.CancellationToken);
         Assert.Equal("{{ nothing }}", System.Text.Encoding.UTF8.GetString(ms.ToArray()));
     }
 }
