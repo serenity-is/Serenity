@@ -3,19 +3,27 @@ using Microsoft.Data.Sqlite;
 using Serenity.Navigation;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.CompilerServices;
+using System.Threading;
 using Xunit.Sdk;
 
 namespace Serenity.Testing.Playwright;
 
 /// <summary>
 ///   Base class for Playwright page tests of a Serenity application. It connects
-///   the browser (<see cref="PageTest"/>) to the live in-process test application
+///   the browser (<see cref="BrowserTest"/>) to the live in-process test application
 ///   (<see cref="ISerenityTestApp"/>), restores the in-memory database before
 ///   each test, logs to the test output and captures a screenshot / console output
-///   when a test fails.
+///   when a test fails. The tests share a browser context, see <see cref="ShareContext"/>,
+///   and each gets a new page in it.
 /// </summary>
-public abstract class FunctionalTestBase : PageTest, IFunctionalTestContext
+public abstract class FunctionalTestBase : BrowserTest, IFunctionalTestContext
 {
+    // the browser context the tests share, one per browser, as each worker of the test run has its own
+    private static readonly ConditionalWeakTable<IBrowser, IBrowserContext> sharedContexts = new();
+    private static readonly SemaphoreSlim sharedContextLock = new(1, 1);
+    private IBrowserContext ownContext;
+
     protected readonly ISerenityTestApp app;
     private readonly ITestOutputHelper console;
     private Exception testException;
@@ -39,7 +47,22 @@ public abstract class FunctionalTestBase : PageTest, IFunctionalTestContext
         RegisterExceptionHook();
     }
 
-    public override BrowserNewContextOptions ContextOptions()
+    /// <summary>The browser context of the test, shared by the tests unless <see cref="ShareContext"/> is false.</summary>
+    public IBrowserContext Context { get; private set; }
+
+    /// <summary>The page of the test, a new one in <see cref="Context"/> for each test.</summary>
+    public IPage Page { get; private set; }
+
+    /// <summary>
+    ///   Whether the test uses the browser context that the tests share, so that a visible browser keeps one window,
+    ///   and a context isn't created for each test. Its cookies, permissions and the local and session storage of the
+    ///   application are cleared after each test. A test class that needs a context of its own, e.g. with other
+    ///   <see cref="ContextOptions"/>, returns false.
+    /// </summary>
+    protected virtual bool ShareContext => true;
+
+    /// <summary>Options of the browser context, the shared one, or the own one of a test class that doesn't share it.</summary>
+    public virtual BrowserNewContextOptions ContextOptions()
     {
         return new BrowserNewContextOptions()
         {
@@ -55,7 +78,61 @@ public abstract class FunctionalTestBase : PageTest, IFunctionalTestContext
     public override async ValueTask InitializeAsync()
     {
         await base.InitializeAsync().ConfigureAwait(false);
+
+        if (ShareContext)
+            Context = await GetSharedContextAsync().ConfigureAwait(false);
+        else
+            Context = ownContext = await Browser.NewContextAsync(ContextOptions()).ConfigureAwait(false);
+
         await Context.ClearCookiesAsync().ConfigureAwait(false);
+        Page = await Context.NewPageAsync().ConfigureAwait(false);
+    }
+
+    private async Task<IBrowserContext> GetSharedContextAsync()
+    {
+        await sharedContextLock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (!sharedContexts.TryGetValue(Browser, out var context))
+            {
+                // created with the browser, not NewContext of BrowserTest, which closes its contexts after each test
+                context = await Browser.NewContextAsync(ContextOptions()).ConfigureAwait(false);
+                context.Close += (_, _) => sharedContexts.Remove(Browser);
+                sharedContexts.Add(Browser, context);
+            }
+
+            return context;
+        }
+        finally
+        {
+            sharedContextLock.Release();
+        }
+    }
+
+    /// <summary>
+    ///   Clears what a test left in the shared browser context for the next one: the local and session storage
+    ///   of the application, the pages, the cookies and the permissions.
+    /// </summary>
+    private async Task ResetSharedContextAsync()
+    {
+        var appOrigin = AppUri.GetLeftPart(UriPartial.Authority);
+        foreach (var page in Context.Pages.ToArray())
+        {
+            try
+            {
+                if (!page.IsClosed && page.Url.StartsWith(appOrigin, StringComparison.OrdinalIgnoreCase))
+                    await page.EvaluateAsync("() => { localStorage.clear(); sessionStorage.clear(); }").ConfigureAwait(false);
+            }
+            catch
+            {
+                // a page that is navigating or crashed has nothing to clear
+            }
+
+            await page.CloseAsync().ConfigureAwait(false);
+        }
+
+        await Context.ClearCookiesAsync().ConfigureAwait(false);
+        await Context.ClearPermissionsAsync().ConfigureAwait(false);
     }
 
     private void GetTestInfo()
@@ -231,6 +308,14 @@ public abstract class FunctionalTestBase : PageTest, IFunctionalTestContext
             {
                 // capturing the failure artifact must not hide the real failure
             }
+        }
+
+        if (Context != null)
+        {
+            if (ownContext != null)
+                await ownContext.CloseAsync();
+            else
+                await ResetSharedContextAsync();
         }
 
         await base.DisposeAsync();
