@@ -125,6 +125,7 @@ describe("FilterDisplayBar", () => {
     });
 
     it("edit link click gives the store to a filter dialog that defers its initialization", async () => {
+        const defaultDeferInit = Widget.defaultDeferInit;
         Widget.defaultDeferInit = true;
         try {
             const setStoreSpy = vi.spyOn(FilterPanel.prototype, "set_store");
@@ -142,7 +143,7 @@ describe("FilterDisplayBar", () => {
             bar.destroy();
         }
         finally {
-            Widget.defaultDeferInit = false;
+            Widget.defaultDeferInit = defaultDeferInit;
             vi.restoreAllMocks();
         }
     });

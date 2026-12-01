@@ -98,8 +98,12 @@ describe("DataGrid deferring its initialization, with a lookup quick filter", ()
 });
 
 describe("Widget.defaultDeferInit and quick filters", () => {
+    let defaultDeferInit: boolean;
+    beforeEach(() => {
+        defaultDeferInit = Widget.defaultDeferInit;
+    });
     afterEach(() => {
-        Widget.defaultDeferInit = false;
+        Widget.defaultDeferInit = defaultDeferInit;
     });
 
     it("a grid that doesn't defer keeps its quick filter editors as before, with the default on", () => {

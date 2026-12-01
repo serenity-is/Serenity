@@ -609,6 +609,7 @@ describe("EntityGrid filter bar", () => {
         const store = new FilterStore([]);
         grid["filterBar"] = { domNode: document.createElement("div"), get_store: () => store } as any;
         const button = grid["getButtons"]().find((x: any) => x.action === "edit-filter");
+        const defaultDeferInit = Widget.defaultDeferInit;
         Widget.defaultDeferInit = true;
         try {
             const setStoreSpy = vi.spyOn(FilterPanel.prototype, "set_store");
@@ -618,7 +619,7 @@ describe("EntityGrid filter bar", () => {
             expect(setStoreSpy).toHaveBeenCalledWith(store);
         }
         finally {
-            Widget.defaultDeferInit = false;
+            Widget.defaultDeferInit = defaultDeferInit;
             vi.restoreAllMocks();
             grid.destroy();
         }

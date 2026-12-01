@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { scriptDataHooks, setScriptData, type PropertyItem } from "../../base";
 import { CheckLookupEditor } from "../editors/checktreeeditor";
 import { FilterDialog } from "../filtering/filterdialog";
@@ -9,7 +9,16 @@ import { Widget } from "./widget";
 import { addCustomAttribute } from "../../base";
 import { Attributes } from "../../types/attributes";
 
+// the tests start with Widget.defaultDeferInit off, and turn it on, or ask for deferring, where they say so
+let defaultDeferInit: boolean;
+
+beforeEach(() => {
+    defaultDeferInit = Widget.defaultDeferInit;
+    Widget.defaultDeferInit = false;
+});
+
 afterEach(() => {
+    Widget.defaultDeferInit = defaultDeferInit;
     document.body.innerHTML = "";
 });
 
@@ -117,10 +126,6 @@ describe("CheckLookupEditor deferring its initialization", () => {
 });
 
 describe("Utility widgets that always initialize in their constructors", () => {
-    afterEach(() => {
-        Widget.defaultDeferInit = false;
-    });
-
     it("a PropertyGrid has its editors when it is made, with the default on", () => {
         Widget.defaultDeferInit = true;
         const grid = new PropertyGrid({ idPrefix: "DeferredPanelsTest_", items: [{ name: "Name", title: "Name" }] });

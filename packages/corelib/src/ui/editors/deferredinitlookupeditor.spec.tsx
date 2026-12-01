@@ -4,6 +4,7 @@ import { EntityDialog } from "../dialogs/entitydialog";
 import { LookupEditor } from "./lookupeditor";
 import { addCustomAttribute } from "../../base";
 import { Attributes } from "../../types/attributes";
+import { Widget } from "../widgets/widget";
 
 const lookupData = { items: [{ id: 1, text: "One" }, { id: 2, text: "Two" }], idField: "id", textField: "text" };
 
@@ -15,8 +16,12 @@ function deferred() {
 
 let pending: ReturnType<typeof deferred>;
 let syncCalls: number;
+let defaultDeferInit: boolean;
 
 beforeEach(() => {
+    // the tests start with Widget.defaultDeferInit off, and the creators ask for deferring where they say so
+    defaultDeferInit = Widget.defaultDeferInit;
+    Widget.defaultDeferInit = false;
     setScriptData("Lookup.DeferredTest", lookupData);
     pending = deferred();
     syncCalls = 0;
@@ -31,6 +36,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    Widget.defaultDeferInit = defaultDeferInit;
     vi.restoreAllMocks();
     document.body.innerHTML = "";
 });

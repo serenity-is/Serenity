@@ -113,6 +113,7 @@ describe("BulkServiceAction execution", () => {
     });
 
     it("waits for a progress dialog that defers its initialization before setting its progress", async () => {
+        const defaultDeferInit = corelib.Widget.defaultDeferInit;
         corelib.Widget.defaultDeferInit = true;
         try {
             const action = new TestAction();
@@ -127,7 +128,7 @@ describe("BulkServiceAction execution", () => {
             dialog.dialogClose();
         }
         finally {
-            corelib.Widget.defaultDeferInit = false;
+            corelib.Widget.defaultDeferInit = defaultDeferInit;
         }
     });
 

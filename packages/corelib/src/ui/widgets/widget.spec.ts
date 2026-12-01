@@ -335,9 +335,9 @@ describe('Widget.afterRender', () => {
                 return document.createElement("span");
             }
         }
-        const widget = new TestWidget({});
-        // After constructor, internalRenderContents has already run and consumed the queue
-        // So afterRender should call the callback immediately
+        const widget = new TestWidget({}).init();
+        // After init (the constructor, for a widget that doesn't defer), internalRenderContents has already run and
+        // consumed the queue, so afterRender should call the callback immediately
         widget["afterRender"](callback);
         expect(callback).toHaveBeenCalled();
         widget.destroy();
@@ -370,15 +370,21 @@ describe('Widget.legacyTemplateRender', () => {
         class TemplateWidget extends Widget {
             getTemplate() { return '<div>~_content</div>'; }
         }
-        const widget = new TemplateWidget({ idPrefix: 'my_' } as any);
+        const widget = new TemplateWidget({ idPrefix: 'my_' } as any).init();
         expect(widget.domNode.innerHTML).toContain('my_content');
         widget.destroy();
     });
 });
 
 describe('Widget.deferInit', () => {
-    afterEach(() => {
+    // the tests start with the default off, and turn it on where they say so
+    let defaultDeferInit: boolean;
+    beforeEach(() => {
+        defaultDeferInit = Widget.defaultDeferInit;
         Widget.defaultDeferInit = false;
+    });
+    afterEach(() => {
+        Widget.defaultDeferInit = defaultDeferInit;
     });
 
     class DeferredWidget extends Widget {
