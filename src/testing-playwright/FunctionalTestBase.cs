@@ -93,12 +93,15 @@ public abstract class FunctionalTestBase : BrowserTest, IFunctionalTestContext
         await sharedContextLock.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (!sharedContexts.TryGetValue(Browser, out var context))
+            var browser = Browser;
+            if (!sharedContexts.TryGetValue(browser, out var context))
             {
                 // created with the browser, not NewContext of BrowserTest, which closes its contexts after each test
-                context = await Browser.NewContextAsync(ContextOptions()).ConfigureAwait(false);
-                context.Close += (_, _) => sharedContexts.Remove(Browser);
-                sharedContexts.Add(Browser, context);
+                context = await browser.NewContextAsync(ContextOptions()).ConfigureAwait(false);
+                // the browser of this test, not the Browser property, which BrowserTest clears when the test ends; an
+                // exception here would be thrown in the message loop of Playwright, and break the tests that follow
+                context.Close += (_, _) => sharedContexts.Remove(browser);
+                sharedContexts.Add(browser, context);
             }
 
             return context;
