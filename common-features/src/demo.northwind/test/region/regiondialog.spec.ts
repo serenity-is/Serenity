@@ -71,7 +71,7 @@ describe("RegionDialog", () => {
     });
 
     it("calls delete service on delete button click", async () => {
-        const dlg = new EntityDialogWrapper(new RegionDialog());
+        const dlg = await new EntityDialogWrapper(new RegionDialog()).initAsync();
         dlg.actual.loadEntityAndOpenDialog({ RegionID: 1, RegionDescription: "Eastern" });
         const fetchSpy = mockFetch({
             [RegionService.Methods.Delete]: (info) => {

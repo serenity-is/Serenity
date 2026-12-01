@@ -110,3 +110,31 @@ describe("DataGrid deferring its initialization, with sync-only item overrides",
         grid.destroy();
     });
 });
+
+describe("DataGrid destroyed while it defers its initialization", () => {
+    it("doesn't restore its settings or populate once it is destroyed", async () => {
+        const afterInitWait = deferred<void>();
+        class DeferredGrid extends DataGrid<any, any> {
+            static { addCustomAttribute(this, Attributes.deferInit()); }
+            protected override getPropertyItemsDataAsync() { return Promise.resolve(items()); }
+            protected override afterInit(): any { return afterInitWait.promise; }
+        }
+        const errorSpy = vi.spyOn(console, "error");
+        try {
+            const grid = new DeferredGrid({});
+            const restoreSpy = vi.spyOn(grid as any, "restoreSettings");
+            const initDone = grid.initAsync();
+            await vi.waitFor(() => expect(grid.slickGrid).toBeTruthy());
+
+            grid.destroy();
+            afterInitWait.resolve();
+            await initDone;
+
+            expect(restoreSpy).not.toHaveBeenCalled();
+            expect(errorSpy).not.toHaveBeenCalled();
+        }
+        finally {
+            errorSpy.mockRestore();
+        }
+    });
+});

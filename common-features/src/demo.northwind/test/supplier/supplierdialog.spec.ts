@@ -69,7 +69,7 @@ describe("SupplierDialog", () => {
     });
 
     it("calls delete service on delete button click", async () => {
-        const dlg = new EntityDialogWrapper(new SupplierDialog());
+        const dlg = await new EntityDialogWrapper(new SupplierDialog()).initAsync();
         dlg.actual.loadEntityAndOpenDialog({ SupplierID: 1, CompanyName: "Exotic Liquids" });
         const fetchSpy = mockFetch({
             [SupplierService.Methods.Delete]: (info) => {

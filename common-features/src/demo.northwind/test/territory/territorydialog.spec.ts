@@ -71,7 +71,7 @@ describe("TerritoryDialog", () => {
     });
 
     it("calls delete service on delete button click", async () => {
-        const dlg = new EntityDialogWrapper(new TerritoryDialog());
+        const dlg = await new EntityDialogWrapper(new TerritoryDialog()).initAsync();
         dlg.actual.loadEntityAndOpenDialog({ TerritoryID: "01581", TerritoryDescription: "Westboro", RegionID: 1 });
         const fetchSpy = mockFetch({
             [TerritoryService.Methods.Delete]: (info) => {

@@ -44,7 +44,7 @@ describe("ProductDialog", () => {
     });
 
     it("calls delete service on delete button click", async () => {
-        const dlg = new EntityDialogWrapper(new ProductDialog());
+        const dlg = await new EntityDialogWrapper(new ProductDialog()).initAsync();
         dlg.actual.loadEntityAndOpenDialog({ ProductID: 1, ProductName: "Chai" });
         const fetchSpy = mockFetch({
             [ProductService.Methods.Delete]: (info) => {

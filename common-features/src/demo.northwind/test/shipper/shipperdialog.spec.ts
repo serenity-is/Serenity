@@ -69,7 +69,7 @@ describe("ShipperDialog", () => {
     });
 
     it("calls delete service on delete button click", async () => {
-        const dlg = new EntityDialogWrapper(new ShipperDialog());
+        const dlg = await new EntityDialogWrapper(new ShipperDialog()).initAsync();
         dlg.actual.loadEntityAndOpenDialog({ ShipperID: 1, CompanyName: "Speedy Express" });
         const fetchSpy = mockFetch({
             [ShipperService.Methods.Delete]: (info) => {

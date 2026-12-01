@@ -105,7 +105,7 @@ describe("OrderDialog", () => {
     });
 
     it("calls delete service on delete button click", async () => {
-        const dlg = new EntityDialogWrapper(new OrderDialog());
+        const dlg = await new EntityDialogWrapper(new OrderDialog()).initAsync();
         dlg.actual.loadEntityAndOpenDialog({ OrderID: 1, CustomerID: "ALFKI", OrderDate: "2020-01-01" });
         const fetchSpy = mockFetch({
             [OrderService.Methods.Delete]: (info) => {

@@ -76,7 +76,7 @@ describe("CategoryDialog", () => {
     });
 
     it("calls delete service on delete button click", async () => {
-        const dlg = new EntityDialogWrapper(new CategoryDialog());
+        const dlg = await new EntityDialogWrapper(new CategoryDialog()).initAsync();
         dlg.actual.loadEntityAndOpenDialog({ CategoryID: 1, CategoryName: "Beverages" });
         const fetchSpy = mockFetch({
             [CategoryService.Methods.Delete]: (info) => {

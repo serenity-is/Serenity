@@ -255,6 +255,10 @@ export class DataGrid<TItem, P = {}> extends Widget<P> implements IDataGrid, IRe
         const afterInit = this.afterInit();
 
         const restore = () => {
+            // a grid that defers its initialization may be destroyed while it waits
+            if (!this.domNode)
+                return;
+
             this.initialSettings = this.getCurrentSettings({ columnWidths: true });
 
             const restoreResult = this.restoreSettings(null, null);
