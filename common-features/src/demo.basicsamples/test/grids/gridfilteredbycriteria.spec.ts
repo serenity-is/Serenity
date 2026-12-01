@@ -36,8 +36,8 @@ describe("GridFilteredByCriteria", () => {
         grid.destroy();
     });
 
-    it("adds a criteria to the list request", () => {
-        const grid = new GridFilteredByCriteria({});
+    it("adds a criteria to the list request", async () => {
+        const grid = await new GridFilteredByCriteria({}).initAsync();
         grid["view"].params = {} as any;
         grid["setViewParams"]();
         expect(grid["view"].params.Criteria).toBeTruthy();

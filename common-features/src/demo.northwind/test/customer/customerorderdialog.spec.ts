@@ -19,8 +19,8 @@ afterEach(() => {
 });
 
 describe("CustomerOrderDialog", () => {
-    it("makes the customer field read only", () => {
-        const dialog = new CustomerOrderDialog({});
+    it("makes the customer field read only", async () => {
+        const dialog = await new CustomerOrderDialog({}).initAsync();
         (dialog as any).entity = {};
         (dialog as any).entityId = 1;
         expect(() => dialog["updateInterface"]()).not.toThrow();

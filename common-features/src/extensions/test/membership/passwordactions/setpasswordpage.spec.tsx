@@ -15,8 +15,8 @@ afterEach(() => {
 });
 
 describe("SetPasswordPage", () => {
-    it("renders the set password form", () => {
-        pageInit();
+    it("renders the set password form", async () => {
+        await pageInit();
         const panelDiv = document.getElementById("PanelDiv");
         expect(panelDiv.querySelector(".s-container-tight > .s-Panel > h5")).toBeTruthy();
         // in the middle of the page, as tall as its content, not stretched to the height of the page
@@ -25,16 +25,16 @@ describe("SetPasswordPage", () => {
         expect(panelDiv.querySelector("button")).toBeTruthy();
     });
 
-    it("renders the elevate message when reason is elevate", () => {
+    it("renders the elevate message when reason is elevate", async () => {
         window.history.pushState({}, "", "?reason=elevate");
-        pageInit();
+        await pageInit();
         const panelDiv = document.getElementById("PanelDiv");
         expect(panelDiv.querySelector("p")).toBeTruthy();
         window.history.pushState({}, "", "/");
     });
 
-    it("submits the send reset password request", () => {
-        pageInit();
+    it("submits the send reset password request", async () => {
+        await pageInit();
         const serviceCall = vi.spyOn(corelib, "serviceCall").mockImplementation((opt: any) => {
             opt.onSuccess?.({});
             return { then: () => { } } as any;
@@ -45,8 +45,8 @@ describe("SetPasswordPage", () => {
         expect((serviceCall.mock.calls[0][0] as any).url).toContain("Account/SendResetPassword");
     });
 
-    it("shows the demo link when provided", () => {
-        pageInit();
+    it("shows the demo link when provided", async () => {
+        await pageInit();
         const serviceCall = vi.spyOn(corelib, "serviceCall").mockImplementation((opt: any) => {
             opt.onSuccess?.({ DemoLink: "~/Account/ResetPassword?token=x" });
             return { then: () => { } } as any;

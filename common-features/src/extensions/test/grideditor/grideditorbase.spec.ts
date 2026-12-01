@@ -64,8 +64,8 @@ describe("GridEditorBase", () => {
         expect(editor["getGridCanLoad"]()).toBe(false);
     });
 
-    it("returns true from getGridCanLoad() for connectedMode", () => {
-        const editor = new ConnectedEditor({});
+    it("returns true from getGridCanLoad() for connectedMode", async () => {
+        const editor = await new ConnectedEditor({}).initAsync();
         editor.connectedMode = true;
         expect(editor["getGridCanLoad"]()).toBe(true);
     });

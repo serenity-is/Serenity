@@ -3,15 +3,15 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { NoteDialog } from "../../Modules/Note/NoteDialog";
 
 describe("NoteDialog", () => {
-    it("text property can be set and get", () => {
-        const dialog = new NoteDialog({});
+    it("text property can be set and get", async () => {
+        const dialog = await new NoteDialog({}).initAsync();
         dialog.text = "test";
         expect(dialog.text).toBe("test");
         dialog.destroy();
     });
 
-    it("renders a text editor", () => {
-        const dialog = new NoteDialog({});
+    it("renders a text editor", async () => {
+        const dialog = await new NoteDialog({}).initAsync();
         expect(dialog["textEditor"]).toBeTruthy();
         dialog.destroy();
     });
@@ -23,8 +23,8 @@ describe("NoteDialog", () => {
         dialog.destroy();
     });
 
-    it("invokes okClick when the form is valid", () => {
-        const dialog = new NoteDialog({});
+    it("invokes okClick when the form is valid", async () => {
+        const dialog = await new NoteDialog({}).initAsync();
         dialog.text = "Note text";
         const okClick = vi.fn();
         dialog.okClick = okClick;
@@ -34,8 +34,8 @@ describe("NoteDialog", () => {
         dialog.destroy();
     });
 
-    it("prevents the ok button when the form is invalid", () => {
-        const dialog = new NoteDialog({});
+    it("prevents the ok button when the form is invalid", async () => {
+        const dialog = await new NoteDialog({}).initAsync();
         dialog.text = "";
         vi.spyOn(dialog as any, "validateForm").mockReturnValue(false);
         const okClick = vi.fn();

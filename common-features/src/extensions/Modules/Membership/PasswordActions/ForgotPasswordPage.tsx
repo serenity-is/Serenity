@@ -5,8 +5,9 @@ import { ForgotPasswordRequest } from "../../ServerTypes/Extensions/ForgotPasswo
 import { AccountPanelTitle } from "../AccountPanelTitle";
 
 export default function pageInit() {
-    toggleClass(new ForgotPasswordPanel({ element: "#PanelDiv" }).domNode,
-        "s-full-page justify-content-center s-Form", true);
+    const panel = new ForgotPasswordPanel({ element: "#PanelDiv" });
+    toggleClass(panel.domNode, "s-full-page justify-content-center s-Form", true);
+    return panel.initAsync();
 }
 
 export class ForgotPasswordPanel<P = {}> extends PropertyPanel<ForgotPasswordRequest, P> {

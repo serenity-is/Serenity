@@ -4,7 +4,9 @@ import { SetPasswordFormTexts } from "../../ServerTypes/Extensions/SetPasswordFo
 
 export default function pageInit() {
     // in the middle of the page, as tall as its content, like the other pages of the account
-    new SetPasswordPage({ element: "#PanelDiv", class: "s-Form" }).domNode?.classList.add("d-flex", "flex-grow-1", "align-items-center");
+    const panel = new SetPasswordPage({ element: "#PanelDiv", class: "s-Form" });
+    panel.domNode?.classList.add("d-flex", "flex-grow-1", "align-items-center");
+    return panel.initAsync();
 }
 
 class SetPasswordPage extends BasePanel {

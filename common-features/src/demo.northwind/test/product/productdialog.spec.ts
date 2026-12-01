@@ -36,7 +36,7 @@ describe("ProductDialog", () => {
                 return { Entity: { ProductID: 1, ProductName: "Chai" } } satisfies RetrieveResponse<ProductRow>;
             }
         });
-        const dlg = new EntityDialogWrapper(new ProductDialog());
+        const dlg = await new EntityDialogWrapper(new ProductDialog()).initAsync();
         await new Promise((resolve, reject) => dlg.actual.loadByIdAndOpenDialog(1, void 0, resolve, reject));
         expect(fetchSpy.requests.filter(r => r.url.includes("/Product/Retrieve")).length).toBe(1);
         expect(dlg.actual.entityId).toBe(1);

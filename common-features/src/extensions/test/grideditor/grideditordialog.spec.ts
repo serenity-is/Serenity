@@ -40,8 +40,8 @@ describe("GridEditorDialog", () => {
         expect(dialog.onDelete).toBeNull();
     });
 
-    it("hides the apply changes button in updateInterface", () => {
-        const dialog = new TestGridEditorDialog({});
+    it("hides the apply changes button in updateInterface", async () => {
+        const dialog = await new TestGridEditorDialog({}).initAsync();
         const button = dialog["applyChangesButton"];
         expect(button).toBeTruthy();
         const hideSpy = vi.spyOn(button, "hide");

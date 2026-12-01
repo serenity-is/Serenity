@@ -27,12 +27,12 @@ afterEach(() => {
 
 describe("PromptDialog", () => {
     it("closes dialog if validateValue returns true", async () => {
-        const dlg = new PromptDialog({
+        const dlg = await new PromptDialog({
             required: false,
             validateValue: () => {
                 return true;
             }
-        });
+        }).initAsync();
         try {
             const closeSpy = vi.spyOn(Dialog.prototype, "close");
             dlg.dialogOpen();
@@ -47,12 +47,12 @@ describe("PromptDialog", () => {
     });
 
     it("does not allow closing dialog if validateValue returns false", async () => {
-        const dlg = new PromptDialog({
+        const dlg = await new PromptDialog({
             required: false,
             validateValue: () => {
                 return false;
             }
-        });
+        }).initAsync();
         try {
             const closeSpy = vi.spyOn(Dialog.prototype, "close");
             dlg.dialogOpen();

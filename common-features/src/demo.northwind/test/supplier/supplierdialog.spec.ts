@@ -28,7 +28,7 @@ describe("SupplierDialog", () => {
                 return { Entity: { SupplierID: 1, CompanyName: "Exotic Liquids", ContactName: "Charlotte" } } satisfies RetrieveResponse<SupplierRow>;
             }
         });
-        const dlg = new EntityDialogWrapper(new SupplierDialog());
+        const dlg = await new EntityDialogWrapper(new SupplierDialog()).initAsync();
         await new Promise((resolve, reject) => dlg.actual.loadByIdAndOpenDialog(1, void 0, resolve, reject));
         expect(fetchSpy.requests.length).toBe(1);
         expect(dlg.actual.entityId).toBe(1);
@@ -38,7 +38,7 @@ describe("SupplierDialog", () => {
     });
 
     it("calls create service on save button click for new mode", async () => {
-        const dlg = new EntityDialogWrapper(new SupplierDialog());
+        const dlg = await new EntityDialogWrapper(new SupplierDialog()).initAsync();
         dlg.actual.loadNewAndOpenDialog();
         const form = dlg.getForm(SupplierForm);
         typeText(form.CompanyName, "Exotic Liquids");
@@ -54,7 +54,7 @@ describe("SupplierDialog", () => {
     });
 
     it("calls update service on save button click for edit mode", async () => {
-        const dlg = new EntityDialogWrapper(new SupplierDialog());
+        const dlg = await new EntityDialogWrapper(new SupplierDialog()).initAsync();
         dlg.actual.loadEntityAndOpenDialog({ SupplierID: 1, CompanyName: "Exotic Liquids", ContactName: "Charlotte" });
         typeText(dlg.getForm(SupplierForm).CompanyName, "Exotic Foods");
         const fetchSpy = mockFetch({

@@ -40,9 +40,9 @@ afterEach(() => {
     Fluent(document.body).empty();
 });
 
-function createInlineActionGrid(): InlineActionGrid {
+async function createInlineActionGrid(): Promise<InlineActionGrid> {
     const div = document.body.appendChild(document.createElement("div"));
-    const grid = new InlineActionGrid({ element: div });
+    const grid = await new InlineActionGrid({ element: div }).initAsync();
 
     grid.setItems([
         {
@@ -62,8 +62,8 @@ describe("Inline Action Buttons", () => {
         expect(spy).toHaveBeenCalledWith(InlineActionGrid);
     });
 
-    it("should call edit item when clicking view-details action", () => {
-        const grid = createInlineActionGrid();
+    it("should call edit item when clicking view-details action", async () => {
+        const grid = await createInlineActionGrid();
         const editSpy = (grid as any).editItem = vi.fn();
 
         const actions = grid.element.findAll<HTMLAnchorElement>(".inline-action[data-action=view-details]");
@@ -75,8 +75,8 @@ describe("Inline Action Buttons", () => {
         expect(editSpy).toHaveBeenLastCalledWith("A1357");
     });
 
-    it("should create a new order dialog when clicking new-order action", () => {
-        const grid = createInlineActionGrid();
+    it("should create a new order dialog when clicking new-order action", async () => {
+        const grid = await createInlineActionGrid();
         const actions = grid.element.findAll<HTMLAnchorElement>(".inline-action[data-action=new-order]");
         expect(actions.length).toBe(2);
 
@@ -87,8 +87,8 @@ describe("Inline Action Buttons", () => {
         expect(orderLoadEntitySpy).toHaveBeenLastCalledWith({ CustomerID: "A1357" });
     });
 
-    it("should ignore clicks when the default is already prevented", () => {
-        const grid = createInlineActionGrid();
+    it("should ignore clicks when the default is already prevented", async () => {
+        const grid = await createInlineActionGrid();
         const spy = vi.spyOn(Fluent, "isDefaultPrevented").mockReturnValue(true);
         const deleteSpy = vi.spyOn(CustomerService, "Delete").mockImplementation((() => null) as any);
         grid.element.findAll<HTMLAnchorElement>(".inline-action[data-action=delete-row]")[0].click();
@@ -97,8 +97,8 @@ describe("Inline Action Buttons", () => {
         grid.destroy();
     });
 
-    it("should confirm and delete the customer when clicking delete-row action", () => {
-        const grid = createInlineActionGrid();
+    it("should confirm and delete the customer when clicking delete-row action", async () => {
+        const grid = await createInlineActionGrid();
         const actions = grid.element.findAll<HTMLAnchorElement>(".inline-action[data-action=delete-row]");
         expect(actions.length).toBe(2);
 

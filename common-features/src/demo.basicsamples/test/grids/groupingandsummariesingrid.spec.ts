@@ -43,8 +43,8 @@ describe("GroupingAndSummariesInGrid", () => {
         grid.destroy();
     });
 
-    it("groups by category, then category and supplier, then none", () => {
-        const grid = new GroupingAndSummariesInGrid({});
+    it("groups by category, then category and supplier, then none", async () => {
+        const grid = await new GroupingAndSummariesInGrid({}).initAsync();
         const setGrouping = vi.spyOn(grid["view"], "setGrouping").mockImplementation(() => ({} as any));
         const buttons = grid["getButtons"]();
         expect(buttons.length).toBe(3);
@@ -63,8 +63,8 @@ describe("GroupingAndSummariesInGrid", () => {
         grid.destroy();
     });
 
-    it("provides group total formatters using max and avg values", () => {
-        const grid = new GroupingAndSummariesInGrid({});
+    it("provides group total formatters using max and avg values", async () => {
+        const grid = await new GroupingAndSummariesInGrid({}).initAsync();
         const columns = new ProductColumns(grid["createColumns"]());
         expect(columns.UnitsOnOrder.groupTotalsFormat({ escape: (x: any) => x, item: { max: { UnitsOnOrder: 12 } } } as any))
             .toBe("max: 12");
@@ -75,8 +75,8 @@ describe("GroupingAndSummariesInGrid", () => {
         grid.destroy();
     });
 
-    it("formats the grouping headers", () => {
-        const grid = new GroupingAndSummariesInGrid({});
+    it("formats the grouping headers", async () => {
+        const grid = await new GroupingAndSummariesInGrid({}).initAsync();
         let grouping: any;
         vi.spyOn(grid["view"], "setGrouping").mockImplementation((g: any) => { grouping = g; return {} as any; });
         const buttons = grid["getButtons"]();

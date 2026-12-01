@@ -48,8 +48,8 @@ describe("LookupFilterByMultipleGrid", () => {
         grid.destroy();
     });
 
-    it("filters products by produce and seafood criteria", () => {
-        const grid = new LookupFilterByMultipleGrid({});
+    it("filters products by produce and seafood criteria", async () => {
+        const grid = await new LookupFilterByMultipleGrid({}).initAsync();
         grid["view"].params = {} as any;
         grid["setViewParams"]();
         expect(grid["view"].params.Criteria).toBeTruthy();

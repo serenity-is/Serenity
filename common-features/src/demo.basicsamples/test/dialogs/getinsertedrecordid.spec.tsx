@@ -61,8 +61,8 @@ describe("GetInsertedRecordIdDialog", () => {
         wrapper.actual.destroy();
     });
 
-    it("does nothing on update", () => {
-        const wrapper = new EntityDialogWrapper(new GetInsertedRecordIdDialog());
+    it("does nothing on update", async () => {
+        const wrapper = await new EntityDialogWrapper(new GetInsertedRecordIdDialog()).initAsync();
         wrapper.actual.loadEntityAndOpenDialog({ CategoryID: 5, CategoryName: "Beverages" });
         const notifySuccess = vi.spyOn(corelib, "notifySuccess").mockImplementation((() => ({})) as any);
         wrapper.actual["onSaveSuccess"]({ EntityId: 5 } as any, "save" as any);

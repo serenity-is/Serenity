@@ -28,7 +28,7 @@ describe("RegionDialog", () => {
                 return { Entity: { RegionID: 1, RegionDescription: "Eastern" } } satisfies RetrieveResponse<RegionRow>;
             }
         });
-        const dlg = new EntityDialogWrapper(new RegionDialog());
+        const dlg = await new EntityDialogWrapper(new RegionDialog()).initAsync();
         await new Promise((resolve, reject) => dlg.actual.loadByIdAndOpenDialog(1, void 0, resolve, reject));
         expect(fetchSpy.requests.length).toBe(1);
         expect(dlg.actual.entityId).toBe(1);
@@ -36,7 +36,7 @@ describe("RegionDialog", () => {
     });
 
     it("calls create service on save button click for new mode", async () => {
-        const dlg = new EntityDialogWrapper(new RegionDialog());
+        const dlg = await new EntityDialogWrapper(new RegionDialog()).initAsync();
         dlg.actual.loadNewAndOpenDialog();
         const form = dlg.getForm(RegionForm);
         typeNumber(form.RegionID, 1);
@@ -54,7 +54,7 @@ describe("RegionDialog", () => {
     });
 
     it("calls update service on save button click for edit mode", async () => {
-        const dlg = new EntityDialogWrapper(new RegionDialog());
+        const dlg = await new EntityDialogWrapper(new RegionDialog()).initAsync();
         dlg.actual.loadEntityAndOpenDialog({ RegionID: 1, RegionDescription: "Eastern" });
         typeText(dlg.getForm(RegionForm).RegionDescription, "Western");
         const fetchSpy = mockFetch({

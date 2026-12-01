@@ -44,8 +44,8 @@ describe("StaticTextBlockDialog", () => {
         wrapper.actual.destroy();
     });
 
-    it("loads the initial display field value", () => {
-        const wrapper = new EntityDialogWrapper(new StaticTextBlockDialog({}) as any);
+    it("loads the initial display field value", async () => {
+        const wrapper = await new EntityDialogWrapper(new StaticTextBlockDialog({}) as any).initAsync();
         const load = vi.spyOn(wrapper.actual["propertyGrid"], "load");
         wrapper.actual["loadInitialEntity"]();
         expect(load).toHaveBeenCalledWith(expect.objectContaining({

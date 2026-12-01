@@ -31,7 +31,7 @@ describe("CategoryDialog", () => {
                 } satisfies RetrieveResponse<CategoryRow>;
             }
         });
-        const dlg = new EntityDialogWrapper(new CategoryDialog());
+        const dlg = await new EntityDialogWrapper(new CategoryDialog()).initAsync();
         await new Promise((resolve, reject) => dlg.actual.loadByIdAndOpenDialog(1, void 0, resolve, reject));
         expect(fetchSpy.requests.length).toBe(1);
         expect(dlg.actual.entityId).toBe(1);
@@ -40,7 +40,7 @@ describe("CategoryDialog", () => {
     });
 
     it("calls create service on save button click for new mode", async () => {
-        const dlg = new EntityDialogWrapper(new CategoryDialog());
+        const dlg = await new EntityDialogWrapper(new CategoryDialog()).initAsync();
         dlg.actual.loadNewAndOpenDialog();
         const form = dlg.getForm(CategoryForm);
         typeText(form.CategoryName, "Beverages");
@@ -58,7 +58,7 @@ describe("CategoryDialog", () => {
     });
 
     it("calls update service on save button click for edit mode", async () => {
-        const dlg = new EntityDialogWrapper(new CategoryDialog());
+        const dlg = await new EntityDialogWrapper(new CategoryDialog()).initAsync();
         dlg.actual.loadEntityAndOpenDialog({ CategoryID: 1, CategoryName: "Beverages", Description: "Soft drinks" });
         const form = dlg.getForm(CategoryForm);
         typeText(form.CategoryName, "Drinks");

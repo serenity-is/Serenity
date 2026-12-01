@@ -22,8 +22,8 @@ describe("SelectableEntityGrid", () => {
         grid.destroy();
     });
 
-    it("sets a row selection model on the sleek grid", () => {
-        const grid = new SelectableEntityGrid({});
+    it("sets a row selection model on the sleek grid", async () => {
+        const grid = await new SelectableEntityGrid({}).initAsync();
         const setSelectionModelSpy = vi.spyOn(grid.sleekGrid, "setSelectionModel");
         grid["initSleekGrid"]();
         expect(setSelectionModelSpy).toHaveBeenCalledTimes(1);

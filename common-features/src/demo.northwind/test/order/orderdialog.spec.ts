@@ -41,16 +41,16 @@ describe("OrderDialog", () => {
         dialog.destroy();
     });
 
-    it("toggles the report button based on edit mode", () => {
-        const dialog = new OrderDialog({});
+    it("toggles the report button based on edit mode", async () => {
+        const dialog = await new OrderDialog({}).initAsync();
         (dialog as any).entity = {};
         (dialog as any).entityId = 42;
         expect(() => dialog["updateInterface"]()).not.toThrow();
         dialog.destroy();
     });
 
-    it("passes the order id to the detail list on load", () => {
-        const dialog = new OrderDialog({});
+    it("passes the order id to the detail list on load", async () => {
+        const dialog = await new OrderDialog({}).initAsync();
         (dialog as any).entity = {};
         (dialog as any).entityId = 42;
         expect(() => dialog["afterLoadEntity"]()).not.toThrow();
@@ -67,7 +67,7 @@ describe("OrderDialog", () => {
                 } satisfies RetrieveResponse<OrderRow>;
             }
         });
-        const dlg = new EntityDialogWrapper(new OrderDialog());
+        const dlg = await new EntityDialogWrapper(new OrderDialog()).initAsync();
         await new Promise((resolve, reject) => dlg.actual.loadByIdAndOpenDialog(1, void 0, resolve, reject));
         expect(fetchSpy.requests.filter(r => r.url.includes("/Northwind/Order/Retrieve")).length).toBe(1);
         expect(dlg.actual.entityId).toBe(1);
@@ -75,7 +75,7 @@ describe("OrderDialog", () => {
     });
 
     it("calls create service on save button click for new mode", async () => {
-        const dlg = new EntityDialogWrapper(new OrderDialog());
+        const dlg = await new EntityDialogWrapper(new OrderDialog()).initAsync();
         dlg.actual.loadNewAndOpenDialog();
         const form = dlg.getForm(OrderForm);
         typeText(form.CustomerID, "ALFKI");
@@ -91,7 +91,7 @@ describe("OrderDialog", () => {
     });
 
     it("calls update service on save button click for edit mode", async () => {
-        const dlg = new EntityDialogWrapper(new OrderDialog());
+        const dlg = await new EntityDialogWrapper(new OrderDialog()).initAsync();
         dlg.actual.loadEntityAndOpenDialog({ OrderID: 1, CustomerID: "ALFKI", OrderDate: "2020-01-01" });
         typeText(dlg.getForm(OrderForm).ShipName, "Alfreds");
         const fetchSpy = mockFetch({

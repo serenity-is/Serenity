@@ -28,8 +28,8 @@ describe("CustomerOrdersGrid", () => {
         grid.destroy();
     });
 
-    it("tracks the customer id and grid can load", () => {
-        const grid = new CustomerOrdersGrid({});
+    it("tracks the customer id and grid can load", async () => {
+        const grid = await new CustomerOrdersGrid({}).initAsync();
         expect(grid.customerID).toBeUndefined();
         expect(grid["getGridCanLoad"]()).toBe(false);
         grid.customerID = "ALFKI";
@@ -45,8 +45,8 @@ describe("CustomerOrdersGrid", () => {
         grid.destroy();
     });
 
-    it("disables the add button without a customer id", () => {
-        const grid = new CustomerOrdersGrid({});
+    it("disables the add button without a customer id", async () => {
+        const grid = await new CustomerOrdersGrid({}).initAsync();
         const addButton = grid["getButtons"]().find(x => x.action === "add");
         expect(addButton).toBeTruthy();
         expect((addButton.disabled as any)()).toBe(true);
@@ -63,8 +63,8 @@ describe("CustomerOrdersGrid", () => {
         grid.destroy();
     });
 
-    it("adds an order for the current customer", () => {
-        const grid = new CustomerOrdersGrid({});
+    it("adds an order for the current customer", async () => {
+        const grid = await new CustomerOrdersGrid({}).initAsync();
         grid.customerID = "ALFKI";
         const edit = vi.spyOn(grid as any, "editItem").mockImplementation(() => { });
         grid["addButtonClick"]();

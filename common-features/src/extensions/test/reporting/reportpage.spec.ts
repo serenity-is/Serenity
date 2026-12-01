@@ -53,7 +53,7 @@ describe("ReportPage", () => {
         page.destroy();
     });
 
-    it("opens a report dialog on link click", () => {
+    it("opens a report dialog on link click", async () => {
         const page = makePage();
         const loadSpy = vi.spyOn(ReportDialog.prototype as any, "loadReport").mockImplementation(() => { });
         const openSpy = vi.spyOn(ReportDialog.prototype as any, "dialogOpen").mockImplementation(() => { });
@@ -61,7 +61,8 @@ describe("ReportPage", () => {
         const preventDefault = vi.fn();
         page["reportLinkClick"]({ preventDefault, target: link } as any);
         expect(preventDefault).toHaveBeenCalled();
-        expect(loadSpy).toHaveBeenCalledWith("Some.Report");
+        // a dialog that defers its initialization loads the report once it is initialized
+        await vi.waitFor(() => expect(loadSpy).toHaveBeenCalledWith("Some.Report"));
         expect(openSpy).toHaveBeenCalled();
         page.destroy();
     });

@@ -42,8 +42,8 @@ describe("InitialValuesForQuickFilters", () => {
         grid.destroy();
     });
 
-    it("sets initial values for order date and shipping state quick filters", () => {
-        const grid = new InitialValuesForQuickFilters({});
+    it("sets initial values for order date and shipping state quick filters", async () => {
+        const grid = await new InitialValuesForQuickFilters({}).initAsync();
         const filters = grid["getQuickFilters"]();
 
         // the range is set through the state of the filter, as the editor of the range can be of any kind, e.g. a
@@ -69,8 +69,8 @@ describe("InitialValuesForQuickFilters", () => {
         grid.destroy();
     });
 
-    it("sets initial values of the ship via quick filter", () => {
-        const grid = new InitialValuesForQuickFilters({});
+    it("sets initial values of the ship via quick filter", async () => {
+        const grid = await new InitialValuesForQuickFilters({}).initAsync();
         const shipVia = { values: null } as any;
         vi.spyOn(grid, "findQuickFilter" as any).mockImplementation((_t: any, field: any) => field === fld.ShipVia ? shipVia : null);
         grid["createQuickFilters"]();

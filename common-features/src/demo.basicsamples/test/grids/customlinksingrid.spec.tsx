@@ -30,9 +30,9 @@ afterEach(() => {
     document.body.innerHTML = "";
 });
 
-function createGrid(): CustomLinksInGrid {
+async function createGrid(): Promise<CustomLinksInGrid> {
     const div = document.body.appendChild(document.createElement("div"));
-    const grid = new CustomLinksInGrid({ element: div });
+    const grid = await new CustomLinksInGrid({ element: div }).initAsync();
     grid.setItems([order]);
     return grid;
 }
@@ -54,8 +54,8 @@ describe("CustomLinksInGridPage", () => {
 });
 
 describe("CustomLinksInGrid", () => {
-    it("formats order columns as custom links", () => {
-        const grid = createGrid();
+    it("formats order columns as custom links", async () => {
+        const grid = await createGrid();
         const columns = new OrderColumns(grid["createColumns"]());
 
         const div = document.createElement("div");
@@ -77,24 +77,24 @@ describe("CustomLinksInGrid", () => {
         grid.destroy();
     });
 
-    it("opens a confirmation for customer links", () => {
-        const grid = createGrid();
+    it("opens a confirmation for customer links", async () => {
+        const grid = await createGrid();
         const confirm = vi.spyOn(corelib, "confirmDialog").mockImplementation((() => ({})) as any);
         clickOn(grid, "a.customer-link");
         expect(confirm).toHaveBeenCalled();
         grid.destroy();
     });
 
-    it("notifies for date links", () => {
-        const grid = createGrid();
+    it("notifies for date links", async () => {
+        const grid = await createGrid();
         const notify = vi.spyOn(corelib, "notifyInfo").mockImplementation((() => ({})) as any);
         clickOn(grid, "a.date-link");
         expect(notify).toHaveBeenCalledWith(expect.stringContaining("01/01/2020"));
         grid.destroy();
     });
 
-    it("opens an order dialog for employee links", () => {
-        const grid = createGrid();
+    it("opens an order dialog for employee links", async () => {
+        const grid = await createGrid();
         vi.spyOn(corelib, "notifySuccess").mockImplementation((() => ({})) as any);
         const load = vi.spyOn(OrderDialog.prototype, "loadEntityAndOpenDialog").mockImplementation((() => ({})) as any);
         clickOn(grid, "a.employee-link");
@@ -102,8 +102,8 @@ describe("CustomLinksInGrid", () => {
         grid.destroy();
     });
 
-    it("filters the grid for ship country links", () => {
-        const grid = createGrid();
+    it("filters the grid for ship country links", async () => {
+        const grid = await createGrid();
         vi.spyOn(corelib, "notifySuccess").mockImplementation((() => ({})) as any);
         const filter = { value: null } as any;
         vi.spyOn(grid, "findQuickFilter" as any).mockReturnValue(filter);
@@ -114,8 +114,8 @@ describe("CustomLinksInGrid", () => {
         grid.destroy();
     });
 
-    it("asks for confirmation on edit links", () => {
-        const grid = createGrid();
+    it("asks for confirmation on edit links", async () => {
+        const grid = await createGrid();
         grid["view"].getItemById = () => order;
         const confirm = vi.spyOn(corelib, "confirmDialog").mockImplementation((() => ({})) as any);
         grid["editItem"]("123");
@@ -123,16 +123,16 @@ describe("CustomLinksInGrid", () => {
         grid.destroy();
     });
 
-    it("delegates non edit link calls to base grid", () => {
-        const grid = createGrid();
+    it("delegates non edit link calls to base grid", async () => {
+        const grid = await createGrid();
         const load = vi.spyOn(OrderDialog.prototype, "load").mockImplementation((() => { }) as any);
         grid["editItem"](order);
         expect(load).toHaveBeenCalledWith(order, expect.any(Function));
         grid.destroy();
     });
 
-    it("ignores clicks when the default is already prevented", () => {
-        const grid = createGrid();
+    it("ignores clicks when the default is already prevented", async () => {
+        const grid = await createGrid();
         vi.spyOn(Fluent, "isDefaultPrevented").mockReturnValue(true);
         const confirm = vi.spyOn(corelib, "confirmDialog").mockImplementation((() => ({})) as any);
         clickOn(grid, "a.customer-link");
@@ -140,8 +140,8 @@ describe("CustomLinksInGrid", () => {
         grid.destroy();
     });
 
-    it("opens the customer dialog when confirmation is accepted", () => {
-        const grid = createGrid();
+    it("opens the customer dialog when confirmation is accepted", async () => {
+        const grid = await createGrid();
         let yes: any;
         vi.spyOn(corelib, "confirmDialog").mockImplementation(((message: any, onYes: any) => { yes = onYes; return {}; }) as any);
         const load = vi.spyOn(CustomerDialog.prototype, "loadByIdAndOpenDialog").mockImplementation((() => ({})) as any);
@@ -151,8 +151,8 @@ describe("CustomLinksInGrid", () => {
         grid.destroy();
     });
 
-    it("opens the order dialog when customer confirmation is rejected", () => {
-        const grid = createGrid();
+    it("opens the order dialog when customer confirmation is rejected", async () => {
+        const grid = await createGrid();
         let options: any;
         vi.spyOn(corelib, "confirmDialog").mockImplementation(((message: any, onYes: any, o: any) => { options = o; return {}; }) as any);
         const load = vi.spyOn(OrderDialog.prototype, "loadByIdAndOpenDialog").mockImplementation((() => ({})) as any);
@@ -162,8 +162,8 @@ describe("CustomLinksInGrid", () => {
         grid.destroy();
     });
 
-    it("opens the order dialog from the edit link confirmation", () => {
-        const grid = createGrid();
+    it("opens the order dialog from the edit link confirmation", async () => {
+        const grid = await createGrid();
         grid["view"].getItemById = () => order;
         let yes: any;
         vi.spyOn(corelib, "confirmDialog").mockImplementation(((message: any, onYes: any) => { yes = onYes; return {}; }) as any);

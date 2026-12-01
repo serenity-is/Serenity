@@ -14,8 +14,8 @@ afterEach(() => {
 });
 
 describe("NotesEditor", () => {
-    it("stores and returns the note list value", () => {
-        const editor = new NotesEditor({});
+    it("stores and returns the note list value", async () => {
+        const editor = await new NotesEditor({}).initAsync();
         const notes = [{ Text: "One" }];
         editor.value = notes;
         expect(editor.value).toEqual(notes);
@@ -24,8 +24,8 @@ describe("NotesEditor", () => {
         editor.destroy();
     });
 
-    it("reads and writes edit values through property items", () => {
-        const editor = new NotesEditor({});
+    it("reads and writes edit values through property items", async () => {
+        const editor = await new NotesEditor({}).initAsync();
         editor.value = [];
         const target: any = {};
         editor.getEditValue({ name: "NoteList" } as any, target);
@@ -52,13 +52,15 @@ describe("NotesEditor", () => {
         editor.destroy();
     });
 
-    it("adds a new note through the note dialog", () => {
+    it("adds a new note through the note dialog", async () => {
         let captured: any;
         vi.spyOn(Object.getPrototypeOf(NoteDialog.prototype), "dialogOpen").mockImplementation(function (this: any) { captured = this; });
-        const editor = new NotesEditor({});
+        const editor = await new NotesEditor({}).initAsync();
         const changed = vi.fn();
         editor.onChange = changed;
         editor["addClick"]();
+        // the note dialog, whose dialogOpen is mocked, has its text editor once it is initialized
+        await captured.initAsync();
         captured.text = "A new note";
         captured.okClick();
         expect(editor.value.length).toBe(1);
@@ -67,11 +69,13 @@ describe("NotesEditor", () => {
         editor.destroy();
     });
 
-    it("ignores empty notes on add", () => {
+    it("ignores empty notes on add", async () => {
         let captured: any;
         vi.spyOn(Object.getPrototypeOf(NoteDialog.prototype), "dialogOpen").mockImplementation(function (this: any) { captured = this; });
-        const editor = new NotesEditor({});
+        const editor = await new NotesEditor({}).initAsync();
         editor["addClick"]();
+        // the note dialog, whose dialogOpen is mocked, has its text editor once it is initialized
+        await captured.initAsync();
         captured.text = "   ";
         captured.okClick();
         expect(editor.value).toBeUndefined();
@@ -81,7 +85,7 @@ describe("NotesEditor", () => {
     it("edits an existing note through the note dialog", async () => {
         let captured: any;
         vi.spyOn(Object.getPrototypeOf(NoteDialog.prototype), "dialogOpen").mockImplementation(function (this: any) { captured = this; });
-        const editor = new NotesEditor({});
+        const editor = await new NotesEditor({}).initAsync();
         editor.value = [{ Text: "Old" }];
         await editor["editClick"]({ preventDefault: vi.fn(), target: { dataset: { index: "0" } } });
         captured.text = "Updated";
@@ -93,7 +97,7 @@ describe("NotesEditor", () => {
     it("ignores empty notes on edit", async () => {
         let captured: any;
         vi.spyOn(Object.getPrototypeOf(NoteDialog.prototype), "dialogOpen").mockImplementation(function (this: any) { captured = this; });
-        const editor = new NotesEditor({});
+        const editor = await new NotesEditor({}).initAsync();
         editor.value = [{ Text: "Old" }];
         await editor["editClick"]({ preventDefault: vi.fn(), target: { dataset: { index: "0" } } });
         captured.text = "   ";
@@ -103,6 +107,7 @@ describe("NotesEditor", () => {
     });
 
     it("gives the old text to a note dialog that defers its initialization", async () => {
+        const defaultDeferInit = corelib.Widget.defaultDeferInit;
         corelib.Widget.defaultDeferInit = true;
         try {
             let captured: NoteDialog;
@@ -116,13 +121,13 @@ describe("NotesEditor", () => {
             editor.destroy();
         }
         finally {
-            corelib.Widget.defaultDeferInit = false;
+            corelib.Widget.defaultDeferInit = defaultDeferInit;
         }
     });
 
-    it("deletes a note after confirmation", () => {
+    it("deletes a note after confirmation", async () => {
         vi.spyOn(corelib, "confirmDialog").mockImplementation((_msg: any, onYes: any) => { onYes(); return null as any; });
-        const editor = new NotesEditor({});
+        const editor = await new NotesEditor({}).initAsync();
         editor.value = [{ Text: "One" }, { Text: "Two" }];
         editor.deleteClick({ preventDefault: vi.fn(), target: { dataset: { index: "0" } } } as any);
         expect(editor.value.length).toBe(1);

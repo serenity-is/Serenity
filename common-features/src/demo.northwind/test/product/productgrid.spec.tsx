@@ -26,10 +26,10 @@ function html(result: any): string {
     return div.innerHTML;
 }
 
-async function setupGrid(): Promise<any> {
-    const grid = await new ProductGrid({}).initAsync() as any;
+async function setupGrid(): Promise<ProductGrid> {
+    const grid = await new ProductGrid({}).initAsync();
     grid.view.setItems([{ ...product }], true);
-    grid.sleekGrid.getCellFromEvent = () => ({ row: 0 });
+    grid.sleekGrid.getCellFromEvent = () => ({ row: 0, cell: 0 });
     return grid;
 }
 
@@ -70,10 +70,10 @@ describe("ProductGrid", () => {
 
     it("resets pending changes when processing data", async () => {
         const grid = await setupGrid();
-        grid.pendingChanges = { 1: { UnitPrice: 5 } };
+        grid["pendingChanges"] = { 1: { UnitPrice: 5 } };
         const state = vi.spyOn(grid, "setSaveButtonState").mockImplementation(() => { });
         grid["onViewProcessData"]({ Entities: [], TotalCount: 0 });
-        expect(grid.pendingChanges).toEqual({});
+        expect(grid["pendingChanges"]).toEqual({});
         expect(state).toHaveBeenCalled();
         grid.destroy();
     });
@@ -129,7 +129,7 @@ describe("ProductGrid", () => {
         const button = grid["getButtons"]().find((b: any) => b.cssClass?.includes("apply-changes-button"));
         expect(button).toBeTruthy();
         const save = vi.spyOn(grid, "saveClick").mockImplementation(() => { });
-        button.onClick({});
+        button.onClick({} as any);
         expect(save).toHaveBeenCalled();
         grid.destroy();
     });
@@ -139,10 +139,10 @@ describe("ProductGrid", () => {
         const input = document.createElement("input");
         input.className = "edit numeric";
         input.setAttribute("data-field", "UnitsInStock");
-        grid.slickContainer.append(input);
+        grid["slickContainer"].append(input);
         input.value = "6";
         input.dispatchEvent(new Event("change", { bubbles: true }));
-        expect(grid.pendingChanges[1]?.UnitsInStock).toBe(6);
+        expect(grid["pendingChanges"][1]?.UnitsInStock).toBe(6);
         grid.destroy();
     });
 
@@ -150,7 +150,7 @@ describe("ProductGrid", () => {
         const grid = await setupGrid();
         const columns = grid["createColumns"]();
         const unitPrice = columns.find((x: any) => x.field === ProductRow.Fields.UnitPrice);
-        grid.pendingChanges = { 1: { UnitPrice: 5 } };
+        grid["pendingChanges"] = { 1: { UnitPrice: 5 } };
         const markup = unitPrice.format(formatterContext({ item: product, column: { field: "UnitPrice" } }));
         expect(html(markup)).toContain("dirty");
         expect(grid["getEffectiveValue"](product, "UnitPrice")).toBe(5);
@@ -163,8 +163,8 @@ describe("ProductGrid", () => {
         input.className = "edit numeric";
         input.setAttribute("data-field", "UnitsInStock");
         input.value = "5";
-        grid["inputsChange"]({ target: input });
-        expect(grid.pendingChanges[1].UnitsInStock).toBe(5);
+        grid["inputsChange"]({ target: input } as any);
+        expect(grid["pendingChanges"][1].UnitsInStock).toBe(5);
         expect(input.classList.contains("dirty")).toBe(true);
         grid.destroy();
     });
@@ -176,9 +176,9 @@ describe("ProductGrid", () => {
         input.className = "edit numeric";
         input.setAttribute("data-field", "UnitsInStock");
         input.value = "abc";
-        grid["inputsChange"]({ target: input });
+        grid["inputsChange"]({ target: input } as any);
         expect(error).toHaveBeenCalled();
-        expect(grid.pendingChanges[1]).toBeUndefined();
+        expect(grid["pendingChanges"][1]).toBeUndefined();
         grid.destroy();
     });
 
@@ -189,7 +189,7 @@ describe("ProductGrid", () => {
         input.className = "edit numeric";
         input.setAttribute("data-field", "UnitsOnOrder");
         input.value = "40000";
-        grid["inputsChange"]({ target: input });
+        grid["inputsChange"]({ target: input } as any);
         grid.destroy();
     });
 
@@ -199,8 +199,8 @@ describe("ProductGrid", () => {
         input.className = "edit numeric";
         input.setAttribute("data-field", "UnitPrice");
         input.value = "3.5";
-        grid["inputsChange"]({ target: input });
-        expect(grid.pendingChanges[1].UnitPrice).toBe(3.5);
+        grid["inputsChange"]({ target: input } as any);
+        expect(grid["pendingChanges"][1].UnitPrice).toBe(3.5);
         grid.destroy();
     });
 
@@ -211,7 +211,7 @@ describe("ProductGrid", () => {
         input.className = "edit numeric";
         input.setAttribute("data-field", "UnitPrice");
         input.value = "abc";
-        grid["inputsChange"]({ target: input });
+        grid["inputsChange"]({ target: input } as any);
         grid.destroy();
     });
 
@@ -221,8 +221,8 @@ describe("ProductGrid", () => {
         select.className = "edit";
         select.setAttribute("data-field", "CategoryID");
         select.innerHTML = '<option value="2" selected>Beverages</option>';
-        grid["inputsChange"]({ target: select });
-        expect(grid.pendingChanges[1].CategoryID).toBe(2);
+        grid["inputsChange"]({ target: select } as any);
+        expect(grid["pendingChanges"][1].CategoryID).toBe(2);
         grid.destroy();
     });
 
@@ -232,23 +232,23 @@ describe("ProductGrid", () => {
         input.className = "edit";
         input.setAttribute("data-field", "ProductName");
         input.value = "Chai Tea";
-        grid["inputsChange"]({ target: input });
-        expect(grid.pendingChanges[1].ProductName).toBe("Chai Tea");
+        grid["inputsChange"]({ target: input } as any);
+        expect(grid["pendingChanges"][1].ProductName).toBe("Chai Tea");
         grid.destroy();
     });
 
     it("toggles the save button state", async () => {
         const grid = await setupGrid();
-        grid.pendingChanges = {};
+        grid["pendingChanges"] = {};
         expect(() => grid["setSaveButtonState"]()).not.toThrow();
-        grid.pendingChanges = { 1: { UnitPrice: 5 } };
+        grid["pendingChanges"] = { 1: { UnitPrice: 5 } };
         expect(() => grid["setSaveButtonState"]()).not.toThrow();
         grid.destroy();
     });
 
     it("saves all pending changes", async () => {
         const grid = await setupGrid();
-        grid.pendingChanges = { 1: { UnitPrice: 5 }, 2: { UnitPrice: 6 } };
+        grid["pendingChanges"] = { 1: { UnitPrice: 5 }, 2: { UnitPrice: 6 } };
         const request = vi.spyOn(corelib, "serviceRequest").mockImplementation(((_s: any, _r: any, cb: any) => {
             cb?.({});
             return {} as any;
@@ -256,14 +256,14 @@ describe("ProductGrid", () => {
         const refresh = vi.spyOn(grid, "refresh").mockImplementation(() => { });
         grid["saveClick"]();
         expect(request).toHaveBeenCalledTimes(2);
-        expect(grid.pendingChanges).toEqual({});
+        expect(grid["pendingChanges"]).toEqual({});
         expect(refresh).toHaveBeenCalled();
         grid.destroy();
     });
 
     it("does nothing on save with no pending changes", async () => {
         const grid = await setupGrid();
-        grid.pendingChanges = {};
+        grid["pendingChanges"] = {};
         const request = vi.spyOn(corelib, "serviceRequest").mockImplementation((() => ({})) as any);
         grid["saveClick"]();
         expect(request).not.toHaveBeenCalled();
@@ -277,7 +277,7 @@ describe("ProductGrid", () => {
         const filters = grid["getQuickFilters"]();
         const category = filters.find((x: any) => x.field === ProductRow.Fields.CategoryID);
         expect(category).toBeTruthy();
-        category.init({ element: { tryGetWidget: () => ({}) } });
+        category.init({ element: { tryGetWidget: () => ({}) } } as any);
         expect(setValue).toHaveBeenCalled();
         grid.destroy();
     });

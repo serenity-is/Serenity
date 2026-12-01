@@ -16,8 +16,8 @@ describe("BasicProgressDialog", () => {
         dlg.destroy();
     });
 
-    it("gets and sets max value through the progress bar", () => {
-        const dlg = new BasicProgressDialog({});
+    it("gets and sets max value through the progress bar", async () => {
+        const dlg = await new BasicProgressDialog({}).initAsync();
         dlg.max = 50;
         expect(dlg.max).toBe(50);
         dlg.max = 0;
@@ -25,8 +25,8 @@ describe("BasicProgressDialog", () => {
         dlg.destroy();
     });
 
-    it("gets and sets value and updates the progress bar styles", () => {
-        const dlg = new BasicProgressDialog({});
+    it("gets and sets value and updates the progress bar styles", async () => {
+        const dlg = await new BasicProgressDialog({}).initAsync();
         dlg.max = 200;
         dlg.value = 50;
         expect(dlg.value).toBe(50);

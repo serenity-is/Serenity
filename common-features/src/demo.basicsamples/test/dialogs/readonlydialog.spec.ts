@@ -65,8 +65,8 @@ describe("ReadOnlyDialog", () => {
         wrapper.actual.destroy();
     });
 
-    it("returns a view title in edit mode", () => {
-        const wrapper = new EntityDialogWrapper(new ReadOnlyDialog());
+    it("returns a view title in edit mode", async () => {
+        const wrapper = await new EntityDialogWrapper(new ReadOnlyDialog()).initAsync();
         wrapper.actual.loadEntityAndOpenDialog({ SupplierID: 1, CompanyName: "Exotic Liquids" });
         expect(wrapper.actual["getEntityTitle"]()).toContain("Exotic Liquids");
         expect(wrapper.actual["getEntityTitle"]()).toContain("View ");

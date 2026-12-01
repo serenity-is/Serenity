@@ -39,8 +39,8 @@ describe("CloneableEntityGrid", () => {
 });
 
 describe("CloneableEntityDialog", () => {
-    it("clones with a suffix and clears non cloned fields", () => {
-        const wrapper = new EntityDialogWrapper(new CloneableEntityDialog());
+    it("clones with a suffix and clears non cloned fields", async () => {
+        const wrapper = await new EntityDialogWrapper(new CloneableEntityDialog()).initAsync();
         wrapper.actual.loadEntityAndOpenDialog({
             ProductName: "Chai",
             ProductImage: "chai.jpg",
@@ -56,8 +56,8 @@ describe("CloneableEntityDialog", () => {
         wrapper.actual.destroy();
     });
 
-    it("does not duplicate an existing clone suffix", () => {
-        const wrapper = new EntityDialogWrapper(new CloneableEntityDialog());
+    it("does not duplicate an existing clone suffix", async () => {
+        const wrapper = await new EntityDialogWrapper(new CloneableEntityDialog()).initAsync();
         wrapper.actual.loadEntityAndOpenDialog({ ProductName: "Chai (Clone)" });
         expect(wrapper.actual["getCloningEntity"]().ProductName).toBe("Chai (Clone)");
         wrapper.actual.destroy();
@@ -70,8 +70,8 @@ describe("CloneableEntityDialog", () => {
         wrapper.actual.destroy();
     });
 
-    it("shows the clone button in edit mode", () => {
-        const wrapper = new EntityDialogWrapper(new CloneableEntityDialog());
+    it("shows the clone button in edit mode", async () => {
+        const wrapper = await new EntityDialogWrapper(new CloneableEntityDialog()).initAsync();
         wrapper.actual.loadEntityAndOpenDialog({ ProductID: 1, ProductName: "Chai" });
         const toggle = vi.spyOn(wrapper.actual["cloneButton"], "toggle");
         wrapper.actual["updateInterface"]();

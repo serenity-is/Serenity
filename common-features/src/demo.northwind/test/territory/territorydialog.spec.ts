@@ -31,7 +31,7 @@ describe("TerritoryDialog", () => {
                 } satisfies RetrieveResponse<TerritoryRow>;
             }
         });
-        const dlg = new EntityDialogWrapper(new TerritoryDialog());
+        const dlg = await new EntityDialogWrapper(new TerritoryDialog()).initAsync();
         await new Promise((resolve, reject) => dlg.actual.loadByIdAndOpenDialog("01581", void 0, resolve, reject));
         expect(fetchSpy.requests.length).toBe(1);
         expect(dlg.actual.entityId).toBe("01581");
@@ -39,7 +39,7 @@ describe("TerritoryDialog", () => {
     });
 
     it("calls create service on save button click for new mode", async () => {
-        const dlg = new EntityDialogWrapper(new TerritoryDialog());
+        const dlg = await new EntityDialogWrapper(new TerritoryDialog()).initAsync();
         dlg.actual.loadNewAndOpenDialog();
         const form = dlg.getForm(TerritoryForm);
         typeText(form.TerritoryID, "01581");
@@ -56,7 +56,7 @@ describe("TerritoryDialog", () => {
     });
 
     it("calls update service on save button click for edit mode", async () => {
-        const dlg = new EntityDialogWrapper(new TerritoryDialog());
+        const dlg = await new EntityDialogWrapper(new TerritoryDialog()).initAsync();
         dlg.actual.loadEntityAndOpenDialog({ TerritoryID: "01581", TerritoryDescription: "Westboro", RegionID: 1 });
         typeText(dlg.getForm(TerritoryForm).TerritoryDescription, "Eastboro");
         const fetchSpy = mockFetch({

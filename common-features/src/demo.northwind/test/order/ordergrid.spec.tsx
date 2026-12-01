@@ -38,8 +38,8 @@ describe("OrderGrid", () => {
         grid.destroy();
     });
 
-    it("formats the print invoice column", () => {
-        const grid = new OrderGrid({});
+    it("formats the print invoice column", async () => {
+        const grid = await new OrderGrid({}).initAsync();
         const columns = grid["createColumns"]();
         const invoice = columns.find(x => x.id === OrderColumns.Fields.PrintInvoice);
         expect(invoice).toBeTruthy();
@@ -48,8 +48,8 @@ describe("OrderGrid", () => {
         grid.destroy();
     });
 
-    it("adds a product quick filter and applies its handler", () => {
-        const grid = new OrderGrid({});
+    it("adds a product quick filter and applies its handler", async () => {
+        const grid = await new OrderGrid({}).initAsync();
         const filters = grid["getQuickFilters"]();
         const productFilter = filters.find(x => x.field === "ProductID");
         expect(productFilter).toBeTruthy();
@@ -58,8 +58,8 @@ describe("OrderGrid", () => {
         grid.destroy();
     });
 
-    it("creates the shipping state quick filter", () => {
-        const grid = new OrderGrid({});
+    it("creates the shipping state quick filter", async () => {
+        const grid = await new OrderGrid({}).initAsync();
         expect(() => grid["createQuickFilters"]()).not.toThrow();
         grid.destroy();
     });
@@ -104,8 +104,8 @@ describe("OrderGrid", () => {
         grid.destroy();
     });
 
-    it("uses the customer equality filter when adding", () => {
-        const grid = new OrderGrid({});
+    it("uses the customer equality filter when adding", async () => {
+        const grid = await new OrderGrid({}).initAsync();
         (grid.view.params as any).EqualityFilter = { CustomerID: "A" };
         const edit = vi.spyOn(grid as any, "editItem").mockImplementation(() => { });
         expect(() => grid["addButtonClick"]()).not.toThrow();
@@ -113,8 +113,8 @@ describe("OrderGrid", () => {
         grid.destroy();
     });
 
-    it("adds an order without a customer equality filter", () => {
-        const grid = new OrderGrid({});
+    it("adds an order without a customer equality filter", async () => {
+        const grid = await new OrderGrid({}).initAsync();
         const edit = vi.spyOn(grid as any, "editItem").mockImplementation(() => { });
         grid["addButtonClick"]();
         expect(edit).toHaveBeenCalledWith({ CustomerID: null });

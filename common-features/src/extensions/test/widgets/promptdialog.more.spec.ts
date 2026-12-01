@@ -15,15 +15,15 @@ describe("PromptDialog options and value", () => {
         dlg.destroy();
     });
 
-    it("renders a message element", () => {
-        const dlg = new PromptDialog({ required: false, message: "Hello", validateValue: () => true });
+    it("renders a message element", async () => {
+        const dlg = await new PromptDialog({ required: false, message: "Hello", validateValue: () => true }).initAsync();
         expect(dlg.domNode.querySelector(".message")).toBeTruthy();
         expect(dlg.domNode.querySelector(".message").textContent).toBe("Hello");
         dlg.destroy();
     });
 
-    it("renders an html message when isHtml is set", () => {
-        const dlg = new PromptDialog({ required: false, message: "<b>Hi</b>", isHtml: true, validateValue: () => true } as any);
+    it("renders an html message when isHtml is set", async () => {
+        const dlg = await new PromptDialog({ required: false, message: "<b>Hi</b>", isHtml: true, validateValue: () => true } as any).initAsync();
         expect(dlg.domNode.querySelector(".message").innerHTML).toBe("<b>Hi</b>");
         dlg.destroy();
     });
@@ -55,16 +55,16 @@ describe("PromptDialog options and value", () => {
         dlg.destroy();
     });
 
-    it("gets and sets the value", () => {
-        const dlg = new PromptDialog({ required: false, value: "initial", validateValue: () => true });
+    it("gets and sets the value", async () => {
+        const dlg = await new PromptDialog({ required: false, value: "initial", validateValue: () => true }).initAsync();
         expect(dlg.value).toBe("initial");
         dlg.value = "updated";
         expect(dlg.value).toBe("updated");
         dlg.destroy();
     });
 
-    it("returns the value editor widget", () => {
-        const dlg = new PromptDialog({ required: false, validateValue: () => true });
+    it("returns the value editor widget", async () => {
+        const dlg = await new PromptDialog({ required: false, validateValue: () => true }).initAsync();
         const editor = dlg.getEditor(StringEditor);
         expect(editor).toBeTruthy();
         dlg.destroy();
@@ -72,7 +72,7 @@ describe("PromptDialog options and value", () => {
 
     it("submits on enter when enabled", async () => {
         vi.useFakeTimers();
-        const dlg = new PromptDialog({ required: false, submitOnEnter: true, validateValue: () => true });
+        const dlg = await new PromptDialog({ required: false, submitOnEnter: true, validateValue: () => true }).initAsync();
         dlg.dialogOpen();
         const inst = Dialog.getInstance(dlg.element);
         const footer = inst.getFooterNode();

@@ -30,24 +30,24 @@ afterEach(() => {
 });
 
 describe("GridEditorBase service methods", () => {
-    it("returns create, delete and update service methods", () => {
-        const editor = new TestGridEditor({});
+    it("returns create, delete and update service methods", async () => {
+        const editor = await new TestGridEditor({}).initAsync();
         expect(editor["getCreateServiceMethod"]()).toBe("Test/Entity/Create");
         expect(editor["getDeleteServiceMethod"]()).toBe("Test/Entity/Delete");
         expect(editor["getUpdateServiceMethod"]()).toBe("Test/Entity/Update");
         editor.destroy();
     });
 
-    it("returns defaults for pager, title and grid can load", () => {
-        const editor = new TestGridEditor({});
+    it("returns defaults for pager, title and grid can load", async () => {
+        const editor = await new TestGridEditor({}).initAsync();
         expect(editor["usePager"]()).toBe(false);
         expect(editor["getInitialTitle"]()).toBeNull();
         expect(editor["getGridCanLoad"]()).toBe(false);
         editor.destroy();
     });
 
-    it("allows loading in connected mode", () => {
-        const editor = new TestGridEditor({});
+    it("allows loading in connected mode", async () => {
+        const editor = await new TestGridEditor({}).initAsync();
         editor.connectedMode = true;
         expect(editor["getGridCanLoad"]()).toBe(true);
         editor.destroy();
@@ -56,7 +56,7 @@ describe("GridEditorBase service methods", () => {
 
 describe("GridEditorBase save and delete", () => {
     it("inserts a new item in disconnected mode", async () => {
-        const editor = new TestGridEditor({});
+        const editor = await new TestGridEditor({}).initAsync();
         editor["nextId"] = 1;
         const response = await editor["save"]({ request: { Entity: { name: "New" } } } as any);
         const items = editor.view.getItems() as any[];
@@ -68,7 +68,7 @@ describe("GridEditorBase save and delete", () => {
     });
 
     it("updates an existing item in disconnected mode", async () => {
-        const editor = new TestGridEditor({});
+        const editor = await new TestGridEditor({}).initAsync();
         editor.view.setItems([{ id: 1, name: "Old" }] as any, true);
         const callback = vi.fn();
         await editor["save"]({ request: { EntityId: 1, Entity: { id: 1, name: "Updated" } } } as any, callback);
@@ -79,7 +79,7 @@ describe("GridEditorBase save and delete", () => {
     });
 
     it("merges into existing item when updating by id", async () => {
-        const editor = new TestGridEditor({});
+        const editor = await new TestGridEditor({}).initAsync();
         editor.view.setItems([{ id: 1, name: "Old", extra: "keep" }] as any, true);
         await editor["save"]({ request: { EntityId: 1, Entity: { id: 1, name: "Updated" } } } as any);
         const items = editor.view.getItems() as any[];
@@ -88,7 +88,7 @@ describe("GridEditorBase save and delete", () => {
     });
 
     it("does not save when validation fails", async () => {
-        const editor = new TestGridEditor({});
+        const editor = await new TestGridEditor({}).initAsync();
         (editor as any).validateEntity = () => false;
         const response = await editor["save"]({ request: { Entity: { name: "New" } } } as any);
         expect(response).toBeUndefined();
@@ -98,7 +98,7 @@ describe("GridEditorBase save and delete", () => {
 
     it("saves via service in connected mode", async () => {
         const serviceCall = vi.spyOn(corelib, "serviceCall").mockResolvedValue({ EntityId: 7 } as any);
-        const editor = new TestGridEditor({});
+        const editor = await new TestGridEditor({}).initAsync();
         editor.connectedMode = true;
         const opt: any = { request: { Entity: { name: "New" } } };
         const response = await editor["save"](opt);
@@ -110,7 +110,7 @@ describe("GridEditorBase save and delete", () => {
 
     it("uses update service in connected mode when id exists", async () => {
         vi.spyOn(corelib, "serviceCall").mockResolvedValue({ EntityId: 1 } as any);
-        const editor = new TestGridEditor({});
+        const editor = await new TestGridEditor({}).initAsync();
         editor.connectedMode = true;
         const opt: any = { request: { EntityId: 1, Entity: { id: 1, name: "Updated" } } };
         await editor["save"](opt);
@@ -120,7 +120,7 @@ describe("GridEditorBase save and delete", () => {
 
     it("merges into an existing item in connected mode", async () => {
         vi.spyOn(corelib, "serviceCall").mockResolvedValue({ EntityId: 1 } as any);
-        const editor = new TestGridEditor({});
+        const editor = await new TestGridEditor({}).initAsync();
         editor.connectedMode = true;
         editor.view.setItems([{ id: 1, name: "Old", extra: "keep" }] as any, true);
         await editor["save"]({ request: { EntityId: 1, Entity: { id: 1, name: "New" } } } as any);
@@ -129,7 +129,7 @@ describe("GridEditorBase save and delete", () => {
     });
 
     it("stops a connected save when validation fails", async () => {
-        const editor = new TestGridEditor({});
+        const editor = await new TestGridEditor({}).initAsync();
         editor.connectedMode = true;
         (editor as any).validateEntity = () => false;
         const response = await editor["save"]({ request: { EntityId: 1, Entity: { id: 1 } } } as any);
@@ -139,7 +139,7 @@ describe("GridEditorBase save and delete", () => {
 
     it("keeps explicit service option in connected mode", async () => {
         vi.spyOn(corelib, "serviceCall").mockResolvedValue({} as any);
-        const editor = new TestGridEditor({});
+        const editor = await new TestGridEditor({}).initAsync();
         editor.connectedMode = true;
         const opt: any = { service: "Custom/Service", request: { Entity: {} } };
         await editor["save"](opt);
@@ -148,7 +148,7 @@ describe("GridEditorBase save and delete", () => {
     });
 
     it("deletes an item in disconnected mode", async () => {
-        const editor = new TestGridEditor({});
+        const editor = await new TestGridEditor({}).initAsync();
         editor.view.setItems([{ id: 1, name: "One" }] as any, true);
         const callback = vi.fn();
         const response = await editor["delete"]({ request: { EntityId: 1 } } as any, callback);
@@ -160,7 +160,7 @@ describe("GridEditorBase save and delete", () => {
 
     it("deletes via service in connected mode", async () => {
         const serviceCall = vi.spyOn(corelib, "serviceCall").mockResolvedValue({} as any);
-        const editor = new TestGridEditor({});
+        const editor = await new TestGridEditor({}).initAsync();
         editor.connectedMode = true;
         const opt: any = { request: { EntityId: 1 } };
         await editor["delete"](opt);
@@ -170,15 +170,15 @@ describe("GridEditorBase save and delete", () => {
     });
 
     it("does not delete when deleteEntity returns false", async () => {
-        const editor = new TestGridEditor({});
+        const editor = await new TestGridEditor({}).initAsync();
         (editor as any).deleteEntity = () => false;
         const response = await editor["delete"]({ request: { EntityId: 1 } } as any);
         expect(response).toBeUndefined();
         editor.destroy();
     });
 
-    it("returns true from deleteEntity and validates true by default", () => {
-        const editor = new TestGridEditor({});
+    it("returns true from deleteEntity and validates true by default", async () => {
+        const editor = await new TestGridEditor({}).initAsync();
         editor.connectedMode = true;
         expect(editor["deleteEntity"](5)).toBe(true);
         expect(editor["validateEntity"]({}, 5)).toBe(true);
@@ -188,8 +188,8 @@ describe("GridEditorBase save and delete", () => {
 });
 
 describe("GridEditorBase value accessors", () => {
-    it("returns items without temporary backtick ids", () => {
-        const editor = new TestGridEditor({});
+    it("returns items without temporary backtick ids", async () => {
+        const editor = await new TestGridEditor({}).initAsync();
         editor.view.setItems([{ id: "`1", name: "New" }, { id: 2, name: "Existing" }] as any, true);
         const value = editor.value;
         expect(value[0].id).toBeUndefined();
@@ -198,8 +198,8 @@ describe("GridEditorBase value accessors", () => {
         editor.destroy();
     });
 
-    it("sets items and generates ids for new ones", () => {
-        const editor = new TestGridEditor({});
+    it("sets items and generates ids for new ones", async () => {
+        const editor = await new TestGridEditor({}).initAsync();
         editor["nextId"] = 5;
         editor.value = [{ name: "New" }, { id: 9, name: "Existing" }] as any;
         const items = editor.view.getItems() as any[];
@@ -208,16 +208,16 @@ describe("GridEditorBase value accessors", () => {
         editor.destroy();
     });
 
-    it("sets an empty array when value is null", () => {
-        const editor = new TestGridEditor({});
+    it("sets an empty array when value is null", async () => {
+        const editor = await new TestGridEditor({}).initAsync();
         editor.view.setItems([{ id: 1 }] as any, true);
         editor.value = null;
         expect(editor.view.getItems().length).toBe(0);
         editor.destroy();
     });
 
-    it("getEditValue and setEditValue work when disconnected", () => {
-        const editor = new TestGridEditor({});
+    it("getEditValue and setEditValue work when disconnected", async () => {
+        const editor = await new TestGridEditor({}).initAsync();
         editor.view.setItems([{ id: 1, name: "A" }] as any, true);
         const target: any = {};
         editor.getEditValue({ name: "value" } as any, target);
@@ -229,8 +229,8 @@ describe("GridEditorBase value accessors", () => {
         editor.destroy();
     });
 
-    it("getEditValue and setEditValue are no-ops in connected mode", () => {
-        const editor = new TestGridEditor({});
+    it("getEditValue and setEditValue are no-ops in connected mode", async () => {
+        const editor = await new TestGridEditor({}).initAsync();
         editor.connectedMode = true;
         editor.view.setItems([{ id: 1, name: "A" }] as any, true);
         const target: any = {};
@@ -242,7 +242,7 @@ describe("GridEditorBase value accessors", () => {
 
 describe("GridEditorBase dialogs", () => {
     it("replaces add button click to open a new entity dialog", async () => {
-        const editor = new TestGridEditor({});
+        const editor = await new TestGridEditor({}).initAsync();
         const dialog = new TestDialog({});
         const createSpy = vi.fn((_type: any, cb: any) => cb(dialog));
         (editor as any).createEntityDialog = createSpy;
@@ -259,8 +259,8 @@ describe("GridEditorBase dialogs", () => {
         dialog.destroy();
     });
 
-    it("editItem loads by id in disconnected mode", () => {
-        const editor = new TestGridEditor({});
+    it("editItem loads by id in disconnected mode", async () => {
+        const editor = await new TestGridEditor({}).initAsync();
         editor.view.setItems([{ id: 1, name: "One" }] as any, true);
         const dialog = new TestDialog({});
         (editor as any).createEntityDialog = (_type: any, cb: any) => cb(dialog);
@@ -271,8 +271,8 @@ describe("GridEditorBase dialogs", () => {
         dialog.destroy();
     });
 
-    it("editItem loads an entity object in disconnected mode", () => {
-        const editor = new TestGridEditor({});
+    it("editItem loads an entity object in disconnected mode", async () => {
+        const editor = await new TestGridEditor({}).initAsync();
         const dialog = new TestDialog({});
         (editor as any).createEntityDialog = (_type: any, cb: any) => cb(dialog);
         editor["editItem"]({ id: 3, name: "Three" });
@@ -281,8 +281,8 @@ describe("GridEditorBase dialogs", () => {
         dialog.destroy();
     });
 
-    it("editItem loads by id in connected mode", () => {
-        const editor = new TestGridEditor({});
+    it("editItem loads by id in connected mode", async () => {
+        const editor = await new TestGridEditor({}).initAsync();
         editor.connectedMode = true;
         const dialog = new TestDialog({});
         (editor as any).createEntityDialog = (_type: any, cb: any) => cb(dialog);
@@ -292,8 +292,8 @@ describe("GridEditorBase dialogs", () => {
         dialog.destroy();
     });
 
-    it("editItem loads an entity in connected mode", () => {
-        const editor = new TestGridEditor({});
+    it("editItem loads an entity in connected mode", async () => {
+        const editor = await new TestGridEditor({}).initAsync();
         editor.connectedMode = true;
         const dialog = new TestDialog({});
         (editor as any).createEntityDialog = (_type: any, cb: any) => cb(dialog);
@@ -303,8 +303,8 @@ describe("GridEditorBase dialogs", () => {
         dialog.destroy();
     });
 
-    it("editItem handles null", () => {
-        const editor = new TestGridEditor({});
+    it("editItem handles null", async () => {
+        const editor = await new TestGridEditor({}).initAsync();
         const dialog = new TestDialog({});
         (editor as any).createEntityDialog = (_type: any, cb: any) => cb(dialog);
         editor["editItem"](null);
@@ -315,8 +315,8 @@ describe("GridEditorBase dialogs", () => {
 });
 
 describe("GridEditorBase connected mode and validation", () => {
-    it("toggles connected mode and calls connectedModeChanged", () => {
-        const editor = new TestGridEditor({});
+    it("toggles connected mode and calls connectedModeChanged", async () => {
+        const editor = await new TestGridEditor({}).initAsync();
         const changed = vi.spyOn(editor as any, "connectedModeChanged");
         editor.connectedMode = true;
         expect(editor.connectedMode).toBe(true);
@@ -329,44 +329,44 @@ describe("GridEditorBase connected mode and validation", () => {
         editor.destroy();
     });
 
-    it("throws when the id property is still __id", () => {
-        const editor = new EmptyEditor({});
+    it("throws when the id property is still __id", async () => {
+        const editor = await new EmptyEditor({}).initAsync();
         expect(() => editor["checkConnectedModeSupport"]()).toThrow(/getIdProperty/);
         editor.destroy();
     });
 
-    it("throws when no service method is overridden", () => {
+    it("throws when no service method is overridden", async () => {
         class NoServiceEditor extends GridEditorBase<any> {
             override getIdProperty() { return "id"; }
         }
-        const editor = new NoServiceEditor({});
+        const editor = await new NoServiceEditor({}).initAsync();
         expect(() => editor["checkConnectedModeSupport"]()).toThrow(/getService/);
         editor.destroy();
     });
 
-    it("checkDialogType throws for non GridEditorDialog instances", () => {
-        const editor = new TestGridEditor({});
+    it("checkDialogType throws for non GridEditorDialog instances", async () => {
+        const editor = await new TestGridEditor({}).initAsync();
         expect(() => editor["checkDialogType"]({})).toThrow(/subclass of GridEditorDialog/);
         editor.destroy();
     });
 
-    it("checkDialogType throws for mismatching id property", () => {
+    it("checkDialogType throws for mismatching id property", async () => {
         class OtherIdDialog extends GridEditorDialog<any> {
             override getIdProperty() { return "otherId"; }
         }
-        const editor = new TestGridEditor({});
+        const editor = await new TestGridEditor({}).initAsync();
         const dialog = new OtherIdDialog({});
         expect(() => editor["checkDialogType"](dialog)).toThrow(/does not match/);
         editor.destroy();
         dialog.destroy();
     });
 
-    it("checkDialogType throws for mismatching service in connected mode", () => {
+    it("checkDialogType throws for mismatching service in connected mode", async () => {
         class OtherServiceDialog extends GridEditorDialog<any> {
             override getIdProperty() { return "id"; }
             override getService() { return "Other/Service"; }
         }
-        const editor = new TestGridEditor({});
+        const editor = await new TestGridEditor({}).initAsync();
         editor.connectedMode = true;
         const dialog = new OtherServiceDialog({});
         expect(() => editor["checkDialogType"](dialog)).toThrow(/same service URL/);
@@ -374,16 +374,16 @@ describe("GridEditorBase connected mode and validation", () => {
         dialog.destroy();
     });
 
-    it("checkDialogType returns the dialog when valid", () => {
-        const editor = new TestGridEditor({});
+    it("checkDialogType returns the dialog when valid", async () => {
+        const editor = await new TestGridEditor({}).initAsync();
         const dialog = new TestDialog({});
         expect(editor["checkDialogType"](dialog)).toBe(dialog);
         editor.destroy();
         dialog.destroy();
     });
 
-    it("updateInterface reflects connected mode", () => {
-        const editor = new TestGridEditor({});
+    it("updateInterface reflects connected mode", async () => {
+        const editor = await new TestGridEditor({}).initAsync();
         const superUpdate = vi.spyOn(Object.getPrototypeOf(TestGridEditor.prototype), "updateInterface");
         editor["updateInterface"]();
         expect(editor.element.hasClass("connected-mode")).toBe(false);

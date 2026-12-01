@@ -33,8 +33,8 @@ describe("OrderDetailsEditor", () => {
         editor.destroy();
     });
 
-    it("tracks the order id and connected mode", () => {
-        const editor = new OrderDetailsEditor({});
+    it("tracks the order id and connected mode", async () => {
+        const editor = await new OrderDetailsEditor({}).initAsync();
         editor.orderId = 5;
         expect(editor.orderId).toBe(5);
         expect(editor.connectedMode).toBe(true);
@@ -45,8 +45,8 @@ describe("OrderDetailsEditor", () => {
         editor.destroy();
     });
 
-    it("creates new entities with the current order id", () => {
-        const editor = new OrderDetailsEditor({});
+    it("creates new entities with the current order id", async () => {
+        const editor = await new OrderDetailsEditor({}).initAsync();
         editor.orderId = 5;
         expect(editor["getNewEntity"]()).toEqual({ OrderID: 5 });
         editor.destroy();
@@ -54,7 +54,7 @@ describe("OrderDetailsEditor", () => {
 
     it("warns when the same product is added twice", async () => {
         const alert = vi.spyOn(corelib, "alertDialog").mockImplementation((() => { }) as any);
-        const editor = new OrderDetailsEditor({});
+        const editor = await new OrderDetailsEditor({}).initAsync();
         editor.view.setItems([{ DetailID: 1, ProductID: 1 }] as any, true);
         await expect(editor["validateEntity"]({ ProductID: 1 } as any, 999)).resolves.toBe(false);
         expect(alert).toHaveBeenCalled();
@@ -62,14 +62,14 @@ describe("OrderDetailsEditor", () => {
     });
 
     it("accepts any entity in connected mode", async () => {
-        const editor = new OrderDetailsEditor({});
+        const editor = await new OrderDetailsEditor({}).initAsync();
         editor.orderId = 5;
         await expect(editor["validateEntity"]({ ProductID: 2 } as any, null)).resolves.toBe(true);
         editor.destroy();
     });
 
     it("fills product name and line total in disconnected mode", async () => {
-        const editor = new OrderDetailsEditor({});
+        const editor = await new OrderDetailsEditor({}).initAsync();
         const row: any = { ProductID: 2, Quantity: 2, UnitPrice: 3, Discount: 1 };
         await expect(editor["validateEntity"](row, null)).resolves.toBe(true);
         expect(row.ProductName).toBe("Chang");
@@ -106,9 +106,9 @@ describe("OrderDetailsEditor", () => {
         editor.destroy();
     });
 
-    it("populates the view in connected mode after delete success", () => {
+    it("populates the view in connected mode after delete success", async () => {
         vi.spyOn(corelib, "confirmDialog").mockImplementation((_msg: any, onYes: any) => { onYes(); return null as any; });
-        const editor = new OrderDetailsEditor({});
+        const editor = await new OrderDetailsEditor({}).initAsync();
         editor.orderId = 5;
         vi.spyOn(Object.getPrototypeOf(OrderDetailsEditor.prototype), "onClick").mockImplementation(() => { });
         (editor as any).itemAt = () => ({ DetailID: 3 });

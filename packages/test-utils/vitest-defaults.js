@@ -201,9 +201,10 @@ export default (opt) => {
             ].filter(x => x != null),
             pool: "vmThreads",
             provide,
-            // an application whose script init turns on Widget.defaultDeferInit runs its tests that way too, see
-            // vitest-setup.js; SERENITY_DEFER_INIT=1 does so for any project
-            env: opt?.deferInit ? { SERENITY_DEFER_INIT: "1" } : undefined,
+            // the tests run with Widget.defaultDeferInit on, as the templates turn it on in their script init, see
+            // vitest-setup.js, unless a project passes deferInit: false; SERENITY_DEFER_INIT=0 or 1 in the environment
+            // overrides both, e.g. to check that the code still works in a project that initializes in constructors
+            env: { SERENITY_DEFER_INIT: process.env.SERENITY_DEFER_INIT ?? ((opt?.deferInit ?? true) ? "1" : "0") },
             coverage: {
                 reporter: ["json", "html", "text"],
                 include: ["Modules/**/*.{ts,tsx}"]

@@ -18,20 +18,33 @@ afterEach(() => {
 });
 
 describe("OrderPage", () => {
-    it("initializes the grid page with query string state", () => {
+    it("initializes the grid page with query string state", async () => {
         const setShippingState = vi.fn();
-        const initSpy = vi.spyOn(corelib, "gridPageInit").mockReturnValue({ set_shippingState: setShippingState } as any);
+        const grid = { set_shippingState: setShippingState, initAsync: () => Promise.resolve(grid) };
+        const initSpy = vi.spyOn(corelib, "gridPageInit").mockReturnValue(grid as any);
         vi.spyOn(corelib, "parseQueryString").mockReturnValue({ shippingState: "2" } as any);
-        initPage();
+        await initPage();
         expect(initSpy).toHaveBeenCalledWith(OrderGrid);
         expect(setShippingState).toHaveBeenCalledWith(2);
     });
 
-    it("skips setting the state when not in the query string", () => {
+    it("skips setting the state when not in the query string", async () => {
         const setShippingState = vi.fn();
-        vi.spyOn(corelib, "gridPageInit").mockReturnValue({ set_shipping_state: setShippingState } as any);
+        const grid = { set_shippingState: setShippingState, initAsync: () => Promise.resolve(grid) };
+        vi.spyOn(corelib, "gridPageInit").mockReturnValue(grid as any);
         vi.spyOn(corelib, "parseQueryString").mockReturnValue({} as any);
-        initPage();
+        await initPage();
         expect(setShippingState).not.toHaveBeenCalled();
+    });
+
+    it("sets the shipping state filter of the real grid once it is initialized", async () => {
+        document.body.innerHTML = '<div id="GridDiv"></div>';
+        vi.spyOn(corelib, "parseQueryString").mockReturnValue({ shippingState: "1" } as any);
+        const initSpy = vi.spyOn(corelib, "gridPageInit");
+        await initPage();
+        const grid = initSpy.mock.results[0].value as OrderGrid;
+        expect((grid as any).shippingStateFilter.value).toBe("1");
+        grid.destroy();
+        document.body.innerHTML = "";
     });
 });

@@ -15,16 +15,16 @@ afterEach(() => {
 });
 
 describe("ForgotPasswordPage", () => {
-    it("renders the forgot password form", () => {
-        pageInit();
+    it("renders the forgot password form", async () => {
+        await pageInit();
         const panelDiv = document.getElementById("PanelDiv");
         expect(panelDiv.querySelector("h5")).toBeTruthy();
         expect(panelDiv.querySelector("form")).toBeTruthy();
         expect(panelDiv.querySelector("button[type=submit]")).toBeTruthy();
     });
 
-    it("submits the forgot password request", () => {
-        const panel = new ForgotPasswordPanel({ element: "#PanelDiv" });
+    it("submits the forgot password request", async () => {
+        const panel = await new ForgotPasswordPanel({ element: "#PanelDiv" }).initAsync();
         vi.spyOn(panel as any, "validateForm").mockReturnValue(true);
         const serviceCall = vi.spyOn(corelib, "serviceCall").mockImplementation((opt: any) => {
             opt.onSuccess?.({});
@@ -38,8 +38,8 @@ describe("ForgotPasswordPage", () => {
         panel.destroy();
     });
 
-    it("does not submit when validation fails", () => {
-        const panel = new ForgotPasswordPanel({ element: "#PanelDiv" });
+    it("does not submit when validation fails", async () => {
+        const panel = await new ForgotPasswordPanel({ element: "#PanelDiv" }).initAsync();
         vi.spyOn(panel as any, "validateForm").mockReturnValue(false);
         const serviceCall = vi.spyOn(corelib, "serviceCall");
         (document.querySelector("button[type=submit]") as HTMLElement).click();

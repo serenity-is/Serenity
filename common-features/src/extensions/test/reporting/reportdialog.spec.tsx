@@ -16,12 +16,12 @@ function reportData(overrides: any = {}) {
     };
 }
 
-function makeDialog(data = reportData()) {
+async function makeDialog(data = reportData()) {
     vi.spyOn(corelib, "serviceCall").mockImplementation((opt: any) => {
         opt.onSuccess?.(data);
         return { then: () => { } } as any;
     });
-    return new ReportDialog({ reportKey: "Some.Report" });
+    return await new ReportDialog({ reportKey: "Some.Report" }).initAsync();
 }
 
 beforeEach(() => {
@@ -34,22 +34,22 @@ afterEach(() => {
 });
 
 describe("ReportDialog", () => {
-    it("loads the report and sets the dialog title", () => {
-        const dialog = makeDialog();
+    it("loads the report and sets the dialog title", async () => {
+        const dialog = await makeDialog();
         expect(dialog.dialogTitle).toBe("My Report Title");
         expect(dialog["propertyGrid"]).toBeTruthy();
         expect(dialog["report"].ReportKey).toBe("Some.Report");
         dialog.destroy();
     });
 
-    it("returns null dialog buttons", () => {
-        const dialog = makeDialog();
+    it("returns null dialog buttons", async () => {
+        const dialog = await makeDialog();
         expect(dialog["getDialogButtons"]()).toBeNull();
         dialog.destroy();
     });
 
-    it("exposes toolbar buttons with click handlers", () => {
-        const dialog = makeDialog();
+    it("exposes toolbar buttons with click handlers", async () => {
+        const dialog = await makeDialog();
         const buttons = dialog["getToolbarButtons"]();
         expect(buttons.length).toBe(5);
         expect(buttons.map(b => b.cssClass)).toEqual([
@@ -62,8 +62,8 @@ describe("ReportDialog", () => {
         dialog.destroy();
     });
 
-    it("executes a report using the property grid values", () => {
-        const dialog = makeDialog();
+    it("executes a report using the property grid values", async () => {
+        const dialog = await makeDialog();
         vi.spyOn(dialog as any, "validateForm").mockReturnValue(true);
         const executeSpy = vi.spyOn(ReportHelper, "execute").mockImplementation(() => { });
         dialog.executeReport("_blank", "pdf", true);
@@ -73,8 +73,8 @@ describe("ReportDialog", () => {
         dialog.destroy();
     });
 
-    it("does not execute a report when validation fails", () => {
-        const dialog = makeDialog();
+    it("does not execute a report when validation fails", async () => {
+        const dialog = await makeDialog();
         vi.spyOn(dialog as any, "validateForm").mockReturnValue(false);
         const executeSpy = vi.spyOn(ReportHelper, "execute").mockImplementation(() => { });
         dialog.executeReport("_blank", "pdf", false);
@@ -82,8 +82,8 @@ describe("ReportDialog", () => {
         dialog.destroy();
     });
 
-    it("executes a report from the toolbar buttons", () => {
-        const dialog = makeDialog();
+    it("executes a report from the toolbar buttons", async () => {
+        const dialog = await makeDialog();
         vi.spyOn(dialog as any, "validateForm").mockReturnValue(true);
         const executeSpy = vi.spyOn(ReportHelper, "execute").mockImplementation(() => { });
         const buttons = dialog["getToolbarButtons"]();
@@ -96,29 +96,29 @@ describe("ReportDialog", () => {
         dialog.destroy();
     });
 
-    it("toggles toolbar buttons based on the report type", () => {
-        const dialog = makeDialog(reportData({ IsDataOnlyReport: true }));
+    it("toggles toolbar buttons based on the report type", async () => {
+        const dialog = await makeDialog(reportData({ IsDataOnlyReport: true }));
         expect(dialog["report"].IsDataOnlyReport).toBe(true);
         dialog["updateInterface"]();
         dialog.destroy();
     });
 
-    it("toggles toolbar buttons for external reports", () => {
-        const dialog = makeDialog(reportData({ IsExternalReport: true }));
+    it("toggles toolbar buttons for external reports", async () => {
+        const dialog = await makeDialog(reportData({ IsExternalReport: true }));
         dialog["updateInterface"]();
         dialog.destroy();
     });
 
-    it("shows only the Excel and CSV buttons for structured reports", () => {
-        const dialog = makeDialog(reportData({ IsStructuredReport: true }));
+    it("shows only the Excel and CSV buttons for structured reports", async () => {
+        const dialog = await makeDialog(reportData({ IsStructuredReport: true }));
         const shown = ["print-preview-button", "run-button", "export-pdf-button", "export-xlsx-button", "export-csv-button"]
             .filter(x => !(dialog["toolbar"].findButton(x)[0] as HTMLElement).hidden);
         expect(shown).toEqual(["export-xlsx-button", "export-csv-button"]);
         dialog.destroy();
     });
 
-    it("hides the CSV button for other reports", () => {
-        const dialog = makeDialog(reportData({ IsDataOnlyReport: true }));
+    it("hides the CSV button for other reports", async () => {
+        const dialog = await makeDialog(reportData({ IsDataOnlyReport: true }));
         expect((dialog["toolbar"].findButton("export-csv-button")[0] as HTMLElement).hidden).toBe(true);
         expect((dialog["toolbar"].findButton("export-xlsx-button")[0] as HTMLElement).hidden).toBe(false);
         dialog.destroy();
