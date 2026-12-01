@@ -4,6 +4,7 @@ import { htmlEncode } from "./html";
 import { localText } from "./localtext";
 import { notifyError } from "./notify";
 import { RequestErrorInfo, ServiceError } from "./servicetypes";
+import { getWindowLocation } from "./services";
 
 /**
  * Centralized error handling helpers for service and runtime errors.
@@ -115,13 +116,13 @@ export namespace ErrorHandling {
 
     /**
      * Determines whether the current host should be treated as a development environment.
-     * @returns `true` when `window.location.hostname` is `localhost`, `127.0.0.1`, `[::1]`, or ends with `.local` / `.localhost`; `false` otherwise.
+     * @returns `true` when `getWindowLocation().hostname` is `localhost`, `127.0.0.1`, `[::1]`, or ends with `.local` / `.localhost`; `false` otherwise.
      * @remarks
      * Both {@link ErrorHandling.runtimeErrorHandler} and {@link ErrorHandling.unhandledRejectionHandler} gate their notifications on this check.
      * Override by replacing `ErrorHandling.isDevelopmentMode` at startup if a different heuristic is needed.
      */
     export function isDevelopmentMode() {
-        const hostname = (window.location.hostname ?? "").toLowerCase();
+        const hostname = (getWindowLocation().hostname ?? "").toLowerCase();
         return (hostname === "localhost" ||
             hostname === "127.0.0.1" ||
             hostname === "[::1]" ||

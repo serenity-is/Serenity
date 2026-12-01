@@ -3,6 +3,7 @@ import * as sleekgrid from "@serenity-is/sleekgrid";
 import { describe, expect, it, vi } from "vitest";
 import { Config } from "./config";
 import { addClass, appendToNode, cssEscape, getElementReadOnly, getReturnUrl, htmlEncode, isSafeReturnUrl, parseQueryString, removeClass, sanitizeHtml, sanitizeUrl, setElementReadOnly, toggleClass } from "./html";
+import { getWindowLocation } from "./services";
 
 vi.mock("@serenity-is/sleekgrid", async (importActual) => {
     return {
@@ -491,7 +492,7 @@ describe("parseQueryString", () => {
     });
 
     it("parses query string from location.search if no argument is provided", () => {
-        const oldLocation = window.location.href;
+        const oldLocation = getWindowLocation().href;
         if (changeJSDOMURL("http://localhost?param1=value1&param2=value2")) {
             try {
                 const result = parseQueryString();
@@ -539,7 +540,7 @@ describe("isSafeReturnUrl", () => {
 
 describe("getReturnUrl", () => {
     it("returns returnUrl from query string if it is safe", () => {
-        const oldLocation = window.location.href;
+        const oldLocation = getWindowLocation().href;
         if (changeJSDOMURL("http://localhost?returnUrl=/safe/path"))
             try {
                 const result = getReturnUrl();
@@ -550,7 +551,7 @@ describe("getReturnUrl", () => {
     });
 
     it("returns defaultReturnUrl if returnUrl from query string is unsafe", () => {
-        const oldLocation = window.location.href;
+        const oldLocation = getWindowLocation().href;
         if (changeJSDOMURL("http://localhost?returnUrl=http://unsafe.com"))
             try {
                 const result = getReturnUrl();
@@ -561,7 +562,7 @@ describe("getReturnUrl", () => {
     });
 
     it("returns defaultReturnUrl if returnUrl from query string is protocol-relative", () => {
-        const oldLocation = window.location.href;
+        const oldLocation = getWindowLocation().href;
         if (changeJSDOMURL("http://localhost?returnUrl=//evil.example/"))
             try {
                 const result = getReturnUrl();
@@ -572,7 +573,7 @@ describe("getReturnUrl", () => {
     });
 
     it("returns default returnUrl if queryOnly is false and no returnUrl in query string", () => {
-        const oldLocation = window.location.href;
+        const oldLocation = getWindowLocation().href;
         if (changeJSDOMURL("http://localhost"))
             try {
                 const result = getReturnUrl({ queryOnly: false });
@@ -583,7 +584,7 @@ describe("getReturnUrl", () => {
     });
 
     it("returns undefined if queryOnly is true and no returnUrl in query string", () => {
-        const oldLocation = window.location.href;
+        const oldLocation = getWindowLocation().href;
         if (changeJSDOMURL("http://localhost"))
             try {
                 const result = getReturnUrl({ queryOnly: true });
@@ -594,7 +595,7 @@ describe("getReturnUrl", () => {
     });
 
     it("returns returnUrl from query string if ignoreUnsafe is true", () => {
-        const oldLocation = window.location.href;
+        const oldLocation = getWindowLocation().href;
         if (changeJSDOMURL("http://localhost?returnUrl=http://unsafe.com"))
             try {
                 const result = getReturnUrl({ ignoreUnsafe: true });
@@ -605,7 +606,7 @@ describe("getReturnUrl", () => {
     });
 
     it("returns default returnUrl with purpose if provided", () => {
-        const oldLocation = window.location.href;
+        const oldLocation = getWindowLocation().href;
         if (changeJSDOMURL("http://localhost"))
             try {
                 const result = getReturnUrl({ purpose: "test" });

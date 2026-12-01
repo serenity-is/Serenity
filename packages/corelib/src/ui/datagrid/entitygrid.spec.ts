@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Authorization, EntityGridTexts, Fluent } from "../../base";
+import { Authorization, EntityGridTexts, Fluent, getWindowLocation } from "../../base";
 import { Router } from "../../compat";
 import { mockFetch } from "../../test/mocks";
 import { DialogTypeRegistry } from "../../types/dialogtyperegistry";
@@ -906,7 +906,7 @@ describe("EntityGrid.handleRoute", () => {
         expect(e.preventDefault).toHaveBeenCalled();
         // Dispatch the ajaxStop handler to fix the hash
         document.dispatchEvent(new Event("ajaxStop"));
-        expect(window.location.hash).toBe("#MyType/+/edit/+/123");
+        expect(getWindowLocation().hash).toBe("#MyType/+/edit/+/123");
         grid.destroy();
         eventPropSpy.mockRestore();
         activeSpy.mockRestore();

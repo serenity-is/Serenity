@@ -1,5 +1,6 @@
 import * as corelib from "@serenity-is/corelib";
 import { vi } from "vitest";
+import { isHistoryMocked, mockHistory } from "./history";
 
 /**
  * Where the page would have gone, instead of navigating it.
@@ -31,7 +32,7 @@ const visit = (url: string) => {
     try {
         const resolved = new URL(url, window.location.href).href;
         if (resolved !== window.location.href)
-            window.history.replaceState(null, "", resolved);
+            (isHistoryMocked() ? mockHistory() : window.history).replaceState(null, "", resolved);
     }
     catch {
         // an address that cannot be parsed is only recorded
@@ -44,6 +45,14 @@ const location: MockLocation = {
     get search() { return window.location.search; },
     get pathname() { return window.location.pathname; },
     get hash() { return window.location.hash; },
+    // setting the hash doesn't load another document; the mock history adds the entry and raises hashchange
+    // at once, so that going back from it works, else jsdom does it, raising hashchange later
+    set hash(value: string) {
+        if (isHistoryMocked())
+            mockHistory().setHash(value);
+        else
+            window.location.hash = value;
+    },
     get origin() { return window.location.origin; },
     get host() { return window.location.host; },
     get hostname() { return window.location.hostname; },
@@ -87,6 +96,9 @@ export function mockLocation(): MockLocation {
     // like mockFetch, installing twice must not stack another mock
     if (!vi.isMockFunction(corelib.getWindowLocation))
         vi.spyOn(corelib, "getWindowLocation").mockImplementation(() => location);
+
+    // the spy doesn't reach the calls inside corelib, e.g. of its router, the hook does
+    corelib.windowHooks.location = opt => opt?.top ? void 0 : location;
 
     // a new tab is the other way out of a page; jsdom does not implement it
     // either. a call is a call, so a test checks the spy instead of a recorder

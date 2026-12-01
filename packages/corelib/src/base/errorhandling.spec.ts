@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import { alertDialog, iframeDialog } from "./dialogs";
 import { ErrorHandling } from "./errorhandling";
+import { getWindowLocation } from "./services";
 import { notifyError } from "./notify";
 
 vi.mock(import("./dialogs"), async () => {
@@ -79,7 +80,7 @@ describe("showServiceError", function () {
 
 describe("isDevelopmentMode", function () {
     it("returns true for localhost and loopback", () => {
-        const oldLocation = window.location.href;
+        const oldLocation = getWindowLocation().href;
         try {
             if (!changeJSDOMURL("http://localhost"))
                 return;
@@ -101,7 +102,7 @@ describe("isDevelopmentMode", function () {
     });
 
     it("returns true for domains ending with .local or .localhost", () => {
-        const oldLocation = window.location.href;
+        const oldLocation = getWindowLocation().href;
         try {
             if (!changeJSDOMURL("http://test.localhost"))
                 return;
@@ -115,7 +116,7 @@ describe("isDevelopmentMode", function () {
     });
 
     it("returns false for other hosts", () => {
-        const oldLocation = window.location.href;
+        const oldLocation = getWindowLocation().href;
         try {
             if (!changeJSDOMURL("http://test"))
                 return;

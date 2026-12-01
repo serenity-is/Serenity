@@ -1,4 +1,4 @@
-import { Dialog, Fluent, localText, resolveUrl } from "../../base";
+import { Dialog, Fluent, getWindowLocation, localText, resolveUrl } from "../../base";
 import { activePropertyTabKey, addPropertyTab } from "../widgets/propertygrid";
 import { ToolbarButton } from "../widgets/toolbar";
 import { BaseDialog, type DialogEvent } from "./basedialog";
@@ -287,7 +287,7 @@ class DialogAddonHost {
             if (addon.Target)
                 window.open(href, addon.Target);
             else
-                window.location.href = href;
+                getWindowLocation().href = href;
             return;
         }
 

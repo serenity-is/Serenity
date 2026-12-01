@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockFetch, unmockFetch } from "../test/mocks";
-import { getActiveRequests, getCookie, getServiceOptions, isSameOrigin, requestFinished, requestStarting, resolveServiceUrl, resolveUrl, serviceCall, serviceRequest } from "./services";
+import { getActiveRequests, getCookie, getServiceOptions, getWindowHistory, getWindowLocation, isSameOrigin, windowHooks, requestFinished, requestStarting, resolveServiceUrl, resolveUrl, serviceCall, serviceRequest } from "./services";
 import { ServiceError, ServiceOptions, ServiceResponse } from "./servicetypes";
 
 vi.mock("./config", () => ({
@@ -723,5 +723,36 @@ describe("handleFetchError and handleXHRError paths", () => {
         finally {
             window.alert = oldAlert;
         }
+    });
+});
+
+describe("getWindowLocation and getWindowHistory", () => {
+    it("return the location and the history of the window", () => {
+        expect(getWindowLocation()).toBe(window.location);
+        expect(getWindowHistory()).toBe(window.history);
+    });
+
+    it("return what the window hooks return, else the window's own", () => {
+        const location = {} as Location;
+        const history = {} as History;
+        windowHooks.location = opt => opt?.top ? undefined : location;
+        windowHooks.history = opt => opt?.top ? undefined : history;
+        try {
+            expect(getWindowLocation()).toBe(location);
+            expect(getWindowHistory()).toBe(history);
+            expect(getWindowLocation({ top: true })).toBe(window.top.location);
+            expect(getWindowHistory({ top: true })).toBe(window.top.history);
+        }
+        finally {
+            windowHooks.location = undefined;
+            windowHooks.history = undefined;
+        }
+        expect(getWindowLocation()).toBe(window.location);
+        expect(getWindowHistory()).toBe(window.history);
+    });
+
+    it("return the ones of the top window when asked", () => {
+        expect(getWindowLocation({ top: true })).toBe(window.top.location);
+        expect(getWindowHistory({ top: true })).toBe(window.top.history);
     });
 });

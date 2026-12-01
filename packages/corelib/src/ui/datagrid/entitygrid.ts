@@ -1,6 +1,6 @@
 
 import { bindThis } from "@serenity-is/domwise";
-import { Authorization, EntityGridTexts, Fluent, RenderableContent, faIcon, getActiveRequests, getInstanceType, getTypeFullName, isPromiseLike, localText, nsSerenity, resolveUrl, stringFormat } from "../../base";
+import { Authorization, EntityGridTexts, Fluent, getWindowLocation, RenderableContent, faIcon, getActiveRequests, getInstanceType, getTypeFullName, isPromiseLike, localText, nsSerenity, resolveUrl, stringFormat } from "../../base";
 import { HandleRouteEvent, Router, safeCast } from "../../compat";
 import { IEditDialog } from "../../interfaces";
 import type { CellKeyboardEvent } from "@serenity-is/sleekgrid";
@@ -91,7 +91,7 @@ export class EntityGrid<TItem, P = {}> extends DataGrid<TItem, P> {
             !evParts[evIndex + 1].startsWith("!") &&
             Fluent.isDefaultPrevented(e)) {
             Fluent.one(document, "ajaxStop." + this.uniqueName + "_routerfix", () => {
-                window.location.hash = '#' + evParts.join('/+/');
+                getWindowLocation().hash = '#' + evParts.join('/+/');
             });
         }
     }

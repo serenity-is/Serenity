@@ -888,7 +888,7 @@ export declare function getElementReadOnly(el: Element): boolean | null;
 export declare function setElementReadOnly(elements: Element | ArrayLike<Element>, value: boolean): void;
 /**
  * Parses a URL query string into a key/value map.
- * @param s - Query string to parse (without leading `?` is also accepted). When `undefined`, `location.search` is used.
+ * @param s - Query string to parse (without leading `?` is also accepted). When `undefined`, `getWindowLocation().search` is used.
  * @returns An object mapping decoded keys to decoded values. Keys without `=` map to their own name; malformed percent-encodings are skipped.
  * @example
  * ```ts
@@ -1971,7 +1971,7 @@ export declare namespace ErrorHandling {
     function runtimeErrorHandler(messageOrEvent: string | ErrorEvent, filename?: string, lineno?: number, colno?: number, error?: Error): void;
     /**
      * Determines whether the current host should be treated as a development environment.
-     * @returns `true` when `window.location.hostname` is `localhost`, `127.0.0.1`, `[::1]`, or ends with `.local` / `.localhost`; `false` otherwise.
+     * @returns `true` when `getWindowLocation().hostname` is `localhost`, `127.0.0.1`, `[::1]`, or ends with `.local` / `.localhost`; `false` otherwise.
      * @remarks
      * Both {@link ErrorHandling.runtimeErrorHandler} and {@link ErrorHandling.unhandledRejectionHandler} gate their notifications on this check.
      * Override by replacing `ErrorHandling.isDevelopmentMode` at startup if a different heuristic is needed.
@@ -3712,6 +3712,22 @@ export declare function addServiceErrorRecovery(recovery: ServiceErrorRecovery):
  */
 export declare function resolveUrl(url: string): string;
 /**
+ * Overrides for the location and the history that {@link getWindowLocation} and {@link getWindowHistory} return,
+ * e.g. for tests, which replace them so that navigation is recorded instead of done, and the history goes back at
+ * once. Unlike a spy on those functions, a hook also reaches the calls inside corelib itself, e.g. of the router.
+ * A hook that returns `undefined` falls back to the window's own object.
+ */
+export declare const windowHooks: {
+    /** Returns the location to use instead of the window's, or `undefined`. */
+    location: (opt?: {
+        top?: boolean;
+    }) => Location;
+    /** Returns the history to use instead of the window's, or `undefined`. */
+    history: (opt?: {
+        top?: boolean;
+    }) => History;
+};
+/**
  * Returns the window location object.
  * Applications should read or assign the location through this function instead of
  * referencing `window.location` directly, so tests can replace it with a stub, as
@@ -3723,6 +3739,17 @@ export declare function resolveUrl(url: string): string;
 export declare function getWindowLocation(opt?: {
     top?: boolean;
 }): Location;
+/**
+ * Returns the window history object.
+ * Applications should use the history through this function instead of referencing
+ * `window.history` directly, so tests can replace it, e.g. to make `back()` take
+ * effect at once, as jsdom runs it asynchronously.
+ * @param opt - pass `{ top: true }` to get the top window's history.
+ * @returns The requested {@link History}.
+ */
+export declare function getWindowHistory(opt?: {
+    top?: boolean;
+}): History;
 /**
  * Opens an address in a new window or tab.
  *
@@ -6482,7 +6509,7 @@ export interface IClassicRouter {
     mightBeRouteRegex: RegExp;
     /**
      * Resolves the current (or provided) hash by closing/opening dialogs and dispatching `handleroute`.
-     * @param newHash - Hash to resolve; defaults to `window.location.hash` when omitted.
+     * @param newHash - Hash to resolve; defaults to `getWindowLocation().hash` when omitted.
      * @returns A status string: `"disabled"` if the router is disabled, `"skipped"` if a recent anchor click looks like a non-route hash, `"shebang"` for `!` prefixed routes, `"missinghandler"` when a handler element cannot be found, or `"calledhandler"` when a `handleroute` event was dispatched.
      */
     resolve(newHash?: string): "disabled" | "skipped" | "shebang" | "missinghandler" | "calledhandler";

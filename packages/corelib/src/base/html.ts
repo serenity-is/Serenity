@@ -1,6 +1,7 @@
 ﻿import * as sleekgrid from "@serenity-is/sleekgrid";
 import { Config } from "./config";
 import { isArrayLike, isPromiseLike } from "./system";
+import { getWindowLocation } from "./services";
 
 /**
  * Content that can be rendered as a toast/notification message or appended to the DOM.
@@ -192,7 +193,7 @@ export function setElementReadOnly(elements: Element | ArrayLike<Element>, value
 
 /**
  * Parses a URL query string into a key/value map.
- * @param s - Query string to parse (without leading `?` is also accepted). When `undefined`, `location.search` is used.
+ * @param s - Query string to parse (without leading `?` is also accepted). When `undefined`, `getWindowLocation().search` is used.
  * @returns An object mapping decoded keys to decoded values. Keys without `=` map to their own name; malformed percent-encodings are skipped.
  * @example
  * ```ts
@@ -202,7 +203,7 @@ export function setElementReadOnly(elements: Element | ArrayLike<Element>, value
 export function parseQueryString(s?: string): Record<string, string> {
     let qs: string;
     if (s === undefined)
-        qs = location.search.substring(1, location.search.length);
+        qs = getWindowLocation().search.substring(1, getWindowLocation().search.length);
     else
         qs = s || '';
     let result: Record<string, string> = {};

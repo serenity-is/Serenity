@@ -56,6 +56,19 @@ export function resolveUrl(url: string) {
 }
 
 /**
+ * Overrides for the location and the history that {@link getWindowLocation} and {@link getWindowHistory} return,
+ * e.g. for tests, which replace them so that navigation is recorded instead of done, and the history goes back at
+ * once. Unlike a spy on those functions, a hook also reaches the calls inside corelib itself, e.g. of the router.
+ * A hook that returns `undefined` falls back to the window's own object.
+ */
+export const windowHooks = {
+    /** Returns the location to use instead of the window's, or `undefined`. */
+    location: void 0 as (opt?: { top?: boolean }) => Location,
+    /** Returns the history to use instead of the window's, or `undefined`. */
+    history: void 0 as (opt?: { top?: boolean }) => History
+}
+
+/**
  * Returns the window location object.
  * Applications should read or assign the location through this function instead of
  * referencing `window.location` directly, so tests can replace it with a stub, as
@@ -65,7 +78,19 @@ export function resolveUrl(url: string) {
  * @returns The requested {@link Location}.
  */
 export function getWindowLocation(opt?: { top?: boolean }) {
-    return opt?.top ? window.top.location : window.location;
+    return windowHooks.location?.(opt) ?? (opt?.top ? window.top.location : window.location);
+}
+
+/**
+ * Returns the window history object.
+ * Applications should use the history through this function instead of referencing
+ * `window.history` directly, so tests can replace it, e.g. to make `back()` take
+ * effect at once, as jsdom runs it asynchronously.
+ * @param opt - pass `{ top: true }` to get the top window's history.
+ * @returns The requested {@link History}.
+ */
+export function getWindowHistory(opt?: { top?: boolean }): History {
+    return windowHooks.history?.(opt) ?? (opt?.top ? window.top.history : window.history);
 }
 
 /**
@@ -121,7 +146,7 @@ export function getCookie(name: string) {
  * @returns `true` if the URL shares hostname, port and protocol with `window.location`.
  */
 export function isSameOrigin(url: string) {
-    const loc = window.location;
+    const loc = getWindowLocation();
     try {
         const u = new URL(url, loc.origin);
         return u.hostname == loc.hostname &&

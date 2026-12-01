@@ -14,6 +14,7 @@ if (typeof window !== "undefined") {
     const { addLocalText, Widget } = await import("@serenity-is/corelib");
     const { mockDynamicData } = await import("./mocks");
     const { mockLocation } = await import("./location");
+    const { mockHistory } = await import("./history");
 
     // the forms, columns and lookups the server would send, from the dynamic data
     // that vitest-defaults loads into provide, once per project
@@ -26,6 +27,10 @@ if (typeof window !== "undefined") {
     // jsdom does not navigate: the location records where the page would go
     // instead, installed again before each test as a spec may restore its mocks
     beforeEach(() => mockLocation().reset());
+
+    // jsdom goes back in the history later, which would change the address of the next test: the
+    // history goes back at once, installed again and reset before each test as the location is
+    beforeEach(() => mockHistory().reset());
 
     // SERENITY_DEFER_INIT=1 runs the tests as in an application whose script init turns on
     // Widget.defaultDeferInit, to find the code that still expects the widgets to be initialized

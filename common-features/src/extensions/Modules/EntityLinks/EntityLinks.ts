@@ -1,4 +1,4 @@
-import { DialogTypeRegistry, resolveUrl, TabsExtensions } from "@serenity-is/corelib";
+import { DialogTypeRegistry, getWindowLocation, resolveUrl, TabsExtensions } from "@serenity-is/corelib";
 import type { EntityLink } from "../ServerTypes/Extensions/EntityLink";
 
 /** Whether the dialog of a link is registered, or can be loaded lazily, on this page. */
@@ -25,7 +25,7 @@ export async function openEntityLink(link: EntityLink | null | undefined): Promi
 
     if (!hasDialog(link)) {
         if (link.Url)
-            window.location.href = resolveUrl(link.Url);
+            getWindowLocation().href = resolveUrl(link.Url);
         return null;
     }
 

@@ -26,11 +26,11 @@ describe("SetPasswordPage", () => {
     });
 
     it("renders the elevate message when reason is elevate", async () => {
-        window.history.pushState({}, "", "?reason=elevate");
+        corelib.getWindowHistory().pushState({}, "", "?reason=elevate");
         await pageInit();
         const panelDiv = document.getElementById("PanelDiv");
         expect(panelDiv.querySelector("p")).toBeTruthy();
-        window.history.pushState({}, "", "/");
+        corelib.getWindowHistory().pushState({}, "", "/");
     });
 
     it("submits the send reset password request", async () => {

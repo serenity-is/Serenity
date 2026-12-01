@@ -1,5 +1,5 @@
 import { bindThis } from "@serenity-is/domwise";
-import { Dialog, Fluent, isArrayLike } from "../base";
+import { Dialog, Fluent, getWindowHistory, getWindowLocation, isArrayLike } from "../base";
 
 /**
  * Event payload for the `handleroute` event dispatched by {@link ClassicRouter}.
@@ -70,7 +70,7 @@ export interface IClassicRouter {
     mightBeRouteRegex: RegExp;
     /**
      * Resolves the current (or provided) hash by closing/opening dialogs and dispatching `handleroute`.
-     * @param newHash - Hash to resolve; defaults to `window.location.hash` when omitted.
+     * @param newHash - Hash to resolve; defaults to `getWindowLocation().hash` when omitted.
      * @returns A status string: `"disabled"` if the router is disabled, `"skipped"` if a recent anchor click looks like a non-route hash, `"shebang"` for `!` prefixed routes, `"missinghandler"` when a handler element cannot be found, or `"calledhandler"` when a `handleroute` event was dispatched.
      */
     resolve(newHash?: string): "disabled" | "skipped" | "shebang" | "missinghandler" | "calledhandler";
@@ -131,9 +131,9 @@ export class ClassicRouter implements IClassicRouter {
         newHash = newHash || '';
         newHash = newHash.replace(/^#/, '');
         newHash = (!newHash ? "" : '#' + newHash);
-        const newURL = window.location.href.replace(/#$/, '')
+        const newURL = getWindowLocation().href.replace(/#$/, '')
             .replace(/#.*$/, '') + newHash;
-        if (newURL != window.location.href) {
+        if (newURL != getWindowLocation().href) {
             if (silent) {
                 this.expectHash(newHash);
                 // the page made the change, so it knows the route of the page already
@@ -142,12 +142,12 @@ export class ClassicRouter implements IClassicRouter {
 
             if (tryBack && this.oldURL != null && this.isEquivalentUrl(this.oldURL, newURL)) {
                 this.oldURL = null;
-                window.history.back();
+                getWindowHistory().back();
                 return;
             }
 
-            this.oldURL = window.location.href;
-            window.location.hash = newHash;
+            this.oldURL = getWindowLocation().href;
+            getWindowLocation().hash = newHash;
         }
     }
 
@@ -162,22 +162,22 @@ export class ClassicRouter implements IClassicRouter {
             return;
 
         newHash = normalizeHash(newHash);
-        if (newHash === normalizeHash(window.location.hash))
+        if (newHash === normalizeHash(getWindowLocation().hash))
             return;
 
-        const state = window.history.state;
+        const state = getWindowHistory().state;
         const prevHash = state && typeof state === "object" ? state[prevHashKey] : null;
         if (prevHash === newHash ||
             (tryBack && this.oldURL != null && this.isEquivalentUrl(this.oldURL, this.urlOf(newHash)))) {
             this.oldURL = null;
             this.pageRoute = this.pageRouteOf(newHash);
             this.expectHash(newHash);
-            window.history.back();
+            getWindowHistory().back();
             return;
         }
 
         this.pageRoute = this.pageRouteOf(newHash);
-        window.history.replaceState(state, "", this.urlOf(newHash));
+        getWindowHistory().replaceState(state, "", this.urlOf(newHash));
     }
 
     /**
@@ -189,17 +189,17 @@ export class ClassicRouter implements IClassicRouter {
             return;
 
         newHash = normalizeHash(newHash);
-        const current = normalizeHash(window.location.hash);
+        const current = normalizeHash(getWindowLocation().hash);
         if (newHash === current)
             return;
 
         this.pageRoute = this.pageRouteOf(newHash);
-        window.history.pushState({ [prevHashKey]: current }, "", this.urlOf(newHash));
+        getWindowHistory().pushState({ [prevHashKey]: current }, "", this.urlOf(newHash));
     }
 
     /** The URL of the page with a hash. */
     private urlOf(hash: string) {
-        return window.location.href.replace(/#.*$/, "") + (hash ? "#" + hash : "");
+        return getWindowLocation().href.replace(/#.*$/, "") + (hash ? "#" + hash : "");
     }
 
     /** Ignores the hashchange event of a change to the hash that the router makes itself. */
@@ -211,7 +211,7 @@ export class ClassicRouter implements IClassicRouter {
     registerPageRoute(handler: PageRouteHandler): () => void {
         this.pageRoutes.push(handler);
         // e.g. a link opened the page with a route of it
-        this.pageRoute ||= this.pageRouteOf(window.location.hash);
+        this.pageRoute ||= this.pageRouteOf(getWindowLocation().hash);
         return () => {
             const index = this.pageRoutes.indexOf(handler);
             index >= 0 && this.pageRoutes.splice(index, 1);
@@ -233,7 +233,7 @@ export class ClassicRouter implements IClassicRouter {
         if (!this.enabled)
             return;
 
-        let current = window.location.hash || '';
+        let current = getWindowLocation().hash || '';
         if (current.charAt(0) == '#')
             current = current.substring(1);
 
@@ -280,7 +280,7 @@ export class ClassicRouter implements IClassicRouter {
     private onDialogOpen(ownerEl: HTMLElement | ArrayLike<HTMLElement>, element: HTMLElement | ArrayLike<HTMLElement>, dialogHash: () => string,
         byRoute?: boolean) {
         // the route of the page, e.g. "view/12", stays before the ones of the dialogs
-        const pageRoute = this.pageRouteOf(window.location.hash);
+        const pageRoute = this.pageRouteOf(getWindowLocation().hash);
         const route = pageRoute ? [pageRoute] : [];
         element = isArrayLike(element) ? element[0] : element;
         if (element &&
@@ -365,7 +365,7 @@ export class ClassicRouter implements IClassicRouter {
         }
 
         const resolvingCurrent = newHash == null;
-        newHash = newHash ?? window.location.hash ?? '';
+        newHash = newHash ?? getWindowLocation().hash ?? '';
         if (newHash.charAt(0) == '#')
             newHash = newHash.substring(1);
         const newParts = newHash.split("/+/");
@@ -373,7 +373,7 @@ export class ClassicRouter implements IClassicRouter {
         if (resolvingCurrent &&
             (this.hashAnchorClickTime && new Date().getTime() - this.hashAnchorClickTime < 100) &&
             this.hashAnchorClickValue === newHash &&
-            (newHash != '' || window.location.href.indexOf('#') >= 0) &&
+            (newHash != '' || getWindowLocation().href.indexOf('#') >= 0) &&
             newParts.length == 1 &&
             !newParts.some(x => this.mightBeRouteRegex.test(x))) {
             return "skipped";
@@ -479,7 +479,7 @@ export class ClassicRouter implements IClassicRouter {
         if (this.expectedHash != null) {
             const expected = this.expectedHash;
             this.expectedHash = null;
-            if (normalizeHash(window.location.hash) === expected)
+            if (normalizeHash(getWindowLocation().hash) === expected)
                 return;
         }
 
@@ -518,7 +518,7 @@ export class ClassicRouter implements IClassicRouter {
             return;
 
         const byRoute = this.resolvingPreRoute != null || this.pendingDialogPreHash != null;
-        dlg.dataset.qprhash = this.resolvingPreRoute ?? this.pendingDialogPreHash ?? window.location.hash;
+        dlg.dataset.qprhash = this.resolvingPreRoute ?? this.pendingDialogPreHash ?? getWindowLocation().hash;
         let owner = this.getVisibleOrHiddenByDialogs().filter(x => x !== dlg).pop();
         if (!owner)
             owner = document.documentElement;

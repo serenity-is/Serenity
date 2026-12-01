@@ -1,6 +1,6 @@
 import { bindThis } from "@serenity-is/domwise";
 import { AutoTooltips, Column, ColumnSort, FormatterContext, SleekGrid, type CellKeyboardEvent, type CellMouseEvent, type GridOptions, type GridSortEvent, type ISleekGrid } from "@serenity-is/sleekgrid";
-import { Authorization, Criteria, DataGridTexts, Fluent, ListResponse, RenderableContent, cssEscape, debounce, getInstanceType, getTypeFullName, getjQuery, nsSerenity, tryGetText, type PropertyItem, type PropertyItemsData, type RecordViewInfo, nowOrThen } from "../../base";
+import { Authorization, Criteria, DataGridTexts, Fluent, getWindowLocation, ListResponse, RenderableContent, cssEscape, debounce, getInstanceType, getTypeFullName, getjQuery, nsSerenity, tryGetText, type PropertyItem, type PropertyItemsData, type RecordViewInfo, nowOrThen } from "../../base";
 import { PubSub } from "../../base/pubsub";
 import { LayoutTimer, canLoadScriptData, getColumnsData, getColumnsDataAsync } from "../../compat";
 import { IReadOnly } from "../../interfaces";
@@ -1878,7 +1878,7 @@ export class DataGrid<TItem, P = {}> extends Widget<P> implements IDataGrid, IRe
         if ((this as any).getPersistanceKey) return ((this as any).getPersistanceKey); // compat
 
         let key = 'GridSettings:';
-        const path = window.location.pathname;
+        const path = getWindowLocation().pathname;
         if (path) {
             key += path.substring(1).split(String.fromCharCode(47)).slice(0, 2).join('/') + ':';
         }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, type Mock, type MockInstance, vi } from "vitest";
-import { Fluent } from "../base";
+import { Fluent, getWindowHistory, getWindowLocation } from "../base";
 import { ClassicRouter, Router, type IClassicRouter } from "./router";
 
 function changeJSDOMURL(url: string) {
@@ -49,8 +49,8 @@ describe("ClassicRouter.navigate", () => {
     let oldLocation: string;
 
     beforeEach(() => {
-        oldLocation = window.location.href;
-        vi.spyOn(window.history, 'back').mockImplementation(() => {});
+        oldLocation = getWindowLocation().href;
+        vi.spyOn(getWindowHistory(), 'back').mockImplementation(() => {});
     });
 
     afterEach(() => {
@@ -62,44 +62,44 @@ describe("ClassicRouter.navigate", () => {
         const router = createRouter();
         router.enabled = false;
         router.navigate("test");
-        expect(window.location.hash).toBe("");
+        expect(getWindowLocation().hash).toBe("");
     });
 
     it("should set hash for new route", () => {
         const router = createRouter();
         changeJSDOMURL("http://example.com/page");
         router.navigate("new");
-        expect(window.location.hash).toBe("#new");
+        expect(getWindowLocation().hash).toBe("#new");
     });
 
     it("should handle hash prefix", () => {
         const router = createRouter();
         changeJSDOMURL("http://example.com/page");
         router.navigate("#edit/123");
-        expect(window.location.hash).toBe("#edit/123");
+        expect(getWindowLocation().hash).toBe("#edit/123");
     });
 
     it("should handle empty hash", () => {
         const router = createRouter();
         changeJSDOMURL("http://example.com/page");
         router.navigate("");
-        expect(window.location.hash).toBe("");
+        expect(getWindowLocation().hash).toBe("");
     });
 
     it("should handle null/undefined hash", () => {
         const router = createRouter();
         changeJSDOMURL("http://example.com/page");
         router.navigate(null as any);
-        expect(window.location.hash).toBe("");
+        expect(getWindowLocation().hash).toBe("");
     });
 
     it("should try back when tryBack is true and URL matches old URL", () => {
         const router = createRouter();
         changeJSDOMURL("http://example.com/page#old");
         router.navigate("new");
-        expect(window.location.hash).toBe("#new");
+        expect(getWindowLocation().hash).toBe("#new");
         router.navigate("old", true);
-        expect(window.history.back).toHaveBeenCalled();
+        expect(getWindowHistory().back).toHaveBeenCalled();
     });
 });
 
@@ -107,7 +107,7 @@ describe("ClassicRouter.replace", () => {
     let oldLocation: string;
 
     beforeEach(() => {
-        oldLocation = window.location.href;
+        oldLocation = getWindowLocation().href;
     });
 
     afterEach(() => {
@@ -118,7 +118,7 @@ describe("ClassicRouter.replace", () => {
         const router = createRouter();
         changeJSDOMURL("http://example.com/page");
         router.replace("test");
-        expect(window.location.hash).toBe("#test");
+        expect(getWindowLocation().hash).toBe("#test");
     });
 });
 
@@ -126,7 +126,7 @@ describe("ClassicRouter.replaceLast", () => {
     let oldLocation: string;
 
     beforeEach(() => {
-        oldLocation = window.location.href;
+        oldLocation = getWindowLocation().href;
     });
 
     afterEach(() => {
@@ -137,35 +137,35 @@ describe("ClassicRouter.replaceLast", () => {
         const router = createRouter();
         router.enabled = false;
         router.replaceLast("test");
-        expect(window.location.hash).toBe("");
+        expect(getWindowLocation().hash).toBe("");
     });
 
     it("should replace last segment", () => {
         const router = createRouter();
         changeJSDOMURL("http://example.com/page#edit/123/+/details");
         router.replaceLast("summary");
-        expect(window.location.hash).toBe("#edit/123/+/summary");
+        expect(getWindowLocation().hash).toBe("#edit/123/+/summary");
     });
 
     it("should remove last segment when newHash is empty and multiple parts exist", () => {
         const router = createRouter();
         changeJSDOMURL("http://example.com/page#edit/123/+/details");
         router.replaceLast("");
-        expect(window.location.hash).toBe("#edit/123");
+        expect(getWindowLocation().hash).toBe("#edit/123");
     });
 
     it("should handle single segment", () => {
         const router = createRouter();
         changeJSDOMURL("http://example.com/page#new");
         router.replaceLast("edit/456");
-        expect(window.location.hash).toBe("#edit/456");
+        expect(getWindowLocation().hash).toBe("#edit/456");
     });
 
     it("should handle empty current hash", () => {
         const router = createRouter();
         changeJSDOMURL("http://example.com/page");
         router.replaceLast("new");
-        expect(window.location.hash).toBe("#new");
+        expect(getWindowLocation().hash).toBe("#new");
     });
 });
 
@@ -200,7 +200,7 @@ describe("ClassicRouter.resolve", () => {
     let originalURL: string;
 
     beforeEach(() => {
-        originalURL = window.location.href;
+        originalURL = getWindowLocation().href;
         changeJSDOMURL("http://example.com/page");
     });
 
@@ -332,7 +332,7 @@ describe("ClassicRouter document events (panelopen)", () => {
     let oldLocation: string;
 
     beforeEach(() => {
-        oldLocation = window.location.href;
+        oldLocation = getWindowLocation().href;
     });
 
     afterEach(() => {
@@ -478,7 +478,7 @@ describe("ClassicRouter closeHandler", () => {
     let router: ClassicRouter;
 
     beforeEach(() => {
-        oldLocation = window.location.href;
+        oldLocation = getWindowLocation().href;
         router = createRouter() as ClassicRouter;
         replaceSpy = vi.spyOn(router, 'replace').mockImplementation(() => { });
         replaceLastSpy = vi.spyOn(router, 'replaceLast').mockImplementation(() => { });
@@ -628,7 +628,7 @@ describe("ClassicRouter document click handling", () => {
         document.body.appendChild(anchor);
         anchor.setAttribute("href", "#testHash");
         anchor.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-        changeJSDOMURL(window.location.href.split('#')[0] + "#testHash");
+        changeJSDOMURL(getWindowLocation().href.split('#')[0] + "#testHash");
         expect(router.resolve(null)).toBe("skipped");
         vi.useRealTimers();
         document.body.removeChild(anchor);
@@ -643,7 +643,7 @@ describe("ClassicRouter document click handling", () => {
         anchor.setAttribute("href", "#testHash");
         anchor.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
         vi.advanceTimersByTime(150);
-        changeJSDOMURL(window.location.href.split('#')[0] + "#testHash");
+        changeJSDOMURL(getWindowLocation().href.split('#')[0] + "#testHash");
         expect(router.resolve(null)).not.toBe("skipped");
         vi.useRealTimers();
         document.body.removeChild(anchor);
@@ -656,7 +656,7 @@ describe("ClassicRouter document click handling", () => {
         document.body.appendChild(anchor);
         anchor.setAttribute("href", "#new");
         anchor.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-        changeJSDOMURL(window.location.href.split('#')[0] + "#new");
+        changeJSDOMURL(getWindowLocation().href.split('#')[0] + "#new");
         expect(router.resolve(null)).not.toBe("skipped");
         document.body.removeChild(anchor);
         router.destroy();
@@ -667,8 +667,8 @@ describe("ClassicRouter navigate silent path", () => {
     let oldLocation: string;
 
     beforeEach(() => {
-        oldLocation = window.location.href;
-        vi.spyOn(window.history, 'back').mockImplementation(() => { });
+        oldLocation = getWindowLocation().href;
+        vi.spyOn(getWindowHistory(), 'back').mockImplementation(() => { });
     });
 
     afterEach(() => {
@@ -680,7 +680,7 @@ describe("ClassicRouter navigate silent path", () => {
         changeJSDOMURL("http://example.com/page#old");
         router.navigate("new");
         router.navigate("old", true, true);
-        expect(window.history.back).toHaveBeenCalled();
+        expect(getWindowHistory().back).toHaveBeenCalled();
     });
 });
 
@@ -696,7 +696,7 @@ describe("ClassicRouter.destroy", () => {
         // After destroy, calling navigate should still work as it's a direct method call
         // but the hashchange event listener should be removed
         router.navigate("test");
-        expect(window.location.hash).toBe("#test");
+        expect(getWindowLocation().hash).toBe("#test");
     });
 });
 
@@ -704,7 +704,7 @@ describe("ClassicRouter coverage edges", () => {
     let oldLocation: string;
 
     beforeEach(() => {
-        oldLocation = window.location.href;
+        oldLocation = getWindowLocation().href;
         document.body.innerHTML = "";
     });
 
@@ -775,7 +775,7 @@ describe("ClassicRouter history entries of dialogs", () => {
     let router: ClassicRouter;
 
     beforeEach(() => {
-        oldLocation = window.location.href;
+        oldLocation = getWindowLocation().href;
         document.body.innerHTML = "";
         // the singleton handles the dialog events of the document too
         Router.enabled = false;
@@ -807,24 +807,24 @@ describe("ClassicRouter history entries of dialogs", () => {
     }
 
     it("replaces the entry of the history instead of adding one", () => {
-        const push = vi.spyOn(window.history, "pushState");
-        const replace = vi.spyOn(window.history, "replaceState");
+        const push = vi.spyOn(getWindowHistory(), "pushState");
+        const replace = vi.spyOn(getWindowHistory(), "replaceState");
         router.replace("other");
-        expect(window.location.hash).toBe("#other");
+        expect(getWindowLocation().hash).toBe("#other");
         expect(replace).toHaveBeenCalled();
         expect(push).not.toHaveBeenCalled();
     });
 
     it("adds an entry for a dialog the user opened, which knows the hash before it", () => {
-        const push = vi.spyOn(window.history, "pushState");
+        const push = vi.spyOn(getWindowHistory(), "pushState");
         const panel = openPanel();
-        expect(window.location.hash).toBe("#" + panel.dataset.qroute);
+        expect(getWindowLocation().hash).toBe("#" + panel.dataset.qroute);
         expect(push).toHaveBeenCalledWith({ qrouterPrevHash: "base" }, "", expect.stringMatching(/#!\w+$/));
     });
 
     it("goes back to the entry before a dialog when it closes, so it leaves no entry behind", () => {
-        const back = vi.spyOn(window.history, "back").mockImplementation(() => { });
-        const replace = vi.spyOn(window.history, "replaceState");
+        const back = vi.spyOn(getWindowHistory(), "back").mockImplementation(() => { });
+        const replace = vi.spyOn(getWindowHistory(), "replaceState");
         const panel = openPanel();
         closePanel(panel);
         // the routers of other tests, which are not destroyed, handle the event too
@@ -833,12 +833,12 @@ describe("ClassicRouter history entries of dialogs", () => {
     });
 
     it("replaces the entry when the dialog closes on another entry than its own", () => {
-        const back = vi.spyOn(window.history, "back").mockImplementation(() => { });
+        const back = vi.spyOn(getWindowHistory(), "back").mockImplementation(() => { });
         const panel = openPanel();
-        window.history.replaceState(null, "", "#elsewhere");
+        getWindowHistory().replaceState(null, "", "#elsewhere");
         closePanel(panel);
         expect(back).not.toHaveBeenCalled();
-        expect(window.location.hash).toBe("#base");
+        expect(getWindowLocation().hash).toBe("#base");
     });
 
     it("ignores the hashchange event of a change it made itself, but not another one", () => {
@@ -860,7 +860,7 @@ describe("ClassicRouter page routes", () => {
     let unregister: () => void;
 
     beforeEach(() => {
-        oldLocation = window.location.href;
+        oldLocation = getWindowLocation().href;
         document.body.innerHTML = "";
         Router.enabled = false;
         router = createRouter() as ClassicRouter;
@@ -906,7 +906,7 @@ describe("ClassicRouter page routes", () => {
         panel.classList.add("panel-body");
         // directly, as the routers of other tests, which are not destroyed, handle the event of the document first
         router["onDialogOpen"](document.documentElement, panel, () => "!x");
-        expect(window.location.hash).toBe("#view/2/+/!x");
+        expect(getWindowLocation().hash).toBe("#view/2/+/!x");
     });
 
     it("does not call its handler for a change the page made itself", () => {

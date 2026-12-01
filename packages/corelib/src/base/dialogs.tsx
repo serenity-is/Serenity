@@ -5,6 +5,7 @@ import { htmlEncode, sanitizeHtml, type RenderableContent } from "./html";
 import { iconClassName, type IconClassName } from "./icons";
 import { localText } from "./localtext";
 import { isArrayLike, isPromiseLike, omitUndefined } from "./system";
+import { getWindowHistory } from "./services";
 
 /**
  * Options that describe a single button rendered in a {@link Dialog} footer.
@@ -986,8 +987,8 @@ function openPanel(element: HTMLElement | ArrayLike<HTMLElement>, uniqueName?: s
         // was when the entry was added, i.e. with its content hidden, so the page, which is the current entry until
         // then, leaves its position to this code (scrollRestoration is a setting of the current history entry)
         panel.dataset.panelscrolltop = "" + scrollTop;
-        if ("scrollRestoration" in history)
-            history.scrollRestoration = "manual";
+        if ("scrollRestoration" in getWindowHistory())
+            getWindowHistory().scrollRestoration = "manual";
         const top = panel.getBoundingClientRect().top;
         if (top < 0) {
             const panelTop = scroller.scrollTop + top;
