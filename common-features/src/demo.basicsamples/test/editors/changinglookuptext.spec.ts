@@ -84,8 +84,8 @@ describe("ChangingLookupTextDialog", () => {
         const form = wrapper.actual["form"] as ChangingLookupTextForm;
         form.ProductID.value = 1 as any;
         form.ProductID.element.trigger("change");
-        await new Promise(resolve => setTimeout(resolve, 20));
-        expect(form.UnitPrice.value).toBe(18.5);
+        // the handler awaits the product lookup
+        await vi.waitFor(() => expect(form.UnitPrice.value).toBe(18.5), { timeout: 5000 });
         wrapper.actual.destroy();
     });
 
@@ -94,8 +94,10 @@ describe("ChangingLookupTextDialog", () => {
         const form = wrapper.actual["form"] as ChangingLookupTextForm;
         form.UnitPrice.value = 99 as any;
         form.ProductID.value = null;
+        // the handler returns at once without a product, before it would await the lookup
+        const getLookup = vi.spyOn(ProductRow, "getLookupAsync");
         form.ProductID.element.trigger("change");
-        await new Promise(resolve => setTimeout(resolve, 20));
+        expect(getLookup).not.toHaveBeenCalled();
         expect(form.UnitPrice.value).toBe(99);
         wrapper.actual.destroy();
     });

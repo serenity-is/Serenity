@@ -43,10 +43,24 @@ describe("EmployeeListFormatter", () => {
 
     it("resets the lookup when loading fails", async () => {
         const formatter = new EmployeeListFormatter();
-        vi.spyOn(EmployeeRow, "getLookupAsync").mockRejectedValue(new Error("fail"));
+        const getLookup = vi.spyOn(EmployeeRow, "getLookupAsync").mockRejectedValueOnce(new Error("fail"));
         const result = formatter.format(formatterContext({ value: [1] }));
         expect(result).toBeTruthy();
-        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(getLookup).toHaveBeenCalledTimes(1);
+
+        // once the failure resets the pending load, the next format loads the lookup again
+        let nested: any;
+        const grid = {
+            invalidate: () => {
+                nested = formatter.format(formatterContext({ value: [1] }));
+            }
+        };
+        await vi.waitFor(() => {
+            formatter.format(formatterContext({ value: [1], grid: grid as any }));
+            expect(getLookup).toHaveBeenCalledTimes(2);
+        }, { timeout: 5000 });
+        await vi.waitFor(() => expect(nested).toBeTruthy(), { timeout: 5000 });
+        expect(render(nested)).toBe("John");
         vi.restoreAllMocks();
     });
 });
