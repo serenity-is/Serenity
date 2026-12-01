@@ -518,8 +518,8 @@ describe("EntityGrid row navigation", () => {
         return { key: "Enter", preventDefault: vi.fn(), stopImmediatePropagation: vi.fn(), ...opt } as any;
     }
 
-    function rowGrid(options: Record<string, unknown> = { enableCellNavigation: "row" }) {
-        const grid = new RowGrid({});
+    async function rowGrid(options: Record<string, unknown> = { enableCellNavigation: "row" }) {
+        const grid = await new RowGrid({}).initAsync();
         grid.sleekGrid.setOptions(options);
         vi.spyOn(grid.view, "getItem").mockImplementation((row: number) => row === 0 ? { ID: 5 } :
             row === 1 ? { __group: true, __nonDataRow: true } : undefined);
@@ -527,8 +527,8 @@ describe("EntityGrid row navigation", () => {
         return { grid, editItem };
     }
 
-    it("opens the dialog of the row of the cursor on Enter, and stops the grid from handling the key", () => {
-        const { grid, editItem } = rowGrid();
+    it("opens the dialog of the row of the cursor on Enter, and stops the grid from handling the key", async () => {
+        const { grid, editItem } = await rowGrid();
         const e = enterEvent();
         grid["onKeyDown"](e, 0, 2);
 
@@ -537,8 +537,8 @@ describe("EntityGrid row navigation", () => {
         expect(e.stopImmediatePropagation).toHaveBeenCalled();
     });
 
-    it("gets the key from the onKeyDown event of the grid, with the row and cell of the cursor", () => {
-        const { grid, editItem } = rowGrid();
+    it("gets the key from the onKeyDown event of the grid, with the row and cell of the cursor", async () => {
+        const { grid, editItem } = await rowGrid();
         const onKeyDown = vi.spyOn(grid as any, "onKeyDown");
         const e = { ...enterEvent(), row: 0, cell: 1 };
 
@@ -548,16 +548,16 @@ describe("EntityGrid row navigation", () => {
         expect(editItem).toHaveBeenCalledWith(5);
     });
 
-    it("leaves Enter alone with cell navigation, in an editable grid, with a modifier, or on a group row", () => {
-        const cells = rowGrid({ enableCellNavigation: true });
+    it("leaves Enter alone with cell navigation, in an editable grid, with a modifier, or on a group row", async () => {
+        const cells = await rowGrid({ enableCellNavigation: true });
         cells.grid["onKeyDown"](enterEvent(), 0, 0);
         expect(cells.editItem).not.toHaveBeenCalled();
 
-        const editable = rowGrid({ enableCellNavigation: "row", editable: true });
+        const editable = await rowGrid({ enableCellNavigation: "row", editable: true });
         editable.grid["onKeyDown"](enterEvent(), 0, 0);
         expect(editable.editItem).not.toHaveBeenCalled();
 
-        const rows = rowGrid();
+        const rows = await rowGrid();
         rows.grid["onKeyDown"](enterEvent({ ctrlKey: true }), 0, 0);
         rows.grid["onKeyDown"](enterEvent(), 1, 0);
         rows.grid["onKeyDown"](enterEvent(), 2, 0);

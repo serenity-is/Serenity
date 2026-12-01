@@ -48,8 +48,8 @@ class SortableTree extends TestCheckTree {
 }
 
 describe("CheckTreeEditor", () => {
-    it("builds the tree and returns selected values", () => {
-        const editor = new TestCheckTree({ element: el => document.body.appendChild(el) } as any);
+    it("builds the tree and returns selected values", async () => {
+        const editor = await new TestCheckTree({ element: el => document.body.appendChild(el) } as any).initAsync();
         expect(editor.domNode.classList.contains("s-CheckTreeEditor")).toBe(true);
         expect(editor.value).toEqual(["1"]);
         editor.value = ["2"];
@@ -59,8 +59,8 @@ describe("CheckTreeEditor", () => {
         editor.destroy();
     });
 
-    it("serializes delimited edit values", () => {
-        const editor = new TestCheckTree({ element: el => document.body.appendChild(el), delimited: true } as any);
+    it("serializes delimited edit values", async () => {
+        const editor = await new TestCheckTree({ element: el => document.body.appendChild(el), delimited: true } as any).initAsync();
         const target: any = {};
         editor.getEditValue({ name: "Field" } as any, target);
         expect(target.Field).toBe("1");
@@ -69,8 +69,8 @@ describe("CheckTreeEditor", () => {
         editor.destroy();
     });
 
-    it("serializes non-delimited edit values as arrays", () => {
-        const editor = new TestCheckTree({ element: el => document.body.appendChild(el) } as any);
+    it("serializes non-delimited edit values as arrays", async () => {
+        const editor = await new TestCheckTree({ element: el => document.body.appendChild(el) } as any).initAsync();
         const target: any = {};
         editor.getEditValue({ name: "Field" } as any, target);
         expect(target.Field).toEqual(["1"]);
@@ -79,8 +79,8 @@ describe("CheckTreeEditor", () => {
         editor.destroy();
     });
 
-    it("computes selection helpers on the tree", () => {
-        const editor = new TestCheckTree({ element: el => document.body.appendChild(el) } as any);
+    it("computes selection helpers on the tree", async () => {
+        const editor = await new TestCheckTree({ element: el => document.body.appendChild(el) } as any).initAsync();
         expect(editor["allItemsSelected"]()).toBe(false);
         expect(editor["anyDescendantsSelected"]({ children: [], isSelected: true } as any)).toBe(false);
         expect(editor["anyDescendantsSelected"]({ children: [{ isSelected: true } as any] } as any)).toBe(true);
@@ -89,8 +89,8 @@ describe("CheckTreeEditor", () => {
         editor.destroy();
     });
 
-    it("computes three-state flags from descendant selection", () => {
-        const editor = new ThreeStateTree({ element: el => document.body.appendChild(el) } as any);
+    it("computes three-state flags from descendant selection", async () => {
+        const editor = await new ThreeStateTree({ element: el => document.body.appendChild(el) } as any).initAsync();
         const items = editor.view.getItems() as TestItem[];
         const parent = items.find(x => x.id === "1");
         expect(parent).toBeTruthy();
@@ -99,8 +99,8 @@ describe("CheckTreeEditor", () => {
         editor.destroy();
     });
 
-    it("sorts selected items to the top when enabled", () => {
-        const editor = new SortableTree({ element: el => document.body.appendChild(el) } as any);
+    it("sorts selected items to the top when enabled", async () => {
+        const editor = await new SortableTree({ element: el => document.body.appendChild(el) } as any).initAsync();
         editor.value = ["1"];
         const items = editor.view.getItems() as TestItem[];
         expect(items[0].id).toBe("1");
@@ -108,8 +108,8 @@ describe("CheckTreeEditor", () => {
         editor.destroy();
     });
 
-    it("toggles readonly state", () => {
-        const editor = new TestCheckTree({ element: el => document.body.appendChild(el) } as any);
+    it("toggles readonly state", async () => {
+        const editor = await new TestCheckTree({ element: el => document.body.appendChild(el) } as any).initAsync();
         expect(!!editor.get_readOnly()).toBe(false);
         editor.set_readOnly(true);
         expect(!!editor.get_readOnly()).toBe(true);
@@ -118,8 +118,8 @@ describe("CheckTreeEditor", () => {
         editor.destroy();
     });
 
-    it("toggles a subtree through a check box click", () => {
-        const editor = new TestCheckTree({ element: el => document.body.appendChild(el) } as any);
+    it("toggles a subtree through a check box click", async () => {
+        const editor = await new TestCheckTree({ element: el => document.body.appendChild(el) } as any).initAsync();
         const checkBox = document.createElement("span");
         checkBox.className = "check-box";
         const event = { target: checkBox, preventDefault: vi.fn(), isDefaultPrevented: () => false } as any;
@@ -127,8 +127,8 @@ describe("CheckTreeEditor", () => {
         editor.destroy();
     });
 
-    it("applies readonly to check box clicks", () => {
-        const editor = new TestCheckTree({ element: el => document.body.appendChild(el) } as any);
+    it("applies readonly to check box clicks", async () => {
+        const editor = await new TestCheckTree({ element: el => document.body.appendChild(el) } as any).initAsync();
         editor.set_readOnly(true);
         const checkBox = document.createElement("span");
         checkBox.className = "check-box";
@@ -137,21 +137,21 @@ describe("CheckTreeEditor", () => {
         editor.destroy();
     });
 
-    it("reports all items selected when every row is selected", () => {
-        const editor = new TestCheckTree({ element: el => document.body.appendChild(el) } as any);
+    it("reports all items selected when every row is selected", async () => {
+        const editor = await new TestCheckTree({ element: el => document.body.appendChild(el) } as any).initAsync();
         editor.value = ["1", "2", "3"];
         expect(editor["allItemsSelected"]()).toBe(true);
         editor.destroy();
     });
 
-    it("constructs a bare tree with no items", () => {
-        const editor = new CheckTreeEditor<any, any>({ element: el => document.body.appendChild(el) } as any);
+    it("constructs a bare tree with no items", async () => {
+        const editor = await new CheckTreeEditor<any, any>({ element: el => document.body.appendChild(el) } as any).initAsync();
         expect(editor.value).toEqual([]);
         editor.destroy();
     });
 
-    it("selects and deselects all rows through the select-all button", () => {
-        const editor = new TestCheckTree({ element: el => document.body.appendChild(el) } as any);
+    it("selects and deselects all rows through the select-all button", async () => {
+        const editor = await new TestCheckTree({ element: el => document.body.appendChild(el) } as any).initAsync();
         const btn = editor.domNode.querySelector(".select-all-button") as HTMLElement;
         btn?.click();
         expect(editor.value).toEqual(["1", "2", "3"]);
@@ -160,8 +160,8 @@ describe("CheckTreeEditor", () => {
         editor.destroy();
     });
 
-    it("unchecks a checked item through a check box click", () => {
-        const editor = new TestCheckTree({ element: el => document.body.appendChild(el) } as any);
+    it("unchecks a checked item through a check box click", async () => {
+        const editor = await new TestCheckTree({ element: el => document.body.appendChild(el) } as any).initAsync();
         const checkBox = document.createElement("span");
         checkBox.className = "check-box checked";
         const event = { target: checkBox, preventDefault: vi.fn(), isDefaultPrevented: () => false } as any;
@@ -177,53 +177,53 @@ describe("CheckLookupEditor", () => {
         document.body.innerHTML = "";
     });
 
-    it("loads items from a lookup and selects values", () => {
+    it("loads items from a lookup and selects values", async () => {
         setScriptData("Lookup.Test.Lookup", makeLookup([
             { Id: 1, Name: "One", ParentId: null },
             { Id: 2, Name: "Two", ParentId: 1 }
         ]));
-        const editor = new CheckLookupEditor({ element: el => document.body.appendChild(el), lookupKey: "Test.Lookup" } as any);
+        const editor = await new CheckLookupEditor({ element: el => document.body.appendChild(el), lookupKey: "Test.Lookup" } as any).initAsync();
         expect(editor.view.getItems().length).toBe(2);
         editor.value = ["1"];
         expect(editor.value).toEqual(["1"]);
         editor.destroy();
     });
 
-    it("filters lookup items by cascade and filter values", () => {
+    it("filters lookup items by cascade and filter values", async () => {
         setScriptData("Lookup.Test.Lookup", makeLookup([
             { Id: 1, Name: "One", ParentId: "A", Kind: "X" },
             { Id: 2, Name: "Two", ParentId: "B", Kind: "Y" },
             { Id: 3, Name: "Three", ParentId: "A", Kind: "Y" }
         ]));
-        const editor = new CheckLookupEditor({
+        const editor = await new CheckLookupEditor({
             element: el => document.body.appendChild(el),
             lookupKey: "Test.Lookup",
             cascadeField: "ParentId",
             cascadeValue: "A",
             filterField: "Kind",
             filterValue: "X"
-        } as any);
+        } as any).initAsync();
         const items = editor.view.getItems();
         expect(items.length).toBe(1);
         expect(items[0].id).toBe("1");
         editor.destroy();
     });
 
-    it("relays script data changes to refresh items", () => {
+    it("relays script data changes to refresh items", async () => {
         setScriptData("Lookup.Test.Lookup", makeLookup([{ Id: 1, Name: "One" }]));
-        const editor = new CheckLookupEditor({ element: el => document.body.appendChild(el), lookupKey: "Test.Lookup" } as any);
+        const editor = await new CheckLookupEditor({ element: el => document.body.appendChild(el), lookupKey: "Test.Lookup" } as any).initAsync();
         setScriptData("Lookup.Test.Lookup", makeLookup([{ Id: 1, Name: "One" }, { Id: 2, Name: "Two" }]));
         document.dispatchEvent(new Event("scriptdatachange.Lookup.Test.Lookup"));
         expect(editor.view.getItems().length).toBe(2);
         editor.destroy();
     });
 
-    it("runs the quick search filter", () => {
+    it("runs the quick search filter", async () => {
         setScriptData("Lookup.Test.Lookup", makeLookup([
             { Id: 1, Name: "One" },
             { Id: 2, Name: "Two" }
         ]));
-        const editor = new CheckLookupEditor({ element: el => document.body.appendChild(el), lookupKey: "Test.Lookup" } as any);
+        const editor = await new CheckLookupEditor({ element: el => document.body.appendChild(el), lookupKey: "Test.Lookup" } as any).initAsync();
         const done = vi.fn();
         quickSearch.search({ query: "one", done });
         expect(done).toHaveBeenCalledWith(true);
@@ -232,19 +232,19 @@ describe("CheckLookupEditor", () => {
         editor.destroy();
     });
 
-    it("adjusts buttons based on hideSearch and showSelectAll options", () => {
+    it("adjusts buttons based on hideSearch and showSelectAll options", async () => {
         setScriptData("Lookup.Test.Lookup", makeLookup([{ Id: 1, Name: "One" }]));
-        const editor = new CheckLookupEditor({ element: el => document.body.appendChild(el), lookupKey: "Test.Lookup", hideSearch: true } as any);
+        const editor = await new CheckLookupEditor({ element: el => document.body.appendChild(el), lookupKey: "Test.Lookup", hideSearch: true } as any).initAsync();
         expect(editor["getButtons"]()).toBeNull();
         editor.destroy();
-        const withSelectAll = new CheckLookupEditor({ element: el => document.body.appendChild(el), lookupKey: "Test.Lookup", showSelectAll: true } as any);
+        const withSelectAll = await new CheckLookupEditor({ element: el => document.body.appendChild(el), lookupKey: "Test.Lookup", showSelectAll: true } as any).initAsync();
         expect(withSelectAll["getButtons"]()).not.toBeNull();
         withSelectAll.destroy();
     });
 
-    it("manages cascade and filter options", () => {
+    it("manages cascade and filter options", async () => {
         setScriptData("Lookup.Test.Lookup", makeLookup([{ Id: 1, Name: "One" }]));
-        const editor = new CheckLookupEditor({ element: el => document.body.appendChild(el), lookupKey: "Test.Lookup" } as any);
+        const editor = await new CheckLookupEditor({ element: el => document.body.appendChild(el), lookupKey: "Test.Lookup" } as any).initAsync();
         editor.cascadeFrom = "Parent";
         expect(editor.cascadeFrom).toBe("Parent");
         expect(editor.cascadeField).toBe("Parent");
@@ -261,9 +261,9 @@ describe("CheckLookupEditor", () => {
         editor.destroy();
     });
 
-    it("unbinds the cascade link on destroy", () => {
+    it("unbinds the cascade link on destroy", async () => {
         setScriptData("Lookup.Test.Lookup", makeLookup([{ Id: 1, Name: "One" }]));
-        const editor = new CheckLookupEditor({ element: el => document.body.appendChild(el), lookupKey: "Test.Lookup", cascadeFrom: "Parent" } as any);
+        const editor = await new CheckLookupEditor({ element: el => document.body.appendChild(el), lookupKey: "Test.Lookup", cascadeFrom: "Parent" } as any).initAsync();
         cascadeLink.parentIDs.length = 0;
 
         editor.destroy();

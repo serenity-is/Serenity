@@ -138,11 +138,11 @@ describe("PropertyDialog", () => {
     });
 
     describe("constructor", () => {
-        it("creates a PropertyDialog instance", () => {
+        it("creates a PropertyDialog instance", async () => {
             class TestDialog extends PropertyDialog<any, any> {
                 getPropertyItemsData() { return mockPropertyItemsData(); }
             }
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             expect(dialog).toBeInstanceOf(PropertyDialog);
             expect(dialog["propertyItemsData"]).toBeDefined();
             dialog.destroy();
@@ -150,11 +150,11 @@ describe("PropertyDialog", () => {
     });
 
     describe("destroy", () => {
-        it("destroys propertyGrid and calls super.destroy", () => {
+        it("destroys propertyGrid and calls super.destroy", async () => {
             class TestDialog extends PropertyDialog<any, any> {
                 getPropertyItemsData() { return mockPropertyItemsData(); }
             }
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             const pgDestroy = vi.fn();
             dialog["propertyGrid"] = { destroy: pgDestroy } as any;
             
@@ -163,41 +163,41 @@ describe("PropertyDialog", () => {
             expect(dialog["propertyGrid"]).toBeNull();
         });
 
-        it("handles destroy when propertyGrid is null", () => {
+        it("handles destroy when propertyGrid is null", async () => {
             class TestDialog extends PropertyDialog<any, any> {
                 getPropertyItemsData() { return mockPropertyItemsData(); }
             }
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             expect(() => dialog.destroy()).not.toThrow();
         });
     });
 
     describe("isClosable / isStatic", () => {
-        it("isClosable returns true when not static", () => {
+        it("isClosable returns true when not static", async () => {
             class TestDialog extends PropertyDialog<any, any> {
                 getPropertyItemsData() { return mockPropertyItemsData(); }
             }
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             expect(isClosable(dialog)).toBe(true);
             dialog.destroy();
         });
 
-        it("isStatic returns false by default", () => {
+        it("isStatic returns false by default", async () => {
             class TestDialog extends PropertyDialog<any, any> {
                 getPropertyItemsData() { return mockPropertyItemsData(); }
             }
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             expect(isStatic(dialog)).toBe(false);
             dialog.destroy();
         });
     });
 
     describe("getDialogOptions", () => {
-        it("returns dialog options with width 400", () => {
+        it("returns dialog options with width 400", async () => {
             class TestDialog extends PropertyDialog<any, any> {
                 getPropertyItemsData() { return mockPropertyItemsData(); }
             }
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             const options = getDialogOptions(dialog);
             expect(options.width).toBe(400);
             dialog.destroy();
@@ -205,33 +205,33 @@ describe("PropertyDialog", () => {
     });
 
     describe("getDialogButtons", () => {
-        it("returns OK and Cancel buttons", () => {
+        it("returns OK and Cancel buttons", async () => {
             class TestDialog extends PropertyDialog<any, any> {
                 getPropertyItemsData() { return mockPropertyItemsData(); }
             }
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             const buttons = getDialogButtons(dialog);
             expect(buttons).toHaveLength(2);
             dialog.destroy();
         });
 
-        it("returns empty array for StaticPanel", () => {
+        it("returns empty array for StaticPanel", async () => {
             // Can't easily test StaticPanelAttribute via getDialogButtons since it checks
             // getCustomAttribute, but we can verify the isStatic path
             class TestDialog extends PropertyDialog<any, any> {
                 getPropertyItemsData() { return mockPropertyItemsData(); }
             }
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             const buttons = getDialogButtons(dialog);
             expect(buttons.length).toBe(2); // OK + Cancel
             dialog.destroy();
         });
 
-        it("OK button click calls okClick", () => {
+        it("OK button click calls okClick", async () => {
             class TestDialog extends PropertyDialog<any, any> {
                 getPropertyItemsData() { return mockPropertyItemsData(); }
             }
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             const okSpy = vi.fn();
             dialog["okClick"] = okSpy;
             
@@ -247,11 +247,11 @@ describe("PropertyDialog", () => {
     });
 
     describe("okClick", () => {
-        it("calls okClickValidated if validateBeforeSave passes", () => {
+        it("calls okClickValidated if validateBeforeSave passes", async () => {
             class TestDialog extends PropertyDialog<any, any> {
                 getPropertyItemsData() { return mockPropertyItemsData(); }
             }
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             const validatedSpy = vi.fn();
             dialog["okClickValidated"] = validatedSpy;
             dialog["validateBeforeSave"] = vi.fn(() => true) as any;
@@ -261,11 +261,11 @@ describe("PropertyDialog", () => {
             dialog.destroy();
         });
 
-        it("does not call okClickValidated if validateBeforeSave fails", () => {
+        it("does not call okClickValidated if validateBeforeSave fails", async () => {
             class TestDialog extends PropertyDialog<any, any> {
                 getPropertyItemsData() { return mockPropertyItemsData(); }
             }
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             const validatedSpy = vi.fn();
             dialog["okClickValidated"] = validatedSpy;
             dialog["validateBeforeSave"] = vi.fn(() => false) as any;
@@ -277,11 +277,11 @@ describe("PropertyDialog", () => {
     });
 
     describe("okClickValidated", () => {
-        it("closes dialog with 'ok'", () => {
+        it("closes dialog with 'ok'", async () => {
             class TestDialog extends PropertyDialog<any, any> {
                 getPropertyItemsData() { return mockPropertyItemsData(); }
             }
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             const closeSpy = vi.fn();
             dialog["dialogClose"] = closeSpy;
             
@@ -292,11 +292,11 @@ describe("PropertyDialog", () => {
     });
 
     describe("cancelClick", () => {
-        it("closes dialog with 'cancel'", () => {
+        it("closes dialog with 'cancel'", async () => {
             class TestDialog extends PropertyDialog<any, any> {
                 getPropertyItemsData() { return mockPropertyItemsData(); }
             }
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             const closeSpy = vi.fn();
             dialog["dialogClose"] = closeSpy;
             
@@ -307,11 +307,11 @@ describe("PropertyDialog", () => {
     });
 
     describe("validateBeforeSave", () => {
-        it("returns true when validator.form() passes", () => {
+        it("returns true when validator.form() passes", async () => {
             class TestDialog extends PropertyDialog<any, any> {
                 getPropertyItemsData() { return mockPropertyItemsData(); }
             }
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             dialog["validator"] = { form: vi.fn(() => true) } as any;
             
             expect(validateBeforeSave(dialog)).toBe(true);
@@ -320,55 +320,55 @@ describe("PropertyDialog", () => {
     });
 
     describe("getFormKey", () => {
-        it("returns form key based on class name", () => {
+        it("returns form key based on class name", async () => {
             class TestDialog extends PropertyDialog<any, any> {
                 getPropertyItemsData() { return mockPropertyItemsData(); }
                 static [Symbol.typeInfo] = this.registerClass("MyProject.Test.TestDialog");
             }
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             expect(getFormKey(dialog)).toBe("Test.Test");
             dialog.destroy();
         });
 
-        it("handles Panel suffix", () => {
+        it("handles Panel suffix", async () => {
             class TestPanel extends PropertyDialog<any, any> {
                 getPropertyItemsData() { return mockPropertyItemsData(); }
                 static [Symbol.typeInfo] = this.registerClass("MyProject.Test.TestPanel");
             }
-            const dialog = new TestPanel({});
+            const dialog = await new TestPanel({}).initAsync();
             expect(getFormKey(dialog)).toBe("Test.Test");
             dialog.destroy();
         });
     });
 
     describe("getPropertyItems", () => {
-        it("returns items from propertyItemsData", () => {
+        it("returns items from propertyItemsData", async () => {
             class TestDialog extends PropertyDialog<any, any> {
                 getPropertyItemsData() { return mockPropertyItemsData(); }
             }
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             expect(getPropertyItems(dialog)).toEqual([]);
             dialog.destroy();
         });
 
-        it("returns items from custom data", () => {
+        it("returns items from custom data", async () => {
             const items: PropertyItem[] = [{ name: "test", title: "Test" }];
             class TestDialog extends PropertyDialog<any, any> {
                 getPropertyItemsData() { return { items, additionalItems: [] }; }
             }
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             expect(getPropertyItems(dialog)).toEqual(items);
             dialog.destroy();
         });
     });
 
     describe("getPropertyGridOptions", () => {
-        it("returns options with correct localTextPrefix", () => {
+        it("returns options with correct localTextPrefix", async () => {
             class TestDialog extends PropertyDialog<any, any> {
                 getPropertyItemsData() { return mockPropertyItemsData(); }
                 static [Symbol.typeInfo] = this.registerClass("MyProject.Test.TestDialog");
             }
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             const options = getPropertyGridOptions(dialog);
             expect(options.mode).toBe(1);
             expect(options.localTextPrefix).toBe("Forms.Test.Test.");
@@ -378,7 +378,7 @@ describe("PropertyDialog", () => {
     });
 
     describe("getPropertyItemsData", () => {
-        it("returns empty items by default", () => {
+        it("returns empty items by default", async () => {
             const items: PropertyItem[] = [];
             class TestDialog extends PropertyDialog<any, any> {
                 getPropertyItems() { return items; }
@@ -386,7 +386,7 @@ describe("PropertyDialog", () => {
                 protected getPropertyItemsData() { return { items, additionalItems: [] }; }
             }
             
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             // The constructor already called getPropertyItemsData
             expect(dialog["propertyItemsData"]?.items).toEqual(items);
             dialog.destroy();
@@ -394,11 +394,11 @@ describe("PropertyDialog", () => {
     });
 
     describe("getSaveEntity", () => {
-        it("returns an entity object", () => {
+        it("returns an entity object", async () => {
             class TestDialog extends PropertyDialog<any, any> {
                 getPropertyItemsData() { return mockPropertyItemsData(); }
             }
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             const entity = getSaveEntity(dialog);
             expect(entity).toBeDefined();
             expect(typeof entity).toBe("object");
@@ -407,11 +407,11 @@ describe("PropertyDialog", () => {
     });
 
     describe("loadInitialEntity", () => {
-        it("calls propertyGrid.load with empty object", () => {
+        it("calls propertyGrid.load with empty object", async () => {
             class TestDialog extends PropertyDialog<any, any> {
                 getPropertyItemsData() { return mockPropertyItemsData(); }
             }
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             const loadSpy = vi.fn();
             dialog["propertyGrid"] = { load: loadSpy, destroy: vi.fn() } as any;
             
@@ -420,22 +420,22 @@ describe("PropertyDialog", () => {
             dialog.destroy();
         });
 
-        it("handles when propertyGrid is null", () => {
+        it("handles when propertyGrid is null", async () => {
             class TestDialog extends PropertyDialog<any, any> {
                 getPropertyItemsData() { return mockPropertyItemsData(); }
             }
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             expect(() => loadInitialEntity(dialog)).not.toThrow();
             dialog.destroy();
         });
     });
 
     describe("propertyItemsReady", () => {
-        it("calls initPropertyGrid and loadInitialEntity", () => {
+        it("calls initPropertyGrid and loadInitialEntity", async () => {
             class TestDialog extends PropertyDialog<any, any> {
                 getPropertyItemsData() { return mockPropertyItemsData(); }
             }
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             const initPgSpy = vi.fn();
             const loadInitSpy = vi.fn();
             dialog["initPropertyGrid"] = initPgSpy;
@@ -449,43 +449,43 @@ describe("PropertyDialog", () => {
     });
 
     describe("entity / entityId", () => {
-        it("default entity is undefined before load", () => {
+        it("default entity is undefined before load", async () => {
             class TestDialog extends PropertyDialog<any, any> {
                 getPropertyItemsData() { return mockPropertyItemsData(); }
             }
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             // Entity is only set after loadInitialEntity is called
             expect(dialog.entity).toBeUndefined();
             dialog.destroy();
         });
 
-        it("default entityId is undefined", () => {
+        it("default entityId is undefined", async () => {
             class TestDialog extends PropertyDialog<any, any> {
                 getPropertyItemsData() { return mockPropertyItemsData(); }
             }
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             expect(dialog.entityId).toBeUndefined();
             dialog.destroy();
         });
     });
 
     describe("updateTitle", () => {
-        it("does nothing", () => {
+        it("does nothing", async () => {
             class TestDialog extends PropertyDialog<any, any> {
                 getPropertyItemsData() { return mockPropertyItemsData(); }
             }
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             expect(() => updateTitle(dialog)).not.toThrow();
             dialog.destroy();
         });
     });
 
     describe("initPropertyGrid", () => {
-        it("creates propertyGrid during construction via renderContents", () => {
+        it("creates propertyGrid during construction via renderContents", async () => {
             class TestDialog extends PropertyDialog<any, any> {
                 getPropertyItemsData() { return { items: [], additionalItems: [] } };
             }
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             // renderContents creates a PropertyGrid div, so initPropertyGrid creates the widget
             expect(dialog["propertyGrid"]).toBeTruthy();
             dialog.destroy();
@@ -494,99 +494,99 @@ describe("PropertyDialog", () => {
 });
 
 describe("PropertyDialog additional branches", () => {
-    it("getFormKey returns raw name when no Dialog/Panel suffix", () => {
+    it("getFormKey returns raw name when no Dialog/Panel suffix", async () => {
         class TestThing extends PropertyDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.TestThing");
         }
-        const dialog = new TestThing({});
+        const dialog = await new TestThing({}).initAsync();
         expect(getFormKey(dialog)).toBe("Test.TestThing");
         dialog.destroy();
     });
 
-    it("getSaveEntity returns entity without propertyGrid", () => {
+    it("getSaveEntity returns entity without propertyGrid", async () => {
         class TestDialog extends PropertyDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new TestDialog({});
+        const dialog = await new TestDialog({}).initAsync();
         // When propertyGrid is null, getSaveEntity should still return an object
         dialog["propertyGrid"] = null as any;
         expect(getSaveEntity(dialog)).toBeDefined();
         dialog.destroy();
     });
 
-    it("getPropertyItemsData detection path", () => {
+    it("getPropertyItemsData detection path", async () => {
         // When getFormKey is overridden it uses the async form data fetching path
         // We just verify the dialog can be constructed without errors
         class TestDialog extends PropertyDialog<any, any> {
             getPropertyItems() { return [{ name: "custom" }] as any; }
             getFormKey() { return ""; }
         }
-        const dialog = new TestDialog({});
+        const dialog = await new TestDialog({}).initAsync();
         expect(dialog).toBeDefined();
         dialog.destroy();
     });
 
-    it("getDialogButtons returns empty for StaticPanel", () => {
+    it("getDialogButtons returns empty for StaticPanel", async () => {
         class StaticDialog extends PropertyDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
         addCustomAttribute(StaticDialog, new StaticPanelAttribute(true));
-        const dialog = new StaticDialog({});
+        const dialog = await new StaticDialog({}).initAsync();
         expect(getDialogButtons(dialog)).toEqual([]);
         dialog.destroy();
     });
 
-    it("initPropertyGrid does nothing when no PropertyGrid element", () => {
+    it("initPropertyGrid does nothing when no PropertyGrid element", async () => {
         class TestDialog extends PropertyDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new TestDialog({});
+        const dialog = await new TestDialog({}).initAsync();
         const pg = dialog.domNode.querySelector("#" + dialog.idPrefix + "PropertyGrid");
         pg?.remove();
         initPropertyGrid(dialog);
         dialog.destroy();
     });
 
-    it("getPropertyItemsData uses custom items when ScriptData cannot load", () => {
+    it("getPropertyItemsData uses custom items when ScriptData cannot load", async () => {
         const canLoadSpy = vi.spyOn(ScriptData, "canLoad").mockReturnValue(false);
         class CustomDialog extends PropertyDialog<any, any> {
             getPropertyItems() { return [{ name: "X" }] as any; }
             initPropertyGrid() { }
             loadInitialEntity() { }
         }
-        const dialog = new CustomDialog({});
+        const dialog = await new CustomDialog({}).initAsync();
         expect(dialog["propertyItemsData"]).toBeDefined();
         dialog.destroy();
         canLoadSpy.mockRestore();
     });
 
-    it("entity setter stores value", () => {
+    it("entity setter stores value", async () => {
         class TestDialog extends PropertyDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new TestDialog({});
+        const dialog = await new TestDialog({}).initAsync();
         (dialog as any).entity = { ID: 1 };
         expect(dialog.entity).toEqual({ ID: 1 });
         dialog.destroy();
     });
 
-    it("entityId setter stores value", () => {
+    it("entityId setter stores value", async () => {
         class TestDialog extends PropertyDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new TestDialog({});
+        const dialog = await new TestDialog({}).initAsync();
         (dialog as any).entityId = 42;
         expect(dialog.entityId).toBe(42);
         dialog.destroy();
     });
 
-    it("renderContents returns undefined when legacyTemplateRender", () => {
+    it("renderContents returns undefined when legacyTemplateRender", async () => {
         class LegacyDialog extends PropertyDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             legacyTemplateRender() { return true; }
         }
-        const dialog = new LegacyDialog({});
+        const dialog = await new LegacyDialog({}).initAsync();
         expect((dialog as any).renderContents()).toBeUndefined();
         dialog.destroy();
     });
@@ -596,7 +596,7 @@ describe("PropertyDialog additional branches", () => {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             getFormKey() { return ""; }
         }
-        const dialog = new TestDialog({});
+        const dialog = await new TestDialog({}).initAsync();
         const result = await (dialog as any).getPropertyItemsDataAsync();
         expect(result).toEqual({ items: [], additionalItems: [] });
         dialog.destroy();

@@ -236,43 +236,43 @@ function get_entityId(dialog: EntityDialog<any, any>): any {
 }
 
 describe("EntityDialog.getEntityType", () => {
-    it("returns type name without Dialog suffix", () => {
+    it("returns type name without Dialog suffix", async () => {
         class TestDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.TestDialog");
         }
-        const dialog = new TestDialog({});
+        const dialog = await new TestDialog({}).initAsync();
         expect(getEntityType(dialog)).toBe("Test.Test");
         dialog.destroy();
     });
 
-    it("returns type name without Panel suffix", () => {
+    it("returns type name without Panel suffix", async () => {
         class TestPanel extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.TestPanel");
         }
-        const dialog = new TestPanel({});
+        const dialog = await new TestPanel({}).initAsync();
         expect(getEntityType(dialog)).toBe("Test.Test");
         dialog.destroy();
     });
 
-    it("returns type name without Dialog suffix (no namespace)", () => {
+    it("returns type name without Dialog suffix (no namespace)", async () => {
         class MyDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyDialog");
         }
-        const dialog = new MyDialog({});
+        const dialog = await new MyDialog({}).initAsync();
         // "MyDialog".substring(0, 2) = "My" after removing "Dialog" suffix
         expect(getEntityType(dialog)).toBe("My");
         dialog.destroy();
     });
 
-    it("caches result after first call", () => {
+    it("caches result after first call", async () => {
         class CacheDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.CacheDialog");
         }
-        const dialog = new CacheDialog({});
+        const dialog = await new CacheDialog({}).initAsync();
         const first = getEntityType(dialog);
         const second = getEntityType(dialog);
         expect(first).toBe(second);
@@ -281,22 +281,22 @@ describe("EntityDialog.getEntityType", () => {
 });
 
 describe("EntityDialog.getFormKey", () => {
-    it("returns entity type by default", () => {
+    it("returns entity type by default", async () => {
         class TestDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.TestDialog");
         }
-        const dialog = new TestDialog({});
+        const dialog = await new TestDialog({}).initAsync();
         expect(getFormKey(dialog)).toBe("Test.Test");
         dialog.destroy();
     });
 
-    it("caches result", () => {
+    it("caches result", async () => {
         class CacheDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.CacheDialog");
         }
-        const dialog = new CacheDialog({});
+        const dialog = await new CacheDialog({}).initAsync();
         const first = getFormKey(dialog);
         const second = getFormKey(dialog);
         expect(first).toBe(second);
@@ -305,12 +305,12 @@ describe("EntityDialog.getFormKey", () => {
 });
 
 describe("EntityDialog.getEntitySingular", () => {
-    it("returns entity type as fallback", () => {
+    it("returns entity type as fallback", async () => {
         class TestDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.TestDialog");
         }
-        const dialog = new TestDialog({});
+        const dialog = await new TestDialog({}).initAsync();
         const singular = getEntitySingular(dialog);
         expect(singular).toBeTruthy();
         dialog.destroy();
@@ -318,16 +318,16 @@ describe("EntityDialog.getEntitySingular", () => {
 });
 
 describe("EntityDialog.getNameProperty", () => {
-    it("returns 'Name' by default", () => {
+    it("returns 'Name' by default", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(getNameProperty(dialog)).toBe("Name");
         dialog.destroy();
     });
 
-    it("returns value from getRowDefinition", () => {
+    it("returns value from getRowDefinition", async () => {
         class TestRow {
             static readonly nameProperty = "FullName";
         }
@@ -335,12 +335,12 @@ describe("EntityDialog.getNameProperty", () => {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             getRowDefinition() { return TestRow; }
         }
-        const dialog = new RowDialog({});
+        const dialog = await new RowDialog({}).initAsync();
         expect(getNameProperty(dialog)).toBe("FullName");
         dialog.destroy();
     });
 
-    it("returns empty string if row def has no nameProperty", () => {
+    it("returns empty string if row def has no nameProperty", async () => {
         class TestRow {
             static readonly nameProperty: string = undefined;
         }
@@ -348,16 +348,16 @@ describe("EntityDialog.getNameProperty", () => {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             getRowDefinition() { return TestRow; }
         }
-        const dialog = new RowDialog({});
+        const dialog = await new RowDialog({}).initAsync();
         expect(getNameProperty(dialog)).toBe("");
         dialog.destroy();
     });
 
-    it("caches result", () => {
+    it("caches result", async () => {
         class CacheDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new CacheDialog({});
+        const dialog = await new CacheDialog({}).initAsync();
         const first = getNameProperty(dialog);
         const second = getNameProperty(dialog);
         expect(first).toBe(second);
@@ -366,22 +366,22 @@ describe("EntityDialog.getNameProperty", () => {
 });
 
 describe("EntityDialog.getService", () => {
-    it("replaces dots with slashes", () => {
+    it("replaces dots with slashes", async () => {
         class TestDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.TestDialog");
         }
-        const dialog = new TestDialog({});
+        const dialog = await new TestDialog({}).initAsync();
         expect(getService(dialog)).toBe("Test/Test");
         dialog.destroy();
     });
 
-    it("caches result", () => {
+    it("caches result", async () => {
         class CacheDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.CacheDialog");
         }
-        const dialog = new CacheDialog({});
+        const dialog = await new CacheDialog({}).initAsync();
         const first = getService(dialog);
         const second = getService(dialog);
         expect(first).toBe(second);
@@ -390,68 +390,68 @@ describe("EntityDialog.getService", () => {
 });
 
 describe("EntityDialog.isEditMode / isNew / isCloneMode", () => {
-    it("isNew returns true when entityId is null", () => {
+    it("isNew returns true when entityId is null", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(isNew(dialog)).toBe(true);
         expect(isEditMode(dialog)).toBe(false);
         dialog.destroy();
     });
 
-    it("isEditMode returns true when entityId is set", () => {
+    it("isEditMode returns true when entityId is set", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         (dialog as any).entityId = 123;
         expect(isEditMode(dialog)).toBe(true);
         expect(isNew(dialog)).toBe(false);
         dialog.destroy();
     });
 
-    it("isCloneMode returns false by default", () => {
+    it("isCloneMode returns false by default", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(isCloneMode(dialog)).toBe(false);
         dialog.destroy();
     });
 
-    it("isNewOrDeleted returns true when entityId is null", () => {
+    it("isNewOrDeleted returns true when entityId is null", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(isNewOrDeleted(dialog)).toBe(true);
         dialog.destroy();
     });
 });
 
 describe("EntityDialog.isDeleted", () => {
-    it("returns false when entityId is null", () => {
+    it("returns false when entityId is null", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(isDeleted(dialog)).toBe(false);
         dialog.destroy();
     });
 
-    it("returns false when isActiveProperty is not set", () => {
+    it("returns false when isActiveProperty is not set", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         (dialog as any).entityId = 123;
         (dialog as any).entity = {};
         expect(isDeleted(dialog)).toBe(false);
         dialog.destroy();
     });
 
-    it("returns true when isActiveProperty value is negative", () => {
+    it("returns true when isActiveProperty value is negative", async () => {
         class TestRow {
             static readonly isActiveProperty = "IsActive";
         }
@@ -459,14 +459,14 @@ describe("EntityDialog.isDeleted", () => {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             getRowDefinition() { return TestRow; }
         }
-        const dialog = new RowDialog({});
+        const dialog = await new RowDialog({}).initAsync();
         (dialog as any).entityId = 123;
         (dialog as any)["entity"] = { IsActive: -1 };
         expect(isDeleted(dialog)).toBe(true);
         dialog.destroy();
     });
 
-    it("returns false when isActiveProperty value is positive", () => {
+    it("returns false when isActiveProperty value is positive", async () => {
         class TestRow {
             static readonly isActiveProperty = "IsActive";
         }
@@ -474,14 +474,14 @@ describe("EntityDialog.isDeleted", () => {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             getRowDefinition() { return TestRow; }
         }
-        const dialog = new RowDialog({});
+        const dialog = await new RowDialog({}).initAsync();
         (dialog as any).entityId = 123;
         (dialog as any)["entity"] = { IsActive: 1 };
         expect(isDeleted(dialog)).toBe(false);
         dialog.destroy();
     });
 
-    it("returns true when isDeletedProperty is set on entity", () => {
+    it("returns true when isDeletedProperty is set on entity", async () => {
         class TestRow {
             static readonly isDeletedProperty = "IsDeleted";
         }
@@ -489,14 +489,14 @@ describe("EntityDialog.isDeleted", () => {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             getRowDefinition() { return TestRow; }
         }
-        const dialog = new RowDialog({});
+        const dialog = await new RowDialog({}).initAsync();
         (dialog as any).entityId = 123;
         (dialog as any)["entity"] = { IsDeleted: true };
         expect(isDeleted(dialog)).toBe(true);
         dialog.destroy();
     });
 
-    it("returns false when isDeletedProperty is falsy on entity", () => {
+    it("returns false when isDeletedProperty is falsy on entity", async () => {
         class TestRow {
             static readonly isDeletedProperty = "IsDeleted";
         }
@@ -504,7 +504,7 @@ describe("EntityDialog.isDeleted", () => {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             getRowDefinition() { return TestRow; }
         }
-        const dialog = new RowDialog({});
+        const dialog = await new RowDialog({}).initAsync();
         (dialog as any).entityId = 123;
         (dialog as any)["entity"] = { IsDeleted: false };
         expect(isDeleted(dialog)).toBe(false);
@@ -513,16 +513,16 @@ describe("EntityDialog.isDeleted", () => {
 });
 
 describe("EntityDialog.getIsDeletedProperty", () => {
-    it("returns undefined when no row definition", () => {
+    it("returns undefined when no row definition", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(getIsDeletedProperty(dialog)).toBeUndefined();
         dialog.destroy();
     });
 
-    it("returns value from row definition", () => {
+    it("returns value from row definition", async () => {
         class TestRow {
             static readonly isDeletedProperty = "IsDeleted";
         }
@@ -530,23 +530,23 @@ describe("EntityDialog.getIsDeletedProperty", () => {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             getRowDefinition() { return TestRow; }
         }
-        const dialog = new RowDialog({});
+        const dialog = await new RowDialog({}).initAsync();
         expect(getIsDeletedProperty(dialog)).toBe("IsDeleted");
         dialog.destroy();
     });
 });
 
 describe("EntityDialog.getConcurrencyVersionProperty", () => {
-    it("returns undefined when no row definition", () => {
+    it("returns undefined when no row definition", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(getConcurrencyVersionProperty(dialog)).toBeUndefined();
         dialog.destroy();
     });
 
-    it("returns value from row definition", () => {
+    it("returns value from row definition", async () => {
         class TestRow {
             static readonly concurrencyVersionProperty = "Version";
         }
@@ -554,7 +554,7 @@ describe("EntityDialog.getConcurrencyVersionProperty", () => {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             getRowDefinition() { return TestRow; }
         }
-        const dialog = new RowDialog({});
+        const dialog = await new RowDialog({}).initAsync();
         expect(getConcurrencyVersionProperty(dialog)).toBe("Version");
         dialog.destroy();
     });
@@ -566,43 +566,43 @@ describe("EntityDialog.service method names", () => {
         static [Symbol.typeInfo] = this.registerClass("MyProject.Test.TestDialog");
     }
 
-    it("getCreateServiceMethod returns /Create", () => {
-        const dialog = new TestDialog({});
+    it("getCreateServiceMethod returns /Create", async () => {
+        const dialog = await new TestDialog({}).initAsync();
         expect(getCreateServiceMethod(dialog)).toBe("Test/Test/Create");
         dialog.destroy();
     });
 
-    it("getUpdateServiceMethod returns /Update", () => {
-        const dialog = new TestDialog({});
+    it("getUpdateServiceMethod returns /Update", async () => {
+        const dialog = await new TestDialog({}).initAsync();
         expect(getUpdateServiceMethod(dialog)).toBe("Test/Test/Update");
         dialog.destroy();
     });
 
-    it("getRetrieveServiceMethod returns /Retrieve", () => {
-        const dialog = new TestDialog({});
+    it("getRetrieveServiceMethod returns /Retrieve", async () => {
+        const dialog = await new TestDialog({}).initAsync();
         expect(getRetrieveServiceMethod(dialog)).toBe("Test/Test/Retrieve");
         dialog.destroy();
     });
 
-    it("getDeleteServiceMethod returns /Delete", () => {
-        const dialog = new TestDialog({});
+    it("getDeleteServiceMethod returns /Delete", async () => {
+        const dialog = await new TestDialog({}).initAsync();
         expect(getDeleteServiceMethod(dialog)).toBe("Test/Test/Delete");
         dialog.destroy();
     });
 
-    it("getUndeleteServiceMethod returns /Undelete", () => {
-        const dialog = new TestDialog({});
+    it("getUndeleteServiceMethod returns /Undelete", async () => {
+        const dialog = await new TestDialog({}).initAsync();
         expect(getUndeleteServiceMethod(dialog)).toBe("Test/Test/Undelete");
         dialog.destroy();
     });
 });
 
 describe("EntityDialog.validateBeforeSave", () => {
-    it("returns true by default", () => {
+    it("returns true by default", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(validateBeforeSave(dialog)).toBe(true);
         dialog.destroy();
     });
@@ -613,7 +613,7 @@ describe("EntityDialog.commitEdits", () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(await commitEdits(dialog)).toBe(true);
         dialog.destroy();
     });
@@ -622,7 +622,7 @@ describe("EntityDialog.commitEdits", () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         dialog["propertyGrid"] = { commitEdits: vi.fn(async () => false), destroy: vi.fn() } as any;
         expect(await commitEdits(dialog)).toBe(false);
         dialog.destroy();
@@ -632,7 +632,7 @@ describe("EntityDialog.commitEdits", () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         dialog["propertyGrid"] = { commitEdits: vi.fn(async () => true), destroy: vi.fn() } as any;
         expect(await commitEdits(dialog)).toBe(true);
         dialog.destroy();
@@ -640,53 +640,53 @@ describe("EntityDialog.commitEdits", () => {
 });
 
 describe("EntityDialog.permissions", () => {
-    it("hasSavePermission returns hasInsertPermission when new", () => {
+    it("hasSavePermission returns hasInsertPermission when new", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(hasSavePermission(dialog)).toBe(true);
         dialog.destroy();
     });
 
-    it("hasSavePermission returns hasUpdatePermission when editing", () => {
+    it("hasSavePermission returns hasUpdatePermission when editing", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         (dialog as any).entityId = 123;
         expect(hasSavePermission(dialog)).toBe(true);
         dialog.destroy();
     });
 
-    it("getInsertPermission returns null by default", () => {
+    it("getInsertPermission returns null by default", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(getInsertPermission(dialog)).toBeUndefined();
         dialog.destroy();
     });
 
-    it("getUpdatePermission returns null by default", () => {
+    it("getUpdatePermission returns null by default", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(getUpdatePermission(dialog)).toBeUndefined();
         dialog.destroy();
     });
 
-    it("getDeletePermission returns null by default", () => {
+    it("getDeletePermission returns null by default", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(getDeletePermission(dialog)).toBeUndefined();
         dialog.destroy();
     });
 
-    it("permissions from row definition", () => {
+    it("permissions from row definition", async () => {
         class TestRow {
             static readonly insertPermission = "Insert";
             static readonly updatePermission = "Update";
@@ -696,23 +696,23 @@ describe("EntityDialog.permissions", () => {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             getRowDefinition() { return TestRow; }
         }
-        const dialog = new RowDialog({});
+        const dialog = await new RowDialog({}).initAsync();
         expect(getInsertPermission(dialog)).toBe("Insert");
         expect(getUpdatePermission(dialog)).toBe("Update");
         expect(getDeletePermission(dialog)).toBe("Delete");
         dialog.destroy();
     });
 
-    it("hasDeletePermission returns true when permission is null", () => {
+    it("hasDeletePermission returns true when permission is null", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(hasDeletePermission(dialog)).toBe(true);
         dialog.destroy();
     });
 
-    it("hasDeletePermission checks Authorization", () => {
+    it("hasDeletePermission checks Authorization", async () => {
         class TestRow {
             static readonly deletePermission = "Admin";
         }
@@ -721,23 +721,23 @@ describe("EntityDialog.permissions", () => {
             getRowDefinition() { return TestRow; }
         }
         vi.spyOn(Authorization, "hasPermission").mockReturnValue(true);
-        const dialog = new RowDialog({});
+        const dialog = await new RowDialog({}).initAsync();
         expect(hasDeletePermission(dialog)).toBe(true);
         expect(Authorization.hasPermission).toHaveBeenCalledWith("Admin");
         dialog.destroy();
         vi.restoreAllMocks();
     });
 
-    it("getUndeletePermission returns null by default", () => {
+    it("getUndeletePermission returns null by default", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(getUndeletePermission(dialog)).toBeUndefined();
         dialog.destroy();
     });
 
-    it("undelete permission from row definition", () => {
+    it("undelete permission from row definition", async () => {
         class TestRow {
             static readonly undeletePermission = "Undelete";
         }
@@ -745,21 +745,21 @@ describe("EntityDialog.permissions", () => {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             getRowDefinition() { return TestRow; }
         }
-        const dialog = new RowDialog({});
+        const dialog = await new RowDialog({}).initAsync();
         expect(getUndeletePermission(dialog)).toBe("Undelete");
         dialog.destroy();
     });
 
-    it("hasUndeletePermission returns true when permission is null", () => {
+    it("hasUndeletePermission returns true when permission is null", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(hasUndeletePermission(dialog)).toBe(true);
         dialog.destroy();
     });
 
-    it("hasUndeletePermission checks Authorization", () => {
+    it("hasUndeletePermission checks Authorization", async () => {
         class TestRow {
             static readonly undeletePermission = "Admin";
         }
@@ -768,7 +768,7 @@ describe("EntityDialog.permissions", () => {
             getRowDefinition() { return TestRow; }
         }
         vi.spyOn(Authorization, "hasPermission").mockReturnValue(true);
-        const dialog = new RowDialog({});
+        const dialog = await new RowDialog({}).initAsync();
         expect(hasUndeletePermission(dialog)).toBe(true);
         expect(Authorization.hasPermission).toHaveBeenCalledWith("Admin");
         dialog.destroy();
@@ -777,41 +777,41 @@ describe("EntityDialog.permissions", () => {
 });
 
 describe("EntityDialog.useViewMode / isViewMode", () => {
-    it("useViewMode returns false by default", () => {
+    it("useViewMode returns false by default", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(useViewMode(dialog)).toBe(false);
         dialog.destroy();
     });
 
-    it("isViewMode returns false when useViewMode is false", () => {
+    it("isViewMode returns false when useViewMode is false", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(isViewMode(dialog)).toBe(false);
         dialog.destroy();
     });
 
-    it("isViewMode returns true when useViewMode is true and not editClicked", () => {
+    it("isViewMode returns true when useViewMode is true and not editClicked", async () => {
         class ViewDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             useViewMode() { return true; }
         }
-        const dialog = new ViewDialog({});
+        const dialog = await new ViewDialog({}).initAsync();
         (dialog as any).entityId = 123;
         expect(isViewMode(dialog)).toBe(true);
         dialog.destroy();
     });
 
-    it("isViewMode returns false after editClicked", () => {
+    it("isViewMode returns false after editClicked", async () => {
         class ViewDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             useViewMode() { return true; }
         }
-        const dialog = new ViewDialog({});
+        const dialog = await new ViewDialog({}).initAsync();
         (dialog as any).entityId = 123;
         (dialog as any).editClicked = true;
         expect(isViewMode(dialog)).toBe(false);
@@ -820,22 +820,22 @@ describe("EntityDialog.useViewMode / isViewMode", () => {
 });
 
 describe("EntityDialog.loadResponse", () => {
-    it("loads entity and sets entityId from idProperty", () => {
+    it("loads entity and sets entityId from idProperty", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         loadResponse(dialog, { Entity: { ID: 42, Name: "Test" } });
         expect((dialog as any).entity).toEqual({ ID: 42, Name: "Test" });
         expect((dialog as any).entityId).toBe(42);
         dialog.destroy();
     });
 
-    it("handles null/undefined data", () => {
+    it("handles null/undefined data", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         loadResponse(dialog, null);
         expect((dialog as any).entity).toBeDefined();
         dialog.destroy();
@@ -843,11 +843,11 @@ describe("EntityDialog.loadResponse", () => {
 });
 
 describe("EntityDialog.loadEntity", () => {
-    it("sets entity and entityId from idProperty field", () => {
+    it("sets entity and entityId from idProperty field", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         loadEntity(dialog, { ID: 99, Name: "LoadTest" });
         expect((dialog as any).entityId).toBe(99);
         expect((dialog as any).entity).toEqual({ ID: 99, Name: "LoadTest" });
@@ -856,11 +856,11 @@ describe("EntityDialog.loadEntity", () => {
 });
 
 describe("EntityDialog.beforeLoadEntity / afterLoadEntity", () => {
-    it("beforeLoadEntity clears localizer value", () => {
+    it("beforeLoadEntity clears localizer value", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const clearValue = vi.fn();
         dialog["localizer"] = { clearValue, destroy: vi.fn() } as any;
         beforeLoadEntity(dialog, {});
@@ -868,11 +868,11 @@ describe("EntityDialog.beforeLoadEntity / afterLoadEntity", () => {
         dialog.destroy();
     });
 
-    it("afterLoadEntity calls updateInterface and updateTitle", () => {
+    it("afterLoadEntity calls updateInterface and updateTitle", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const uiSpy = vi.fn();
         const titleSpy = vi.fn();
         dialog["updateInterface"] = uiSpy;
@@ -885,21 +885,21 @@ describe("EntityDialog.beforeLoadEntity / afterLoadEntity", () => {
 });
 
 describe("EntityDialog.getEntityNameFieldValue", () => {
-    it("returns empty string when entity has no name field", () => {
+    it("returns empty string when entity has no name field", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         (dialog as any).entity = {};
         expect(getEntityNameFieldValue(dialog)).toBe("");
         dialog.destroy();
     });
 
-    it("returns value from name property field", () => {
+    it("returns value from name property field", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         (dialog as any).entity = { Name: "Test Entity" };
         expect(getEntityNameFieldValue(dialog)).toBe("Test Entity");
         dialog.destroy();
@@ -907,12 +907,12 @@ describe("EntityDialog.getEntityNameFieldValue", () => {
 });
 
 describe("EntityDialog.getEntityTitle", () => {
-    it("returns new record title when entityId is null", () => {
+    it("returns new record title when entityId is null", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.DefaultDialog");
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         (dialog as any).entity = {};
         const title = getEntityTitle(dialog);
         expect(title).toBeTruthy();
@@ -921,11 +921,11 @@ describe("EntityDialog.getEntityTitle", () => {
 });
 
 describe("EntityDialog.updateTitle", () => {
-    it("sets dialogTitle from getEntityTitle", () => {
+    it("sets dialogTitle from getEntityTitle", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         dialog["dialogTitle"] = "";
         updateTitle(dialog);
         expect(dialog.dialogTitle).toBeDefined();
@@ -934,11 +934,11 @@ describe("EntityDialog.updateTitle", () => {
 });
 
 describe("EntityDialog.getSaveEntity", () => {
-    it("returns entity with entityId when editing", () => {
+    it("returns entity with entityId when editing", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         (dialog as any).entityId = 42;
         dialog["propertyGrid"] = { save: vi.fn(), destroy: vi.fn() } as any;
         const entity = getSaveEntity(dialog);
@@ -947,18 +947,18 @@ describe("EntityDialog.getSaveEntity", () => {
         dialog.destroy();
     });
 
-    it("returns entity without entityId when new", () => {
+    it("returns entity without entityId when new", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         dialog["propertyGrid"] = { save: vi.fn(), destroy: vi.fn() } as any;
         const entity = getSaveEntity(dialog);
         expect(entity).toBeDefined();
         dialog.destroy();
     });
 
-    it("copies concurrency version from loaded entity when not in form", () => {
+    it("copies concurrency version from loaded entity when not in form", async () => {
         class TestRow {
             static readonly concurrencyVersionProperty = "Version";
         }
@@ -966,7 +966,7 @@ describe("EntityDialog.getSaveEntity", () => {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             getRowDefinition() { return TestRow; }
         }
-        const dialog = new RowDialog({});
+        const dialog = await new RowDialog({}).initAsync();
         (dialog as any).entity = { Version: 7 };
         dialog["propertyGrid"] = { save: vi.fn(), destroy: vi.fn() } as any;
         const entity = getSaveEntity(dialog);
@@ -974,7 +974,7 @@ describe("EntityDialog.getSaveEntity", () => {
         dialog.destroy();
     });
 
-    it("does not override concurrency version already in form entity", () => {
+    it("does not override concurrency version already in form entity", async () => {
         class TestRow {
             static readonly concurrencyVersionProperty = "Version";
         }
@@ -982,7 +982,7 @@ describe("EntityDialog.getSaveEntity", () => {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             getRowDefinition() { return TestRow; }
         }
-        const dialog = new RowDialog({});
+        const dialog = await new RowDialog({}).initAsync();
         (dialog as any).entity = { Version: 7 };
         dialog["propertyGrid"] = {
             save: (entity: any) => { entity.Version = 9; },
@@ -993,7 +993,7 @@ describe("EntityDialog.getSaveEntity", () => {
         dialog.destroy();
     });
 
-    it("does not set concurrency version when loaded entity has none", () => {
+    it("does not set concurrency version when loaded entity has none", async () => {
         class TestRow {
             static readonly concurrencyVersionProperty = "Version";
         }
@@ -1001,7 +1001,7 @@ describe("EntityDialog.getSaveEntity", () => {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             getRowDefinition() { return TestRow; }
         }
-        const dialog = new RowDialog({});
+        const dialog = await new RowDialog({}).initAsync();
         (dialog as any).entity = { ID: 1 };
         dialog["propertyGrid"] = { save: vi.fn(), destroy: vi.fn() } as any;
         const entity = getSaveEntity(dialog);
@@ -1011,22 +1011,22 @@ describe("EntityDialog.getSaveEntity", () => {
 });
 
 describe("EntityDialog.getSaveRequest", () => {
-    it("returns request with Entity", () => {
+    it("returns request with Entity", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         dialog["propertyGrid"] = { save: vi.fn(), destroy: vi.fn() } as any;
         const req = getSaveRequest(dialog);
         expect(req.Entity).toBeDefined();
         dialog.destroy();
     });
 
-    it("includes EntityId when editing", () => {
+    it("includes EntityId when editing", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         (dialog as any).entityId = 42;
         dialog["propertyGrid"] = { save: vi.fn(), destroy: vi.fn() } as any;
         const req = getSaveRequest(dialog);
@@ -1036,24 +1036,24 @@ describe("EntityDialog.getSaveRequest", () => {
 });
 
 describe("EntityDialog.getSaveOptions", () => {
-    it("returns options with create service when new", () => {
+    it("returns options with create service when new", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.DefaultDialog");
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         dialog["propertyGrid"] = { save: vi.fn(), destroy: vi.fn() } as any;
         const opts = getSaveOptions(dialog);
         expect(opts.service).toContain("/Create");
         dialog.destroy();
     });
 
-    it("returns options with update service when editing", () => {
+    it("returns options with update service when editing", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.DefaultDialog");
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         (dialog as any).entityId = 42;
         dialog["propertyGrid"] = { save: vi.fn(), destroy: vi.fn() } as any;
         const opts = getSaveOptions(dialog);
@@ -1063,11 +1063,11 @@ describe("EntityDialog.getSaveOptions", () => {
 });
 
 describe("EntityDialog.getLoadByIdRequest", () => {
-    it("returns request with EntityId", () => {
+    it("returns request with EntityId", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const req = getLoadByIdRequest(dialog, 123);
         expect(req.EntityId).toBe(123);
         dialog.destroy();
@@ -1075,12 +1075,12 @@ describe("EntityDialog.getLoadByIdRequest", () => {
 });
 
 describe("EntityDialog.getLoadByIdOptions", () => {
-    it("returns service options with retrieve service", () => {
+    it("returns service options with retrieve service", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.DefaultDialog");
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const callback = vi.fn();
         const opts = getLoadByIdOptions(dialog, 42, callback);
         expect(opts.service).toContain("/Retrieve");
@@ -1091,7 +1091,7 @@ describe("EntityDialog.getLoadByIdOptions", () => {
 });
 
 describe("EntityDialog.getCloningEntity", () => {
-    it("returns copy without id, isActive, isDeleted fields", () => {
+    it("returns copy without id, isActive, isDeleted fields", async () => {
         class TestRow {
             static readonly idProperty = "ID";
             static readonly isActiveProperty = "IsActive";
@@ -1101,7 +1101,7 @@ describe("EntityDialog.getCloningEntity", () => {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             getRowDefinition() { return TestRow; }
         }
-        const dialog = new RowDialog({});
+        const dialog = await new RowDialog({}).initAsync();
         (dialog as any).entity = { ID: 1, IsActive: 1, IsDeleted: false, Name: "Test" };
         const clone = getCloningEntity(dialog);
         expect(clone.ID).toBeUndefined();
@@ -1113,12 +1113,12 @@ describe("EntityDialog.getCloningEntity", () => {
 });
 
 describe("EntityDialog.getPropertyGridOptions", () => {
-    it("returns options with insert mode by default", () => {
+    it("returns options with insert mode by default", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.DefaultDialog");
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const opts = getPropertyGridOptions(dialog);
         expect(opts.mode).toBe(1); // PropertyGridMode.insert
         expect(opts.localTextPrefix).toBe("Forms.Test.Default.");
@@ -1128,22 +1128,22 @@ describe("EntityDialog.getPropertyGridOptions", () => {
 });
 
 describe("EntityDialog.getPropertyItems", () => {
-    it("returns items from propertyItemsData", () => {
+    it("returns items from propertyItemsData", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(getPropertyItems(dialog)).toEqual([]);
         dialog.destroy();
     });
 });
 
 describe("EntityDialog.getPropertyItemsData", () => {
-    it("returns empty items when no formKey", () => {
+    it("returns empty items when no formKey", async () => {
         class SimpleDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new SimpleDialog({});
+        const dialog = await new SimpleDialog({}).initAsync();
         // When getFormKey === EntityDialog.prototype.getFormKey 
         // and getPropertyItems === EntityDialog.prototype.getPropertyItems
         // then it tries to load from ScriptData
@@ -1153,11 +1153,11 @@ describe("EntityDialog.getPropertyItemsData", () => {
 });
 
 describe("EntityDialog.getLocalizerOptions", () => {
-    it("returns options object with expected properties", () => {
+    it("returns options object with expected properties", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const opts = getLocalizerOptions(dialog);
         expect(opts.byId).toBeDefined();
         expect(opts.idPrefix).toBe(dialog.idPrefix);
@@ -1169,44 +1169,44 @@ describe("EntityDialog.getLocalizerOptions", () => {
 });
 
 describe("EntityDialog.getLanguages", () => {
-    it("returns empty array when TranslationConfig has no language list", () => {
+    it("returns empty array when TranslationConfig has no language list", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(getLanguages(dialog)).toEqual([]);
         dialog.destroy();
     });
 });
 
 describe("EntityDialog.initPropertyGrid", () => {
-        it("creates propertyGrid during construction via renderContents", () => {
+        it("creates propertyGrid during construction via renderContents", async () => {
             // EntityDialog.renderContents always creates a PropertyGrid div,
             // so initPropertyGrid creates the widget during construction
             class TestDialog extends EntityDialog<any, any> {
                 getPropertyItemsData() { return mockPropertyItemsData(); }
             }
-            const dialog = new TestDialog({});
+            const dialog = await new TestDialog({}).initAsync();
             expect(dialog["propertyGrid"]).toBeTruthy();
             dialog.destroy();
         });
     });
 
 describe("EntityDialog.initLocalizer", () => {
-    it("does nothing if no PropertyGrid element", () => {
+    it("does nothing if no PropertyGrid element", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(() => initLocalizer(dialog)).not.toThrow();
         dialog.destroy();
     });
 
-    it("creates localizer when PropertyGrid element exists", () => {
+    it("creates localizer when PropertyGrid element exists", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const pgDiv = document.createElement("div");
         pgDiv.id = dialog.idPrefix + "PropertyGrid";
         dialog.domNode.appendChild(pgDiv);
@@ -1217,11 +1217,11 @@ describe("EntityDialog.initLocalizer", () => {
 });
 
 describe("EntityDialog.reloadById", () => {
-    it("calls loadById with current entityId", () => {
+    it("calls loadById with current entityId", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const loadByIdSpy = vi.fn();
         dialog["loadById"] = loadByIdSpy;
         (dialog as any).entityId = 42;
@@ -1232,11 +1232,11 @@ describe("EntityDialog.reloadById", () => {
 });
 
 describe("EntityDialog.get_entityId (deprecated)", () => {
-    it("returns entityId", () => {
+    it("returns entityId", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         (dialog as any).entityId = 42;
         expect(get_entityId(dialog)).toBe(42);
         dialog.destroy();
@@ -1244,20 +1244,20 @@ describe("EntityDialog.get_entityId (deprecated)", () => {
 });
 
 describe("EntityDialog.readOnly", () => {
-    it("default is false", () => {
+    it("default is false", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(dialog.readOnly).toBe(false);
         dialog.destroy();
     });
 
-    it("set to true calls updateInterface and updateTitle", () => {
+    it("set to true calls updateInterface and updateTitle", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const uiSpy = vi.fn();
         const titleSpy = vi.fn();
         dialog["updateInterface"] = uiSpy;
@@ -1270,11 +1270,11 @@ describe("EntityDialog.readOnly", () => {
         dialog.destroy();
     });
 
-    it("setting same value does not trigger update", () => {
+    it("setting same value does not trigger update", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const uiSpy = vi.fn();
         dialog["updateInterface"] = uiSpy;
         
@@ -1302,12 +1302,12 @@ describe("EntityDialog.defaultLanguageList", () => {
 });
 
 describe("EntityDialog.loadById", () => {
-    it("calls loadByIdHandler with options", () => {
+    it("calls loadByIdHandler with options", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.DefaultDialog");
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const handlerSpy = vi.fn();
         (dialog as any).loadByIdHandler = handlerSpy;
         
@@ -1321,7 +1321,7 @@ describe("EntityDialog.loadById", () => {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.DefaultDialog");
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const response = { Entity: { ID: 42 } };
         (dialog as any).loadByIdHandler = vi.fn(() => Promise.resolve(response));
         
@@ -1334,11 +1334,11 @@ describe("EntityDialog.loadById", () => {
 });
 
 describe("EntityDialog.updateInterface", () => {
-    it("calls EditorUtils.setContainerReadOnly and toolbar.updateInterface", () => {
+    it("calls EditorUtils.setContainerReadOnly and toolbar.updateInterface", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         dialog["toolbar"] = { updateInterface: vi.fn() } as any;
         
         // Mock EditorUtils.setContainerReadOnly via the Form element
@@ -1353,11 +1353,11 @@ describe("EntityDialog.updateInterface", () => {
 });
 
 describe("EntityDialog.load / loadNewAndOpenDialog / loadEntityAndOpenDialog / loadByIdAndOpenDialog", () => {
-    it("load with null entityOrId calls loadResponse with empty object", () => {
+    it("load with null entityOrId calls loadResponse with empty object", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const loadRespSpy = vi.fn();
         dialog["loadResponse"] = loadRespSpy;
         
@@ -1366,11 +1366,11 @@ describe("EntityDialog.load / loadNewAndOpenDialog / loadEntityAndOpenDialog / l
         dialog.destroy();
     });
 
-    it("load with entity object calls loadResponse", () => {
+    it("load with entity object calls loadResponse", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const loadRespSpy = vi.fn();
         dialog["loadResponse"] = loadRespSpy;
         
@@ -1380,11 +1380,11 @@ describe("EntityDialog.load / loadNewAndOpenDialog / loadEntityAndOpenDialog / l
         dialog.destroy();
     });
 
-it("load with string id calls loadById with null fail", () => {
+it("load with string id calls loadById with null fail", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const loadByIdSpy = vi.fn();
         dialog["loadById"] = loadByIdSpy;
 
@@ -1394,11 +1394,11 @@ it("load with string id calls loadById with null fail", () => {
         dialog.destroy();
     });
 
-    it("load with numeric id calls loadById with null fail", () => {
+    it("load with numeric id calls loadById with null fail", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const loadByIdSpy = vi.fn();
         dialog["loadById"] = loadByIdSpy;
 
@@ -1407,11 +1407,11 @@ it("load with string id calls loadById with null fail", () => {
         dialog.destroy();
     });
 
-    it("load with fail callback wraps action in try-catch", () => {
+    it("load with fail callback wraps action in try-catch", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const fail = vi.fn();
         
         // Should not throw - entityOrId is null so loadResponse is called
@@ -1420,11 +1420,11 @@ it("load with string id calls loadById with null fail", () => {
         dialog.destroy();
     });
 
-    it("load with null entityOrId returns a PromiseLike", () => {
+    it("load with null entityOrId returns a PromiseLike", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         dialog["loadResponse"] = vi.fn();
         
         const result = dialog.load(null, vi.fn());
@@ -1433,11 +1433,11 @@ it("load with string id calls loadById with null fail", () => {
         dialog.destroy();
     });
 
-    it("load with entity object returns a PromiseLike", () => {
+    it("load with entity object returns a PromiseLike", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         dialog["loadResponse"] = vi.fn();
         
         const result = dialog.load({ ID: 1 }, vi.fn());
@@ -1451,7 +1451,7 @@ it("load with string id calls loadById with null fail", () => {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.DefaultDialog");
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const response = { Entity: { ID: "abc" } };
         dialog["loadById"] = vi.fn(() => Promise.resolve(response));
         
@@ -1462,11 +1462,11 @@ it("load with string id calls loadById with null fail", () => {
         dialog.destroy();
     });
 
-    it("load never returns null", () => {
+    it("load never returns null", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         dialog["loadResponse"] = vi.fn();
         dialog["loadById"] = vi.fn(() => Promise.resolve({}));
         
@@ -1477,11 +1477,11 @@ it("load with string id calls loadById with null fail", () => {
         dialog.destroy();
     });
 
-    it("loadNewAndOpenDialog loads and opens", () => {
+    it("loadNewAndOpenDialog loads and opens", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const loadRespSpy = vi.fn();
         const dlgOpenSpy = vi.fn();
         dialog["loadResponse"] = loadRespSpy;
@@ -1493,11 +1493,11 @@ it("load with string id calls loadById with null fail", () => {
         dialog.destroy();
     });
 
-    it("loadEntityAndOpenDialog loads entity and opens", () => {
+    it("loadEntityAndOpenDialog loads entity and opens", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const loadRespSpy = vi.fn();
         const dlgOpenSpy = vi.fn();
         dialog["loadResponse"] = loadRespSpy;
@@ -1515,7 +1515,7 @@ it("load with string id calls loadById with null fail", () => {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.DefaultDialog");
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         (dialog as any).entityId = 42;
         const dlgOpenSpy = vi.fn();
         dialog["dialogOpen"] = dlgOpenSpy;
@@ -1539,11 +1539,11 @@ it("load with string id calls loadById with null fail", () => {
 });
 
 describe("EntityDialog.getToolbarButtons", () => {
-    it("returns array of toolbar buttons", () => {
+    it("returns array of toolbar buttons", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const buttons = getToolbarButtons(dialog);
         expect(Array.isArray(buttons)).toBe(true);
         expect(buttons.length).toBe(7); // save, apply, delete, undelete, edit, localization, clone
@@ -1552,11 +1552,11 @@ describe("EntityDialog.getToolbarButtons", () => {
 });
 
 describe("EntityDialog.onSaveSuccess", () => {
-    it("calls showSaveSuccessMessage when initiator is not save-and-close", () => {
+    it("calls showSaveSuccessMessage when initiator is not save-and-close", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const showMsgSpy = vi.fn();
         dialog["showSaveSuccessMessage"] = showMsgSpy;
         
@@ -1565,11 +1565,11 @@ describe("EntityDialog.onSaveSuccess", () => {
         dialog.destroy();
     });
 
-    it("does not call showSaveSuccessMessage when initiator is save-and-close", () => {
+    it("does not call showSaveSuccessMessage when initiator is save-and-close", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const showMsgSpy = vi.fn();
         dialog["showSaveSuccessMessage"] = showMsgSpy;
         
@@ -1580,26 +1580,26 @@ describe("EntityDialog.onSaveSuccess", () => {
 });
 
 describe("EntityDialog.showSaveSuccessMessage", () => {
-    it("calls notifySuccess", () => {
+    it("calls notifySuccess", async () => {
         // Use vi.spyOn to check if notifySuccess is called
         // Since notifySuccess is imported from base, we can't easily spy on it
         // Just verify it doesn't throw
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(() => (dialog as any).showSaveSuccessMessage({})).not.toThrow();
         dialog.destroy();
     });
 });
 
 describe("EntityDialog.doDelete", () => {
-    it("calls deleteHandler and triggers ondatachange", () => {
+    it("calls deleteHandler and triggers ondatachange", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.DefaultDialog");
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         (dialog as any).entityId = 42;
         (dialog as any).entity = { ID: 42 };
         
@@ -1628,7 +1628,7 @@ describe("EntityDialog.doDelete", () => {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.DefaultDialog");
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         (dialog as any).entityId = 42;
         (dialog as any).entity = { ID: 42 };
         const response = { EntityId: 42 };
@@ -1642,12 +1642,12 @@ describe("EntityDialog.doDelete", () => {
 });
 
 describe("EntityDialog.undelete", () => {
-    it("calls undeleteHandler and triggers ondatachange", () => {
+    it("calls undeleteHandler and triggers ondatachange", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.DefaultDialog");
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         (dialog as any).entityId = 42;
         
         const handlerSpy = vi.fn((opts: any, cb: any) => {
@@ -1675,7 +1675,7 @@ describe("EntityDialog.undelete", () => {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.DefaultDialog");
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         (dialog as any).entityId = 42;
         const response = { EntityId: 42 };
         
@@ -1693,7 +1693,7 @@ describe("EntityDialog.save", () => {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.DefaultDialog");
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const response = { EntityId: 1 };
 
         const mockValidator = {
@@ -1717,12 +1717,12 @@ describe("EntityDialog.save", () => {
         dialog.destroy();
     });
 
-    it("returns false when validation fails", () => {
+    it("returns false when validation fails", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.DefaultDialog");
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         
         // Mock validateBeforeSave to return false
         (dialog as any).validateBeforeSave = vi.fn(() => false);
@@ -1734,57 +1734,57 @@ describe("EntityDialog.save", () => {
 });
 
 describe("EntityDialog.additionalMethods", () => {
-    it("getUndeleteServiceMethod returns service/Undelete", () => {
+    it("getUndeleteServiceMethod returns service/Undelete", async () => {
         class D extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.DefaultDialog");
         }
-        const d = new D({});
+        const d = await new D({}).initAsync();
         expect((d as any).getUndeleteServiceMethod()).toBe("Test/Default/Undelete");
         d.destroy();
     });
 
-    it("onDeleteSuccess does nothing", () => {
+    it("onDeleteSuccess does nothing", async () => {
         class D extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const d = new D({});
+        const d = await new D({}).initAsync();
         expect(() => (d as any).onDeleteSuccess({})).not.toThrow();
         d.destroy();
     });
 
-    it("getRowDefinition returns null by default", () => {
+    it("getRowDefinition returns null by default", async () => {
         class D extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const d = new D({});
+        const d = await new D({}).initAsync();
         expect((d as any).getRowDefinition()).toBeNull();
         d.destroy();
     });
 
-    it("onLoadingData does nothing", () => {
+    it("onLoadingData does nothing", async () => {
         class D extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const d = new D({});
+        const d = await new D({}).initAsync();
         expect(() => (d as any).onLoadingData({})).not.toThrow();
         d.destroy();
     });
 
-    it("useAsync returns false by default", () => {
+    it("useAsync returns false by default", async () => {
         class D extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const d = new D({});
+        const d = await new D({}).initAsync();
         expect((d as any).useAsync()).toBe(false);
         d.destroy();
     });
 
-    it("afterInit does nothing", () => {
+    it("afterInit does nothing", async () => {
         class D extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const d = new D({});
+        const d = await new D({}).initAsync();
         expect(() => (d as any).afterInit()).not.toThrow();
         d.destroy();
     });
@@ -1794,7 +1794,7 @@ describe("EntityDialog.additionalMethods", () => {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             getFormKey() { return ""; }
         }
-        const d = new D({});
+        const d = await new D({}).initAsync();
         const result = await (d as any).getPropertyItemsDataAsync();
         expect(result).toEqual({ items: [], additionalItems: [] });
         d.destroy();
@@ -1805,7 +1805,7 @@ describe("EntityDialog.additionalMethods", () => {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.DefaultDialog");
         }
-        const d = new D({});
+        const d = await new D({}).initAsync();
         const result = (d as any).deleteHandler({ service: "Test/Delete", request: {} }, vi.fn());
         expect(result).toBeDefined();
         expect(typeof result.then).toBe("function");
@@ -1819,7 +1819,7 @@ describe("EntityDialog.additionalMethods", () => {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.DefaultDialog");
         }
-        const d = new D({});
+        const d = await new D({}).initAsync();
         const result = (d as any).undeleteHandler({ service: "Test/Undelete", request: {} }, vi.fn());
         expect(result).toBeDefined();
         expect(typeof result.then).toBe("function");
@@ -1832,7 +1832,7 @@ describe("EntityDialog.additionalMethods", () => {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.DefaultDialog");
         }
-        const d = new D({});
+        const d = await new D({}).initAsync();
         const result = (d as any).saveHandler({ service: "Test/Save", request: {} }, vi.fn());
         expect(result).toBeDefined();
         expect(typeof result.then).toBe("function");
@@ -1840,12 +1840,12 @@ describe("EntityDialog.additionalMethods", () => {
         d.destroy();
     });
 
-    it("save_submitHandler returns PromiseLike", () => {
+    it("save_submitHandler returns PromiseLike", async () => {
         class D extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.DefaultDialog");
         }
-        const d = new D({});
+        const d = await new D({}).initAsync();
         (d as any).saveHandler = vi.fn(() => Promise.resolve({}));
         const result = (d as any).save_submitHandler(vi.fn(), "save-and-close");
         expect(result).toBeDefined();
@@ -1858,7 +1858,7 @@ describe("EntityDialog.additionalMethods", () => {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.DefaultDialog");
         }
-        const d = new D({});
+        const d = await new D({}).initAsync();
         const result = (d as any).loadByIdHandler(
             { service: "Test/Retrieve", request: { EntityId: 1 }, onSuccess: vi.fn() },
             vi.fn(),
@@ -1873,26 +1873,26 @@ describe("EntityDialog.additionalMethods", () => {
 
 
 describe('EntityDialog.getIdProperty', () => {
-    it('returns ID by default', () => {
+    it('returns ID by default', async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData() };
         }
 
-        const Dialog = new DefaultDialog({});
+        const Dialog = await new DefaultDialog({}).initAsync();
         expect(getIdProperty(Dialog)).toBe("ID");
     });
 
-    it('can be overridden in subclass', () => {
+    it('can be overridden in subclass', async () => {
         class SubClassDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData() };
             getIdProperty() { return "subClassId" };
         }
 
-        const Dialog = new SubClassDialog({});
+        const Dialog = await new SubClassDialog({}).initAsync();
         expect(getIdProperty(Dialog)).toBe("subClassId");
     });
 
-    it('returns value from getRowDefition()', () => {
+    it('returns value from getRowDefition()', async () => {
         class TestRow {
             static readonly idProperty = "idForTestRow";
         }
@@ -1902,11 +1902,11 @@ describe('EntityDialog.getIdProperty', () => {
             getRowDefinition() { return TestRow; }
         }
 
-        const Dialog = new TestRowDialog({});
+        const Dialog = await new TestRowDialog({}).initAsync();
         expect(getIdProperty(Dialog)).toBe("idForTestRow");
     });
 
-    it("returns empty string if getRowDefition() doesn't have the value", () => {
+    it("returns empty string if getRowDefition() doesn't have the value", async () => {
         class TestRow {
             static readonly idProperty: string = undefined;
         }
@@ -1916,7 +1916,7 @@ describe('EntityDialog.getIdProperty', () => {
             getRowDefinition() { return TestRow; }
         }
 
-        const dialog = new TestRowDialog({});
+        const dialog = await new TestRowDialog({}).initAsync();
         expect(getIdProperty(dialog)).toBe("");
     });
 });
@@ -1926,26 +1926,26 @@ function getIsActiveProperty(dialog: EntityDialog<any, any>): string {
 }
 
 describe('EntityDialog.getIsActiveProperty', () => {
-    it('returns empty string by default', () => {
+    it('returns empty string by default', async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData() };
         }
 
-        const Dialog = new DefaultDialog({});
+        const Dialog = await new DefaultDialog({}).initAsync();
         expect(getIsActiveProperty(Dialog)).toBe("");
     });
 
-    it('can be overridden in subclass', () => {
+    it('can be overridden in subclass', async () => {
         class SubClassDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData() };
             getIsActiveProperty() { return "subClassIsActive" };
         }
 
-        const Dialog = new SubClassDialog({});
+        const Dialog = await new SubClassDialog({}).initAsync();
         expect(getIsActiveProperty(Dialog)).toBe("subClassIsActive");
     });
 
-    it('returns value from getRowDefition()', () => {
+    it('returns value from getRowDefition()', async () => {
         class TestRow {
             static readonly isActiveProperty = "isActiveForTestRow";
         }
@@ -1955,11 +1955,11 @@ describe('EntityDialog.getIsActiveProperty', () => {
             getRowDefinition() { return TestRow; }
         }
 
-        const Dialog = new TestRowDialog({});
+        const Dialog = await new TestRowDialog({}).initAsync();
         expect(getIsActiveProperty(Dialog)).toBe("isActiveForTestRow");
     });
 
-    it("returns empty string if getRowDefition() doesn't have the value", () => {
+    it("returns empty string if getRowDefition() doesn't have the value", async () => {
         class TestRow {
             static readonly isActiveProperty: string = undefined;
         }
@@ -1969,7 +1969,7 @@ describe('EntityDialog.getIsActiveProperty', () => {
             getRowDefinition() { return TestRow; }
         }
 
-        const dialog = new TestRowDialog({});
+        const dialog = await new TestRowDialog({}).initAsync();
         expect(getIsActiveProperty(dialog)).toBe("");
     });
 });
@@ -1979,56 +1979,56 @@ function getLocalTextDbPrefix(dialog: EntityDialog<any, any>): string {
 }
 
 describe('EntityDialog.getLocalTextDbPrefix', () => {
-    it('returns class identifier by default', () => {
+    it('returns class identifier by default', async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData() };
         }
 
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(getLocalTextDbPrefix(dialog)).toBe("Db.Default.");
     });
 
-    it('returns class identifier based on typeInfo property', () => {
+    it('returns class identifier based on typeInfo property', async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData() };
             static [Symbol.typeInfo] = this.registerClass('MyProject.TestModule.DefaultDialog');
         }
 
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(getLocalTextDbPrefix(dialog)).toBe("Db.TestModule.Default.");
     });
 
-    it('returns class identifier based on registration name', () => {
+    it('returns class identifier based on registration name', async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             static [Symbol.typeInfo] = this.registerClass('MyProject.MyModule.Some.DefaultDialog');
             getPropertyItemsData() { return mockPropertyItemsData() };
         }
 
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(getLocalTextDbPrefix(dialog)).toBe("Db.MyModule.Some.Default.");
     });
 
-    it('can be overridden in subclass via getLocalTextDbPrefix', () => {
+    it('can be overridden in subclass via getLocalTextDbPrefix', async () => {
         class SubClassDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData() };
             getLocalTextDbPrefix() { return "My.Prefix." };
         }
 
-        const dialog = new SubClassDialog({});
+        const dialog = await new SubClassDialog({}).initAsync();
         expect(getLocalTextDbPrefix(dialog)).toBe("My.Prefix.");
     });
 
-    it('can be overridden in subclass via getLocalTextPrefix', () => {
+    it('can be overridden in subclass via getLocalTextPrefix', async () => {
         class SubClassDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData() };
             getLocalTextPrefix() { return "MySubClassPrefix" };
         }
 
-        const dialog = new SubClassDialog({});
+        const dialog = await new SubClassDialog({}).initAsync();
         expect(getLocalTextDbPrefix(dialog)).toBe("Db.MySubClassPrefix.");
     });
 
-    it('returns value from getRowDefinition()', () => {
+    it('returns value from getRowDefinition()', async () => {
         class TestRow {
             static readonly localTextPrefix = "prefixForTestRow";
         }
@@ -2038,11 +2038,11 @@ describe('EntityDialog.getLocalTextDbPrefix', () => {
             getRowDefinition() { return TestRow; }
         }
 
-        const dialog = new TestRowDialog({});
+        const dialog = await new TestRowDialog({}).initAsync();
         expect(getLocalTextDbPrefix(dialog)).toBe("Db.prefixForTestRow.");
     });
 
-    it("returns empty string if getRowDefinition() doesn't have the value", () => {
+    it("returns empty string if getRowDefinition() doesn't have the value", async () => {
         class TestRow {
             static readonly localTextPrefix: string = undefined;
         }
@@ -2052,7 +2052,7 @@ describe('EntityDialog.getLocalTextDbPrefix', () => {
             getRowDefinition() { return TestRow; }
         }
 
-        const dialog = new TestRowDialog({});
+        const dialog = await new TestRowDialog({}).initAsync();
         expect(getLocalTextDbPrefix(dialog)).toBe("");
     });
 });
@@ -2062,46 +2062,46 @@ function getLocalTextPrefix(dialog: EntityDialog<any, any>): string {
 }
 
 describe('EntityDialog.getLocalTextPrefix', () => {
-    it('returns class identifier by default', () => {
+    it('returns class identifier by default', async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData() };
         }
 
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(getLocalTextPrefix(dialog)).toBe("Default");
     });
 
-    it('returns class identifier based on typeInfo property', () => {
+    it('returns class identifier based on typeInfo property', async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             static [Symbol.typeInfo] = this.registerClass('MyProject.TestModule.DefaultDialog');
             getPropertyItemsData() { return mockPropertyItemsData() };
         }
 
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(getLocalTextPrefix(dialog)).toBe("TestModule.Default");
     });
 
-    it('returns class identifier based on registration name', () => {
+    it('returns class identifier based on registration name', async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             static [Symbol.typeInfo] = this.registerClass('MyProject.MyModule.Some.DefaultDialog');
             getPropertyItemsData() { return mockPropertyItemsData() };
         }
 
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         expect(getLocalTextPrefix(dialog)).toBe("MyModule.Some.Default");
     });
 
-    it('can be overridden in subclass', () => {
+    it('can be overridden in subclass', async () => {
         class SubClassDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData() };
             getLocalTextPrefix() { return "subClassPrefix" };
         }
 
-        const dialog = new SubClassDialog({});
+        const dialog = await new SubClassDialog({}).initAsync();
         expect(getLocalTextPrefix(dialog)).toBe("subClassPrefix");
     });
 
-    it('returns value from getRowDefinition()', () => {
+    it('returns value from getRowDefinition()', async () => {
         class TestRow {
             static readonly localTextPrefix = "prefixForTestRow";
         }
@@ -2111,11 +2111,11 @@ describe('EntityDialog.getLocalTextPrefix', () => {
             getRowDefinition() { return TestRow; }
         }
 
-        const dialog = new TestRowDialog({});
+        const dialog = await new TestRowDialog({}).initAsync();
         expect(getLocalTextPrefix(dialog)).toBe("prefixForTestRow");
     });
 
-    it("returns undefined if getRowDefinition() doesn't have the value", () => {
+    it("returns undefined if getRowDefinition() doesn't have the value", async () => {
         class TestRow {
             static readonly localTextPrefix: string = undefined;
         }
@@ -2125,29 +2125,29 @@ describe('EntityDialog.getLocalTextPrefix', () => {
             getRowDefinition() { return TestRow; }
         }
 
-        const dialog = new TestRowDialog({});
+        const dialog = await new TestRowDialog({}).initAsync();
         expect(getLocalTextPrefix(dialog)).toBeUndefined();
     });
 });
 
 describe("EntityDialog caching", () => {
-    it("getEntitySingular caches result", () => {
+    it("getEntitySingular caches result", async () => {
         class TestDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             static [Symbol.typeInfo] = this.registerClass("MyProject.Test.TestDialog");
         }
-        const dialog = new TestDialog({});
+        const dialog = await new TestDialog({}).initAsync();
         const first = getEntitySingular(dialog);
         const second = getEntitySingular(dialog);
         expect(first).toBe(second);
         dialog.destroy();
     });
 
-    it("getLocalTextDbPrefix caches result", () => {
+    it("getLocalTextDbPrefix caches result", async () => {
         class TestDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new TestDialog({});
+        const dialog = await new TestDialog({}).initAsync();
         const first = getLocalTextDbPrefix(dialog);
         expect(getLocalTextDbPrefix(dialog)).toBe(first);
         dialog.destroy();
@@ -2159,7 +2159,7 @@ describe("EntityDialog.load error handling", () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const done = vi.fn();
         dialog["loadById"] = vi.fn((id: any, cb: any) => { cb(); return Promise.resolve({}); });
         const result = dialog.load("abc", done);
@@ -2172,7 +2172,7 @@ describe("EntityDialog.load error handling", () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const fail = vi.fn();
         dialog["loadById"] = vi.fn(() => { throw new Error("boom"); });
         const result = dialog.load("abc", vi.fn(), fail);
@@ -2185,7 +2185,7 @@ describe("EntityDialog.load error handling", () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const fail = vi.fn();
         dialog["loadById"] = vi.fn((id: any, onSuccess: any, onFail: any) => { onFail(); return Promise.resolve({}); });
         await (dialog as any).loadByIdAndOpenDialog(42, false, undefined, fail);
@@ -2195,11 +2195,11 @@ describe("EntityDialog.load error handling", () => {
 });
 
 describe("EntityDialog service options", () => {
-    it("getLoadByIdOptions onSuccess and onCleanup are invocable", () => {
+    it("getLoadByIdOptions onSuccess and onCleanup are invocable", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const callback = vi.fn();
         const opts = getLoadByIdOptions(dialog, 42, callback);
         const loadRespSpy = vi.spyOn(dialog as any, "loadResponse").mockImplementation(() => { });
@@ -2211,11 +2211,11 @@ describe("EntityDialog service options", () => {
         dialog.destroy();
     });
 
-    it("getSaveOptions onSuccess triggers callback and ondatachange", () => {
+    it("getSaveOptions onSuccess triggers callback and ondatachange", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         dialog["propertyGrid"] = { save: vi.fn(), destroy: vi.fn() } as any;
         const callback = vi.fn();
         const opts = getSaveOptions(dialog, callback, "apply-changes" as any);
@@ -2234,7 +2234,7 @@ describe("EntityDialog service options", () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         (dialog as any).entityId = 1;
         const result = await (dialog as any).retrieveLocalizations();
         expect(result).toEqual({ en: {} });
@@ -2244,11 +2244,11 @@ describe("EntityDialog service options", () => {
 });
 
 describe("EntityDialog.getLocalizerOptions", () => {
-    it("returns option arrows that are invocable", () => {
+    it("returns option arrows that are invocable", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         dialog["toolbar"] = { element: { findAll: vi.fn(() => []) } } as any;
         const opts = getLocalizerOptions(dialog);
         expect(() => opts.byId("whatever")).not.toThrow();
@@ -2265,11 +2265,11 @@ describe("EntityDialog.getLocalizerOptions", () => {
 });
 
 describe("EntityDialog.initPropertyGrid", () => {
-    it("does nothing when no PropertyGrid element", () => {
+    it("does nothing when no PropertyGrid element", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const pg = dialog.domNode.querySelector("#" + dialog.idPrefix + "PropertyGrid");
         pg?.remove();
         initPropertyGrid(dialog);
@@ -2278,35 +2278,35 @@ describe("EntityDialog.initPropertyGrid", () => {
 });
 
 describe("EntityDialog.getPropertyItemsData", () => {
-    it("uses custom getPropertyItems when ScriptData cannot load", () => {
+    it("uses custom getPropertyItems when ScriptData cannot load", async () => {
         const canLoadSpy = vi.spyOn(ScriptData, "canLoad").mockReturnValue(false);
         class CustomDialog extends EntityDialog<any, any> {
             getPropertyItems() { return [{ name: "X" }] as any; }
             initPropertyGrid() { }
             initLocalizer() { }
         }
-        const dialog = new CustomDialog({});
+        const dialog = await new CustomDialog({}).initAsync();
         expect((dialog as any).propertyItemsData).toBeDefined();
         dialog.destroy();
         canLoadSpy.mockRestore();
     });
 
-    it("returns empty when formKey is empty", () => {
+    it("returns empty when formKey is empty", async () => {
         class EmptyFormDialog extends EntityDialog<any, any> {
             getFormKey() { return ""; }
         }
-        const dialog = new EmptyFormDialog({});
+        const dialog = await new EmptyFormDialog({}).initAsync();
         expect((dialog as any).propertyItemsData).toEqual({ items: [], additionalItems: [] });
         dialog.destroy();
     });
 });
 
 describe("EntityDialog.updateInterface", () => {
-    it("sets form readonly when readOnly is true", () => {
+    it("sets form readonly when readOnly is true", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         dialog["toolbar"] = { updateInterface: vi.fn() } as any;
         const form = document.createElement("div");
         form.id = dialog.idPrefix + "Form";
@@ -2318,12 +2318,12 @@ describe("EntityDialog.updateInterface", () => {
 });
 
 describe("EntityDialog.renderContents", () => {
-    it("returns undefined when legacyTemplateRender", () => {
+    it("returns undefined when legacyTemplateRender", async () => {
         class LegacyDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             legacyTemplateRender() { return true; }
         }
-        const dialog = new LegacyDialog({});
+        const dialog = await new LegacyDialog({}).initAsync();
         expect((dialog as any).renderContents()).toBeUndefined();
         dialog.destroy();
     });
@@ -2334,7 +2334,7 @@ describe("EntityDialog toolbar button onClick handlers", () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const buttons = getToolbarButtons(dialog);
         const commitSpy = vi.spyOn(dialog as any, "commitEdits").mockResolvedValue(true);
         const saveSpy = vi.spyOn(dialog as any, "save").mockResolvedValue({});
@@ -2348,7 +2348,7 @@ describe("EntityDialog toolbar button onClick handlers", () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const buttons = getToolbarButtons(dialog);
         const commitSpy = vi.spyOn(dialog as any, "commitEdits").mockResolvedValue(true);
         const loadByIdSpy = vi.spyOn(dialog as any, "loadById").mockResolvedValue({});
@@ -2364,7 +2364,7 @@ describe("EntityDialog toolbar button onClick handlers", () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         (dialog as any).entityId = 1;
         const buttons = getToolbarButtons(dialog);
         const doDeleteSpy = vi.spyOn(dialog as any, "doDelete").mockResolvedValue({});
@@ -2383,7 +2383,7 @@ describe("EntityDialog toolbar button onClick handlers", () => {
             getPropertyItemsData() { return mockPropertyItemsData(); }
             getRowDefinition() { return TestRow; }
         }
-        const dialog = new RowDialog({});
+        const dialog = await new RowDialog({}).initAsync();
         (dialog as any).entityId = 1;
         (dialog as any).entity = { IsActive: -1 };
         const buttons = getToolbarButtons(dialog);
@@ -2395,11 +2395,11 @@ describe("EntityDialog toolbar button onClick handlers", () => {
         confirmSpy.mockRestore();
     });
 
-    it("edit button onClick enters edit mode", () => {
+    it("edit button onClick enters edit mode", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         (dialog as any).entityId = 1;
         const buttons = getToolbarButtons(dialog);
         const uiSpy = vi.spyOn(dialog as any, "updateInterface").mockImplementation(() => { });
@@ -2411,11 +2411,11 @@ describe("EntityDialog toolbar button onClick handlers", () => {
         dialog.destroy();
     });
 
-    it("localization button onClick calls localizer.buttonClick", () => {
+    it("localization button onClick calls localizer.buttonClick", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         const buttonClick = vi.fn();
         dialog["localizer"] = { buttonClick, destroy: vi.fn() } as any;
         const buttons = getToolbarButtons(dialog);
@@ -2424,11 +2424,11 @@ describe("EntityDialog toolbar button onClick handlers", () => {
         dialog.destroy();
     });
 
-    it("clone button onClick clones when editing", () => {
+    it("clone button onClick clones when editing", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
-        const dialog = new DefaultDialog({});
+        const dialog = await new DefaultDialog({}).initAsync();
         (dialog as any).entityId = 1;
         (dialog as any).entity = { ID: 1, Name: "X" };
         const buttons = getToolbarButtons(dialog);
@@ -2453,8 +2453,8 @@ describe("EntityDialog.destroy", () => {
         getPropertyItemsData() { return mockPropertyItemsData() };
     }
 
-    it("calls destroy on propertyGrid", () => {
-        const dialog = new MockDialog();
+    it("calls destroy on propertyGrid", async () => {
+        const dialog = await new MockDialog().initAsync();
         const destroy = vi.fn();
         dialog["propertyGrid"] = { destroy } as any;
         dialog.destroy();
@@ -2462,8 +2462,8 @@ describe("EntityDialog.destroy", () => {
         expect(dialog["propertyGrid"] == null).toBe(true);
     });
 
-    it("calls destroy on localizer", () => {
-        const dialog = new MockDialog();
+    it("calls destroy on localizer", async () => {
+        const dialog = await new MockDialog().initAsync();
         const destroy = vi.fn();
         dialog["localizer"] = { destroy } as any;
         dialog.destroy();
@@ -2471,16 +2471,16 @@ describe("EntityDialog.destroy", () => {
         expect(dialog["localizer"] == null).toBe(true);
     });
 
-    it("clears toolbar and button references", () => {
-        const dialog = new MockDialog();
+    it("clears toolbar and button references", async () => {
+        const dialog = await new MockDialog().initAsync();
         const props = ["toolbar", "editButton", "cloneButton", "saveAndCloseButton", "applyChangesButton", "deleteButton", "undeleteButton"];
         props.forEach(p => (dialog as any)[p] = "test" as any);
         dialog.destroy();
         props.forEach(p => expect((dialog as any)[p] == null).toBe(true));
     });
 
-    it("calls super.destroy", () => {
-        const dialog = new MockDialog();
+    it("calls super.destroy", async () => {
+        const dialog = await new MockDialog().initAsync();
         dialog.destroy();
         expect(dialog.domNode == null).toBe(true);
     });
@@ -2497,25 +2497,25 @@ describe("EntityDialog events", () => {
         EntityDialog.onAfterLoadEntity.clear();
     });
 
-    it("gives the entity type", () => {
-        const dialog = new EventDialog({});
+    it("gives the entity type", async () => {
+        const dialog = await new EventDialog({}).initAsync();
         expect(dialog.entityType).toBe("Northwind.Order");
         dialog.destroy();
     });
 
-    it("raises the onAfterInit of BaseDialog after it is initialized, before it is opened", () => {
+    it("raises the onAfterInit of BaseDialog after it is initialized, before it is opened", async () => {
         const handler = vi.fn(({ dialog }) => {
             expect(dialog.propertyGrid).toBeTruthy();
         });
         BaseDialog.onAfterInit.subscribe(handler);
-        const dialog = new EventDialog({});
+        const dialog = await new EventDialog({}).initAsync();
         expect(handler).toHaveBeenCalledTimes(1);
         expect(handler.mock.calls[0][0].dialog).toBe(dialog);
         dialog.destroy();
     });
 
-    it("raises onAfterLoadEntity of the class and the instance after an entity is loaded", () => {
-        const dialog = new EventDialog({});
+    it("raises onAfterLoadEntity of the class and the instance after an entity is loaded", async () => {
+        const dialog = await new EventDialog({}).initAsync();
         const staticHandler = vi.fn();
         const instanceHandler = vi.fn(({ dialog }) => {
             expect(dialog.entityId).toBe(5);
@@ -2528,8 +2528,8 @@ describe("EntityDialog events", () => {
         dialog.destroy();
     });
 
-    it("clears the events of the instance when destroyed", () => {
-        const dialog = new EventDialog({});
+    it("clears the events of the instance when destroyed", async () => {
+        const dialog = await new EventDialog({}).initAsync();
         const handler = vi.fn();
         dialog.onAfterLoadEntity.subscribe(handler);
         dialog.destroy();

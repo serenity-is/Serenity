@@ -7,9 +7,9 @@ import { DataGrid, omitAllGridPersistenceFlags } from "./datagrid";
 import { dataGridDefaults } from "./datagrid-defaults";
 import { GridStyle } from "./gridstyle";
 
-function createGrid(): DataGrid<any, any> {
+async function createGrid(): Promise<DataGrid<any, any>> {
     class DefaultGrid extends DataGrid<any, any> { }
-    return new DefaultGrid({});
+    return await new DefaultGrid({}).initAsync();
 }
 
 function getIdProperty(grid: DataGrid<any, any>): string {
@@ -17,9 +17,9 @@ function getIdProperty(grid: DataGrid<any, any>): string {
 }
 
 describe('DataGrid.ensureRowSelection', () => {
-    function gridWithColumns(columns: Column[]): DataGrid<any, any> {
+    async function gridWithColumns(columns: Column[]): Promise<DataGrid<any, any>> {
         class TestGrid extends DataGrid<any, any> { }
-        const grid = new TestGrid({});
+        const grid = await new TestGrid({}).initAsync();
         const event = () => ({ subscribe: vi.fn(), unsubscribe: vi.fn() });
         (grid as any)._grid = {
             getColumns: () => columns,
@@ -31,8 +31,8 @@ describe('DataGrid.ensureRowSelection', () => {
         return grid;
     }
 
-    it("creates the mixin for the column of the check boxes of a columns class", () => {
-        const grid = gridWithColumns([
+    it("creates the mixin for the column of the check boxes of a columns class", async () => {
+        const grid = await gridWithColumns([
             GridRowSelectionMixin.createSelectColumn(),
             { id: "Name", field: "Name" } as Column
         ]);
@@ -49,32 +49,32 @@ describe('DataGrid.ensureRowSelection', () => {
         first.destroy();
     });
 
-    it("does nothing for a grid without the column", () => {
-        const plain = gridWithColumns([{ id: "Name", field: "Name" } as Column]);
+    it("does nothing for a grid without the column", async () => {
+        const plain = await gridWithColumns([{ id: "Name", field: "Name" } as Column]);
         plain["initRowSelector"]();
         expect(GridRowSelectionMixin.tryGetInstance(plain)).toBeNull();
     });
 });
 
 describe('DataGrid.getIdProperty', () => {
-    it('returns ID by default', () => {
+    it('returns ID by default', async () => {
         class DefaultGrid extends DataGrid<any, any> {
         }
 
-        const grid = new DefaultGrid({});
+        const grid = await new DefaultGrid({}).initAsync();
         expect(getIdProperty(grid)).toBe("ID");
     });
 
-    it('can be overridden in subclass', () => {
+    it('can be overridden in subclass', async () => {
         class SubClassGrid extends DataGrid<any, any> {
             getIdProperty() { return "subClassId" };
         }
 
-        const grid = new SubClassGrid({});
+        const grid = await new SubClassGrid({}).initAsync();
         expect(getIdProperty(grid)).toBe("subClassId");
     });
 
-    it('returns value from getRowDefition()', () => {
+    it('returns value from getRowDefition()', async () => {
         class TestRow {
             static readonly idProperty = "idForTestRow";
         }
@@ -83,11 +83,11 @@ describe('DataGrid.getIdProperty', () => {
             getRowDefinition() { return TestRow; }
         }
 
-        const grid = new TestRowGrid({});
+        const grid = await new TestRowGrid({}).initAsync();
         expect(getIdProperty(grid)).toBe("idForTestRow");
     });
 
-    it("returns empty string if getRowDefition() doesn't have the value", () => {
+    it("returns empty string if getRowDefition() doesn't have the value", async () => {
         class TestRow {
             static readonly idProperty: string = undefined;
         }
@@ -96,7 +96,7 @@ describe('DataGrid.getIdProperty', () => {
             getRowDefinition() { return TestRow; }
         }
 
-        const grid = new TestRowGrid({});
+        const grid = await new TestRowGrid({}).initAsync();
         expect(getIdProperty(grid)).toBe("");
     });
 });
@@ -106,24 +106,24 @@ function getIsActiveProperty(grid: DataGrid<any, any>): string {
 }
 
 describe('DataGrid.getIsActiveProperty', () => {
-    it('returns empty by default', () => {
+    it('returns empty by default', async () => {
         class DefaultGrid extends DataGrid<any, any> {
         }
 
-        const grid = new DefaultGrid({});
+        const grid = await new DefaultGrid({}).initAsync();
         expect(getIsActiveProperty(grid)).toBe("");
     });
 
-    it('can be set via attribute', () => {
+    it('can be set via attribute', async () => {
         class SubClassGrid extends DataGrid<any, any> {
             getIsActiveProperty() { return "subClassIsActive" };
         }
 
-        const grid = new SubClassGrid({});
+        const grid = await new SubClassGrid({}).initAsync();
         expect(getIsActiveProperty(grid)).toBe("subClassIsActive");
     });
 
-    it('returns value from getRowDefinition()', () => {
+    it('returns value from getRowDefinition()', async () => {
         class TestRow {
             static readonly isActiveProperty = "activeForTestRow";
         }
@@ -132,11 +132,11 @@ describe('DataGrid.getIsActiveProperty', () => {
             getRowDefinition() { return TestRow; }
         }
 
-        const grid = new TestRowGrid({});
+        const grid = await new TestRowGrid({}).initAsync();
         expect(getIsActiveProperty(grid)).toBe("activeForTestRow");
     });
 
-    it("returns empty string if getRowDefinition() doesn't have the value", () => {
+    it("returns empty string if getRowDefinition() doesn't have the value", async () => {
         class TestRow {
             static readonly isActiveProperty: string = undefined;
         }
@@ -145,7 +145,7 @@ describe('DataGrid.getIsActiveProperty', () => {
             getRowDefinition() { return TestRow; }
         }
 
-        const grid = new TestRowGrid({});
+        const grid = await new TestRowGrid({}).initAsync();
         expect(getIsActiveProperty(grid)).toBe("");
     });
 });
@@ -155,33 +155,33 @@ function getLocalTextDbPrefix(grid: DataGrid<any, any>): string {
 }
 
 describe('DataGrid.getLocalTextDbPrefix', () => {
-    it('returns empty by default', () => {
+    it('returns empty by default', async () => {
         class DefaultGrid extends DataGrid<any, any> {
         }
 
-        const grid = new DefaultGrid({});
+        const grid = await new DefaultGrid({}).initAsync();
         expect(getLocalTextDbPrefix(grid)).toBe("");
     });
 
-    it('can be overridden in subclass via getLocalTextDbPrefix', () => {
+    it('can be overridden in subclass via getLocalTextDbPrefix', async () => {
         class SubClassGrid extends DataGrid<any, any> {
             getLocalTextDbPrefix() { return "My.Prefix." };
         }
 
-        const grid = new SubClassGrid({});
+        const grid = await new SubClassGrid({}).initAsync();
         expect(getLocalTextDbPrefix(grid)).toBe("My.Prefix.");
     });
 
-    it('can be overridden in subclass via getLocalTextPrefix', () => {
+    it('can be overridden in subclass via getLocalTextPrefix', async () => {
         class SubClassGrid extends DataGrid<any, any> {
             getLocalTextPrefix() { return "MySubClassPrefix" };
         }
 
-        const grid = new SubClassGrid({});
+        const grid = await new SubClassGrid({}).initAsync();
         expect(getLocalTextDbPrefix(grid)).toBe("Db.MySubClassPrefix.");
     });
 
-    it('returns value from getRowDefinition()', () => {
+    it('returns value from getRowDefinition()', async () => {
         class TestRow {
             static readonly localTextPrefix = "prefixForTestRow";
         }
@@ -190,11 +190,11 @@ describe('DataGrid.getLocalTextDbPrefix', () => {
             getRowDefinition() { return TestRow; }
         }
 
-        const grid = new TestRowGrid({});
+        const grid = await new TestRowGrid({}).initAsync();
         expect(getLocalTextDbPrefix(grid)).toBe("Db.prefixForTestRow.");
     });
 
-    it("returns empty string if getRowDefinition() doesn't have the value", () => {
+    it("returns empty string if getRowDefinition() doesn't have the value", async () => {
         class TestRow {
             static readonly localTextPrefix: string = undefined;
         }
@@ -203,7 +203,7 @@ describe('DataGrid.getLocalTextDbPrefix', () => {
             getRowDefinition() { return TestRow; }
         }
 
-        const grid = new TestRowGrid({});
+        const grid = await new TestRowGrid({}).initAsync();
         expect(getLocalTextDbPrefix(grid)).toBe("");
     });
 });
@@ -213,24 +213,24 @@ function getLocalTextPrefix(grid: DataGrid<any, any>): string {
 }
 
 describe('DataGrid.getLocalTextPrefix', () => {
-    it('returns undefined by default', () => {
+    it('returns undefined by default', async () => {
         class DefaultGrid extends DataGrid<any, any> {
         }
 
-        const grid = new DefaultGrid({});
+        const grid = await new DefaultGrid({}).initAsync();
         expect(getLocalTextPrefix(grid)).toBeUndefined();
     });
 
-    it('can be overridden in subclass', () => {
+    it('can be overridden in subclass', async () => {
         class SubClassGrid extends DataGrid<any, any> {
             getLocalTextPrefix() { return "subClassPrefix" };
         }
 
-        const grid = new SubClassGrid({});
+        const grid = await new SubClassGrid({}).initAsync();
         expect(getLocalTextPrefix(grid)).toBe("subClassPrefix");
     });
 
-    it('returns value from getRowDefinition()', () => {
+    it('returns value from getRowDefinition()', async () => {
         class TestRow {
             static readonly localTextPrefix = "prefixForTestRow";
         }
@@ -239,11 +239,11 @@ describe('DataGrid.getLocalTextPrefix', () => {
             getRowDefinition() { return TestRow; }
         }
 
-        const grid = new TestRowGrid({});
+        const grid = await new TestRowGrid({}).initAsync();
         expect(getLocalTextPrefix(grid)).toBe("prefixForTestRow");
     });
 
-    it("returns undefined if getRowDefinition() doesn't have the value", () => {
+    it("returns undefined if getRowDefinition() doesn't have the value", async () => {
         class TestRow {
             static readonly localTextPrefix: string = undefined;
         }
@@ -252,14 +252,14 @@ describe('DataGrid.getLocalTextPrefix', () => {
             getRowDefinition() { return TestRow; }
         }
 
-        const grid = new TestRowGrid({});
+        const grid = await new TestRowGrid({}).initAsync();
         expect(getLocalTextPrefix(grid)).toBeUndefined();
     });
 });
 
 describe("DataGrid.getCurrentSettings", () => {
-    it("identifies persistence triggered by a column resize", () => {
-        const grid = createGrid();
+    it("identifies persistence triggered by a column resize", async () => {
+        const grid = await createGrid();
         vi.spyOn(grid as any, "getPersistenceStorage").mockReturnValue({ setItem: vi.fn() });
         const resized: boolean[] = [];
         grid.onPersistence.subscribe(event => {
@@ -274,8 +274,8 @@ describe("DataGrid.getCurrentSettings", () => {
         grid.destroy();
     });
 
-    it("lets persistence handlers adjust flags before capturing settings", () => {
-        const grid = createGrid();
+    it("lets persistence handlers adjust flags before capturing settings", async () => {
+        const grid = await createGrid();
         grid.sleekGrid.setColumns([{ id: "A", width: 120 }]);
         const flags = { columnVisibility: true };
         const phases: boolean[] = [];
@@ -296,22 +296,22 @@ describe("DataGrid.getCurrentSettings", () => {
         grid.destroy();
     });
 
-    it("returns an empty object with columns for a default grid", () => {
+    it("returns an empty object with columns for a default grid", async () => {
         class MyGrid extends DataGrid<any, any> {
         }
 
-        const grid = new MyGrid({});
+        const grid = await new MyGrid({}).initAsync();
         expect(grid.getCurrentSettings()).toEqual({
             columns: [],
             flags: DataGrid.defaultOptions.persistenceFlags
         });
     });
 
-    it("does not return columns if flags.columnVisibility is false, flags.columnWidths is false, and flags.sortColumns is false", () => {
+    it("does not return columns if flags.columnVisibility is false, flags.columnWidths is false, and flags.sortColumns is false", async () => {
         class MyGrid extends DataGrid<any, any> {
         }
 
-        const grid = new MyGrid({});
+        const grid = await new MyGrid({}).initAsync();
         const flags = {
             ...omitAllGridPersistenceFlags,
             columnVisibility: false,
@@ -323,7 +323,7 @@ describe("DataGrid.getCurrentSettings", () => {
         });
     });
 
-    it("sets column visibility only for visible columns", () => {
+    it("sets column visibility only for visible columns", async () => {
         class MyGrid extends DataGrid<any, any> {
             getColumns(): Column[] {
                 return [
@@ -334,7 +334,7 @@ describe("DataGrid.getCurrentSettings", () => {
             }
         }
 
-        const grid = new MyGrid({});
+        const grid = await new MyGrid({}).initAsync();
         const flags = {
             ...omitAllGridPersistenceFlags,
             columnVisibility: true
@@ -349,7 +349,7 @@ describe("DataGrid.getCurrentSettings", () => {
         });
     });
 
-    it("sets column widths", () => {
+    it("sets column widths", async () => {
         class MyGrid extends DataGrid<any, any> {
             getColumns(): Column[] {
                 return [
@@ -359,7 +359,7 @@ describe("DataGrid.getCurrentSettings", () => {
             }
         }
 
-        const grid = new MyGrid({});
+        const grid = await new MyGrid({}).initAsync();
         const flags = { 
             ...omitAllGridPersistenceFlags,
             columnWidths: true 
@@ -375,47 +375,47 @@ describe("DataGrid.getCurrentSettings", () => {
 });
 
 describe("DataGrid accessors", () => {
-    it("getElement returns domNode", () => {
-        const grid = createGrid();
+    it("getElement returns domNode", async () => {
+        const grid = await createGrid();
         expect(grid.getElement()).toBe(grid.domNode);
         grid.destroy();
     });
 
-    it("getGrid and sleekGrid/slickGrid return grid", () => {
-        const grid = createGrid();
+    it("getGrid and sleekGrid/slickGrid return grid", async () => {
+        const grid = await createGrid();
         expect(grid.getGrid()).toBeTruthy();
         expect(grid.sleekGrid).toBe(grid.getGrid());
         expect((grid as any).slickGrid).toBe(grid.getGrid());
         grid.destroy();
     });
 
-    it("getView returns view", () => {
-        const grid = createGrid();
+    it("getView returns view", async () => {
+        const grid = await createGrid();
         expect(grid.getView()).toBeTruthy();
         grid.destroy();
     });
 
-    it("getFilterStore returns null when no filter bar", () => {
-        const grid = createGrid();
+    it("getFilterStore returns null when no filter bar", async () => {
+        const grid = await createGrid();
         expect(grid.getFilterStore()).toBeNull();
         grid.destroy();
     });
 
-    it("allColumns and columns return arrays", () => {
-        const grid = createGrid();
+    it("allColumns and columns return arrays", async () => {
+        const grid = await createGrid();
         expect(Array.isArray(grid.allColumns)).toBe(true);
         expect(Array.isArray(grid.columns)).toBe(true);
         grid.destroy();
     });
 
-    it("getItemType returns Item", () => {
-        const grid = createGrid();
+    it("getItemType returns Item", async () => {
+        const grid = await createGrid();
         expect(grid["getItemType"]()).toBe("Item");
         grid.destroy();
     });
 
-    it("getAddButtonCaption returns text", () => {
-        const grid = createGrid();
+    it("getAddButtonCaption returns text", async () => {
+        const grid = await createGrid();
         expect(grid["getAddButtonCaption"]()).toBeTruthy();
         grid.destroy();
     });
@@ -430,27 +430,27 @@ describe("DataGrid accessors", () => {
 });
 
 describe("DataGrid rows and items", () => {
-    it("rowCount and itemAt use the grid", () => {
-        const grid = createGrid();
+    it("rowCount and itemAt use the grid", async () => {
+        const grid = await createGrid();
         expect(grid["rowCount"]()).toBe(0);
         expect(() => grid["itemAt"](0)).not.toThrow();
         grid.destroy();
     });
 
-    it("itemId returns id field value", () => {
-        const grid = createGrid();
+    it("itemId returns id field value", async () => {
+        const grid = await createGrid();
         expect(grid["itemId"]({ ID: 42 })).toBe(42);
         grid.destroy();
     });
 
-    it("getItems returns view items", () => {
-        const grid = createGrid();
+    it("getItems returns view items", async () => {
+        const grid = await createGrid();
         expect(grid["getItems"]()).toEqual([]);
         grid.destroy();
     });
 
-    it("setItems sets view items", () => {
-        const grid = createGrid();
+    it("setItems sets view items", async () => {
+        const grid = await createGrid();
         const setSpy = vi.spyOn(grid.view, "setItems");
         grid["setItems"]([{ ID: 1 }]);
         expect(setSpy).toHaveBeenCalled();
@@ -459,11 +459,11 @@ describe("DataGrid rows and items", () => {
 });
 
 describe("DataGrid sort and columns", () => {
-    it("setInitialSortOrder maps sort columns", () => {
+    it("setInitialSortOrder maps sort columns", async () => {
         class DefaultGrid extends DataGrid<any, any> {
             getDefaultSortBy() { return ["Name", "Date desc"]; }
         }
-        const grid = new DefaultGrid({});
+        const grid = await new DefaultGrid({}).initAsync();
         grid["setInitialSortOrder"]();
         const sortCols = grid.getGrid().getSortColumns();
         expect(sortCols).toContainEqual({ columnId: "Name", sortAsc: true });
@@ -471,20 +471,20 @@ describe("DataGrid sort and columns", () => {
         grid.destroy();
     });
 
-    it("getSlickOptions returns grid options", () => {
-        const grid = createGrid();
+    it("getSlickOptions returns grid options", async () => {
+        const grid = await createGrid();
         const opt = grid["getSlickOptions"]();
         expect(opt.multiSelect).toBe(false);
         expect(opt.multiColumnSort).toBe(true);
         grid.destroy();
     });
 
-    it("postProcessColumns scales numeric widths", () => {
+    it("postProcessColumns scales numeric widths", async () => {
         class DefaultGrid extends DataGrid<any, any> {
             getColumnWidthDelta() { return 2; }
             getColumnWidthScale() { return 2; }
         }
-        const grid = new DefaultGrid({});
+        const grid = await new DefaultGrid({}).initAsync();
         const cols = grid["postProcessColumns"]([
             { field: "A", width: 10, minWidth: 5, maxWidth: 20 },
             { field: "B" }
@@ -495,18 +495,18 @@ describe("DataGrid sort and columns", () => {
         grid.destroy();
     });
 
-    it("postProcessColumns handles negative scale", () => {
+    it("postProcessColumns handles negative scale", async () => {
         class DefaultGrid extends DataGrid<any, any> {
             getColumnWidthScale() { return -1; }
         }
-        const grid = new DefaultGrid({});
+        const grid = await new DefaultGrid({}).initAsync();
         const cols = grid["postProcessColumns"]([{ field: "A", width: 10 }]);
         expect(cols[0].width).toBe(10);
         grid.destroy();
     });
 
-    it("propertyItemsToColumns wraps edit link formatter", () => {
-        const grid = createGrid();
+    it("propertyItemsToColumns wraps edit link formatter", async () => {
+        const grid = await createGrid();
         const items = [{ name: "X", title: "X", editLink: true } as any];
         const cols = grid["propertyItemsToColumns"](items);
         expect(cols).toHaveLength(1);
@@ -516,16 +516,16 @@ describe("DataGrid sort and columns", () => {
 });
 
 describe("DataGrid grid event handlers", () => {
-    it("handleGridSort persists settings", () => {
-        const grid = createGrid();
+    it("handleGridSort persists settings", async () => {
+        const grid = await createGrid();
         const persistSpy = vi.spyOn(grid as any, "persistSettings").mockImplementation(() => { });
         grid["handleGridSort"]({ args: {} } as any);
         expect(persistSpy).toHaveBeenCalled();
         grid.destroy();
     });
 
-    it("handleGridColumnsReordered/Resized persist settings", () => {
-        const grid = createGrid();
+    it("handleGridColumnsReordered/Resized persist settings", async () => {
+        const grid = await createGrid();
         const persistSpy = vi.spyOn(grid as any, "persistSettings").mockImplementation(() => { });
         grid["handleGridColumnsReordered"]();
         grid["handleGridColumnsResized"]();
@@ -533,8 +533,8 @@ describe("DataGrid grid event handlers", () => {
         grid.destroy();
     });
 
-    it("handleGridClick calls onClick", () => {
-        const grid = createGrid();
+    it("handleGridClick calls onClick", async () => {
+        const grid = await createGrid();
         const onClickSpy = vi.spyOn(grid as any, "onClick").mockImplementation(() => { });
         grid["handleGridClick"]({ row: 1, cell: 2 } as any);
         expect(onClickSpy).toHaveBeenCalled();
@@ -543,8 +543,8 @@ describe("DataGrid grid event handlers", () => {
 });
 
 describe("DataGrid onClick edit links", () => {
-    it("edits item from edit link target", () => {
-        const grid = createGrid();
+    it("edits item from edit link target", async () => {
+        const grid = await createGrid();
         const link = document.createElement("a");
         link.classList.add("s-EditLink");
         link.dataset.itemType = "Type";
@@ -557,8 +557,8 @@ describe("DataGrid onClick edit links", () => {
         grid.destroy();
     });
 
-    it("returns early when event default is prevented", () => {
-        const grid = createGrid();
+    it("returns early when event default is prevented", async () => {
+        const grid = await createGrid();
         const isDefaultPreventedSpy = vi.spyOn(Fluent, "isDefaultPrevented").mockReturnValue(true);
         const editSpy = vi.spyOn(grid as any, "editItemOfType").mockImplementation(() => { });
         grid["onClick"]({ target: document.createElement("a") } as any, 0, 0);
@@ -569,68 +569,68 @@ describe("DataGrid onClick edit links", () => {
 });
 
 describe("DataGrid view pipeline", () => {
-    it("handleViewSubmit returns true by default", () => {
-        const grid = createGrid();
+    it("handleViewSubmit returns true by default", async () => {
+        const grid = await createGrid();
         expect(grid["handleViewSubmit"]()).toBe(true);
         grid.destroy();
     });
 
-    it("handleViewSubmit returns false when onViewSubmit false", () => {
+    it("handleViewSubmit returns false when onViewSubmit false", async () => {
         class DefaultGrid extends DataGrid<any, any> {
             onViewSubmit() { return false; }
         }
-        const grid = new DefaultGrid({});
+        const grid = await new DefaultGrid({}).initAsync();
         expect(grid["handleViewSubmit"]()).toBe(false);
         grid.destroy();
     });
 
-    it("handleViewSubmit returns false when submitting cancels", () => {
-        const grid = createGrid();
+    it("handleViewSubmit returns false when submitting cancels", async () => {
+        const grid = await createGrid();
         grid.onSubmitting.subscribe(e => { e.cancel = true; });
         expect(grid["handleViewSubmit"]()).toBe(false);
         grid.destroy();
     });
 
-    it("handleViewFilter returns true when onViewFilter true", () => {
-        const grid = createGrid();
+    it("handleViewFilter returns true when onViewFilter true", async () => {
+        const grid = await createGrid();
         expect(grid["handleViewFilter"]({ ID: 1 })).toBe(true);
         grid.destroy();
     });
 
-    it("handleViewFilter returns false when onViewFilter false", () => {
+    it("handleViewFilter returns false when onViewFilter false", async () => {
         class DefaultGrid extends DataGrid<any, any> {
             onViewFilter() { return false; }
         }
-        const grid = new DefaultGrid({});
+        const grid = await new DefaultGrid({}).initAsync();
         expect(grid["handleViewFilter"]({ ID: 1 })).toBe(false);
         grid.destroy();
     });
 
-    it("handleViewProcessData returns processed response", () => {
-        const grid = createGrid();
+    it("handleViewProcessData returns processed response", async () => {
+        const grid = await createGrid();
         const resp = grid["handleViewProcessData"]({ Entities: [], TotalCount: 0 } as any);
         expect(resp).toEqual({ Entities: [], TotalCount: 0 });
         grid.destroy();
     });
 
-    it("onViewSubmit returns false when getGridCanLoad false", () => {
+    it("onViewSubmit returns false when getGridCanLoad false", async () => {
         class DefaultGrid extends DataGrid<any, any> {
             getGridCanLoad() { return false; }
         }
-        const grid = new DefaultGrid({});
+        const grid = await new DefaultGrid({}).initAsync();
         expect(grid["onViewSubmit"]()).toBe(false);
         grid.destroy();
     });
 
-    it("prepareSubmit uses view.onSubmit when present", () => {
-        const grid = createGrid();
+    it("prepareSubmit uses view.onSubmit when present", async () => {
+        const grid = await createGrid();
         grid.view.onSubmit = vi.fn(() => true);
         expect(grid.prepareSubmit()).toBe(true);
         grid.destroy();
     });
 
-    it("prepareSubmit falls back to handleViewSubmit", () => {
-        const grid = createGrid();
+    it("prepareSubmit falls back to handleViewSubmit", async () => {
+        const grid = await createGrid();
         grid.view.onSubmit = null;
         expect(grid.prepareSubmit()).toBe(true);
         grid.destroy();
@@ -638,16 +638,16 @@ describe("DataGrid view pipeline", () => {
 });
 
 describe("DataGrid refresh and readonly", () => {
-    it("refresh calls internalRefresh when not populateWhenVisible", () => {
-        const grid = createGrid();
+    it("refresh calls internalRefresh when not populateWhenVisible", async () => {
+        const grid = await createGrid();
         const internalSpy = vi.spyOn(grid as any, "internalRefresh").mockImplementation(() => { });
         grid.refresh();
         expect(internalSpy).toHaveBeenCalled();
         grid.destroy();
     });
 
-    it("refreshIfNeeded refreshes when needsRefresh set", () => {
-        const grid = createGrid();
+    it("refreshIfNeeded refreshes when needsRefresh set", async () => {
+        const grid = await createGrid();
         grid["slickContainer"].data("needsRefresh", "true");
         const internalSpy = vi.spyOn(grid as any, "internalRefresh").mockImplementation(() => { });
         grid["refreshIfNeeded"]();
@@ -655,8 +655,8 @@ describe("DataGrid refresh and readonly", () => {
         grid.destroy();
     });
 
-    it("readOnly setter calls updateInterface", () => {
-        const grid = createGrid();
+    it("readOnly setter calls updateInterface", async () => {
+        const grid = await createGrid();
         const uiSpy = vi.spyOn(grid, "updateInterface").mockImplementation(() => { });
         grid.readOnly = true;
         expect(grid.readOnly).toBe(true);
@@ -664,8 +664,8 @@ describe("DataGrid refresh and readonly", () => {
         grid.destroy();
     });
 
-    it("readOnly setter is no-op for same value", () => {
-        const grid = createGrid();
+    it("readOnly setter is no-op for same value", async () => {
+        const grid = await createGrid();
         const uiSpy = vi.spyOn(grid, "updateInterface").mockImplementation(() => { });
         grid.readOnly = false;
         expect(uiSpy).not.toHaveBeenCalled();
@@ -674,8 +674,8 @@ describe("DataGrid refresh and readonly", () => {
 });
 
 describe("DataGrid layout", () => {
-    it("layout returns early when grid not visible", () => {
-        const grid = createGrid();
+    it("layout returns early when grid not visible", async () => {
+        const grid = await createGrid();
         const isVisibleSpy = vi.spyOn(Fluent, "isVisibleLike").mockReturnValue(false);
         const resizeSpy = vi.spyOn(grid.getGrid(), "resizeCanvas").mockImplementation(() => { });
         grid["layout"]();
@@ -684,8 +684,8 @@ describe("DataGrid layout", () => {
         isVisibleSpy.mockRestore();
     });
 
-    it("layout calls resizeCanvas when visible", () => {
-        const grid = createGrid();
+    it("layout calls resizeCanvas when visible", async () => {
+        const grid = await createGrid();
         const isVisibleSpy = vi.spyOn(Fluent, "isVisibleLike").mockReturnValue(true);
         const resizeSpy = vi.spyOn(grid.getGrid(), "resizeCanvas").mockImplementation(() => { });
         grid["layout"]();
@@ -694,19 +694,19 @@ describe("DataGrid layout", () => {
         isVisibleSpy.mockRestore();
     });
 
-    it("layout keeps the auto height the options of the grid ask for, and turns off only the one of a narrow screen", () => {
+    it("layout keeps the auto height the options of the grid ask for, and turns off only the one of a narrow screen", async () => {
         class AutoHeightGrid extends DataGrid<any, any> {
             protected override getSlickOptions() { return { ...super.getSlickOptions(), autoHeight: true }; }
         }
         const isVisibleSpy = vi.spyOn(Fluent, "isVisibleLike").mockReturnValue(true);
-        const grid = new AutoHeightGrid({});
+        const grid = await new AutoHeightGrid({}).initAsync();
         vi.spyOn(grid.getGrid(), "resizeCanvas").mockImplementation(() => { });
         grid["layout"]();
         expect(grid.getGrid().getOptions().autoHeight).toBe(true);
         grid.destroy();
 
         // a responsive grid gets an auto height on a narrow screen, which it loses on a wide one
-        const responsive = createGrid();
+        const responsive = await createGrid();
         responsive.domNode.classList.add("responsive-height");
         vi.spyOn(responsive.getGrid(), "resizeCanvas").mockImplementation(() => { });
         const width = vi.spyOn(window, "innerWidth", "get").mockReturnValue(500);
@@ -720,14 +720,14 @@ describe("DataGrid layout", () => {
         isVisibleSpy.mockRestore();
     });
 
-    it("layout gives an auto height on a narrow screen to a grid that asks, unless its view can't have it", () => {
+    it("layout gives an auto height on a narrow screen to a grid that asks, unless its view can't have it", async () => {
         const isVisibleSpy = vi.spyOn(Fluent, "isVisibleLike").mockReturnValue(true);
         const width = vi.spyOn(window, "innerWidth", "get").mockReturnValue(500);
         try {
             class NarrowGrid extends DataGrid<any, any> {
                 protected override useNarrowAutoHeight() { return true; }
             }
-            const grid = new NarrowGrid({});
+            const grid = await new NarrowGrid({}).initAsync();
             vi.spyOn(grid.getGrid(), "resizeCanvas").mockImplementation(() => { });
             grid["layout"]();
             expect(grid.getGrid().getOptions().autoHeight).toBe(true);
@@ -750,16 +750,16 @@ describe("DataGrid layout", () => {
         }
     });
 
-    it("setTitle creates title div and getTitle returns text", () => {
-        const grid = createGrid();
+    it("setTitle creates title div and getTitle returns text", async () => {
+        const grid = await createGrid();
         expect(grid.getTitle()).toBeNull();
         grid.setTitle("Hello");
         expect(grid.getTitle()).toBe("Hello");
         grid.destroy();
     });
 
-    it("setTitle null removes title div", () => {
-        const grid = createGrid();
+    it("setTitle null removes title div", async () => {
+        const grid = await createGrid();
         grid.setTitle("Hello");
         grid.setTitle(null);
         expect(grid.getTitle()).toBeNull();
@@ -768,44 +768,44 @@ describe("DataGrid layout", () => {
 });
 
 describe("DataGrid quick filters", () => {
-    it("ensureQuickFilterBar creates and returns bar", () => {
-        const grid = createGrid();
+    it("ensureQuickFilterBar creates and returns bar", async () => {
+        const grid = await createGrid();
         const bar = grid["ensureQuickFilterBar"]();
         expect(bar).toBeTruthy();
         grid.destroy();
     });
 
-    it("quick filter factory helpers do not throw", () => {
-        const grid = createGrid();
+    it("quick filter factory helpers do not throw", async () => {
+        const grid = await createGrid();
         expect(() => grid["dateRangeQuickFilter"]("Date")).not.toThrow();
         expect(() => grid["dateTimeRangeQuickFilter"]("Date")).not.toThrow();
         expect(() => grid["booleanQuickFilter"]("Active")).not.toThrow();
         grid.destroy();
     });
 
-    it("findQuickFilter uses quickFiltersBar when present", () => {
-        const grid = createGrid();
+    it("findQuickFilter uses quickFiltersBar when present", async () => {
+        const grid = await createGrid();
         grid["quickFiltersBar"] = { find: vi.fn(() => "FOUND"), tryFind: vi.fn(), destroy: vi.fn(), onSubmit: vi.fn() } as any;
         expect(grid["findQuickFilter"](class { }, "Name")).toBe("FOUND");
         grid.destroy();
     });
 
-    it("tryFindQuickFilter returns null without bar and widget", () => {
-        const grid = createGrid();
+    it("tryFindQuickFilter returns null without bar and widget", async () => {
+        const grid = await createGrid();
         expect(grid["tryFindQuickFilter"](class { }, "Name")).toBeNull();
         grid.destroy();
     });
 });
 
 describe("DataGrid property items", () => {
-    it("getPropertyItemsData returns empty when no columns key", () => {
-        const grid = createGrid();
+    it("getPropertyItemsData returns empty when no columns key", async () => {
+        const grid = await createGrid();
         expect(grid["getPropertyItemsData"]()).toEqual({ items: [], additionalItems: [] });
         grid.destroy();
     });
 
-    it("getRecordViews gives the record views of the columns class, none by default", () => {
-        const grid = createGrid();
+    it("getRecordViews gives the record views of the columns class, none by default", async () => {
+        const grid = await createGrid();
         expect(grid.getRecordViews()).toEqual([]);
 
         const views = [{ type: "MyApp.CardView", placement: "card", params: { default: true } }];
@@ -816,19 +816,19 @@ describe("DataGrid property items", () => {
         grid.destroy();
     });
 
-    it("getPropertyItemsData uses custom items when ScriptData cannot load", () => {
+    it("getPropertyItemsData uses custom items when ScriptData cannot load", async () => {
         const canLoadSpy = vi.spyOn(ScriptData, "canLoad").mockReturnValue(false);
         class CustomGrid extends DataGrid<any, any> {
             getPropertyItems() { return [{ name: "X" }] as any; }
         }
-        const grid = new CustomGrid({});
+        const grid = await new CustomGrid({}).initAsync();
         expect(grid["propertyItemsData"]).toBeDefined();
         grid.destroy();
         canLoadSpy.mockRestore();
     });
 
     it("getPropertyItemsDataAsync returns empty when no columns key", async () => {
-        const grid = createGrid();
+        const grid = await createGrid();
         const result = await grid["getPropertyItemsDataAsync"]();
         expect(result).toEqual({ items: [], additionalItems: [] });
         grid.destroy();
@@ -836,19 +836,19 @@ describe("DataGrid property items", () => {
 });
 
 describe("DataGrid persistence", () => {
-    it("getPersistenceKey builds key from path and type", () => {
+    it("getPersistenceKey builds key from path and type", async () => {
         class DefaultGrid extends DataGrid<any, any> {
             static [Symbol.typeInfo] = this.registerClass("MyProject.TestModule.DefaultGrid");
         }
-        const grid = new DefaultGrid({});
+        const grid = await new DefaultGrid({}).initAsync();
         const key = grid["getPersistenceKey"]();
         expect(key).toContain("GridSettings:");
         expect(key).toContain("TestModule.DefaultGrid");
         grid.destroy();
     });
 
-    it("getPersistedSettings parses JSON from storage", () => {
-        const grid = createGrid();
+    it("getPersistedSettings parses JSON from storage", async () => {
+        const grid = await createGrid();
         const storage = { getItem: vi.fn(() => '{"columns":[]}'), setItem: vi.fn() };
         const getStorageSpy = vi.spyOn(grid as any, "getPersistenceStorage").mockReturnValue(storage);
         const result = grid["getPersistedSettings"]();
@@ -857,24 +857,24 @@ describe("DataGrid persistence", () => {
         grid.destroy();
     });
 
-    it("getPersistedSettings returns null when no storage", () => {
-        const grid = createGrid();
+    it("getPersistedSettings returns null when no storage", async () => {
+        const grid = await createGrid();
         const getStorageSpy = vi.spyOn(grid as any, "getPersistenceStorage").mockReturnValue(null);
         expect(grid["getPersistedSettings"]()).toBeNull();
         getStorageSpy.mockRestore();
         grid.destroy();
     });
 
-    it("restoreSettings with settings calls restoreSettingsFrom with snapshot defaults", () => {
-        const grid = createGrid();
+    it("restoreSettings with settings calls restoreSettingsFrom with snapshot defaults", async () => {
+        const grid = await createGrid();
         const restoreFromSpy = vi.spyOn(grid as any, "restoreSettingsFrom").mockImplementation(() => { });
         grid["restoreSettings"]({ columns: [] } as any, {} as any);
         expect(restoreFromSpy).toHaveBeenCalledWith({ columns: [] }, {});
         grid.destroy();
     });
 
-    it("restoreSettings flags automatic storage restores and leaves restore options to be defaulted after persistence handlers", () => {
-        const grid = createGrid();
+    it("restoreSettings flags automatic storage restores and leaves restore options to be defaulted after persistence handlers", async () => {
+        const grid = await createGrid();
         const settings = { flags: { columnVisibility: true }, columns: [] };
         vi.spyOn(grid as any, "getPersistedSettings").mockReturnValue(settings);
         const restoreFromSpy = vi.spyOn(grid as any, "restoreSettingsFrom").mockImplementation(() => { });
@@ -887,8 +887,8 @@ describe("DataGrid persistence", () => {
         grid.destroy();
     });
 
-    it("automatic restores default restore options after persistence handlers, which can set their own", () => {
-        const grid = createGrid();
+    it("automatic restores default restore options after persistence handlers, which can set their own", async () => {
+        const grid = await createGrid();
         grid["propertyItemsData"] = { items: [], additionalItems: [], revision: 2 };
         vi.spyOn(grid.getGrid(), "getAllColumns").mockReturnValue([{ id: "A" }, { id: "B" }]);
         const setVisibleColumns = vi.spyOn(grid.getGrid(), "setVisibleColumns").mockImplementation(() => { });
@@ -905,8 +905,8 @@ describe("DataGrid persistence", () => {
         grid.destroy();
     });
 
-    it("restoreSettings permits disabling new column merging for automatic storage restores", () => {
-        const grid = createGrid();
+    it("restoreSettings permits disabling new column merging for automatic storage restores", async () => {
+        const grid = await createGrid();
         const settings = { flags: { columnVisibility: true }, columns: [] };
         vi.spyOn(grid as any, "getPersistedSettings").mockReturnValue(settings);
         vi.spyOn(grid as any, "gridPersistenceFlags").mockReturnValue({
@@ -923,7 +923,7 @@ describe("DataGrid persistence", () => {
     });
 
     it("merges automatic restore flags with grid defaults and honors explicit restore options", async () => {
-        const grid = createGrid();
+        const grid = await createGrid();
         const settings = { flags: { columnVisibility: true }, columns: [] };
         vi.spyOn(grid as any, "getPersistedSettings").mockResolvedValue(settings);
         vi.spyOn(grid as any, "gridPersistenceFlags").mockReturnValue({
@@ -941,8 +941,8 @@ describe("DataGrid persistence", () => {
         grid.destroy();
     });
 
-    it("inherits null automatic restore options from grid defaults", () => {
-        const grid = createGrid();
+    it("inherits null automatic restore options from grid defaults", async () => {
+        const grid = await createGrid();
         const settings = { flags: { columnVisibility: true }, columns: [] };
         vi.spyOn(grid as any, "getPersistedSettings").mockReturnValue(settings);
         vi.spyOn(grid as any, "gridPersistenceFlags").mockReturnValue({
@@ -964,8 +964,8 @@ describe("DataGrid persistence", () => {
         { name: "overrides a restore option", overrideFlags: { columnWidths: false, restoreOptions: { newVisibleColumns: true } }, expectedVisible: ["A", "B"], expectedWidth: 120, reset: false },
         { name: "inherits a null restore option", overrideFlags: { columnWidths: false, restoreOptions: { onRevisionMismatch: null } }, expectedVisible: ["A"], expectedWidth: 120, reset: false },
         { name: "overrides revision handling", overrideFlags: { columnWidths: false, restoreOptions: { onRevisionMismatch: "reset" } }, expectedVisible: ["A", "B"], expectedWidth: 120, reset: true }
-    ])("preserves automatic flags when a restore override $name", ({ overrideFlags, expectedVisible, expectedWidth, reset }) => {
-        const grid = createGrid();
+    ])("preserves automatic flags when a restore override $name", async ({ overrideFlags, expectedVisible, expectedWidth, reset }) => {
+        const grid = await createGrid();
         grid["propertyItemsData"] = { items: [], additionalItems: [], revision: 2 };
         grid.sleekGrid.setColumns([{ id: "A", width: 120 }, { id: "B", width: 140 }]);
         grid["initialSettings"] = grid.getCurrentSettings();
@@ -993,8 +993,8 @@ describe("DataGrid persistence", () => {
         grid.destroy();
     });
 
-    it("reports effective automatic restore options after persistence handlers", () => {
-        const grid = createGrid();
+    it("reports effective automatic restore options after persistence handlers", async () => {
+        const grid = await createGrid();
         vi.spyOn(grid as any, "getPersistedSettings").mockReturnValue({ columns: [] });
         const options: any[] = [];
         grid.onPersistence.subscribe(event => {
@@ -1011,8 +1011,8 @@ describe("DataGrid persistence", () => {
         grid.destroy();
     });
 
-    it("uses snapshot semantics for direct restores even when the grid enables new column merging", () => {
-        const grid = createGrid();
+    it("uses snapshot semantics for direct restores even when the grid enables new column merging", async () => {
+        const grid = await createGrid();
         vi.spyOn(grid as any, "gridPersistenceFlags").mockReturnValue({ restoreOptions: { newVisibleColumns: true } });
         vi.spyOn(grid.getGrid(), "getAllColumns").mockReturnValue([{ id: "A" }, { id: "B" }]);
         const setVisibleColumns = vi.spyOn(grid.getGrid(), "setVisibleColumns").mockImplementation(() => { });
@@ -1026,8 +1026,8 @@ describe("DataGrid persistence", () => {
         grid.destroy();
     });
 
-    it("merges new columns according to initial visibility after restoring a saved view", () => {
-        const grid = createGrid();
+    it("merges new columns according to initial visibility after restoring a saved view", async () => {
+        const grid = await createGrid();
         grid.sleekGrid.setColumns([
             { id: "A" },
             { id: "B" },
@@ -1050,8 +1050,8 @@ describe("DataGrid persistence", () => {
         grid.destroy();
     });
 
-    it("merges new columns in initial order after a saved view reorders the grid", () => {
-        const grid = createGrid();
+    it("merges new columns in initial order after a saved view reorders the grid", async () => {
+        const grid = await createGrid();
         grid.sleekGrid.setColumns([{ id: "A" }, { id: "B" }, { id: "C" }]);
         grid["initialSettings"] = grid.getCurrentSettings();
         grid["restoreSettingsFrom"]({
@@ -1070,8 +1070,8 @@ describe("DataGrid persistence", () => {
         grid.destroy();
     });
 
-    it("allows persistence event handlers to set restore options", () => {
-        const grid = createGrid();
+    it("allows persistence event handlers to set restore options", async () => {
+        const grid = await createGrid();
         vi.spyOn(grid.getGrid(), "getAllColumns").mockReturnValue([{ id: "A" }, { id: "B" }]);
         const setVisibleColumns = vi.spyOn(grid.getGrid(), "setVisibleColumns").mockImplementation(() => { });
         grid.onPersistence.subscribe(event => {
@@ -1085,8 +1085,8 @@ describe("DataGrid persistence", () => {
         grid.destroy();
     });
 
-    it("reads columnsRevision from propertyItemsData and resets on automatic restore mismatch", () => {
-        const grid = createGrid();
+    it("reads columnsRevision from propertyItemsData and resets on automatic restore mismatch", async () => {
+        const grid = await createGrid();
         grid["propertyItemsData"] = { items: [], additionalItems: [], revision: 2 };
         expect(grid["getColumnsRevision"]()).toBe(2);
 
@@ -1110,8 +1110,8 @@ describe("DataGrid persistence", () => {
         grid.destroy();
     });
 
-    it("uses independent mismatch defaults for automatic and direct restores", () => {
-        const grid = createGrid();
+    it("uses independent mismatch defaults for automatic and direct restores", async () => {
+        const grid = await createGrid();
         grid["propertyItemsData"] = { items: [], additionalItems: [], revision: 2 };
         vi.spyOn(grid.getGrid(), "getAllColumns").mockReturnValue([{ id: "A" }, { id: "B" }]);
         const setVisibleColumns = vi.spyOn(grid.getGrid(), "setVisibleColumns").mockImplementation(() => { });
@@ -1128,8 +1128,8 @@ describe("DataGrid persistence", () => {
         grid.destroy();
     });
 
-    it("restores the initial column layout and saved sorting on a revision mismatch", () => {
-        const grid = createGrid();
+    it("restores the initial column layout and saved sorting on a revision mismatch", async () => {
+        const grid = await createGrid();
         grid["propertyItemsData"] = { items: [], additionalItems: [], revision: 2 };
         grid.sleekGrid.setColumns([
             { id: "A", width: 120, frozen: "start" },
@@ -1157,8 +1157,8 @@ describe("DataGrid persistence", () => {
         grid.destroy();
     });
 
-    it("reports whether column widths were restored or discarded on revision mismatch", () => {
-        const grid = createGrid();
+    it("reports whether column widths were restored or discarded on revision mismatch", async () => {
+        const grid = await createGrid();
         grid["propertyItemsData"] = { items: [], additionalItems: [], revision: 2 };
         grid.sleekGrid.setColumns([{ id: "A", width: 120 }]);
         grid["initialSettings"] = grid.getCurrentSettings();
@@ -1181,28 +1181,28 @@ describe("DataGrid persistence", () => {
         grid.destroy();
     });
 
-    it("restoreSettingsFrom applies settings without throwing", () => {
-        const grid = createGrid();
+    it("restoreSettingsFrom applies settings without throwing", async () => {
+        const grid = await createGrid();
         expect(() => grid["restoreSettingsFrom"]({ columns: [], sortColumns: [] } as any)).not.toThrow();
         grid.destroy();
     });
 
-    it("persistSettings writes to storage", () => {
+    it("persistSettings writes to storage", async () => {
         const storage = { getItem: vi.fn(), setItem: vi.fn() };
         class DefaultGrid extends DataGrid<any, any> {
             getPersistenceStorage() { return storage as any; }
         }
-        const grid = new DefaultGrid({});
+        const grid = await new DefaultGrid({}).initAsync();
         grid.persistSettings();
         expect(storage.setItem).toHaveBeenCalled();
         grid.destroy();
     });
 
-    it("persistSettings skipped while locked", () => {
+    it("persistSettings skipped while locked", async () => {
         class DefaultGrid extends DataGrid<any, any> {
             getPersistenceStorage() { return { getItem: vi.fn(), setItem: vi.fn() } as any; }
         }
-        const grid = new DefaultGrid({});
+        const grid = await new DefaultGrid({}).initAsync();
         grid.persistenceLock();
         grid.persistSettings();
         expect(grid["getPersistenceStorage"]().setItem).not.toHaveBeenCalled();
@@ -1211,32 +1211,32 @@ describe("DataGrid persistence", () => {
 });
 
 describe("DataGrid misc methods", () => {
-    it("editItem throws Not Implemented", () => {
-        const grid = createGrid();
+    it("editItem throws Not Implemented", async () => {
+        const grid = await createGrid();
         expect(() => grid["editItem"]({})).toThrow();
         grid.destroy();
     });
 
-    it("editItemOfType throws for other type", () => {
-        const grid = createGrid();
+    it("editItemOfType throws for other type", async () => {
+        const grid = await createGrid();
         expect(() => grid["editItemOfType"]("Other", {})).toThrow();
         grid.destroy();
     });
 
-    it("determineText returns null without local prefix", () => {
-        const grid = createGrid();
+    it("determineText returns null without local prefix", async () => {
+        const grid = await createGrid();
         expect(grid["determineText"](p => p + "X")).toBeNull();
         grid.destroy();
     });
 
-    it("getItemCssClass and getItemMetadata return values", () => {
+    it("getItemCssClass and getItemMetadata return values", async () => {
         class TestRow {
             static readonly isActiveProperty = "IsActive";
         }
         class RowGrid extends DataGrid<any, any> {
             getRowDefinition() { return TestRow; }
         }
-        const grid = new RowGrid({});
+        const grid = await new RowGrid({}).initAsync();
         expect(grid["getItemCssClass"]({ IsActive: -1 }, 0)).toBe("deleted");
         expect(grid["getItemCssClass"]({ IsActive: 0 }, 0)).toBe("inactive");
         const meta = grid["getItemMetadata"]({ IsActive: -1 }, 0);
@@ -1244,33 +1244,33 @@ describe("DataGrid misc methods", () => {
         grid.destroy();
     });
 
-    it("getViewOptions sets idField and rowsPerPage 0 without pager", () => {
+    it("getViewOptions sets idField and rowsPerPage 0 without pager", async () => {
         class DefaultGrid extends DataGrid<any, any> {
             usePager() { return false; }
         }
-        const grid = new DefaultGrid({});
+        const grid = await new DefaultGrid({}).initAsync();
         const opt = grid["getViewOptions"]();
         expect(opt.idField).toBe("ID");
         expect(opt.rowsPerPage).toBe(0);
         grid.destroy();
     });
 
-    it("setEquality and setCriteriaParameter do not throw", () => {
-        const grid = createGrid();
+    it("setEquality and setCriteriaParameter do not throw", async () => {
+        const grid = await createGrid();
         expect(() => grid["setEquality"]("Field", "value")).not.toThrow();
         expect(() => grid["setCriteriaParameter"]()).not.toThrow();
         grid.destroy();
     });
 
-    it("EditLink renders anchor for data row", () => {
-        const grid = createGrid();
+    it("EditLink renders anchor for data row", async () => {
+        const grid = await createGrid();
         const result = grid.EditLink({ context: { item: { ID: 1 }, value: "abc" } as any });
         expect(result).toBeTruthy();
         grid.destroy();
     });
 
-    it("EditLink returns fragment for non-data rows", () => {
-        const grid = createGrid();
+    it("EditLink returns fragment for non-data rows", async () => {
+        const grid = await createGrid();
         const result = grid.EditLink({ context: { item: { __nonDataRow: true }, value: "x" } as any, children: "text" });
         expect(result).toBeTruthy();
         grid.destroy();
@@ -1278,26 +1278,26 @@ describe("DataGrid misc methods", () => {
 });
 
 describe("DataGrid construction variants", () => {
-    it("constructs when useLayoutTimer is false", () => {
+    it("constructs when useLayoutTimer is false", async () => {
         class NoTimerGrid extends DataGrid<any, any> {
             useLayoutTimer() { return false; }
         }
-        const grid = new NoTimerGrid({});
+        const grid = await new NoTimerGrid({}).initAsync();
         expect(grid).toBeTruthy();
         grid.destroy();
     });
 
-    it("constructs when getButtons returns null", () => {
+    it("constructs when getButtons returns null", async () => {
         class NoToolbarGrid extends DataGrid<any, any> {
             getButtons() { return null; }
         }
-        const grid = new NoToolbarGrid({});
+        const grid = await new NoToolbarGrid({}).initAsync();
         expect(grid["toolbar"]).toBeFalsy();
         grid.destroy();
     });
 
-    it("markupReady and afterInit are no-ops", () => {
-        const grid = createGrid();
+    it("markupReady and afterInit are no-ops", async () => {
+        const grid = await createGrid();
         expect(() => (grid as any).markupReady()).not.toThrow();
         expect(() => (grid as any).afterInit()).not.toThrow();
         grid.destroy();
@@ -1305,8 +1305,8 @@ describe("DataGrid construction variants", () => {
 });
 
 describe("DataGrid layout timer", () => {
-    it("layoutTimerCallback runs on layout event", () => {
-        const grid = createGrid();
+    it("layoutTimerCallback runs on layout event", async () => {
+        const grid = await createGrid();
         const layoutSpy = vi.spyOn(grid as any, "layout").mockImplementation(() => { });
         grid.domNode.dispatchEvent(new Event("layout"));
         expect(layoutSpy).toHaveBeenCalled();
@@ -1315,25 +1315,25 @@ describe("DataGrid layout timer", () => {
 });
 
 describe("DataGrid advanced filtering and pager", () => {
-    it("createFilterBar creates filter bar when advanced filtering enabled", () => {
+    it("createFilterBar creates filter bar when advanced filtering enabled", async () => {
         class AdvGrid extends DataGrid<any, any> {
             enableAdvancedFiltering() { return true; }
         }
-        const grid = new AdvGrid({});
+        const grid = await new AdvGrid({}).initAsync();
         expect(grid["filterBar"]).toBeTruthy();
         grid.destroy();
     });
 
-    it("createPager creates pager when using pager", () => {
+    it("createPager creates pager when using pager", async () => {
         class PagerGrid extends DataGrid<any, any> {
             usePager() { return true; }
         }
-        const grid = new PagerGrid({});
+        const grid = await new PagerGrid({}).initAsync();
         expect(() => grid["createPager"]()).not.toThrow();
         grid.destroy();
     });
 
-    it("getViewOptions has serverAggregates off by default, and from dataGridDefaults, which a grid can override", () => {
+    it("getViewOptions has serverAggregates off by default, and from dataGridDefaults, which a grid can override", async () => {
         class DefaultGrid extends DataGrid<any, any> { }
         class OverridingGrid extends DataGrid<any, any> {
             protected override getViewOptions() {
@@ -1341,8 +1341,8 @@ describe("DataGrid advanced filtering and pager", () => {
             }
         }
 
-        const grid = new DefaultGrid({});
-        const overriding = new OverridingGrid({});
+        const grid = await new DefaultGrid({}).initAsync();
+        const overriding = await new OverridingGrid({}).initAsync();
         try {
             expect(grid["getViewOptions"]().serverAggregates).toBe(false);
 
@@ -1357,7 +1357,7 @@ describe("DataGrid advanced filtering and pager", () => {
         }
     });
 
-    it("getViewOptions has displayTotalsRow from dataGridDefaults, which a grid can override", () => {
+    it("getViewOptions has displayTotalsRow from dataGridDefaults, which a grid can override", async () => {
         class DefaultGrid extends DataGrid<any, any> { }
         class OverridingGrid extends DataGrid<any, any> {
             protected override getViewOptions() {
@@ -1365,8 +1365,8 @@ describe("DataGrid advanced filtering and pager", () => {
             }
         }
 
-        const grid = new DefaultGrid({});
-        const overriding = new OverridingGrid({});
+        const grid = await new DefaultGrid({}).initAsync();
+        const overriding = await new OverridingGrid({}).initAsync();
         try {
             // without a default, the views keep their own, which is a totals row
             expect(grid["getViewOptions"]().displayTotalsRow).toBeNull();
@@ -1383,11 +1383,11 @@ describe("DataGrid advanced filtering and pager", () => {
         }
     });
 
-    it("getViewOptions uses responsive height rows per page", () => {
+    it("getViewOptions uses responsive height rows per page", async () => {
         class PagerGrid extends DataGrid<any, any> {
             usePager() { return true; }
         }
-        const grid = new PagerGrid({});
+        const grid = await new PagerGrid({}).initAsync();
         grid.domNode.classList.add("responsive-height");
         const width = vi.spyOn(window, "innerWidth", "get").mockReturnValue(500);
         try {
@@ -1406,15 +1406,15 @@ describe("DataGrid advanced filtering and pager", () => {
 });
 
 describe("DataGrid filter bar internals", () => {
-    it("canFilterColumn checks column source item", () => {
-        const grid = createGrid();
+    it("canFilterColumn checks column source item", async () => {
+        const grid = await createGrid();
         expect(grid["canFilterColumn"]({ sourceItem: { notFilterable: true } } as any)).toBe(false);
         expect(grid["canFilterColumn"]({ sourceItem: {} } as any)).toBe(true);
         grid.destroy();
     });
 
-    it("initializeFilterBar sets store and subscribes to changes", () => {
-        const grid = createGrid();
+    it("initializeFilterBar sets store and subscribes to changes", async () => {
+        const grid = await createGrid();
         const store = { add_changed: vi.fn(), get_items: vi.fn(() => []) };
         grid["filterBar"] = { set_store: vi.fn(), get_store: () => store } as any;
         grid["initializeFilterBar"]();
@@ -1423,8 +1423,8 @@ describe("DataGrid filter bar internals", () => {
         grid.destroy();
     });
 
-    it("filterStoreChanged persists and refreshes", () => {
-        const grid = createGrid();
+    it("filterStoreChanged persists and refreshes", async () => {
+        const grid = await createGrid();
         const persistSpy = vi.spyOn(grid as any, "persistSettings").mockImplementation(() => { });
         const refreshSpy = vi.spyOn(grid as any, "refresh").mockImplementation(() => { });
         grid["filterStoreChanged"]();
@@ -1435,49 +1435,49 @@ describe("DataGrid filter bar internals", () => {
 });
 
 describe("DataGrid quick filters (custom)", () => {
-    it("createQuickFilters without toolbar appends toolbar div", () => {
+    it("createQuickFilters without toolbar appends toolbar div", async () => {
         class NoToolbarGrid extends DataGrid<any, any> {
             getButtons() { return null; }
         }
-        const grid = new NoToolbarGrid({});
+        const grid = await new NoToolbarGrid({}).initAsync();
         grid["createQuickFilters"]([]);
         expect(grid["quickFiltersBar"]).toBeTruthy();
         grid.destroy();
     });
 
-    it("getQuickFilters returns quick filter items", () => {
+    it("getQuickFilters returns quick filter items", async () => {
         const toQuickFilterSpy = vi.spyOn(DataGrid, "propertyItemToQuickFilter").mockReturnValue({ field: "Name" } as any);
         class CustomGrid extends DataGrid<any, any> {
             getPropertyItems() { return [{ name: "Name", title: "Name", quickFilter: true } as any]; }
             createQuickFilters(filters?: any[]) { }
         }
-        const grid = new CustomGrid({});
+        const grid = await new CustomGrid({}).initAsync();
         const filters = grid["getQuickFilters"]();
         expect(filters.length).toBeGreaterThan(0);
         grid.destroy();
         toQuickFilterSpy.mockRestore();
     });
 
-    it("createIncludeDeletedButton does not throw with active property", () => {
+    it("createIncludeDeletedButton does not throw with active property", async () => {
         class TestRow {
             static readonly isActiveProperty = "IsActive";
         }
         class RowGrid extends DataGrid<any, any> {
             getRowDefinition() { return TestRow; }
         }
-        const grid = new RowGrid({});
+        const grid = await new RowGrid({}).initAsync();
         expect(() => grid["createIncludeDeletedButton"]()).not.toThrow();
         grid.destroy();
     });
 
-    it("createQuickSearchInput does not throw", () => {
-        const grid = createGrid();
+    it("createQuickSearchInput does not throw", async () => {
+        const grid = await createGrid();
         expect(() => grid["createQuickSearchInput"]()).not.toThrow();
         grid.destroy();
     });
 
-    it("invokeSubmitHandlers calls quickFiltersBar.onSubmit", () => {
-        const grid = createGrid();
+    it("invokeSubmitHandlers calls quickFiltersBar.onSubmit", async () => {
+        const grid = await createGrid();
         const onSubmit = vi.fn();
         grid["quickFiltersBar"] = { onSubmit, destroy: vi.fn() } as any;
         grid["invokeSubmitHandlers"]();
@@ -1487,11 +1487,11 @@ describe("DataGrid quick filters (custom)", () => {
 });
 
 describe("DataGrid initial populate and refresh", () => {
-    it("initialPopulate populates when visible", () => {
+    it("initialPopulate populates when visible", async () => {
         class VisibleGrid extends DataGrid<any, any> {
             populateWhenVisible() { return true; }
         }
-        const grid = new VisibleGrid({});
+        const grid = await new VisibleGrid({}).initAsync();
         const isVisibleSpy = vi.spyOn(Fluent, "isVisibleLike").mockReturnValue(true);
         const populateSpy = vi.spyOn(grid.view, "populate").mockImplementation(() => true);
         grid["initialPopulate"]();
@@ -1500,11 +1500,11 @@ describe("DataGrid initial populate and refresh", () => {
         isVisibleSpy.mockRestore();
     });
 
-    it("refresh refreshes when visible with populateWhenVisible", () => {
+    it("refresh refreshes when visible with populateWhenVisible", async () => {
         class VisibleGrid extends DataGrid<any, any> {
             populateWhenVisible() { return true; }
         }
-        const grid = new VisibleGrid({});
+        const grid = await new VisibleGrid({}).initAsync();
         const isVisibleSpy = vi.spyOn(Fluent, "isVisibleLike").mockReturnValue(true);
         const internalSpy = vi.spyOn(grid as any, "internalRefresh").mockImplementation(() => { });
         grid.refresh();
@@ -1515,14 +1515,14 @@ describe("DataGrid initial populate and refresh", () => {
 });
 
 describe("DataGrid grid can load", () => {
-    it("getGridCanLoad returns true by default", () => {
-        const grid = createGrid();
+    it("getGridCanLoad returns true by default", async () => {
+        const grid = await createGrid();
         expect(grid["getGridCanLoad"]()).toBe(true);
         grid.destroy();
     });
 
-    it("getGridCanLoad returns false when cancelled", () => {
-        const grid = createGrid();
+    it("getGridCanLoad returns false when cancelled", async () => {
+        const grid = await createGrid();
         grid.onCanSubmit.subscribe(e => { e.cancel = true; });
         expect(grid["getGridCanLoad"]()).toBe(false);
         grid.destroy();
@@ -1531,7 +1531,7 @@ describe("DataGrid grid can load", () => {
 
 describe("DataGrid persistence (extended)", () => {
     it("getPersistedSettings handles promise from storage", async () => {
-        const grid = createGrid();
+        const grid = await createGrid();
         const storage = { getItem: vi.fn(() => Promise.resolve('{"columns":[]}')), setItem: vi.fn() };
         const getStorageSpy = vi.spyOn(grid as any, "getPersistenceStorage").mockReturnValue(storage);
         const result = grid["getPersistedSettings"]();
@@ -1542,7 +1542,7 @@ describe("DataGrid persistence (extended)", () => {
     });
 
     it("restoreSettings handles promise settings", async () => {
-        const grid = createGrid();
+        const grid = await createGrid();
         const getPersistedSpy = vi.spyOn(grid as any, "getPersistedSettings").mockReturnValue(Promise.resolve({ columns: [] }));
         const restoreFromSpy = vi.spyOn(grid as any, "restoreSettingsFrom").mockImplementation(() => { });
         const result = grid["restoreSettings"]();
@@ -1553,24 +1553,24 @@ describe("DataGrid persistence (extended)", () => {
         grid.destroy();
     });
 
-    it("persistSettings returns when no storage", () => {
-        const grid = createGrid();
+    it("persistSettings returns when no storage", async () => {
+        const grid = await createGrid();
         const getStorageSpy = vi.spyOn(grid as any, "getPersistenceStorage").mockReturnValue(null);
         expect(grid.persistSettings()).toBeUndefined();
         getStorageSpy.mockRestore();
         grid.destroy();
     });
 
-    it("gridPersistenceFlags returns empty by default", () => {
-        const grid = createGrid();
+    it("gridPersistenceFlags returns empty by default", async () => {
+        const grid = await createGrid();
         expect(grid["gridPersistenceFlags"]()).toEqual({});
         grid.destroy();
     });
 });
 
 describe("DataGrid columns and misc", () => {
-    it("getIncludeColumns includes referenced fields", () => {
-        const grid = createGrid();
+    it("getIncludeColumns includes referenced fields", async () => {
+        const grid = await createGrid();
         const refColumns = [{ field: "A", referencedFields: ["B", "C"] }, { field: "D" }] as any;
         vi.spyOn(grid.getGrid(), "getColumns").mockReturnValue(refColumns);
         const include: any = {};
@@ -1579,21 +1579,21 @@ describe("DataGrid columns and misc", () => {
         grid.destroy();
     });
 
-    it("getDefaultSortBy returns array from grid", () => {
-        const grid = createGrid();
+    it("getDefaultSortBy returns array from grid", async () => {
+        const grid = await createGrid();
         expect(Array.isArray(grid["getDefaultSortBy"]())).toBe(true);
         grid.destroy();
     });
 
-    it("itemLink returns a formatter function", () => {
-        const grid = createGrid();
+    it("itemLink returns a formatter function", async () => {
+        const grid = await createGrid();
         const fmt = grid["itemLink"]("Type", "ID");
         expect(typeof fmt).toBe("function");
         grid.destroy();
     });
 
-    it("populateLock and populateUnlock delegate to view", () => {
-        const grid = createGrid();
+    it("populateLock and populateUnlock delegate to view", async () => {
+        const grid = await createGrid();
         const lockSpy = vi.spyOn(grid.view, "populateLock");
         const unlockSpy = vi.spyOn(grid.view, "populateUnlock");
         grid["populateLock"]();
@@ -1603,8 +1603,8 @@ describe("DataGrid columns and misc", () => {
         grid.destroy();
     });
 
-    it("resizeCanvas and subDialogDataChange do not throw", () => {
-        const grid = createGrid();
+    it("resizeCanvas and subDialogDataChange do not throw", async () => {
+        const grid = await createGrid();
         expect(() => grid["resizeCanvas"]()).not.toThrow();
         const refreshSpy = vi.spyOn(grid as any, "refresh").mockImplementation(() => { });
         grid["subDialogDataChange"]();
@@ -1612,8 +1612,8 @@ describe("DataGrid columns and misc", () => {
         grid.destroy();
     });
 
-    it("addFilterSeparator delegates to quick filter bar", () => {
-        const grid = createGrid();
+    it("addFilterSeparator delegates to quick filter bar", async () => {
+        const grid = await createGrid();
         const bar = { addSeparator: vi.fn(), destroy: vi.fn(), onSubmit: vi.fn() };
         grid["quickFiltersBar"] = bar as any;
         grid["quickFiltersDiv"] = Fluent(document.createElement("div"));
@@ -1624,24 +1624,24 @@ describe("DataGrid columns and misc", () => {
 });
 
 describe("DataGrid remaining branches", () => {
-    it("getItemCssClass uses deleted property only", () => {
+    it("getItemCssClass uses deleted property only", async () => {
         class TestRow {
             static readonly isDeletedProperty = "IsDeleted";
         }
         class RowGrid extends DataGrid<any, any> {
             getRowDefinition() { return TestRow; }
         }
-        const grid = new RowGrid({});
+        const grid = await new RowGrid({}).initAsync();
         expect(grid["getItemCssClass"]({ IsDeleted: true }, 0)).toBe("deleted");
         expect(grid["getItemCssClass"]({ IsDeleted: false }, 0)).toBeNull();
         grid.destroy();
     });
 
-    it("setCriteriaParameter sets criteria when filter bar active", () => {
+    it("setCriteriaParameter sets criteria when filter bar active", async () => {
         class AdvGrid extends DataGrid<any, any> {
             enableAdvancedFiltering() { return true; }
         }
-        const grid = new AdvGrid({});
+        const grid = await new AdvGrid({}).initAsync();
         const store = { get_activeCriteria: vi.fn(() => [[["A", "=", 1]]]) };
         grid["filterBar"] = { get_store: () => store } as any;
         grid["setCriteriaParameter"]();
@@ -1649,8 +1649,8 @@ describe("DataGrid remaining branches", () => {
         grid.destroy();
     });
 
-    it("getPersistedSettings returns null for invalid JSON", () => {
-        const grid = createGrid();
+    it("getPersistedSettings returns null for invalid JSON", async () => {
+        const grid = await createGrid();
         const storage = { getItem: vi.fn(() => "not-json"), setItem: vi.fn() };
         const getStorageSpy = vi.spyOn(grid as any, "getPersistenceStorage").mockReturnValue(storage);
         expect(grid["getPersistedSettings"]()).toBeNull();
@@ -1658,8 +1658,8 @@ describe("DataGrid remaining branches", () => {
         grid.destroy();
     });
 
-    it("wrapFormatterWithEditLink adds referenced field", () => {
-        const grid = createGrid();
+    it("wrapFormatterWithEditLink adds referenced field", async () => {
+        const grid = await createGrid();
         const column: any = { field: "A", format: undefined };
         grid["wrapFormatterWithEditLink"](column, { name: "A", editLink: true, editLinkIdField: "ID" } as any);
         expect(column.referencedFields).toContain("ID");
@@ -1667,8 +1667,8 @@ describe("DataGrid remaining branches", () => {
         grid.destroy();
     });
 
-    it("setTitle is no-op for same value", () => {
-        const grid = createGrid();
+    it("setTitle is no-op for same value", async () => {
+        const grid = await createGrid();
         grid.setTitle("X");
         const layoutSpy = vi.spyOn(grid as any, "layout").mockImplementation(() => { });
         grid.setTitle("X");
@@ -1676,8 +1676,8 @@ describe("DataGrid remaining branches", () => {
         grid.destroy();
     });
 
-    it("setViewParams invokes submit handlers and notifies", () => {
-        const grid = createGrid();
+    it("setViewParams invokes submit handlers and notifies", async () => {
+        const grid = await createGrid();
         const setCriteriaSpy = vi.spyOn(grid as any, "setCriteriaParameter").mockImplementation(() => { });
         const setIncludeSpy = vi.spyOn(grid as any, "setIncludeColumnsParameter").mockImplementation(() => { });
         const invokeSpy = vi.spyOn(grid as any, "invokeSubmitHandlers").mockImplementation(() => { });
@@ -1690,8 +1690,8 @@ describe("DataGrid remaining branches", () => {
         grid.destroy();
     });
 
-    it("setIncludeColumnsParameter sets IncludeColumns param", () => {
-        const grid = createGrid();
+    it("setIncludeColumnsParameter sets IncludeColumns param", async () => {
+        const grid = await createGrid();
         const includeSpy = vi.spyOn(grid as any, "getIncludeColumns").mockImplementation((include: any) => { include.A = true; });
         grid["setIncludeColumnsParameter"]();
         expect(grid.view.params.IncludeColumns).toEqual(["A"]);
@@ -1700,8 +1700,8 @@ describe("DataGrid remaining branches", () => {
 });
 
 describe("DataGrid destroy", () => {
-    it("stops the view, so the rows it asked for that arrive later do not reach the destroyed grid", () => {
-        const grid = createGrid();
+    it("stops the view, so the rows it asked for that arrive later do not reach the destroyed grid", async () => {
+        const grid = await createGrid();
         const view = grid.view;
         const onProcessData = vi.fn(() => ({ Entities: [] }));
 
@@ -1721,31 +1721,31 @@ describe("DataGrid grid style", () => {
     const styleClasses = ["slick-no-odd-even", "slick-no-cell-border", "slick-no-header-chrome"];
     const classesOf = (grid: DataGrid<any, any>) => styleClasses.filter(x => grid.domNode.classList.contains(x));
 
-    it("has none of the classes by default, so the grid looks as its theme says", () => {
-        expect(classesOf(createGrid())).toEqual([]);
+    it("has none of the classes by default, so the grid looks as its theme says", async () => {
+        expect(classesOf(await createGrid())).toEqual([]);
     });
 
-    it("adds the classes of the members that getInitialGridStyle returns while the grid is created", () => {
+    it("adds the classes of the members that getInitialGridStyle returns while the grid is created", async () => {
         class LinesGrid extends DataGrid<any, any> {
             protected override getInitialGridStyle() { return GridStyle.Lines; }
         }
-        expect(classesOf(new LinesGrid({}))).toEqual(["slick-no-odd-even", "slick-no-header-chrome"]);
+        expect(classesOf(await new LinesGrid({}).initAsync())).toEqual(["slick-no-odd-even", "slick-no-header-chrome"]);
 
         class PlainGrid extends DataGrid<any, any> {
             protected override getInitialGridStyle() { return GridStyle.Plain; }
         }
-        expect(classesOf(new PlainGrid({}))).toEqual(styleClasses);
+        expect(classesOf(await new PlainGrid({}).initAsync())).toEqual(styleClasses);
     });
 
-    it("can read the style from the options of the grid", () => {
+    it("can read the style from the options of the grid", async () => {
         class OptionGrid extends DataGrid<any, { style?: GridStyle }> {
             protected override getInitialGridStyle() { return this.options.style; }
         }
-        expect(classesOf(new OptionGrid({ style: GridStyle.NoCellBorders }))).toEqual(["slick-no-cell-border"]);
+        expect(classesOf(await new OptionGrid({ style: GridStyle.NoCellBorders }).initAsync())).toEqual(["slick-no-cell-border"]);
     });
 
-    it("changes the classes when the style is set again, and removes only the ones it added", () => {
-        const grid = createGrid();
+    it("changes the classes when the style is set again, and removes only the ones it added", async () => {
+        const grid = await createGrid();
         grid.domNode.classList.add("slick-no-cell-border");
         grid.setGridStyle(GridStyle.NoStripes);
         expect(classesOf(grid)).toEqual(["slick-no-odd-even", "slick-no-cell-border"]);
@@ -1755,15 +1755,15 @@ describe("DataGrid grid style", () => {
         expect(classesOf(grid)).toEqual(["slick-no-cell-border"]);
     });
 
-    it("keeps a class that was on the element before, which the style also has", () => {
-        const grid = createGrid();
+    it("keeps a class that was on the element before, which the style also has", async () => {
+        const grid = await createGrid();
         grid.domNode.classList.add("slick-no-odd-even");
         grid.setGridStyle(null);
         expect(classesOf(grid)).toEqual(["slick-no-odd-even"]);
     });
 
-    it("accepts the number as a text, as the enum editor stores it", () => {
-        const grid = createGrid();
+    it("accepts the number as a text, as the enum editor stores it", async () => {
+        const grid = await createGrid();
         grid.setGridStyle("5" as any);
         expect(classesOf(grid)).toEqual(["slick-no-odd-even", "slick-no-header-chrome"]);
     });
@@ -1779,8 +1779,8 @@ describe("DataGrid edit links", () => {
         { name: "Freight", title: "Freight" }
     ] as any[];
 
-    function setup(editLinks: "all" | "primary", grid?: DataGrid<any, any>) {
-        grid ??= createGrid();
+    async function setup(editLinks: "all" | "primary", grid?: DataGrid<any, any>) {
+        grid ??= await createGrid();
         vi.spyOn(grid as any, "getEditLinks").mockReturnValue(editLinks);
         const columns = grid["propertyItemsToColumns"](items());
         grid.sleekGrid.setColumns(columns);
@@ -1798,14 +1798,14 @@ describe("DataGrid edit links", () => {
 
     const quiet = (grid: DataGrid<any, any>, id: string) => linkClass(grid, id).split(" ").includes("s-EditLink-quiet");
 
-    it("are all links by default", () => {
-        const grid = setup("all");
+    it("are all links by default", async () => {
+        const grid = await setup("all");
         expect(["OrderID", "Customer", "Date", "Employee"].map(x => quiet(grid, x))).toEqual([false, false, false, false]);
         grid.destroy();
     });
 
-    it("are links by default, as editLinks of the defaults is null", () => {
-        const grid = createGrid();
+    it("are links by default, as editLinks of the defaults is null", async () => {
+        const grid = await createGrid();
         expect(dataGridDefaults.editLinks).toBeNull();
         expect(grid["getEditLinks"]()).toBe("all");
         try {
@@ -1818,8 +1818,8 @@ describe("DataGrid edit links", () => {
         }
     });
 
-    it("with primary, are quiet except the first visible one to the record of the row and the ones to other records", () => {
-        const grid = setup("primary");
+    it("with primary, are quiet except the first visible one to the record of the row and the ones to other records", async () => {
+        const grid = await setup("primary");
         expect(quiet(grid, "OrderID")).toBe(false);
         expect(quiet(grid, "Customer")).toBe(true);
         expect(quiet(grid, "Date")).toBe(true);
@@ -1828,8 +1828,8 @@ describe("DataGrid edit links", () => {
         grid.destroy();
     });
 
-    it("with primary, pass the primary to the next one when the first is hidden, and back when it is shown", () => {
-        const grid = setup("primary");
+    it("with primary, pass the primary to the next one when the first is hidden, and back when it is shown", async () => {
+        const grid = await setup("primary");
         grid.sleekGrid.reorderColumns(["Customer", "Date", "Employee", "Freight"], { setVisible: ["Customer", "Date", "Employee", "Freight"] });
         expect(quiet(grid, "Customer")).toBe(false);
         expect(quiet(grid, "Date")).toBe(true);
@@ -1840,16 +1840,16 @@ describe("DataGrid edit links", () => {
         grid.destroy();
     });
 
-    it("with primary, follow the order the columns are shown in", () => {
-        const grid = setup("primary");
+    it("with primary, follow the order the columns are shown in", async () => {
+        const grid = await setup("primary");
         grid.sleekGrid.reorderColumns(["Date", "OrderID", "Customer", "Employee", "Freight"]);
         expect(quiet(grid, "Date")).toBe(false);
         expect(quiet(grid, "OrderID")).toBe(true);
         grid.destroy();
     });
 
-    it("with primary, keep the css class of the EditLink attribute", () => {
-        const grid = createGrid();
+    it("with primary, keep the css class of the EditLink attribute", async () => {
+        const grid = await createGrid();
         vi.spyOn(grid as any, "getEditLinks").mockReturnValue("primary");
         const columns = grid["propertyItemsToColumns"]([
             { name: "A", title: "A", editLink: true },
@@ -1860,13 +1860,13 @@ describe("DataGrid edit links", () => {
         grid.destroy();
     });
 
-    it("with primary, let a grid pick its primary column", () => {
+    it("with primary, let a grid pick its primary column", async () => {
         class PickGrid extends DataGrid<any, any> {
             protected override getPrimaryEditLinkColumn(columns: Column[]) {
                 return columns.find(x => x.id === "Customer");
             }
         }
-        const grid = setup("primary", new PickGrid({}));
+        const grid = await setup("primary", await new PickGrid({}).initAsync());
         expect(quiet(grid, "OrderID")).toBe(true);
         expect(quiet(grid, "Customer")).toBe(false);
         grid.destroy();
@@ -1874,8 +1874,8 @@ describe("DataGrid edit links", () => {
 });
 
 describe("DataGrid edit links set quiet by their attribute", () => {
-    function setup(editLinks: "all" | "primary", items: any[]) {
-        const grid = createGrid();
+    async function setup(editLinks: "all" | "primary", items: any[]) {
+        const grid = await createGrid();
         vi.spyOn(grid as any, "getEditLinks").mockReturnValue(editLinks);
         grid.sleekGrid.setColumns(grid["propertyItemsToColumns"](items.map(x => ({ title: x.name, editLink: true, ...x }))));
         return grid;
@@ -1887,9 +1887,9 @@ describe("DataGrid edit links set quiet by their attribute", () => {
         return link.classList.contains("s-EditLink-quiet");
     };
 
-    it("are quiet or full links as it says, whatever the editLinks of the grid", () => {
+    it("are quiet or full links as it says, whatever the editLinks of the grid", async () => {
         for (const mode of ["all", "primary"] as const) {
-            const grid = setup(mode, [
+            const grid = await setup(mode, [
                 { name: "A", editLinkQuiet: true },
                 { name: "B", editLinkQuiet: false },
                 { name: "C", editLinkQuiet: false },
@@ -1900,14 +1900,14 @@ describe("DataGrid edit links set quiet by their attribute", () => {
         }
     });
 
-    it("with primary, a quiet one is not the primary, so the next one is", () => {
-        const grid = setup("primary", [{ name: "A", editLinkQuiet: true }, { name: "B" }, { name: "C" }]);
+    it("with primary, a quiet one is not the primary, so the next one is", async () => {
+        const grid = await setup("primary", [{ name: "A", editLinkQuiet: true }, { name: "B" }, { name: "C" }]);
         expect([quiet(grid, "A"), quiet(grid, "B"), quiet(grid, "C")]).toEqual([true, false, true]);
         grid.destroy();
     });
 
-    it("with primary, a full one is the primary when it comes first, so the ones after it are quiet", () => {
-        const grid = setup("primary", [{ name: "A" }, { name: "B", editLinkQuiet: false }, { name: "C" }]);
+    it("with primary, a full one is the primary when it comes first, so the ones after it are quiet", async () => {
+        const grid = await setup("primary", [{ name: "A" }, { name: "B", editLinkQuiet: false }, { name: "C" }]);
         grid.sleekGrid.reorderColumns(["B", "A", "C"]);
         expect([quiet(grid, "B"), quiet(grid, "A"), quiet(grid, "C")]).toEqual([false, true, true]);
 

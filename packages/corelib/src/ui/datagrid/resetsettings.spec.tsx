@@ -39,9 +39,9 @@ function nameFilter(grid: DataGrid<any, any>): StringEditor {
 }
 
 describe("DataGrid.resetSettings", () => {
-    it("restores the settings the grid had before its saved ones, and deletes the saved ones", () => {
+    it("restores the settings the grid had before its saved ones, and deletes the saved ones", async () => {
         const storage = createStorage({ quickFilters: { Name: "saved" } });
-        const grid = new FilterGrid({ storage, element: document.body.appendChild(document.createElement("div")) } as any);
+        const grid = await new FilterGrid({ storage, element: document.body.appendChild(document.createElement("div")) } as any).initAsync();
         expect(nameFilter(grid).value).toBe("saved");
 
         const refresh = vi.spyOn(grid, "refresh");
@@ -53,9 +53,9 @@ describe("DataGrid.resetSettings", () => {
         grid.destroy();
     });
 
-    it("removes the saved settings from a storage that can, e.g. the local storage", () => {
+    it("removes the saved settings from a storage that can, e.g. the local storage", async () => {
         const storage = { ...createStorage({ quickFilters: { Name: "saved" } }), removeItem: vi.fn() };
-        const grid = new FilterGrid({ storage, element: document.body.appendChild(document.createElement("div")) } as any);
+        const grid = await new FilterGrid({ storage, element: document.body.appendChild(document.createElement("div")) } as any).initAsync();
         const writes = storage.setItem.mock.calls.length;
         grid.resetSettings();
         expect(storage.removeItem).toHaveBeenCalledWith("ResetSettingsTest");
@@ -64,13 +64,13 @@ describe("DataGrid.resetSettings", () => {
         grid.destroy();
     });
 
-    it("is not restored again the next time, as the deleted settings are not read back", () => {
+    it("is not restored again the next time, as the deleted settings are not read back", async () => {
         const storage = createStorage({ quickFilters: { Name: "saved" } });
-        new FilterGrid({ storage, element: document.body.appendChild(document.createElement("div")) } as any).resetSettings();
+        (await new FilterGrid({ storage, element: document.body.appendChild(document.createElement("div")) } as any).initAsync()).resetSettings();
         // a storage that keeps a null as a text, e.g. the local storage
         storage.items["ResetSettingsTest"] = "null";
 
-        const grid = new FilterGrid({ storage, element: document.body.appendChild(document.createElement("div")) } as any);
+        const grid = await new FilterGrid({ storage, element: document.body.appendChild(document.createElement("div")) } as any).initAsync();
         expect(nameFilter(grid).value).toBe("initial");
         grid.destroy();
     });
