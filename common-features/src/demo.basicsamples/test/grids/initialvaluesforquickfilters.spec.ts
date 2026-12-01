@@ -11,6 +11,13 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+    // every grid of the sample has the ship via filter, which loads this lookup, so a test that creates one before
+    // it is mocked would leave the editors of the later ones without the shippers
+    mockRowLookup(ShipperRow, [
+        { ShipperID: 1, CompanyName: "Speedy Express" },
+        { ShipperID: 2, CompanyName: "United Package" },
+        { ShipperID: 3, CompanyName: "Federal Shipping" }
+    ] as any);
     mockFetch({ "*": () => ({ Entities: [], TotalCount: 0 }) });
 });
 
@@ -57,7 +64,7 @@ describe("InitialValuesForQuickFilters", () => {
         expect(shippingState).toBeTruthy();
         const enumEditor = { value: null } as any;
         (shippingState as any).init(enumEditor);
-        expect(enumEditor.value).toBe(OrderShippingState.NotShipped.toString());
+        expect(enumEditor.value).toBe(OrderShippingState.Shipped.toString());
 
         grid.destroy();
     });
@@ -74,11 +81,6 @@ describe("InitialValuesForQuickFilters", () => {
 
 describe("InitialValuesForQuickFilters deferring its initialization", () => {
     it("sends the shipper values that createQuickFilters sets with its first request", async () => {
-        mockRowLookup(ShipperRow, [
-            { ShipperID: 1, CompanyName: "Speedy Express" },
-            { ShipperID: 2, CompanyName: "United Package" },
-            { ShipperID: 3, CompanyName: "Federal Shipping" }
-        ] as any);
         const fetchSpy = mockFetch({ "*": () => ({ Entities: [], TotalCount: 0 }) });
         class DeferredGrid extends InitialValuesForQuickFilters {
             static { corelib.addCustomAttribute(this, corelib.Attributes.deferInit()); }

@@ -219,11 +219,13 @@ export class EntityGrid<TItem, P = {}> extends DataGrid<TItem, P> {
         buttons.push(this.newRefreshButton(true));
         buttons.push(ColumnPickerDialog.createToolButton(this as any));
         buttons.push(FilterDisplayBar.createToolButton({
-            onClick: () => {
-                if (!this.filterBar)
+            onClick: async () => {
+                const store = this.filterBar?.get_store();
+                if (!store)
                     return;
-                const dialog = new FilterDialog({});
-                dialog.get_filterPanel().set_store(this.filterBar.get_store());
+                // the dialog may defer its initialization, so its filter panel exists only once it is initialized
+                const dialog = await new FilterDialog({}).initAsync();
+                dialog.get_filterPanel().set_store(store);
                 dialog.dialogOpen(null);
             },
             visible: () => this.filterBar != null

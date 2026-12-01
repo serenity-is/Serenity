@@ -66,11 +66,12 @@ export class NotesEditor<P = {}> extends EditorWidget<P>
         dlg.dialogOpen();
     }
 
-    protected editClick(e) {
+    protected async editClick(e) {
         e.preventDefault();
         const index = e.target.dataset.index;
         const old = this.items[index];
-        const dlg = new NoteDialog({});
+        // the dialog may defer its initialization, and its text editor exists only once it is initialized
+        const dlg = await new NoteDialog({}).initAsync();
         dlg.dialogTitle = 'Edit Note';
         dlg.text = old.Text;
         dlg.okClick = () => {

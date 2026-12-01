@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { FilterPanelTexts, Fluent } from "../../base";
 import { FilterDialog } from "./filterdialog";
+import { Widget } from "../widgets/widget";
 import { FilterDisplayBar } from "./filterdisplaybar";
+import { FilterPanel } from "./filterpanel";
 import { FilterStore } from "./filterstore";
 
 describe("FilterDisplayBar", () => {
@@ -103,7 +105,7 @@ describe("FilterDisplayBar", () => {
         bar.destroy();
     });
 
-    it("edit link click opens filter dialog via openFilterDialog", () => {
+    it("edit link click opens filter dialog via openFilterDialog", async () => {
         const dialogOpenSpy = vi.spyOn(FilterDialog.prototype, "dialogOpen").mockImplementation(() => { });
         const setStoreSpy = vi.fn();
         vi.spyOn(FilterDialog.prototype, "get_filterPanel").mockReturnValue({ set_store: setStoreSpy } as any);
@@ -116,10 +118,33 @@ describe("FilterDisplayBar", () => {
         const editLink = bar.element.findFirst('.edit');
         editLink.click();
 
-        expect(dialogOpenSpy).toHaveBeenCalledWith(null);
+        await vi.waitFor(() => expect(dialogOpenSpy).toHaveBeenCalledWith(null));
         expect(setStoreSpy).toHaveBeenCalledWith(store);
         bar.destroy();
-        dialogOpenSpy.mockRestore();
+        vi.restoreAllMocks();
+    });
+
+    it("edit link click gives the store to a filter dialog that defers its initialization", async () => {
+        Widget.defaultDeferInit = true;
+        try {
+            const setStoreSpy = vi.spyOn(FilterPanel.prototype, "set_store");
+            const dialogOpenSpy = vi.spyOn(FilterDialog.prototype, "dialogOpen").mockImplementation(function (this: FilterDialog) {
+                // the panel is there and has the store before the dialog opens
+                expect(this.get_filterPanel()).toBeDefined();
+            });
+
+            const bar = new FilterDisplayBar({});
+            const store = bar.get_store();
+            bar.element.findFirst('.edit').click();
+
+            await vi.waitFor(() => expect(dialogOpenSpy).toHaveBeenCalledWith(null));
+            expect(setStoreSpy).toHaveBeenCalledWith(store);
+            bar.destroy();
+        }
+        finally {
+            Widget.defaultDeferInit = false;
+            vi.restoreAllMocks();
+        }
     });
 
     it("reset click prevents default", () => {

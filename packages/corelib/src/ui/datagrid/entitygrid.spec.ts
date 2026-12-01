@@ -4,6 +4,9 @@ import { Router } from "../../compat";
 import { mockFetch } from "../../test/mocks";
 import { DialogTypeRegistry } from "../../types/dialogtyperegistry";
 import { EditorUtils } from "../editors/editorutils";
+import { FilterDialog } from "../filtering/filterdialog";
+import { FilterPanel } from "../filtering/filterpanel";
+import { FilterStore } from "../filtering/filterstore";
 import { SubDialogHelper } from "../helpers/subdialoghelper";
 import { Widget } from "../widgets/widget";
 import { DataGrid } from "./datagrid";
@@ -598,6 +601,27 @@ describe("EntityGrid filter bar", () => {
         expect(setVisSpy).toHaveBeenCalled();
         grid.destroy();
         superSpy.mockRestore();
+    });
+
+    it("the edit filter button gives the store to a filter dialog that defers its initialization", async () => {
+        class G extends EntityGrid<any, any> { }
+        const grid = new G({});
+        const store = new FilterStore([]);
+        grid["filterBar"] = { domNode: document.createElement("div"), get_store: () => store } as any;
+        const button = grid["getButtons"]().find((x: any) => x.action === "edit-filter");
+        Widget.defaultDeferInit = true;
+        try {
+            const setStoreSpy = vi.spyOn(FilterPanel.prototype, "set_store");
+            const dialogOpenSpy = vi.spyOn(FilterDialog.prototype, "dialogOpen").mockImplementation(() => { });
+            button.onClick(new MouseEvent("click") as any);
+            await vi.waitFor(() => expect(dialogOpenSpy).toHaveBeenCalledWith(null));
+            expect(setStoreSpy).toHaveBeenCalledWith(store);
+        }
+        finally {
+            Widget.defaultDeferInit = false;
+            vi.restoreAllMocks();
+            grid.destroy();
+        }
     });
 });
 

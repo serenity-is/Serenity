@@ -1,5 +1,6 @@
 import * as corelib from "@serenity-is/corelib";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { BasicProgressDialog } from "../../Modules/BulkActions/BasicProgressDialog";
 import { BulkServiceAction } from "../../Modules/BulkActions/BulkServiceAction";
 import { BulkServiceActionTexts } from "../../Modules/ServerTypes/Extensions/BulkServiceActionTexts";
 import { BasicProgressDialogTexts } from "../../Modules/ServerTypes/Extensions/BasicProgressDialogTexts";
@@ -101,14 +102,33 @@ describe("BulkServiceAction texts and confirmation", () => {
 describe("BulkServiceAction execution", () => {
     afterEach(() => vi.restoreAllMocks());
 
-    it("creates a real progress dialog and resets counters", () => {
+    it("creates a real progress dialog and resets counters", async () => {
         const action = new TestAction();
         (action as any).keys = ["a"];
         (action as any).createProgressDialog = BulkServiceAction.prototype["createProgressDialog"];
-        action["startParallelExecution"]();
+        await action["startParallelExecution"]();
         expect((action as any).progressDialog).toBeTruthy();
         expect((action as any).successCount).toBe(0);
         expect((action as any).errorCount).toBe(0);
+    });
+
+    it("waits for a progress dialog that defers its initialization before setting its progress", async () => {
+        corelib.Widget.defaultDeferInit = true;
+        try {
+            const action = new TestAction();
+            (action as any).keys = ["a", "b", "c"];
+            (action as any).createProgressDialog = BulkServiceAction.prototype["createProgressDialog"];
+            await action["startParallelExecution"]();
+            const dialog = (action as any).progressDialog as BasicProgressDialog;
+            expect(dialog).toBeInstanceOf(BasicProgressDialog);
+            expect(dialog.max).toBe(3);
+            expect(dialog.value).toBe(0);
+            expect(action.batches).toEqual([["a"]]);
+            dialog.dialogClose();
+        }
+        finally {
+            corelib.Widget.defaultDeferInit = false;
+        }
     });
 
     it("executes batches respecting batch size and parallel requests", () => {

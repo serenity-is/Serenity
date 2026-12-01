@@ -78,28 +78,46 @@ describe("NotesEditor", () => {
         editor.destroy();
     });
 
-    it("edits an existing note through the note dialog", () => {
+    it("edits an existing note through the note dialog", async () => {
         let captured: any;
         vi.spyOn(Object.getPrototypeOf(NoteDialog.prototype), "dialogOpen").mockImplementation(function (this: any) { captured = this; });
         const editor = new NotesEditor({});
         editor.value = [{ Text: "Old" }];
-        editor["editClick"]({ preventDefault: vi.fn(), target: { dataset: { index: "0" } } });
+        await editor["editClick"]({ preventDefault: vi.fn(), target: { dataset: { index: "0" } } });
         captured.text = "Updated";
         captured.okClick();
         expect(editor.value[0].Text).toBe("Updated");
         editor.destroy();
     });
 
-    it("ignores empty notes on edit", () => {
+    it("ignores empty notes on edit", async () => {
         let captured: any;
         vi.spyOn(Object.getPrototypeOf(NoteDialog.prototype), "dialogOpen").mockImplementation(function (this: any) { captured = this; });
         const editor = new NotesEditor({});
         editor.value = [{ Text: "Old" }];
-        editor["editClick"]({ preventDefault: vi.fn(), target: { dataset: { index: "0" } } });
+        await editor["editClick"]({ preventDefault: vi.fn(), target: { dataset: { index: "0" } } });
         captured.text = "   ";
         captured.okClick();
         expect(editor.value[0].Text).toBe("Old");
         editor.destroy();
+    });
+
+    it("gives the old text to a note dialog that defers its initialization", async () => {
+        corelib.Widget.defaultDeferInit = true;
+        try {
+            let captured: NoteDialog;
+            vi.spyOn(Object.getPrototypeOf(NoteDialog.prototype), "dialogOpen").mockImplementation(function (this: any) { captured = this; });
+            const editor = await new NotesEditor({}).initAsync();
+            editor.value = [{ Text: "Old" }];
+            await editor["editClick"]({ preventDefault: vi.fn(), target: { dataset: { index: "0" } } });
+            expect(captured).toBeInstanceOf(NoteDialog);
+            expect(captured.dialogTitle).toBe("Edit Note");
+            expect(captured.text).toBe("Old");
+            editor.destroy();
+        }
+        finally {
+            corelib.Widget.defaultDeferInit = false;
+        }
     });
 
     it("deletes a note after confirmation", () => {

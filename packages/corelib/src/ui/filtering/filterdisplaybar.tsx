@@ -18,10 +18,12 @@ export class FilterDisplayBar<P = {}> extends FilterWidgetBase<P> {
      * @returns The rendered content.
      */
     protected override renderContents(): any {
-        const openFilterDialog = (e: Event) => {
+        const openFilterDialog = async (e: Event) => {
             e.preventDefault();
-            const dialog = new FilterDialog({});
-            dialog.get_filterPanel().set_store(this.get_store());
+            const store = this.get_store();
+            // the dialog may defer its initialization, so its filter panel exists only once it is initialized
+            const dialog = await new FilterDialog({}).initAsync();
+            dialog.get_filterPanel().set_store(store);
             dialog.dialogOpen(null);
         };
 

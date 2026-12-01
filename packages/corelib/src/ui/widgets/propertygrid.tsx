@@ -196,7 +196,7 @@ export function PropertyField(props: {
     deferInit?: boolean
 }): PropertyFieldElement {
 
-    const { item, container, localTextPrefix } = props;
+    const { item, container, deferInit, localTextPrefix } = props;
     const idPrefix = props?.idPrefix ?? "";
 
     const fieldElement = (
@@ -218,7 +218,7 @@ export function PropertyField(props: {
         item,
         idPrefix,
         localTextPrefix,
-        deferInit: props.deferInit
+        deferInit
     });
 
     fieldElement.appendChild(<div class="vx" />);
