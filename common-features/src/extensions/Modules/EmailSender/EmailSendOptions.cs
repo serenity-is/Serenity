@@ -27,6 +27,13 @@ public class EmailSendOptions
     public bool Sensitive { get; set; }
 
     /// <summary>
+    /// Whether the email queue keeps the message: the cleanup of the old emails and the purge of its page don't remove it.
+    /// The settings of the queue can keep the messages of a purpose, whatever this is. A message that is sent directly is
+    /// not affected.
+    /// </summary>
+    public bool Keep { get; set; }
+
+    /// <summary>
     /// How the message is sent to several recipients.
     /// </summary>
     public EmailDeliveryMode DeliveryMode { get; set; }

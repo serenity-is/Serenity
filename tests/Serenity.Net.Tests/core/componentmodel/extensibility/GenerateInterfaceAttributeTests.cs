@@ -15,6 +15,13 @@ public class GenerateInterfaceAttributeTests
         var attr = new GenerateInterfaceAttribute();
         Assert.Null(attr.RequireFeatures);
     }
+
+    [Fact]
+    public void RequestHandler_DefaultsToTrue()
+    {
+        var attr = new GenerateInterfaceAttribute();
+        Assert.True(attr.RequestHandler);
+    }
 }
 
 public class TypeSourceAssemblyAttributeTests
