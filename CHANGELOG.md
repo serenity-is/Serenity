@@ -1,3 +1,8 @@
+## Unreleased
+
+### Features
+- The *All Dashboards* link of the navigation menu is only for the users who can view a dashboard, or manage them, as its page is empty for the others (`DashboardBrowseNavigationSource`). `Dashboards:BrowsePermission` sets a permission for the page, its link and the *All Dashboards* item of the menu of a dashboard, e.g. `Dashboards:Management`, or `DENY` for no such page (Enterprise).
+
 ## 10.11.0 (2026-12-02)
 
 ### Features
