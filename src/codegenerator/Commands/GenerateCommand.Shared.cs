@@ -48,17 +48,40 @@ public partial class GenerateCommand
             Microsoft.Data.SqlClient.SqlClientFactory.Instance);
         DbProviderFactories.RegisterFactory("System.Data.SqlClient",
             Microsoft.Data.SqlClient.SqlClientFactory.Instance);
-        DbProviderFactories.RegisterFactory("Microsoft.Data.Sqlite",
-            Microsoft.Data.Sqlite.SqliteFactory.Instance);
-        DbProviderFactories.RegisterFactory("Npgsql",
-            Npgsql.NpgsqlFactory.Instance);
-        DbProviderFactories.RegisterFactory("FirebirdSql.Data.FirebirdClient",
-            FirebirdSql.Data.FirebirdClient.FirebirdClientFactory.Instance);
-        DbProviderFactories.RegisterFactory("MySql.Data.MySqlClient",
-            MySqlConnector.MySqlConnectorFactory.Instance);
-        DbProviderFactories.RegisterFactory("Oracle.ManagedDataAccess.Client", 
-            Oracle.ManagedDataAccess.Client.OracleClientFactory.Instance);
 #endif
+    }
+
+    /// <summary>
+    /// Registers the database provider of a connection from the build output or the restored packages of the project,
+    /// unless it is already registered, e.g. it comes with the tool, or it is not a known one.
+    /// </summary>
+    private bool RegisterProjectProvider(string? providerName, GeneratorConfig config)
+    {
+        if (string.IsNullOrEmpty(providerName) ||
+            !ProjectDbProviders.IsKnown(providerName) ||
+            DbProviderFactories.TryGetFactory(providerName, out _))
+            return true;
+
+        // the project may not be built yet, so there is no error when it has no output
+        var assemblyFiles = Project.GetAssemblyList(config.ServerTypings?.Assemblies, quiet: true) ?? [];
+
+        bool tryLoad(out DbProviderFactory? factory, out string? error) =>
+            ProjectDbProviders.TryLoad(providerName, assemblyFiles.Select(x => FileSystem.GetFullPath(x)),
+                Project.GetProjectAssetsFile(), Project.GetTargetFramework(), out factory, out error);
+
+        if (!tryLoad(out var factory, out var error))
+        {
+            // it may not be restored yet, or not after the reference was added
+            Console.WriteLine(string.Format(CultureInfo.CurrentCulture, Texts.DbProviderRestoring, providerName));
+            if (!Project.Restore() || !tryLoad(out factory, out error))
+            {
+                Error(error!);
+                return false;
+            }
+        }
+
+        DbProviderFactories.RegisterFactory(providerName, factory!);
+        return true;
     }
 
     private static ConnectionStringOptions ParseConnectionStrings(IFileSystem fileSystem,

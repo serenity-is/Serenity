@@ -1,5 +1,8 @@
 ## Unreleased
 
+### Features
+- **[Breaking Change]** The sergen tool package is 6.3 MB instead of 28.8 MB: it has only the SQL Server provider (Microsoft.Data.SqlClient), and `sergen g` loads the one of another database, e.g. SQLite, PostgreSQL, MySQL, Firebird or Oracle, from the build output of the project, or from its packages, which it restores when needed, if the project is not built, or is a class library. The project must reference the provider, as the applications that use the database already do; if it is not found, `sergen g` tells what to do and exits with code 15. `MySql.Data` can also be used for MySQL, and `MySqlConnector` as the provider name (sergen).
+
 ### Bugfixes
 - The name of a file had no padding in the tiles of the upload editors without their toolbar, so it touched the border of its tile (Serenity.Extensions, Pro themes).
 

@@ -2,6 +2,7 @@
   <PropertyGroup>
     <DefineConstants>$(DefineConstants);IsExternalTestProject</DefineConstants>
   </PropertyGroup>
+  <Import Project="..\..\src\CommonDbProviders.props" />
   <ItemGroup>
     <ProjectReference Include="..\..\src\codegenerator\Serenity.Net.CodeGenerator.csproj" />
     <ProjectReference Include="..\..\src\web\Serenity.Net.Web.csproj" />
@@ -11,5 +12,6 @@
     <Compile Include="..\..\src\web\WriteStaticAssetsManifestTask.cs" Link="staticassets\WriteStaticAssetsManifestTask.cs" />
     <Compile Include="..\..\src\testing\mocks\MockFileSystem.cs" Link="testutils/mocks/%(RecursiveDir)%(Filename)%(Extension)" />
     <Using Include="Serenity.Testing" />
+    <AssemblyMetadata Include="ProjectAssetsFile" Value="$(ProjectAssetsFile)" />
   </ItemGroup>
 </Project>

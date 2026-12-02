@@ -162,7 +162,7 @@ public partial class Startup
         // DbProviderFactories.RegisterFactory("FirebirdSql.Data.FirebirdClient", FirebirdSql.Data.FirebirdClient.FirebirdClientFactory.Instance);
 
         // to enable MYSQL: add MySqlConnector reference, set connections, and uncomment line below
-        // DbProviderFactories.RegisterFactory("MySql.Data.MySqlClient", MySqlConnector.MySqlConnectorFactory.Instance);
+        // DbProviderFactories.RegisterFactory("MySqlConnector", MySqlConnector.MySqlConnectorFactory.Instance);
 
         // to enable POSTGRES: add Npgsql reference, set connections, and uncomment line below
         // DbProviderFactories.RegisterFactory("Npgsql", Npgsql.NpgsqlFactory.Instance);

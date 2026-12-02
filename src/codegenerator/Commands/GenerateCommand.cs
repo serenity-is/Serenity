@@ -95,6 +95,9 @@ public partial class GenerateCommand(IProjectFileInfo project, IGeneratorConsole
         }
 
         RegisterSqlProviders();
+        if (!RegisterProjectProvider(connectionStrings[connectionKey].ProviderName, config))
+            return ExitCodes.DbProviderNotFound;
+
         var sqlConnections = new DefaultSqlConnections(new DefaultConnectionStrings(connectionStrings));
 
         ISchemaProvider schemaProvider;
@@ -231,7 +234,7 @@ public partial class GenerateCommand(IProjectFileInfo project, IGeneratorConsole
         ApplicationMetadata? application = null;
         try
         {
-            var assemblyFiles = Project.GetAssemblyList(config.ServerTypings?.Assemblies);
+            var assemblyFiles = Project.GetAssemblyList(config.ServerTypings?.Assemblies, quiet: true);
             if (assemblyFiles != null && assemblyFiles.Length > 0)
             {
                 application = new ApplicationMetadata(FileSystem, assemblyFiles)
@@ -253,6 +256,8 @@ public partial class GenerateCommand(IProjectFileInfo project, IGeneratorConsole
                     }
                 }
             }
+            else
+                Console.WriteLine(Texts.GenerateWithoutOutput);
         }
         catch { }
 

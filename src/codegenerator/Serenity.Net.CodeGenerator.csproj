@@ -11,6 +11,8 @@
     <PackageId>sergen</PackageId>
     <DefineConstants Condition="'$(NoDbProviders)' == 'true'">$(DefineConstants);NoDbProviders</DefineConstants>
     <RunAnalyzersDuringBuild>false</RunAnalyzersDuringBuild>
+    <!-- the tool is in English, so the translated messages of SqlClient only make the package larger -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="Templates\*.scriban" />
@@ -20,7 +22,11 @@
     <InternalsVisibleTo Include="Serenity.Net.CodeGenerator.Tests" />
     <Compile Include="..\typescript\**\*.cs" Link="TypeScript\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
-  <Import Project="$(MSBuildThisFileDirectory)..\CommonDbProviders.props" Condition="'$(NoDbProviders)' != 'true'" />
+  <!-- the other providers are loaded from the project, see ProjectDbProviders, as they would make the
+       tool package several times larger -->
+  <ItemGroup Condition="'$(NoDbProviders)' != 'true'">
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Scriban" />
     <PackageReference Include="Mono.Cecil" />

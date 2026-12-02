@@ -55,12 +55,28 @@ public partial class ProjectFileInfoTests
         Assert.Contains(projectFile, captured.Arguments);
         Assert.Contains("-getItem:Using", captured.Arguments);
         Assert.Contains("-getProperty:AssemblyName", captured.Arguments);
+        Assert.Contains("-getProperty:ProjectAssetsFile", captured.Arguments);
         Assert.Contains("-getProperty:ESMAssetBasePath", captured.Arguments);
         Assert.Contains("-getProperty:Nullable", captured.Arguments);
         Assert.Contains("-getProperty:OutDir", captured.Arguments);
         Assert.Contains("-getProperty:RootNamespace", captured.Arguments);
         Assert.Contains("-getProperty:TargetFramework", captured.Arguments);
         Assert.DoesNotContain("-property:Configuration=", captured.Arguments);
+    }
+
+    [Fact]
+    public void Restore_Restores_Project()
+    {
+        ProcessStartInfo captured = null;
+        var info = Create(out _, executeMSBuild: psi =>
+        {
+            captured = psi;
+            return "";
+        });
+
+        Assert.True(info.Restore());
+        Assert.Equal("dotnet", captured.FileName);
+        Assert.Equal($"restore \"{projectFile}\"", captured.Arguments);
     }
 
     [Fact]

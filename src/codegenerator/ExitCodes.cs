@@ -18,5 +18,6 @@ public enum ExitCodes
     InvalidTable = 11,
     CantDetermineOutputAssemblies = 12,
     OverwriteRefused = 13,
-    GeneratedOnBuild = 14
+    GeneratedOnBuild = 14,
+    DbProviderNotFound = 15
 }

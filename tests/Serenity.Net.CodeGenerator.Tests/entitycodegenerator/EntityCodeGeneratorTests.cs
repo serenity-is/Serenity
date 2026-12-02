@@ -7,13 +7,15 @@ public partial class EntityCodeGeneratorTests
         public string ProjectFile => "/app/My.Web.csproj";
         public IFileSystem FileSystem => fileSystem;
 
-        public string[]? GetAssemblyList(string[]? configured) => throw new NotSupportedException();
+        public string[]? GetAssemblyList(string[]? configured, bool quiet = false) => throw new NotSupportedException();
         public string? GetAssemblyFile() => throw new NotSupportedException();
         public string? GetAssemblyName() => throw new NotSupportedException();
         public string? GetEsmAssetBasePath() => throw new NotSupportedException();
         public IDictionary<string, string?> GetGlobalUsings() => throw new NotSupportedException();
         public string? GetNullable() => nullable;
         public string? GetOutDir() => throw new NotSupportedException();
+        public string? GetProjectAssetsFile() => null;
+        public bool Restore() => false;
         public string? GetRootNamespace() => throw new NotSupportedException();
         public string? GetTargetFramework() => throw new NotSupportedException();
         public string? GetDotNetSergen() => throw new NotSupportedException();

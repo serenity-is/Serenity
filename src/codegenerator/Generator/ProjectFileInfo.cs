@@ -179,6 +179,63 @@ public class ProjectFileInfo(IFileSystem fileSystem, string projectFile,
         return string.IsNullOrEmpty(rootNamespace) ? null : rootNamespace;
     }
 
+    /// <summary>
+    /// Gets the path of the project.assets.json file, in which NuGet lists the packages of the project when it is restored,
+    /// or null when there is no such file.
+    /// </summary>
+    public string? GetProjectAssetsFile()
+    {
+        var path = getPropertyArgument?.Invoke("ProjectAssetsFile");
+        if (string.IsNullOrEmpty(path))
+            path = GetProjectProperties().ProjectAssetsFile;
+
+        path = fileSystem.Combine(fileSystem.GetDirectoryName(projectFile),
+            string.IsNullOrEmpty(path) ? PathHelper.ToPath("obj/project.assets.json") : path);
+
+        return fileSystem.FileExists(path) ? path : null;
+    }
+
+    /// <summary>
+    /// Restores the packages of the project, which does nothing when they are up to date.
+    /// </summary>
+    /// <returns>True if they are restored.</returns>
+    public bool Restore()
+    {
+        if ((ExecuteMSBuild is null && fileSystem is not PhysicalFileSystem) ||
+            !fileSystem.FileExists(projectFile))
+            return false;
+
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = "dotnet",
+            Arguments = $"restore \"{projectFile}\"",
+            UseShellExecute = false
+        };
+
+        try
+        {
+            if (ExecuteMSBuild != null)
+            {
+                ExecuteMSBuild(startInfo);
+                return true;
+            }
+
+            using var process = new Process() { StartInfo = startInfo };
+            process.Start();
+            if (process.WaitForExit(5 * 60 * 1000))
+                return process.ExitCode == 0;
+
+            process.Kill(entireProcessTree: true);
+            onError?.Invoke("Restoring the packages of the project took too long, so it was stopped.");
+        }
+        catch (Exception ex)
+        {
+            onError?.Invoke($"Error while restoring the packages of the project: {ex.Message}");
+        }
+
+        return false;
+    }
+
     public string? GetTargetFramework()
     {
         if (targetFramework is null)
@@ -284,6 +341,7 @@ public class ProjectFileInfo(IFileSystem fileSystem, string projectFile,
         public string? EsmAssetBasePath { get; set; }
         public string? Nullable { get; set; }
         public string? OutDir { get; set; }
+        public string? ProjectAssetsFile { get; set; }
         public string? RootNamespace { get; set; }
         public string? TargetFramework { get; set; }
     }
@@ -320,6 +378,7 @@ public class ProjectFileInfo(IFileSystem fileSystem, string projectFile,
                 "-getProperty:ESMAssetBasePath " +
                 "-getProperty:Nullable " +
                 "-getProperty:OutDir " +
+                "-getProperty:ProjectAssetsFile " +
                 "-getProperty:RootNamespace " +
                 "-getProperty:TargetFramework",
             RedirectStandardOutput = true,
@@ -358,9 +417,10 @@ public class ProjectFileInfo(IFileSystem fileSystem, string projectFile,
         return (projectMSBuildInfo = new());
     }
 
-    public string[]? GetAssemblyList(string[]? configured)
+    public string[]? GetAssemblyList(string[]? configured, bool quiet = false)
     {
         ArgumentNullException.ThrowIfNull(onError);
+        Action<string> report = quiet ? _ => { } : onError;
 
         string projectFile = ProjectFile;
 
@@ -372,7 +432,7 @@ public class ProjectFileInfo(IFileSystem fileSystem, string projectFile,
 
             void couldNotFindError(string expectedPath)
             {
-                onError(string.Format(CultureInfo.CurrentCulture,
+                report(string.Format(CultureInfo.CurrentCulture,
                     "Couldn't find output file at {0}!" + Environment.NewLine +
                     "Make sure project is built successfully before running Sergen", expectedPath));
             }
@@ -407,7 +467,7 @@ public class ProjectFileInfo(IFileSystem fileSystem, string projectFile,
             string? targetFramework = GetTargetFramework();
             if (string.IsNullOrEmpty(targetFramework))
             {
-                onError("Couldn't read TargetFramework from project file!");
+                report("Couldn't read TargetFramework from project file!");
                 return null;
             }
 
@@ -429,7 +489,7 @@ public class ProjectFileInfo(IFileSystem fileSystem, string projectFile,
 
         if (configured == null || configured.Length == 0)
         {
-            onError("ServerTypings has no assemblies configured in sergen.json file!");
+            report("ServerTypings has no assemblies configured in sergen.json file!");
             return null;
         }
 
@@ -455,7 +515,7 @@ public class ProjectFileInfo(IFileSystem fileSystem, string projectFile,
                 assemblyFiles[i] = assemblyFile2;
             else
             {
-                onError(string.Format(CultureInfo.CurrentCulture, string.Format(CultureInfo.CurrentCulture,
+                report(string.Format(CultureInfo.CurrentCulture, string.Format(CultureInfo.CurrentCulture,
                     "Assembly file '{0}' specified in sergen.json is not found! " +
                     "This might happen when project is not successfully built or file name doesn't match the output DLL." +
                     "Please check paths in sergen.json.", assemblyFile1)));

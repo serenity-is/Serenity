@@ -40,6 +40,9 @@ public partial class GenerateCommandTests
         Assert.Contains(console.WriteCalls, x =>
             x.type == MockGeneratorConsole.CallType.WriteLine &&
             x.message == "Table Code Generation");
+        Assert.Contains(console.WriteCalls, x =>
+            x.type == MockGeneratorConsole.CallType.WriteLine &&
+            x.message == Texts.GenerateWithoutOutput);
 
         var generated = fileSystem.GetFiles(projectDir, "*.cs", recursive: true);
         Assert.Contains(generated, x => x.EndsWith("MyTableRow.cs", StringComparison.OrdinalIgnoreCase));

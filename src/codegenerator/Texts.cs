@@ -81,6 +81,17 @@ public static class Texts
         "project while it builds, so the file written here would be a duplicate of theirs.\n" +
         "Use 'dotnet build' to generate them. To write the file anyway, run the textkeys, mvc or transform command with --force.";
 
+    public const string DbProviderRestoring = "The database provider {0} is not found in the project, restoring its packages...";
+
+    public const string DbProviderNotFound = "The database provider {0} is loaded from the project, but it is in neither " +
+        "the build output nor the restored packages of the project. Add a reference to {1} to the project, if it has none, " +
+        "and make sure that it can be restored.";
+
+    public const string DbProviderLoadError = "The database provider {0} could not be loaded from {1}: {2}";
+
+    public const string GenerateWithoutOutput = "The project is not built, so the foreign keys to its existing rows use " +
+        "table names instead of row types.";
+
     public const string GeneratedOnBuild = "The source generators of Pro.Coder generate the client types and view paths of this " +
         "project while it builds, so running this command could write duplicates of them.\n" +
         "Use 'dotnet build' to generate them. The servertypings command can still be run. " +

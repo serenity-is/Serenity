@@ -21,13 +21,15 @@ public class TextKeysCommandTests
         public string ProjectFile => TextKeysCommandTests.ProjectFile;
         public IFileSystem FileSystem => fileSystem;
 
-        public string[]? GetAssemblyList(string[]? configured) => throw new NotSupportedException();
+        public string[]? GetAssemblyList(string[]? configured, bool quiet = false) => throw new NotSupportedException();
         public string? GetAssemblyName() => throw new NotSupportedException();
         public string? GetDotNetSergen() => throw new NotSupportedException();
         public string? GetEsmAssetBasePath() => throw new NotSupportedException();
         public IDictionary<string, string?> GetGlobalUsings() => new Dictionary<string, string?>();
         public string? GetNullable() => throw new NotSupportedException();
         public string? GetOutDir() => throw new NotSupportedException();
+        public string? GetProjectAssetsFile() => null;
+        public bool Restore() => false;
         public string? GetRootNamespace() => "My";
         public Version? GetSerenityWebVersion() => throw new NotSupportedException();
         public string? GetTargetFramework() => throw new NotSupportedException();
