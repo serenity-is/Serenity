@@ -16,6 +16,18 @@ import { EntityLocalizer, EntityLocalizerOptions } from "./entitylocalizer";
 import { SaveInitiator, applyChangesToolButton, cloneToolButton, deleteToolButton, editToolButton, localizationToolButton, saveAndCloseToolButton, undeleteToolButton } from "./entitytoolbuttons";
 
 /**
+ * Runs a callback that expects the entity to be loaded: at once, or for a dialog that defers its initialization and is
+ * not initialized yet, after it loads what it was asked to load before (see loadResponse). It is not a method as
+ * EntityGridDialog borrows the methods that use it.
+ */
+function afterLoad(dialog: Widget<any>, callback: () => void) {
+    if (dialog["initialized"])
+        callback();
+    else
+        dialog.initAsync().then(() => dialog.domNode && callback(), () => { });
+}
+
+/**
  * Base dialog for editing entities, integrating property grids, save/delete
  * operations, localization, and toolbar buttons.
  * @typeParam TItem - Entity row type.
@@ -488,7 +500,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
 
             if (entityOrId == null) {
                 this.loadResponse({});
-                done?.();
+                done && afterLoad(this, done);
                 return Promise.resolve<RetrieveResponse<TItem>>(null);
             }
 
@@ -500,7 +512,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
             }
 
             this.loadResponse({ Entity: entityOrId || new Object() });
-            done?.();
+            done && afterLoad(this, done);
             return Promise.resolve<RetrieveResponse<TItem>>(null);
         };
 
@@ -632,7 +644,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
             request: this.getLoadByIdRequest(id),
             onSuccess: response => {
                 this.loadResponse(response);
-                callback?.(response);
+                callback && afterLoad(this, () => callback(response));
             },
             onCleanup: () => this.validator != null && validatorAbortHandler(this.validator)
         };

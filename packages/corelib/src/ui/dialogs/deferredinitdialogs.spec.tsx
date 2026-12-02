@@ -102,6 +102,59 @@ describe("EntityDialog deferring its initialization, waiting for its form", () =
         dialog.dialogClose();
         dialog.destroy();
     });
+
+    it("calls the callbacks of load once the entity is loaded, when asked before", async () => {
+        for (const [entity, id] of [[{ ID: 5, Name: "b" }, 5], [null, undefined]] as const) {
+            pending = deferred();
+            const dialog = new AsyncDialog({});
+            const done = vi.fn(() => expect(dialog.entity).toEqual(entity ?? {}));
+            dialog.load(entity, done);
+            expect(done).not.toHaveBeenCalled();
+
+            pending.resolve(items());
+            await vi.waitFor(() => expect(done).toHaveBeenCalledTimes(1));
+            expect(done.mock.results[0].type).toBe("return");
+            expect(dialog.entityId).toBe(id);
+
+            // at once, as before, when the dialog is initialized
+            const again = vi.fn();
+            dialog.load({ ID: 6 }, again);
+            expect(again).toHaveBeenCalledTimes(1);
+            dialog.destroy();
+        }
+    });
+
+    it("calls the callback of loadByIdAndOpenDialog once the entity is loaded and the dialog is open", async () => {
+        class ServiceDialog extends AsyncDialog {
+            protected override loadByIdHandler(options: any): any {
+                options.onSuccess({ Entity: { ID: 7, Name: "c" } });
+                return Promise.resolve();
+            }
+        }
+        pending = deferred();
+        const dialog = new ServiceDialog({});
+        const callback = vi.fn(() => [dialog.entityId, !!(dialog as any).dialog]);
+        dialog.loadByIdAndOpenDialog(7, false, callback);
+        expect(callback).not.toHaveBeenCalled();
+
+        pending.resolve(items());
+        await vi.waitFor(() => expect(callback).toHaveBeenCalledTimes(1));
+        expect(callback.mock.results[0].value).toEqual([7, true]);
+        dialog.dialogClose();
+        dialog.destroy();
+    });
+
+    it("doesn't call the callback of load when it is destroyed before it is initialized", async () => {
+        pending = deferred();
+        const dialog = new AsyncDialog({});
+        const done = vi.fn();
+        dialog.load({ ID: 5 }, done);
+        dialog.destroy();
+        pending.resolve(items());
+        await dialog.initAsync().then(null, () => { });
+        await Promise.resolve();
+        expect(done).not.toHaveBeenCalled();
+    });
 });
 
 describe("EntityDialog deferring its initialization made read-only before it is initialized", () => {
