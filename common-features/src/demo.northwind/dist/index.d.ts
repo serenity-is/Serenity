@@ -214,7 +214,7 @@ export declare class NotesEditor<P = {}> extends EditorWidget<P> implements IGet
     protected renderContents(): any;
     protected updateContent(): void;
     protected addClick(): void;
-    protected editClick(e: any): void;
+    protected editClick(e: any): Promise<void>;
     deleteClick(e: any): void;
     get value(): NoteRow[];
     set value(value: NoteRow[]);
