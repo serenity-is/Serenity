@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Serenity.Web;
 
@@ -77,14 +77,24 @@ public static class ApplicationPartsServiceCollectionExtensions
         var knownFeatureSet = ScanFeatureKeySets(tempSource.GetAssemblies(), ref disableByDefault,
             ref dependencyMap, knownFeatures);
 
-        // the service provider is needed to resolve the logger, so register via a factory
-        services.TryAddSingleton<IFeatureToggles>(s => new ConfigurationFeatureToggles(
-            configuration, disableByDefault, dependencyMap, knownFeatureSet, disableUnknown,
-            onUnknownFeature ?? (featureKey => s.GetService<ILogger<ConfigurationFeatureToggles>>()?
-                .LogWarning("Feature key '{FeatureKey}' is not declared anywhere, so it is {Status}. " +
-                    "Declare it in a [FeatureKeySet] enum, pass it as a known feature, or set it " +
-                    "in the configuration.", featureKey,
-                    disableUnknown ? "disabled" : "enabled, but will be disabled when disableUnknown is true"))));
+        if (services.Any(x => x.ServiceType == typeof(IFeatureToggles)))
+            return services;
+
+        if (onUnknownFeature == null)
+        {
+            var unknownFeatureLog = new UnknownFeatureLog(disableUnknown);
+            onUnknownFeature = unknownFeatureLog.Report;
+            services.AddSingleton<IHostedService>(s =>
+            {
+                unknownFeatureLog.SetLogger(s.GetService<ILogger<ConfigurationFeatureToggles>>());
+                return unknownFeatureLog;
+            });
+        }
+
+        // this must be an instance and not a factory, as AddApplicationPartsTypeSource uses the
+        // registered instance to leave out the types of the disabled features
+        services.AddSingleton<IFeatureToggles>(new ConfigurationFeatureToggles(configuration,
+            disableByDefault, dependencyMap, knownFeatureSet, disableUnknown, onUnknownFeature));
 
         return services;
     }

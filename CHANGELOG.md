@@ -3,6 +3,10 @@
 ### Features
 - The *All Dashboards* link of the navigation menu is only for the users who can view a dashboard, or manage them, as its page is empty for the others (`DashboardBrowseNavigationSource`). `Dashboards:BrowsePermission` sets a permission for the page, its link and the *All Dashboards* item of the menu of a dashboard, e.g. `Dashboards:Management`, or `DENY` for no such page (Enterprise).
 
+### Bugfixes
+- The type source leaves out the types of the disabled features again: since 10.7.0 `AddApplicationPartsFeatureToggles` registered the feature toggles with a factory, which `AddApplicationPartsTypeSource` could not see, so for example the handlers of a disabled feature were still registered. The toggles are an instance again, and the undeclared feature keys that are queried before there is a logger are logged as the application starts (Serenity.Net.Web).
+- An application that doesn't call `AddEmailQueue()`, `AddDbSettings()`, `AddBackgroundJobs()` or the new `AddExceptionLogger()`, e.g. one upgraded from an earlier version, failed to start in development, as the handlers of these features were registered without the services they need. `IEmailQueueHandler`, `IDbSettingsHandler`, `IBackgroundJobHandler` and `IExceptionLogHandler` are not `IRequestHandler` anymore, so only these methods register them (Pro.Extensions).
+
 ## 10.11.0 (2026-12-02)
 
 ### Features

@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 [assembly: TypeSourceAssembly]
 
@@ -131,6 +133,75 @@ public class ApplicationPartsServiceCollectionExtensionsTests
 
         Assert.True(featureToggles.IsEnabled("UnknownFeatureKey"));
         Assert.Contains("UnknownFeatureKey", ((ConfigurationFeatureToggles)featureToggles).UnknownFeatures);
+    }
+
+    [Theory]
+    [InlineData("true", true)]
+    [InlineData("false", false)]
+    public void AddApplicationPartsTypeSource_LeavesOutTheTypesOfDisabledFeatures(string enabled, bool expected)
+    {
+        var services = new ServiceCollection();
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection([new("FeatureToggles:" + nameof(OneDisabledByDefaultFeatureKeySet.EnabledByDefaultFeatureKey3), enabled)])
+            .Build();
+        var partManager = new ApplicationPartManager();
+        partManager.ApplicationParts.Add(new AssemblyPart(GetType().Assembly));
+
+        services.AddApplicationPartsFeatureToggles(configuration, partManager);
+        var typeSource = services.AddApplicationPartsTypeSource(partManager);
+
+        Assert.Equal(expected, typeSource.GetTypes().Contains(typeof(TypeOfToggledFeature)));
+    }
+
+    [RequiresFeature(OneDisabledByDefaultFeatureKeySet.EnabledByDefaultFeatureKey3)]
+    private class TypeOfToggledFeature
+    {
+    }
+
+    [Fact]
+    public void AddApplicationPartsFeatureToggles_KeepsTheRegisteredToggles()
+    {
+        var services = new ServiceCollection();
+        var toggles = new ConfigurationFeatureToggles(new ConfigurationBuilder().Build());
+        services.AddSingleton<IFeatureToggles>(toggles);
+
+        services.AddApplicationPartsFeatureToggles(new ConfigurationBuilder().Build(), new ApplicationPartManager());
+
+        Assert.Same(toggles, Assert.Single(services, x => x.ServiceType == typeof(IFeatureToggles)).ImplementationInstance);
+        Assert.DoesNotContain(services, x => x.ServiceType == typeof(IHostedService));
+    }
+
+    [Fact]
+    public void AddApplicationPartsFeatureToggles_LogsUnknownFeatures_IncludingOnesBeforeTheApplicationStarts()
+    {
+        var services = new ServiceCollection();
+        var logs = new ListLoggerProvider();
+        services.AddLogging(x => x.AddProvider(logs));
+        services.AddApplicationPartsFeatureToggles(new ConfigurationBuilder().Build(), new ApplicationPartManager());
+
+        using var provider = services.BuildServiceProvider();
+        var toggles = provider.GetRequiredService<IFeatureToggles>();
+        toggles.IsEnabled("UnknownBeforeStart");
+        Assert.Empty(logs.Messages);
+
+        Assert.NotEmpty(provider.GetServices<IHostedService>());
+        toggles.IsEnabled("UnknownAfterStart");
+
+        Assert.Collection(logs.Messages,
+            x => Assert.Contains("'UnknownBeforeStart' is not declared", x),
+            x => Assert.Contains("'UnknownAfterStart' is not declared", x));
+    }
+
+    private sealed class ListLoggerProvider : ILoggerProvider, ILogger
+    {
+        public List<string> Messages { get; } = [];
+
+        public ILogger CreateLogger(string categoryName) => this;
+        public IDisposable BeginScope<TState>(TState state) => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception,
+            Func<TState, Exception, string> formatter) => Messages.Add(formatter(state, exception));
+        public void Dispose() { }
     }
 
     [Fact]
