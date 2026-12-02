@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Config, classTypeInfo, getTypeFullName } from "../../base";
+import { Config, ErrorHandling, classTypeInfo, getTypeFullName } from "../../base";
 import * as widgetDeprecations from "./widget";
 import { Widget, useIdPrefix } from "./widget";
 import { addCustomAttribute } from "../../base";
@@ -431,6 +431,63 @@ describe('Widget.deferInit', () => {
         await Promise.resolve();
         expect(widget.domNode.children.length).toBe(1);
         widget.destroy();
+    });
+
+    describe('an element that is not there', () => {
+        let warn: ReturnType<typeof vi.spyOn>;
+        beforeEach(() => {
+            warn = vi.spyOn(console, "warn").mockImplementation(() => { });
+        });
+        afterEach(() => {
+            warn.mockRestore();
+        });
+
+        it('is warned about when the initialization has not started', () => {
+            const widget = new DeferredWidget({});
+            expect(widget["byId"]("Some").getNode()).toBeNull();
+            expect(widget["findById"]("Other")).toBeNull();
+            expect(warn.mock.calls.map(x => x[0])).toEqual([
+                expect.stringContaining("no 'Some' element yet, as its initialization has not started"),
+                expect.stringContaining("no 'Other' element yet")
+            ]);
+            widget.destroy();
+        });
+
+        it('is not warned about once the initialization starts', async () => {
+            const widget = new DeferredWidget({}).init();
+            widget["byId"]("Some");
+            await widget.initAsync();
+            widget["findById"]("Some");
+            expect(warn).not.toHaveBeenCalled();
+            widget.destroy();
+        });
+
+        it('is not warned about in a widget that initializes in its constructor', () => {
+            const widget = new (class extends Widget { })({});
+            widget["byId"]("Some");
+            expect(warn).not.toHaveBeenCalled();
+            widget.destroy();
+        });
+
+        it('is not warned about when it is found or the widget is destroyed', () => {
+            const element = document.createElement("div");
+            const widget = new DeferredWidget({ element });
+            const child = element.appendChild(document.createElement("span"));
+            child.id = widget.idPrefix + "Some";
+            expect(widget["findById"]("Some")).toBe(child);
+            widget.destroy();
+            widget["findById"]("Some");
+            expect(warn).not.toHaveBeenCalled();
+        });
+
+        it('is not warned about outside development', () => {
+            const isDev = vi.spyOn(ErrorHandling, "isDevelopmentMode").mockReturnValue(false);
+            const widget = new DeferredWidget({});
+            widget["byId"]("Some");
+            expect(warn).not.toHaveBeenCalled();
+            widget.destroy();
+            isDev.mockRestore();
+        });
     });
 
     it('is not initialized when it is destroyed before', async () => {

@@ -19609,6 +19609,8 @@ export declare class PrefixedContext {
      * @param id - The id relative to the context's id prefix.
      * @param type - The widget type to look up.
      * @returns The matching widget instance.
+     * @throws When there is no such widget; the error tells so if the widget of the context, e.g. a dialog, defers its
+     *   initialization and doesn't have its form yet.
      */
     w<TWidget>(id: string, type: {
         new (...args: any[]): TWidget;

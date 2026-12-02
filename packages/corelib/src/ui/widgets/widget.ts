@@ -1,5 +1,5 @@
 import { addDisposingListener, bindThis, removeDisposingListener } from "@serenity-is/domwise";
-import { ClassTypeInfo, Config, EditorTypeInfo, Fluent, StringLiteral, addClass, addValidationRule, appendToNode, classTypeInfo, editorTypeInfo, getCustomAttribute, getInstanceType, getTypeFullName, getTypeShortName, htmlEncode, isArrayLike, nsSerenity, registerType, toggleClass, type AttributeSpecifier, type CustomAttribute, type InterfaceType } from "../../base";
+import { ClassTypeInfo, Config, EditorTypeInfo, ErrorHandling, Fluent, StringLiteral, addClass, addValidationRule, appendToNode, classTypeInfo, editorTypeInfo, getCustomAttribute, getInstanceType, getTypeFullName, getTypeShortName, htmlEncode, isArrayLike, nsSerenity, registerType, toggleClass, type AttributeSpecifier, type CustomAttribute, type InterfaceType } from "../../base";
 import { DeferInitAttribute } from "../../types/attributes";
 import { ensureParentOrFragment, handleElementProp, isFragmentWorkaround, setElementProps } from "./widgetinternal";
 import { IdPrefixType, associateWidget, deassociateWidget, getWidgetName, useIdPrefix, type WidgetProps } from "./widgetutils";
@@ -68,6 +68,16 @@ function getDeferInitInfo(type: Function): DeferInitInfo {
     info = { sticky, optional: ownDeferInit(type) === "optional" };
     deferInitInfoCache.set(type, info);
     return info;
+}
+
+/**
+ * Warns in development when an element is not found as the widget defers its initialization and it hasn't started, so
+ * its contents are not rendered yet, e.g. in a constructor, where binding an event to the empty result does nothing.
+ */
+function warnIfNotInitStarted(widget: any, id: string) {
+    if (widget.domNode && widget[deferredInitSymbol] && !widget[initPromiseSymbol] && ErrorHandling.isDevelopmentMode())
+        console.warn(`${getTypeFullName(getInstanceType(widget))} has no '${id}' element yet, as its initialization has not started. ` +
+            `Find it in deferredInit(), after "await super.deferredInit()", or after "await widget.initAsync()".`);
 }
 
 /**
@@ -267,7 +277,10 @@ export class Widget<P = {}> {
      * @returns A {@link Fluent} wrapper for the matching element.
      */
     protected byId<TElement extends HTMLElement = HTMLElement>(id: string): Fluent<TElement> {
-        return this.element.findFirst<TElement>('#' + this.idPrefix + id);
+        const result = this.element.findFirst<TElement>('#' + this.idPrefix + id);
+        if (!result.getNode())
+            warnIfNotInitStarted(this, id);
+        return result;
     }
 
     /**
@@ -276,7 +289,10 @@ export class Widget<P = {}> {
      * @returns The matching element, or null if not found.
      */
     protected findById<TElement extends HTMLElement = HTMLElement>(id: string): TElement {
-        return this.domNode?.querySelector<TElement>('#' + this.idPrefix + id);
+        const result = this.domNode?.querySelector<TElement>('#' + this.idPrefix + id);
+        if (!result)
+            warnIfNotInitStarted(this, id);
+        return result;
     }
 
     /**

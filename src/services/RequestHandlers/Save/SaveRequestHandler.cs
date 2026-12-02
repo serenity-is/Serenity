@@ -115,7 +115,8 @@ public class SaveRequestHandler<TRow, TSaveRequest, TSaveResponse> :
                     update.Where(idField == new ValueCriteria(idField.AsSqlValue(Old!)));
                     InvokeSaveAction(() => update.Execute(Connection!, ExpectedRows.One));
                 }
-                else
+                // there is nothing to set when only the ID, which is not changed, is assigned, e.g. in a table of IDs
+                else if (Row.Fields.Any(x => !ReferenceEquals(x, idField) && Row.IsAssigned(x)))
                 {
                     InvokeSaveAction(() => Connection.UpdateById(Row));
                 }

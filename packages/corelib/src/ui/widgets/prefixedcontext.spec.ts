@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { addCustomAttribute } from "../../base";
+import { Attributes } from "../../types/attributes";
 import { PrefixedContext } from "./prefixedcontext";
 import { Widget } from "./widget";
 
@@ -165,6 +167,43 @@ describe("PrefixedContext", () => {
 
             widget.destroy();
             document.body.removeChild(container);
+        });
+
+        it("tells that the widget of the context is not initialized when it doesn't have its form yet", async () => {
+            class Owner extends Widget {
+                static { addCustomAttribute(this, Attributes.deferInit()); }
+                declare propertyGrid: any;
+                protected form = new PrefixedContext(this);
+                readonly afterForm: string[] = [];
+                protected override async deferredInit() {
+                    await super.deferredInit();
+                    this.propertyGrid = {};
+                    try {
+                        this.form.w("Missing", Widget);
+                    }
+                    catch (e) {
+                        this.afterForm.push(e.message);
+                    }
+                }
+            }
+            const owner = new Owner({});
+            expect(() => owner["form"].w("Name", Widget)).toThrow(/Owner is not initialized yet, so it has no 'Name' editor.*initAsync/);
+
+            await owner.initAsync();
+            // the form was there, so it isn't why the field is missing
+            expect(owner.afterForm).toEqual([expect.stringContaining("non-existent element")]);
+            expect(() => owner["form"].w("Name", Widget)).toThrow(/non-existent element/);
+            owner.destroy();
+        });
+
+        it("finds the widgets of a widget that is not initialized yet", () => {
+            class Owner extends Widget { static { addCustomAttribute(this, Attributes.deferInit()); } }
+            const owner = new Owner({});
+            const inner = owner.domNode.appendChild(document.createElement("div"));
+            inner.id = owner.idPrefix + "Name";
+            const widget = new Widget({ element: inner });
+            expect(new PrefixedContext(owner).w("Name", Widget)).toBe(widget);
+            owner.destroy();
         });
     });
 });

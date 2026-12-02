@@ -172,7 +172,8 @@ public class SaveRequestHandlerAsync<TRow, TSaveRequest, TSaveResponse> :
                     await InvokeSaveActionAsync(() => update.ExecuteAsync(Connection!, ExpectedRows.One,
                         cancellationToken: cancellationToken), cancellationToken).ConfigureAwait(false);
                 }
-                else
+                // there is nothing to set when only the ID, which is not changed, is assigned, e.g. in a table of IDs
+                else if (Row.Fields.Any(x => !ReferenceEquals(x, idField) && Row.IsAssigned(x)))
                 {
                     await InvokeSaveActionAsync(() => Connection.UpdateByIdAsync(Row, cancellationToken: cancellationToken),
                         cancellationToken).ConfigureAwait(false);
