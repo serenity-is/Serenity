@@ -1,3 +1,8 @@
+## Unreleased
+
+### Bugfixes
+- The name of a file had no padding in the tiles of the upload editors without their toolbar, so it touched the border of its tile (Serenity.Extensions, Pro themes).
+
 ## 10.12.0 (2026-12-02)
 
 ### Features

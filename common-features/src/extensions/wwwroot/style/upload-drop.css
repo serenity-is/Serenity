@@ -59,6 +59,20 @@
   background-size: cover;
 }
 
+/* the tile has no padding of its own, so the name has one, with room for the remove button of the multiple editors */
+.s-upload-compact .file-item .filename {
+  padding: 0.25rem 0.5rem;
+}
+
+.s-upload-compact.s-MultipleFileUploadEditor .file-item .filename {
+  padding-right: 1.5rem;
+}
+
+.s-upload-compact.s-MultipleFileUploadEditor .file-item .filename > .delete {
+  top: 0.375rem;
+  right: 0.25rem;
+}
+
 .s-upload-compact.s-ImageUploadEditor ul.file-items,
 .s-upload-compact.s-MultipleImageUploadEditor ul.file-items,
 .s-upload-compact.s-ImageUploadEditor .file-drop-hint,
