@@ -31,6 +31,28 @@ function updateFileDropHint(hint: HTMLElement, fileSymbols: HTMLElement, empty: 
     fileSymbols.hidden = show;
 }
 
+/**
+ * The menu on the corner of a file, when the editor has no toolbar, which replaces and removes it. It is a dropdown of
+ * Bootstrap, like the field selection of the quick search.
+ * @param props.readOnly - Whether the editor is read-only, so the menu is hidden.
+ * @param props.replace - Replaces the file.
+ * @param props.remove - Removes the file.
+ */
+function FileMenu(props: { readOnly: boolean, replace: () => void, remove: () => void }): HTMLElement {
+    return <div class="dropdown file-menu" hidden={props.readOnly}>
+        <button type="button" class="file-menu-toggle" data-bs-toggle="dropdown" aria-expanded="false"
+            data-bs-popper-config='{"strategy":"fixed"}' title={FileUploadTexts.FileMenuHint} aria-label={FileUploadTexts.FileMenuHint}>
+            <span class="file-menu-icon" aria-hidden="true" />
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+            <li><button type="button" class="dropdown-item file-replace" onClick={() => props.replace()}>
+                <span class="file-replace-icon" aria-hidden="true" />{FileUploadTexts.ReplaceButton}</button></li>
+            <li><button type="button" class="dropdown-item text-danger file-remove" onClick={() => props.remove()}>
+                <span class="file-remove-icon" aria-hidden="true" />{FileUploadTexts.DeleteButtonHint}</button></li>
+        </ul>
+    </div> as HTMLElement;
+}
+
 /** The actions of the toolbar of the upload editors that the drop box and the buttons by the files replace. */
 const builtInToolActions = ["add-file", "delete"];
 
@@ -283,23 +305,11 @@ export class FileUploadEditor<P extends FileUploadEditorOptions = FileUploadEdit
     }
 
     /**
-     * Renders the menu on the corner of the file, when the editor has no toolbar, which replaces and removes it. It is a
-     * dropdown of Bootstrap, like the field selection of the quick search.
+     * Renders the menu on the corner of the file, when the editor has no toolbar, which replaces and removes it.
      * @returns The menu.
      */
     protected renderFileMenu(): HTMLElement {
-        return <div class="dropdown file-menu" hidden={this.get_readOnly()}>
-            <button type="button" class="file-menu-toggle" data-bs-toggle="dropdown" aria-expanded="false"
-                data-bs-popper-config='{"strategy":"fixed"}' title={FileUploadTexts.FileMenuHint} aria-label={FileUploadTexts.FileMenuHint}>
-                <span class="file-menu-icon" aria-hidden="true" />
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end">
-                <li><button type="button" class="dropdown-item file-replace" onClick={() => this.chooseFile()}>
-                    <span class="file-replace-icon" aria-hidden="true" />{FileUploadTexts.ReplaceButton}</button></li>
-                <li><button type="button" class="dropdown-item text-danger file-remove" onClick={() => this.removeFile()}>
-                    <span class="file-remove-icon" aria-hidden="true" />{FileUploadTexts.DeleteButtonHint}</button></li>
-            </ul>
-        </div> as HTMLElement;
+        return <FileMenu readOnly={this.get_readOnly()} replace={() => this.chooseFile()} remove={() => this.removeFile()} /> as HTMLElement;
     }
 
     /**
@@ -525,6 +535,8 @@ export class MultipleFileUploadEditor<P extends MultipleFileUploadEditorOptions 
     declare protected hiddenInput: HTMLInputElement;
     declare protected dropHint: HTMLButtonElement;
     declare private compact: boolean;
+    declare private replaceInput: Fluent;
+    declare private replaceEntity: UploadedFile;
 
     /**
      * The defaults of the options of the multiple file and image upload editors, e.g. `toolbar`, which an option of an
@@ -564,14 +576,15 @@ export class MultipleFileUploadEditor<P extends MultipleFileUploadEditorOptions 
             this.domNode.id = this.uniqueName;
         }
 
-        this.hiddenInput = <input class="s-offscreen" type="text" name={this.uniqueName + "_Validator"} data-vx-highlight={this.domNode.id} multiple={true} /> as HTMLInputElement;
+        this.hiddenInput = this.domNode.appendChild(<input class="s-offscreen" type="text" name={this.uniqueName + "_Validator"}
+            data-vx-highlight={this.domNode.id} multiple={true} /> as HTMLInputElement);
 
         this.updateInterface();
     }
 
     /**
-     * Returns whether the editor shows its toolbar instead of the drop box and the tile that adds more files, see
-     * {@link FileUploadEditorOptions.toolbar}.
+     * Returns whether the editor shows its toolbar instead of the drop box, the menus of the files and the tile that adds
+     * more, see {@link FileUploadEditorOptions.toolbar}.
      * @param buttons - The buttons of the toolbar, from getToolButtons.
      * @returns True to show the toolbar.
      */
@@ -604,15 +617,66 @@ export class MultipleFileUploadEditor<P extends MultipleFileUploadEditorOptions 
                 }
                 const newEntity = { OriginalName: name, Filename: response.TemporaryFile };
                 this.entities.push(newEntity);
-                this.populate();
-
-                ValidationHelper.validateElement(this.hiddenInput);
-                // e.g. a form that tracks its unsaved changes listens to the change event, as for the other editors
-                Fluent.trigger(this.domNode, "change");
-
-                this.updateInterface();
+                this.filesChanged();
             }
         }
+    }
+
+    /**
+     * Updates the editor after its files are changed by the user.
+     */
+    private filesChanged(): void {
+        this.populate();
+        this.updateInterface();
+
+        ValidationHelper.validateElement(this.hiddenInput);
+        // e.g. a form that tracks its unsaved changes listens to the change event, as for the other editors
+        Fluent.trigger(this.domNode, "change");
+    }
+
+    /**
+     * Removes a file, as its delete link and its menu do.
+     * @param index - The index of the file.
+     */
+    protected removeFile(index: number): void {
+        this.entities.splice(index, 1);
+        this.filesChanged();
+    }
+
+    /**
+     * Opens the file chooser for a file that takes the place of another one, as its menu does.
+     * @param index - The index of the file to replace.
+     */
+    protected replaceFile(index: number): void {
+        if (this.get_readOnly())
+            return;
+
+        this.replaceEntity = this.entities[index];
+        this.replaceInput ??= this.createReplaceInput();
+        this.replaceInput.getNode()?.click();
+    }
+
+    /**
+     * Creates the file input of replaceFile. It is not the one that adds files, so when its chooser is cancelled, the files
+     * that are added next don't replace anything.
+     */
+    private createReplaceInput(): Fluent {
+        return UploadHelper.addUploadInput({
+            ...this.getUploadInputOptions(),
+            container: this.domNode.appendChild(<span hidden /> as HTMLElement),
+            zone: null,
+            inputName: this.uniqueName + "_Replace",
+            allowMultiple: false,
+            fileDone: (response, name) => {
+                // the editor may have become read-only, or the file may have been removed, while the other was uploading
+                const index = this.entities.indexOf(this.replaceEntity);
+                if (index < 0 || this.get_readOnly() || !UploadHelper.checkImageConstraints(response, this.options))
+                    return;
+
+                this.entities[index] = { OriginalName: name, Filename: response.TemporaryFile };
+                this.filesChanged();
+            }
+        });
     }
 
     /**
@@ -668,18 +732,17 @@ export class MultipleFileUploadEditor<P extends MultipleFileUploadEditorOptions 
         UploadHelper.populateFileSymbols(this.fileSymbols, this.entities,
             true, this.options.urlPrefix);
 
-        this.fileSymbols.childNodes.forEach((e, i) => {
-            const x = i;
-            Fluent(<a class="delete" />).appendTo(Fluent(e).children().find(x => x.matches('.filename')))
+        this.fileSymbols.querySelectorAll<HTMLElement>("li.file-item").forEach((li, index) => {
+            // without the toolbar, a menu on the corner of each file replaces and removes it
+            if (this.compact) {
+                li.appendChild(this.renderFileMenu(index));
+                return;
+            }
+
+            Fluent(<a class="delete" />).appendTo(li.querySelector<HTMLElement>('.filename'))
                 .on("click", ev => {
                     ev.preventDefault();
-                    this.entities.splice(x, 1);
-                    this.populate();
-                    this.updateInterface();
-
-                    ValidationHelper.validateElement(this.hiddenInput);
-                    // e.g. a form that tracks its unsaved changes listens to the change event, as for the other editors
-                    Fluent.trigger(this.domNode, "change");
+                    this.removeFile(index);
                 });
         });
 
@@ -697,6 +760,15 @@ export class MultipleFileUploadEditor<P extends MultipleFileUploadEditorOptions 
     }
 
     /**
+     * Renders the menu on the corner of a file, when the editor has no toolbar, which replaces and removes it.
+     * @param index - The index of the file.
+     * @returns The menu.
+     */
+    protected renderFileMenu(index: number): HTMLElement {
+        return <FileMenu readOnly={this.get_readOnly()} replace={() => this.replaceFile(index)} remove={() => this.removeFile(index)} /> as HTMLElement;
+    }
+
+    /**
      * Updates the interface to reflect the current state.
      */
     protected updateInterface(): void {
@@ -704,6 +776,7 @@ export class MultipleFileUploadEditor<P extends MultipleFileUploadEditorOptions 
         addButton.toggleClass('disabled', this.get_readOnly());
         this.fileSymbols.querySelectorAll('a.delete').forEach(x => Fluent(x).toggle(!this.get_readOnly()));
         updateFileDropHint(this.dropHint, this.fileSymbols, !this.entities.length, this.get_readOnly());
+        this.fileSymbols.querySelectorAll<HTMLElement>('.file-menu').forEach(x => x.toggleAttribute('hidden', this.get_readOnly()));
         this.fileSymbols.querySelector<HTMLElement>('.file-add-tile')?.toggleAttribute('hidden', this.get_readOnly());
     }
 

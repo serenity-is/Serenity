@@ -17320,8 +17320,7 @@ export declare class FileUploadEditor<P extends FileUploadEditorOptions = FileUp
      */
     protected populate(): void;
     /**
-     * Renders the menu on the corner of the file, when the editor has no toolbar, which replaces and removes it. It is a
-     * dropdown of Bootstrap, like the field selection of the quick search.
+     * Renders the menu on the corner of the file, when the editor has no toolbar, which replaces and removes it.
      * @returns The menu.
      */
     protected renderFileMenu(): HTMLElement;
@@ -17427,6 +17426,8 @@ export declare class MultipleFileUploadEditor<P extends MultipleFileUploadEditor
     protected hiddenInput: HTMLInputElement;
     protected dropHint: HTMLButtonElement;
     private compact;
+    private replaceInput;
+    private replaceEntity;
     /**
      * The defaults of the options of the multiple file and image upload editors, e.g. `toolbar`, which an option of an
      * editor overrides.
@@ -17438,8 +17439,8 @@ export declare class MultipleFileUploadEditor<P extends MultipleFileUploadEditor
      */
     constructor(props: EditorProps<P>);
     /**
-     * Returns whether the editor shows its toolbar instead of the drop box and the tile that adds more files, see
-     * {@link FileUploadEditorOptions.toolbar}.
+     * Returns whether the editor shows its toolbar instead of the drop box, the menus of the files and the tile that adds
+     * more, see {@link FileUploadEditorOptions.toolbar}.
      * @param buttons - The buttons of the toolbar, from getToolButtons.
      * @returns True to show the toolbar.
      */
@@ -17449,6 +17450,25 @@ export declare class MultipleFileUploadEditor<P extends MultipleFileUploadEditor
      * @returns Upload input options.
      */
     protected getUploadInputOptions(): UploadInputOptions;
+    /**
+     * Updates the editor after its files are changed by the user.
+     */
+    private filesChanged;
+    /**
+     * Removes a file, as its delete link and its menu do.
+     * @param index - The index of the file.
+     */
+    protected removeFile(index: number): void;
+    /**
+     * Opens the file chooser for a file that takes the place of another one, as its menu does.
+     * @param index - The index of the file to replace.
+     */
+    protected replaceFile(index: number): void;
+    /**
+     * Creates the file input of replaceFile. It is not the one that adds files, so when its chooser is cancelled, the files
+     * that are added next don't replace anything.
+     */
+    private createReplaceInput;
     /**
      * Returns the text for the add-file button.
      * @returns The button text.
@@ -17477,6 +17497,12 @@ export declare class MultipleFileUploadEditor<P extends MultipleFileUploadEditor
      * Populates the file symbols from the current entities.
      */
     protected populate(): void;
+    /**
+     * Renders the menu on the corner of a file, when the editor has no toolbar, which replaces and removes it.
+     * @param index - The index of the file.
+     * @returns The menu.
+     */
+    protected renderFileMenu(index: number): HTMLElement;
     /**
      * Updates the interface to reflect the current state.
      */

@@ -199,7 +199,7 @@ button.ui-datepicker-trigger::before,
 .effective-permission.deny::before,
 .effective-permission.partial::before,
 .effective-permission.allow::before,
-.s-MultipleImageUploadEditor li .delete:before,
+.s-MultipleFileUploadEditor li .delete:before,
 .file-item.file-binary .thumb::before,
 .file-item .download a::before,
 .s-SuccessDialog .ui-dialog-content::before, .s-SuccessDialog .modal-body::before,
@@ -1114,7 +1114,7 @@ section.content-header>h1 {
   list-style: none;
 }
 
-.s-MultipleImageUploadEditor li .delete {
+.s-MultipleFileUploadEditor li .delete {
   display: block;
   position: absolute;
   top: 2px;
@@ -1126,12 +1126,12 @@ section.content-header>h1 {
   text-decoration: none;
 }
 
-.s-MultipleImageUploadEditor li .delete:before {
+.s-MultipleFileUploadEditor li .delete:before {
     color: var(--bs-danger);
     --s-ico: var(--s-icon-multiple-image-upload-editor-li-delete, var(--s-icon-times));
 }
 
-.s-MultipleImageUploadEditor li .delete:hover {
+.s-MultipleFileUploadEditor li .delete:hover {
   opacity: 1;
 }
 

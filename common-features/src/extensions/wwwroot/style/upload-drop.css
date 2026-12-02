@@ -1,7 +1,7 @@
 /* The box that an empty upload editor shows in place of its list of files, which says that files can be dropped on it
    and opens the file chooser when clicked (.file-drop-hint, see uploadeditors.tsx). Without its toolbar (s-upload-compact),
-   a single file editor has a menu on the corner of its file to replace and remove it (.file-menu), and a multiple one a
-   tile after its files that adds more (.file-add-tile). While files are dragged over the editor, which is its drop zone, the
+   an editor has a menu on the corner of each file to replace and remove it (.file-menu), and a multiple one also a tile
+   after its files that adds more (.file-add-tile). While files are dragged over the editor, which is its drop zone, the
    uploader adds the drop-valid or drop-invalid class to it. Shared by the Serenity and the Pro themes, which import it
    after their file upload rules. */
 
@@ -59,18 +59,9 @@
   background-size: cover;
 }
 
-/* the tile has no padding of its own, so the name has one, with room for the remove button of the multiple editors */
+/* the tile has no padding of its own, so the name has one */
 .s-upload-compact .file-item .filename {
   padding: 0.25rem 0.5rem;
-}
-
-.s-upload-compact.s-MultipleFileUploadEditor .file-item .filename {
-  padding-right: 1.5rem;
-}
-
-.s-upload-compact.s-MultipleFileUploadEditor .file-item .filename > .delete {
-  top: 0.375rem;
-  right: 0.25rem;
 }
 
 .s-upload-compact.s-ImageUploadEditor ul.file-items,
@@ -101,7 +92,7 @@
   font-size: 0.8125rem;
 }
 
-/* the menu on the top end corner of the file of a single file editor without its toolbar */
+/* the menu on the top end corner of a file of an editor without its toolbar */
 .s-upload-compact .file-item {
   position: relative;
 }

@@ -403,6 +403,8 @@ describe("MultipleFileUploadEditor", () => {
         const hidden = (editor as any).hiddenInput as HTMLInputElement;
         expect(hidden.classList.contains("s-offscreen")).toBe(true);
         expect(hidden.hasAttribute("multiple")).toBe(true);
+        // else the validator of the form doesn't know it
+        expect(editor.domNode.contains(hidden)).toBe(true);
         editor.destroy();
     });
 
@@ -413,7 +415,7 @@ describe("MultipleFileUploadEditor", () => {
         expect(hint.textContent).toBe("Controls.ImageUpload.DropFilesHint");
         editor.set_value([{ Filename: "a.txt", OriginalName: "a.txt" }]);
         expect(hint.hidden).toBe(true);
-        (editor.domNode.querySelector("a.delete") as HTMLElement).click();
+        (editor.domNode.querySelector(".file-remove") as HTMLElement).click();
         expect(hint.hidden).toBe(false);
         editor.set_readOnly(true);
         expect(hint.hidden).toBe(true);
@@ -451,7 +453,7 @@ describe("MultipleFileUploadEditor", () => {
         expect(changed).not.toHaveBeenCalled();
         capturedOptions[0].fileDone({ TemporaryFile: "temporary/b.txt" } as any, "b.txt", null);
         expect(changed).toHaveBeenCalledTimes(1);
-        (editor.domNode.querySelector("a.delete") as HTMLElement).click();
+        (editor.domNode.querySelector(".file-remove") as HTMLElement).click();
         expect(changed).toHaveBeenCalledTimes(2);
         expect(editor.get_value().map(x => x.Filename)).toEqual(["temporary/b.txt"]);
         editor.destroy();
@@ -476,12 +478,92 @@ describe("MultipleFileUploadEditor", () => {
         editor.destroy();
     });
 
-    it("removes an entity via its delete link", () => {
+    it("has a menu on the corner of each file that replaces and removes it, without the toolbar", () => {
         const editor = create();
         editor.set_value([
             { Filename: "x.jpg", OriginalName: "x.jpg" },
             { Filename: "y.jpg", OriginalName: "y.jpg" }
         ]);
+        expect(editor.domNode.querySelector("a.delete")).toBeNull();
+        const menus = () => Array.from(editor.domNode.querySelectorAll<HTMLElement>("li.file-item > .file-menu"));
+        expect(menus().map(x => x.hidden)).toEqual([false, false]);
+        editor.set_readOnly(true);
+        expect(menus().map(x => x.hidden)).toEqual([true, true]);
+        editor.set_readOnly(false);
+        expect(menus().map(x => x.hidden)).toEqual([false, false]);
+
+        menus()[0].querySelector<HTMLElement>(".file-remove").click();
+        expect(editor.get_value().map(x => x.Filename)).toEqual(["y.jpg"]);
+        expect(menus().length).toBe(1);
+        editor.destroy();
+    });
+
+    it("replaces a file in its place, with a file input of its own", () => {
+        const editor = create();
+        const changed = vi.fn();
+        editor.domNode.parentElement.addEventListener("change", changed);
+        editor.set_value([
+            { Filename: "x.jpg", OriginalName: "x.jpg" },
+            { Filename: "y.jpg", OriginalName: "y.jpg" },
+            { Filename: "z.jpg", OriginalName: "z.jpg" }
+        ]);
+        const files = () => editor.get_value().map(x => x.Filename);
+        const replace = (index: number) => editor.domNode.querySelectorAll<HTMLElement>(".file-replace")[index].click();
+        const clicked = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => { });
+
+        replace(1);
+        expect(clicked).toHaveBeenCalledTimes(1);
+        expect(clicked.mock.contexts[0]).not.toBe((editor as any).uploadInput.getNode());
+        expect(capturedOptions.length).toBe(2);
+        expect(capturedOptions[1].allowMultiple).toBe(false);
+        expect(capturedOptions[1].zone).toBeNull();
+        expect(files()).toEqual(["x.jpg", "y.jpg", "z.jpg"]);
+
+        // the chooser is cancelled, and a file is added
+        capturedOptions[0].fileDone({ TemporaryFile: "temporary/a.jpg" } as any, "a.jpg", null);
+        expect(files()).toEqual(["x.jpg", "y.jpg", "z.jpg", "temporary/a.jpg"]);
+        expect(changed).toHaveBeenCalledTimes(1);
+
+        replace(1);
+        expect(capturedOptions.length).toBe(2);
+        capturedOptions[1].fileDone({ TemporaryFile: "temporary/b.jpg" } as any, "b.jpg", null);
+        expect(files()).toEqual(["x.jpg", "temporary/b.jpg", "z.jpg", "temporary/a.jpg"]);
+        expect(editor.get_value()[1].OriginalName).toBe("b.jpg");
+        expect(changed).toHaveBeenCalledTimes(2);
+        editor.destroy();
+    });
+
+    it("keeps the file if the other one can't replace it", () => {
+        const editor = create();
+        editor.set_value([{ Filename: "x.jpg", OriginalName: "x.jpg" }]);
+        const files = () => editor.get_value().map(x => x.Filename);
+        vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => { });
+        editor.domNode.querySelector<HTMLElement>(".file-replace").click();
+        const done = () => capturedOptions[1].fileDone({ TemporaryFile: "temporary/b.jpg" } as any, "b.jpg", null);
+
+        vi.mocked(UploadHelper.checkImageConstraints).mockReturnValue(false);
+        done();
+        expect(files()).toEqual(["x.jpg"]);
+
+        vi.mocked(UploadHelper.checkImageConstraints).mockReturnValue(true);
+        editor.set_readOnly(true);
+        done();
+        expect(files()).toEqual(["x.jpg"]);
+
+        editor.set_readOnly(false);
+        editor.domNode.querySelector<HTMLElement>(".file-remove").click();
+        done();
+        expect(files()).toEqual([]);
+        editor.destroy();
+    });
+
+    it("removes an entity via its delete link, with the toolbar", () => {
+        const editor = create({ toolbar: true });
+        editor.set_value([
+            { Filename: "x.jpg", OriginalName: "x.jpg" },
+            { Filename: "y.jpg", OriginalName: "y.jpg" }
+        ]);
+        expect(editor.domNode.querySelector(".file-menu")).toBeNull();
         (editor.domNode.querySelectorAll("a.delete")[0] as HTMLElement).click();
         expect(editor.get_value().length).toBe(1);
         expect(editor.get_value()[0].Filename).toBe("y.jpg");

@@ -2,8 +2,11 @@
 
 ### Features
 - **[Breaking Change]** The sergen tool package is 6.3 MB instead of 28.8 MB: it has only the SQL Server provider (Microsoft.Data.SqlClient), and `sergen g` loads the one of another database, e.g. SQLite, PostgreSQL, MySQL, Firebird or Oracle, from the build output of the project, or from its packages, which it restores when needed, if the project is not built, or is a class library. The project must reference the provider, as the applications that use the database already do; if it is not found, `sergen g` tells what to do and exits with code 15. `MySql.Data` can also be used for MySQL, and `MySqlConnector` as the provider name (sergen).
+- The files of the multiple file and image upload editors have the menu of the single ones on their corner, in place of their delete link, so a file can also be replaced in its place (`replaceFile`, `removeFile` and `renderFileMenu` of `MultipleFileUploadEditor`). Custom styles or tests that use `a.delete` should use `.file-remove`, except for the editors with their toolbar, which still have the link.
 
 ### Bugfixes
+- A required multiple file or image upload editor was not validated, as its hidden input was not added to the page. A form that could be saved without files in such a field can't be anymore.
+- The delete link of the files of the multiple file upload editor was not visible with the toolbar, as only the one of the images had styles (Serenity.Extensions, Pro themes).
 - The name of a file had no padding in the tiles of the upload editors without their toolbar, so it touched the border of its tile (Serenity.Extensions, Pro themes).
 
 ## 10.12.0 (2026-12-02)
