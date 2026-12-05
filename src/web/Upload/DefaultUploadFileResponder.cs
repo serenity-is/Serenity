@@ -23,26 +23,6 @@ public class DefaultUploadFileResponder(IUploadStorage uploadStorage) : IUploadF
         if (!uploadStorage.FileExists(pathInfo))
             return new NotFoundResult();
 
-        var mimeType = KnownMimeTypes.Get(pathInfo);
-
-        var stream = uploadStorage.OpenFile(pathInfo);
-        responseHeaders.Append("X-Content-Type-Options", "nosniff");
-
-        if (mimeType == "application/pdf" ||
-            mimeType == "text/plain" ||
-            mimeType.StartsWith("image/"))
-        {
-            return new FileStreamResult(stream, mimeType);
-        }
-
-        var cd = new System.Net.Mime.ContentDisposition
-        {
-            FileName = System.IO.Path.GetFileName(pathInfo),
-            Inline = false
-        };
-
-        responseHeaders.Append("Content-Disposition", cd.ToString());
-
-        return new FileStreamResult(stream, "application/octet-stream");
+        return UploadResponseHelper.CreateResult(uploadStorage, pathInfo, responseHeaders);
     }
 }
