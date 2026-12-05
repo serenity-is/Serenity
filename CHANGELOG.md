@@ -1,4 +1,4 @@
-## Unreleased
+## 10.12.1 (2026-12-05)
 
 ### Features
 - **[Breaking Change]** The sergen tool package is 6.3 MB instead of 28.8 MB: it has only the SQL Server provider (Microsoft.Data.SqlClient), and `sergen g` loads the one of another database, e.g. SQLite, PostgreSQL, MySQL, Firebird or Oracle, from the build output of the project, or from its packages, which it restores when needed, if the project is not built, or is a class library. The project must reference the provider, as the applications that use the database already do; if it is not found, `sergen g` tells what to do and exits with code 15. `MySql.Data` can also be used for MySQL, and `MySqlConnector` as the provider name (sergen).
@@ -8,6 +8,7 @@
 - A required multiple file or image upload editor was not validated, as its hidden input was not added to the page. A form that could be saved without files in such a field can't be anymore.
 - The delete link of the files of the multiple file upload editor was not visible with the toolbar, as only the one of the images had styles (Serenity.Extensions, Pro themes).
 - The name of a file had no padding in the tiles of the upload editors without their toolbar, so it touched the border of its tile (Serenity.Extensions, Pro themes).
+- The commented MySQL registration of the Serene and StartSharp templates registered the `MySqlConnector` factory under the `MySql.Data.MySqlClient` name, so `DbProviderFactories` lookups and the provider name of the connection strings did not match it. It is registered as `MySqlConnector` now, which sergen also accepts as the provider name (Serene, StartSharp).
 - An uploaded SVG file that has a script could run it in the origin of the application when the file is opened by its URL (stored XSS), as the upload file responders serve images inline, and the content security policy of the layout is a `meta` tag that only applies to the pages. Image and plain text uploads are served with a `Content-Security-Policy: default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; sandbox` header, which turns the scripts off and gives the file an opaque origin when it is opened directly, while it is shown in an `img` element as before. PDF files don't have the header, as the PDF viewers of some browsers don't work in a sandbox. `DefaultUploadFileResponder` and `SecureUploadFileResponder` share `UploadResponseHelper.CreateResult` for this, which a custom `IUploadFileResponder` should call too. An application that can't upgrade yet can refuse SVG files with `"UploadSettings": { "ExtensionWhitelistExclude": ".svg" }`. Thanks to Phan Thành Danh ([@tinhatinh](https://github.com/tinhatinh)) for reporting it (Serenity.Net.Web, Pro.Extensions).
 
 ## 10.12.0 (2026-12-02)
