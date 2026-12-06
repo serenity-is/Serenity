@@ -157,7 +157,9 @@ public class LinkingSetRelationBehavior(IDefaultHandlerFactory handlerFactory) :
 
             if (values.Count > 0)
             {
-                var ls = new Alias(itemKeyField.Fields.TableName, "__ls");
+                // subquery aliases are registered in the root query, so a fixed name would
+                // conflict when more than one linking set is filtered in the same query
+                var ls = new Alias(itemKeyField.Fields.TableName, query.AutoAlias("ls"));
 
                 query.Where(Criteria.Exists(
                     query.SubQuery()

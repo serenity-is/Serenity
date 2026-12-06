@@ -11,6 +11,8 @@ namespace Serenity.Data;
 public class QueryWithParams : IQueryWithParams
 {
     private Dictionary<string, string>? aliasExpressions;
+    private HashSet<string>? reservedAliases;
+    private HashSet<string>? autoAliases;
     private bool isFrozen;
 
     /// <summary>
@@ -375,6 +377,45 @@ public class QueryWithParams : IQueryWithParams
         }
 
         aliasExpressions = null;
+        reservedAliases = null;
+        autoAliases = null;
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether the alias was handed out by <see cref="AutoAlias"/>
+    /// in this query tree.
+    /// </summary>
+    /// <param name="alias">The alias.</param>
+    protected bool IsAutoAlias(string alias)
+    {
+        if (parent is not null)
+            return parent.IsAutoAlias(alias);
+
+        return autoAliases is not null && autoAliases.Contains(alias);
+    }
+
+    /// <summary>
+    /// Reserves alias names that may be registered later, like the joins
+    /// declared by a row that are only added when a field referencing them is
+    /// used, so that <see cref="AutoAlias"/> does not hand them out.
+    /// The names are kept in the root query.
+    /// </summary>
+    /// <param name="aliases">The alias names to reserve.</param>
+    protected void ReserveAliases(IEnumerable<string> aliases)
+    {
+        ArgumentNullException.ThrowIfNull(aliases);
+
+        if (parent is not null)
+        {
+            parent.ReserveAliases(aliases);
+            return;
+        }
+
+        foreach (var alias in aliases)
+        {
+            if (!string.IsNullOrEmpty(alias))
+                (reservedAliases ??= new(StringComparer.OrdinalIgnoreCase)).Add(alias);
+        }
     }
 
     /// <summary>
@@ -388,30 +429,60 @@ public class QueryWithParams : IQueryWithParams
         // Aliases on child queries resolve through their parent. In particular,
         // UNION legs share the root registry, so copying the root registry into
         // a child clone would give it a redundant and potentially stale snapshot.
-        if (parent is null && target.parent is null && aliasExpressions is not null)
+        if (parent is null && target.parent is null)
         {
-            target.BeforeModify();
-            target.aliasExpressions = new(aliasExpressions, StringComparer.OrdinalIgnoreCase);
+            if (aliasExpressions is not null)
+            {
+                target.BeforeModify();
+                target.aliasExpressions = new(aliasExpressions, StringComparer.OrdinalIgnoreCase);
+            }
+
+            if (reservedAliases is not null)
+                target.reservedAliases = new(reservedAliases, StringComparer.OrdinalIgnoreCase);
+
+            if (autoAliases is not null)
+                target.autoAliases = new(autoAliases, StringComparer.OrdinalIgnoreCase);
         }
     }
 
     /// <summary>
-    /// Gets an automatically generated alias that is not already used in this query tree.
+    /// Gets an automatically generated alias that is not registered, reserved by
+    /// the joins of a source, or already handed out in this query tree, so that a
+    /// source, e.g. of a subquery, does not depend on a fixed alias name.
     /// </summary>
+    /// <param name="prefix">Null for the T1, T2... aliases, which <c>SubQueryFrom</c> also uses,
+    /// or a prefix of lowercase letters and underscores for an internal alias, e.g. of a
+    /// behavior, that should not mix with the aliases of the application: "ls" gives
+    /// x__ls, then x__ls2, x__ls3... Like the automatic parameters (@p1, @p2...), the
+    /// x__ aliases are not meant to be written by hand.</param>
     /// <returns>The alias.</returns>
-    internal string AutoAlias()
+    /// <exception cref="ArgumentException">The prefix is empty or has a character other than a-z and _.</exception>
+    /// <exception cref="InvalidOperationException">The query is frozen.</exception>
+    public string AutoAlias(string? prefix = null)
     {
+        if (prefix is not null &&
+            (prefix.Length == 0 || prefix.Any(c => c is not ((>= 'a' and <= 'z') or '_'))))
+            throw new ArgumentException("Alias prefix can only contain lowercase letters a-z and underscores.", nameof(prefix));
+
         if (parent is not null)
-            return parent.AutoAlias();
+            return parent.AutoAlias(prefix);
+
+        if (IsFrozen)
+            throw new InvalidOperationException("Query has been frozen.");
 
         var index = 1;
         string candidate;
         do
         {
-            candidate = "T" + index++;
+            candidate = prefix is null ? "T" + index :
+                index == 1 ? "x__" + prefix : "x__" + prefix + index;
+            index++;
         }
-        while (aliasExpressions is not null && aliasExpressions.ContainsKey(candidate));
+        while ((aliasExpressions is not null && aliasExpressions.ContainsKey(candidate)) ||
+            (reservedAliases is not null && reservedAliases.Contains(candidate)) ||
+            (autoAliases is not null && autoAliases.Contains(candidate)));
 
+        (autoAliases ??= new(StringComparer.OrdinalIgnoreCase)).Add(candidate);
         return candidate;
     }
 

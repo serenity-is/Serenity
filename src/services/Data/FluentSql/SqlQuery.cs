@@ -148,7 +148,7 @@ public partial class SqlQuery : QueryWithParams, ISqlQuery, IFilterableQuery, IG
         SetAliasExpression(alias.Name, table + " " + AliasExtensions.JoinNameWithHints(alias));
 
         if (alias is IHaveJoins haveJoins)
-            AliasWithJoins[alias.Name] = haveJoins;
+            AddJoinSource(alias.Name, haveJoins);
 
         fromSources.Add(alias);
 
@@ -766,14 +766,14 @@ public partial class SqlQuery : QueryWithParams, ISqlQuery, IFilterableQuery, IG
     object? ISqlQueryExtensible.CurrentIntoRow =>
         intoIndex >= 0 && intoIndex < into.Count ? into[intoIndex] : null;
 
-    private Dictionary<string, IHaveJoins> AliasWithJoins
+    private void AddJoinSource(string alias, IHaveJoins haveJoins)
     {
-        get
-        {
-            aliasWithJoins ??= new Dictionary<string, IHaveJoins>(StringComparer.OrdinalIgnoreCase);
+        (aliasWithJoins ??= new(StringComparer.OrdinalIgnoreCase))[alias] = haveJoins;
 
-            return aliasWithJoins;
-        }
+        // Declared joins are only registered when a field using them is selected or
+        // filtered on, which may happen after an auto alias is allocated.
+        if (haveJoins.Joins is { Count: > 0 } joins)
+            ReserveAliases(joins.Keys);
     }
 
     int ISqlQueryExtensible.GetSelectIntoIndex(IField field)

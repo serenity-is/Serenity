@@ -89,7 +89,7 @@ public partial class SqlQuery : QueryWithParams, IFilterableQuery, IGetExpressio
             SetAliasExpression(join.Name, expression);
 
             if (join is IHaveJoins haveJoins)
-                AliasWithJoins[join.Name] = haveJoins;
+                AddJoinSource(join.Name, haveJoins);
         }
 
         return this;
@@ -120,7 +120,7 @@ public partial class SqlQuery : QueryWithParams, IFilterableQuery, IGetExpressio
         Join(join);
 
         if (alias is IHaveJoins haveJoins)
-            AliasWithJoins[alias.Name] = haveJoins;
+            AddJoinSource(alias.Name, haveJoins);
 
         return this;
     }
@@ -150,7 +150,7 @@ public partial class SqlQuery : QueryWithParams, IFilterableQuery, IGetExpressio
         Join(join);
 
         if (alias is IHaveJoins haveJoins)
-            AliasWithJoins[alias.Name] = haveJoins;
+            AddJoinSource(alias.Name, haveJoins);
 
         return this;
     }
@@ -180,7 +180,7 @@ public partial class SqlQuery : QueryWithParams, IFilterableQuery, IGetExpressio
         Join(join);
 
         if (alias is IHaveJoins haveJoins)
-            AliasWithJoins[alias.Name] = haveJoins;
+            AddJoinSource(alias.Name, haveJoins);
 
         return this;
     }
@@ -210,7 +210,7 @@ public partial class SqlQuery : QueryWithParams, IFilterableQuery, IGetExpressio
         Join(join);
 
         if (alias is IHaveJoins haveJoins)
-            AliasWithJoins[alias.Name] = haveJoins;
+            AddJoinSource(alias.Name, haveJoins);
 
         return this;
     }
@@ -240,7 +240,7 @@ public partial class SqlQuery : QueryWithParams, IFilterableQuery, IGetExpressio
         Join(join);
 
         if (alias is IHaveJoins haveJoins)
-            AliasWithJoins[alias.Name] = haveJoins;
+            AddJoinSource(alias.Name, haveJoins);
 
         return this;
     }
@@ -350,8 +350,19 @@ public partial class SqlQuery : QueryWithParams, IFilterableQuery, IGetExpressio
         BeforeModify();
 
         var joinAlias = join.Name;
-        if (GetAliasExpression(joinAlias) is not null)
+        if (GetAliasExpression(joinAlias) is string existingExpression)
+        {
+            // a declared join must never be skipped because an automatically
+            // assigned alias (e.g. of a subquery) happens to have the same name,
+            // as its fields would then silently refer to that other source
+            if (IsAutoAlias(joinAlias))
+                throw new InvalidOperationException(string.Format(
+                    "Join '{0}' can't be added as the alias is automatically assigned to '{1}' in this query. " +
+                    "Use another name for the join.",
+                    joinAlias, existingExpression));
+
             return this;
+        }
 
         if (join.ReferencedAliases != null)
             foreach (var alias in join.ReferencedAliases)

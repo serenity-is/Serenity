@@ -1,3 +1,12 @@
+## Unreleased
+
+### Features
+- `QueryWithParams.AutoAlias()` is public, and gives an alias that is not used in the query tree yet, e.g. for the source of a subquery: `T1`, `T2`... like `SubQueryFrom`, skipping the joins declared by the sources of the query, or with a prefix of lowercase letters and underscores, e.g. `AutoAlias("ls")`, `x__ls`, `x__ls2`... for an internal alias that should not mix with the aliases of the application. Like the automatic parameters (`@p1`, `@p2`...), the `x__` aliases are not meant to be written by hand. A join declared by a row that has the name of an automatic alias throws when it is used, instead of being silently left out (Serenity.Net.Services).
+
+### Bugfixes
+- A list request that filtered on more than one linking set of a row, e.g. with two quick filters, failed with `__ls alias is used more than once in the query!`, as since 10.7.0 the aliases of the subqueries are registered in their root query, and each linking set used the `__ls` alias for its `EXISTS` subquery. They use `x__ls`, `x__ls2`... now. Thanks to Marco Bisio ([@marcobisio](https://github.com/marcobisio)) for reporting it (Serenity.Net.Services).
+- The joins of the localized fields of a list use `x__local`, `x__local2`... from `AutoAlias` instead of the fixed `x__local__0`, `x__local__1`... aliases (Pro.Extensions).
+
 ## 10.12.1 (2026-12-05)
 
 ### Features

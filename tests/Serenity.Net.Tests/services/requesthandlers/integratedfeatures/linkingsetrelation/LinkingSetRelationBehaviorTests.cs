@@ -314,6 +314,34 @@ public class LinkingSetRelationBehaviorTests
         }
     }
 
+    [TableName("LkTwoSetMains")]
+    [ReadPermission(SpecialPermissionKeys.Public)]
+    [LeftJoin("T1", "LkJoined", "T1.[ID] = T0.[ID]")]
+    private class LkTwoSetMainRow : Row<LkTwoSetMainRow.RowFields>, IIdRow
+    {
+        [Identity, IdProperty]
+        public int? ID { get => fields.ID[this]; set => fields.ID[this] = value; }
+
+        [Expression("T1.[Name]")]
+        public string? JoinedName { get => fields.JoinedName[this]; set => fields.JoinedName[this] = value; }
+
+        [NotMapped, MinSelectLevel(SelectLevel.Details)]
+        [LinkingSetRelation(typeof(LkLinkRow), "MasterID", "ItemID")]
+        public List<int> SelectedItems { get => fields.SelectedItems[this]; set => fields.SelectedItems[this] = value; }
+
+        [NotMapped, MinSelectLevel(SelectLevel.Details)]
+        [LinkingSetRelation(typeof(LkFilteredLinkRow), "MasterID", "ItemID")]
+        public List<int> OtherItems { get => fields.OtherItems[this]; set => fields.OtherItems[this] = value; }
+
+        public class RowFields : RowFieldsBase
+        {
+            public Int32Field ID = null!;
+            public StringField JoinedName = null!;
+            public ListField<int> SelectedItems = null!;
+            public ListField<int> OtherItems = null!;
+        }
+    }
+
     [TableName("LkOrderMains")]
     [ReadPermission(SpecialPermissionKeys.Public)]
     private class LkOrderMainRow : Row<LkOrderMainRow.RowFields>, IIdRow
@@ -593,7 +621,7 @@ public class LinkingSetRelationBehaviorTests
 
         behavior.OnPrepareQuery(handler, query);
 
-        Assert.DoesNotContain("__ls", query.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("EXISTS", query.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -610,7 +638,7 @@ public class LinkingSetRelationBehaviorTests
 
         behavior.OnPrepareQuery(handler, query);
 
-        Assert.DoesNotContain("__ls", query.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("EXISTS", query.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -627,7 +655,7 @@ public class LinkingSetRelationBehaviorTests
 
         behavior.OnPrepareQuery(handler, query);
 
-        Assert.DoesNotContain("__ls", query.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("EXISTS", query.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -641,7 +669,7 @@ public class LinkingSetRelationBehaviorTests
 
         behavior.OnPrepareQuery(handler, query);
 
-        Assert.DoesNotContain("__ls", query.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("EXISTS", query.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -658,7 +686,7 @@ public class LinkingSetRelationBehaviorTests
 
         behavior.OnPrepareQuery(handler, query);
 
-        Assert.Contains("__ls", query.ToString(), StringComparison.Ordinal);
+        Assert.Contains("EXISTS (SELECT 1 FROM [LkLinks] x__ls WHERE", Normalize.Sql(query.ToString()), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -675,7 +703,32 @@ public class LinkingSetRelationBehaviorTests
 
         await behavior.OnPrepareQueryAsync(handler, query, TestContext.Current.CancellationToken);
 
-        Assert.Contains("__ls", query.ToString(), StringComparison.Ordinal);
+        Assert.Contains("EXISTS (SELECT 1 FROM [LkLinks] x__ls WHERE", Normalize.Sql(query.ToString()), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void OnPrepareQuery_FilteringTwoLinkingSets_UsesDistinctAliases()
+    {
+        var row = new LkTwoSetMainRow();
+        var fields = row.GetFields();
+        var handler = new MockListHandler<LkTwoSetMainRow> { Row = row };
+        handler.Request.EqualityFilter = new Dictionary<string, object?>
+        {
+            [nameof(LkTwoSetMainRow.SelectedItems)] = new[] { 5 },
+            [nameof(LkTwoSetMainRow.OtherItems)] = new[] { 6 }
+        };
+        var query = new SqlQuery().From(row).Select(fields.ID);
+
+        CreateBehavior(row, fields.SelectedItems).OnPrepareQuery(handler, query);
+        CreateBehavior(row, fields.OtherItems).OnPrepareQuery(handler, query);
+        query.Select(fields.JoinedName);
+
+        var sql = Normalize.Sql(query.ToString());
+        Assert.Contains("LEFT JOIN [LkJoined] T1 ON (T1.[ID] = T0.[ID])", sql, StringComparison.Ordinal);
+        Assert.Contains("EXISTS (SELECT 1 FROM [LkLinks] x__ls WHERE", sql, StringComparison.Ordinal);
+        Assert.Contains("x__ls.MasterID = T0.[ID]", sql, StringComparison.Ordinal);
+        Assert.Contains("EXISTS (SELECT 1 FROM [LkFilteredLinks] x__ls2 WHERE", sql, StringComparison.Ordinal);
+        Assert.Contains("x__ls2.MasterID = T0.[ID]", sql, StringComparison.Ordinal);
     }
 
     [Fact]
