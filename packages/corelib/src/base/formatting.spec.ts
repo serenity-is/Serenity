@@ -1078,8 +1078,8 @@ describe("formatDate long date, month day and year month formats", () => {
     });
 
     it("takes the patterns of the given locale, and the ones of the culture for those it does not have", () => {
-        expect(formatting.formatDate(date, "D", { longDateFormat: "yyyy MMMM d, dddd" })).toBe("2026 December 8, Tuesday");
-        expect(formatting.formatDate(date, "M", { longDateFormat: "yyyy MMMM d, dddd" })).toBe("8 December");
+        expect(formatting.formatDate(date, "D", { decimalSeparator: ".", longDateFormat: "yyyy MMMM d, dddd" })).toBe("2026 December 8, Tuesday");
+        expect(formatting.formatDate(date, "M", { decimalSeparator: ".", longDateFormat: "yyyy MMMM d, dddd" })).toBe("8 December");
     });
 
     it("gives the month number for \"%M\", and leaves the other single letters as they were", () => {
