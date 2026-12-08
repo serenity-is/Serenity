@@ -327,6 +327,25 @@ describe("getCurrentSettings", () => {
         expect(settings.includeDeleted).toBe(true);
     });
 
+    it("saves the base width of a column fitted with forceFitLimits, not the fitted one", () => {
+        const columns = [
+            { id: "col1", width: 150, baseWidth: 100, fittedWidth: 150 },
+            { id: "col2", width: 90, baseWidth: 200, fittedWidth: 300 }
+        ];
+        const grid = mockSleekGrid(columns);
+        const settings = getCurrentSettings({
+            filterStore: null,
+            flags: { columnWidths: true },
+            includeDeletedToggle: document.createElement("div"),
+            quickFiltersDiv: document.createElement("div"),
+            sleekGrid: grid,
+            toolbarNode: null,
+            uniqueName: "TestGrid"
+        });
+
+        expect(settings.columns!.map(c => c.width)).toEqual([100, 90]);
+    });
+
     it("uses default flags when no flags are provided", () => {
         const columns = [
             { id: "col1", visible: true, width: 100 },
@@ -440,6 +459,44 @@ function restoreSettingsArgs(opt: Partial<Parameters<typeof restoreSettingsFrom>
         ...opt
     } as Parameters<typeof restoreSettingsFrom>[0];
 };
+
+describe("fit columns setting", () => {
+    function fitGrid(options: { forceFitColumns?: boolean, forceFitLimits?: object | "none" }) {
+        const grid = mockSleekGrid([{ id: "col1" }]) as any;
+        grid.getOptions = vi.fn(() => options);
+        grid.setOptions = vi.fn((args: any) => Object.assign(options, args));
+        return grid as ISleekGrid;
+    }
+
+    function current(grid: ISleekGrid, flags = {}) {
+        return getCurrentSettings({
+            filterStore: null, flags, includeDeletedToggle: null, quickFiltersDiv: null,
+            sleekGrid: grid, toolbarNode: null, uniqueName: "TestGrid"
+        });
+    }
+
+    it("is saved only for a grid with forceFitLimits, unless its flag is false", () => {
+        expect(current(fitGrid({ forceFitColumns: true, forceFitLimits: {} })).fitColumns).toBe(true);
+        expect(current(fitGrid({ forceFitLimits: {} })).fitColumns).toBe(false);
+        expect(current(fitGrid({ forceFitColumns: true })).fitColumns).toBeUndefined();
+        expect(current(fitGrid({ forceFitColumns: true, forceFitLimits: "none" })).fitColumns).toBeUndefined();
+        expect(current(fitGrid({ forceFitColumns: true, forceFitLimits: {} }), { fitColumns: false }).fitColumns).toBeUndefined();
+    });
+
+    it("is restored only to a grid with forceFitLimits", () => {
+        const limited = fitGrid({ forceFitLimits: {} });
+        restoreSettingsFrom(restoreSettingsArgs({ sleekGrid: limited, flags: {}, settings: { fitColumns: true } }));
+        expect(limited.setOptions).toHaveBeenCalledWith({ forceFitColumns: true });
+
+        const classic = fitGrid({ forceFitColumns: true });
+        restoreSettingsFrom(restoreSettingsArgs({ sleekGrid: classic, flags: {}, settings: { fitColumns: false } }));
+        expect(classic.setOptions).not.toHaveBeenCalled();
+
+        const same = fitGrid({ forceFitColumns: true, forceFitLimits: {} });
+        restoreSettingsFrom(restoreSettingsArgs({ sleekGrid: same, flags: {}, settings: { fitColumns: true } }));
+        expect(same.setOptions).not.toHaveBeenCalled();
+    });
+});
 
 describe("restoreSettingsFrom", () => {
     it("does not fail when persisted flags are null and restore flags includes sort", () => {

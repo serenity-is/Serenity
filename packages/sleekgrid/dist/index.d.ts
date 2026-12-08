@@ -1077,6 +1077,40 @@ export declare class GroupTotals<TEntity = any> extends NonDataRow implements IG
     max?: Record<string, any>;
 }
 /**
+ * Bootstrap-like breakpoint names that `ForceFitLimits.minGridWidth` accepts in place of a width in pixels.
+ */
+export type GridBreakpoint = "sm" | "md" | "lg" | "xl" | "xxl";
+/**
+ * Bounds for fitting columns with `forceFitColumns`. All of them are optional. The `minWidth` / `maxWidth`
+ * of the columns themselves still apply on top of these limits.
+ */
+export interface ForceFitLimits {
+    /**
+     * A column shrinks at most to this ratio of its base width, e.g. `0.6` for 60%, `1` for never shrinking.
+     */
+    minRatio?: number;
+    /**
+     * A column shrinks at most to this width in pixels. Together with `minRatio`, the larger floor wins.
+     * A column narrower than this does not grow to reach it.
+     */
+    minWidth?: number;
+    /**
+     * A column grows at most to this ratio of its base width, e.g. `2` for twice its width, `1` for never growing.
+     */
+    maxRatio?: number;
+    /**
+     * A column grows at most to this width in pixels. Together with `maxRatio`, the smaller cap wins.
+     * A column wider than this does not shrink to reach it.
+     */
+    maxWidth?: number;
+    /**
+     * The columns fit only while the grid is at least this wide, a width in pixels or a breakpoint name,
+     * `"sm"` (576), `"md"` (768), `"lg"` (992), `"xl"` (1200) or `"xxl"` (1400). Below it the columns keep
+     * their base widths and the grid scrolls. It is the width of the grid itself, not of the window.
+     */
+    minGridWidth?: number | GridBreakpoint;
+}
+/**
  * Configuration options for the SleekGrid component.
  *
  * @template TItem - The type of items in the grid.
@@ -1242,8 +1276,21 @@ export interface GridOptions<TItem = any> {
     footerRowHeight?: number;
     /**
      * Defaults to `false`. If `true`, forces columns to fit the grid width.
+     * Set `forceFitLimits` to bound how much the columns may shrink or grow while fitting.
      */
     forceFitColumns?: boolean;
+    /**
+     * Defaults to `null`, which, like `"none"`, fits the columns the classic way: they shrink down to their minimum
+     * width and grow without limit, and the fitted widths replace the widths of the columns. Use `"none"` in a grid
+     * that must be exactly as wide as its place, e.g. an editor in a dialog, to fit the classic way even when the
+     * application sets limits for all grids with `gridDefaults.forceFitLimits`.
+     *
+     * When set, fitting with `forceFitColumns` starts each time from the base width of every column, the width
+     * the column had before fitting, and keeps each column between the floor and the cap these limits give.
+     * When all columns reach their floor the grid scrolls, and when all reach their cap the space after the
+     * last column stays empty. A column the user resizes keeps that width, and the other columns fit around it.
+     */
+    forceFitLimits?: ForceFitLimits | "none";
     /**
      * Defaults to `false`. If `true`, synchronizes scrolling between the grid and its container.
      */
@@ -2311,6 +2358,15 @@ export interface Column<TItem = any> {
     nameFormat?: (ctx: FormatterContext<TItem>) => FormatterResult;
     /** Previous width before the last resize; managed internally for `forceFitColumns`. */
     previousWidth?: number;
+    /**
+     * Width of the column before fitting with `forceFitLimits`; managed internally. Use `getColumnBaseWidth`
+     * to read it, as it is out of date when the width changed after fitting.
+     */
+    baseWidth?: number;
+    /** Width that fitting with `forceFitLimits` last gave the column; managed internally. */
+    fittedWidth?: number;
+    /** Whether the user resized the column, so fitting with `forceFitLimits` keeps its width; managed internally. */
+    fitFixed?: boolean;
     /** Extra field names the column depends on (besides `field`), used for dirty tracking. */
     referencedFields?: string[];
     /** When `true`, cells are re-rendered on column resize. */
@@ -2428,6 +2484,28 @@ export declare function initColumnProps(columns: Column[], defaults: Partial<Col
  * @returns Title-cased, space-separated string (e.g. `"firstName"` → `"First Name"`).
  */
 export declare function titleize(str: string): string;
+/**
+ * Widths in pixels of the breakpoint names that `ForceFitLimits.minGridWidth` accepts, the same as Bootstrap's.
+ */
+export declare const gridBreakpoints: Record<GridBreakpoint, number>;
+/**
+ * Returns the width of a column before fitting with `forceFitLimits`, or its width when it was not fitted
+ * or its width changed since. Save this one when keeping column widths, so a fitted width does not become
+ * the base of the next fitting.
+ * @param column - The column.
+ */
+export declare function getColumnBaseWidth(column: Column): number;
+/**
+ * Returns the limits of fitting the columns that a `forceFitLimits` option gives, or `null` for none, when it is
+ * `"none"` or empty, which fits the columns the classic way.
+ * @param value - The `forceFitLimits` option of a grid.
+ */
+export declare function resolveForceFitLimits(value: ForceFitLimits | "none"): ForceFitLimits | null;
+/**
+ * Converts a `ForceFitLimits.minGridWidth` value to pixels. Unknown names and empty values give `0`.
+ * @param value - A width in pixels or a breakpoint name.
+ */
+export declare function resolveMinGridWidth(value: number | GridBreakpoint): number;
 /**
  * Starting scroll-adjusted position and logical range for a drag interaction.
  */
@@ -3119,7 +3197,8 @@ export declare class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     private setupColumnResize;
     /**
      * Notifies the grid that column widths changed externally; updates limits,
-     * re-applies column widths and re-renders as needed.
+     * re-applies column widths and re-renders as needed. With `forceFitColumns` and `forceFitLimits`,
+     * the changed widths become the base widths and the columns fit again.
      * @param invalidate - When `true`, invalidates and re-renders visible rows.
      */
     columnsResized(invalidate?: boolean): void;
@@ -3161,8 +3240,10 @@ export declare class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     }): number;
     /**
      * Auto-fits resizable column widths to the available viewport width.
+     * With `forceFitLimits`, fits within the limits, and only while the grid is at least `minGridWidth` wide.
      */
     autosizeColumns(): void;
+    private fitColumns;
     private applyColumnHeaderWidths;
     /**
      * Sets single-column sorting state.
@@ -3239,6 +3320,7 @@ export declare class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
      * @param suppressSetOverflow - When `true`, suppresses `setOverflow()` adjustment.
      */
     setOptions(args: GridOptions<TItem>, suppressRender?: boolean, suppressColumnSet?: boolean, suppressSetOverflow?: boolean): void;
+    private applyFitChange;
     private validateAndEnforceOptions;
     private setOptionDependentSignals;
     private viewOnRowCountChanged;

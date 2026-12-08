@@ -1,4 +1,4 @@
-import { type Column, type ISleekGrid } from "@serenity-is/sleekgrid";
+import { getColumnBaseWidth, resolveForceFitLimits, type Column, type ISleekGrid } from "@serenity-is/sleekgrid";
 import { cssEscape, FilterPanelTexts, Fluent } from "../../base";
 import { type IRemoteView } from "../../slick";
 import { EditorUtils } from "../editors/editorutils";
@@ -75,6 +75,12 @@ export interface PersistedGridSettings {
     quickSearchText?: string;
     /** Whether the include-deleted toggle was pressed. */
     includeDeleted?: boolean;
+    /**
+     * Whether the columns are fit to the width of the grid (`forceFitColumns`), e.g. from the Fit Columns to View toggle
+     * of the header menu. Only stored for a grid with `forceFitLimits`, as turning the classic fitting off does not give
+     * the columns their widths back.
+     */
+    fitColumns?: boolean;
 }
 
 /**
@@ -100,6 +106,8 @@ export interface GridPersistenceFlags {
     quickSearch?: boolean;
     /** Include deleted toggle state. Defaults to persist unless explicitly set to false. */
     includeDeleted?: boolean;
+    /** Whether the columns are fit to the width of a grid with `forceFitLimits`. Defaults to persist unless explicitly set to false. */
+    fitColumns?: boolean;
     /** Restore-only options; not stored in snapshots. Null values inherit defaults. */
     restoreOptions?: {
         /** Show default-visible columns absent from a complete snapshot. Defaults to true for personal settings restored from storage, false otherwise. */
@@ -124,7 +132,8 @@ export const defaultGridPersistenceFlags: GridPersistenceFlags = {
     quickFilters: true,
     quickFilterText: false,
     quickSearch: false,
-    includeDeleted: true
+    includeDeleted: true,
+    fitColumns: true
 };
 
 /** Flags that disable persistence for every grid aspect. */
@@ -137,7 +146,8 @@ export const omitAllGridPersistenceFlags: GridPersistenceFlags = {
     quickFilters: false,
     quickFilterText: false,
     quickSearch: false,
-    includeDeleted: false
+    includeDeleted: false,
+    fitColumns: false
 };
 /**
  * Builds a {@link PersistedGridSettings} snapshot from the current grid state.
@@ -186,7 +196,8 @@ export function getCurrentSettings(this: void, opt: {
             }
 
             if (flags.columnWidths) {
-                p.width = column.width;
+                // a width fitted with forceFitLimits would become the base of the next fitting
+                p.width = getColumnBaseWidth(column);
             }
 
             if (flags.sortColumns) {
@@ -201,6 +212,10 @@ export function getCurrentSettings(this: void, opt: {
 
     if (flags.includeDeleted && opt.includeDeletedToggle) {
         settings.includeDeleted = opt.includeDeletedToggle.matches(".pressed");
+    }
+
+    if (flags.fitColumns && resolveForceFitLimits(opt.sleekGrid?.getOptions?.()?.forceFitLimits)) {
+        settings.fitColumns = !!opt.sleekGrid.getOptions().forceFitColumns;
     }
 
     if (flags.filterItems && opt.filterStore) {
@@ -453,6 +468,14 @@ export function restoreSettingsFrom(this: void, opt: {
         if (opt.includeDeletedToggle && !!settings.includeDeleted !== opt.includeDeletedToggle.classList.contains('pressed')) {
             Fluent.trigger(opt.includeDeletedToggle.querySelector('a'), "click");
         }
+    }
+
+    // only for a grid with limits, as turning the classic fitting off would keep the fitted widths
+    if (settings.fitColumns != null &&
+        flags.fitColumns &&
+        resolveForceFitLimits(opt.sleekGrid?.getOptions?.()?.forceFitLimits) &&
+        !!settings.fitColumns !== !!opt.sleekGrid.getOptions().forceFitColumns) {
+        opt.sleekGrid.setOptions({ forceFitColumns: !!settings.fitColumns });
     }
 
     if (settings.quickFilters != null &&

@@ -2,6 +2,7 @@ import { bindThis, currentLifecycleRoot, observeSignal } from "@serenity-is/domw
 import { preClickClassName } from "../core/base";
 import { CellRange } from "../core/cellrange";
 import { columnDefaults, initColumnProps, type Column, type ColumnMetadata, type ColumnSort, type ItemMetadata } from "../core/column";
+import { resolveForceFitLimits, resolveMinGridWidth } from "../core/column-fit";
 import { Draggable, type DragPosition } from "../core/draggable";
 import type { EditCommand, EditController, Editor, EditorClass, EditorFactory, Position, RowCell } from "../core/editing";
 import { EditorLock } from "../core/editing";
@@ -11,7 +12,7 @@ import { applyFormatterResultToCellNode, convertCompatFormatter, defaultColumnFo
 import type { GridPlugin } from "../core/grid-plugin";
 import type { GridSignals } from "../core/grid-signals";
 import type { IGroupItemMetadataProvider } from "../core/group";
-import { gridDefaults, type GridOptions } from "../core/gridoptions";
+import { gridDefaults, type ForceFitLimits, type GridOptions } from "../core/gridoptions";
 import type { IGroupTotals } from "../core/group";
 import { type IDataView } from "../core/idataview";
 import type { GridLayoutInfo, ISleekGrid } from "../core/isleekgrid";
@@ -23,7 +24,7 @@ import { BasicLayout } from "../layouts/basic-layout";
 import type { LayoutEngine } from "../layouts/layout-engine";
 import { createGridSignalsAndRefs, disposeBandRefs, forEachBand, getAllCanvasNodes, getAllHScrollContainers, getAllViewportNodes, getAllVScrollContainers, mapBands, type GridBandRefs, type GridLayoutRefs } from "../layouts/layout-refs";
 import { CellNavigator } from "./cellnavigator";
-import { autosizeColumns, setupColumnResize } from "./column-resizing";
+import { autosizeColumns, fitColumnsWithLimits, setupColumnResize } from "./column-resizing";
 import { columnSortHandler, sortToDesiredOrderAndKeepRest } from "./column-sorting";
 import { addListener, removeListener, triggerGridEvent } from "./event-utils";
 import { defaultEmptyNode, defaultJQueryEmptyNode, defaultJQueryRemoveNode, defaultRemoveNode, PostProcessCleanupEntry, simpleArrayEquals, type CachedRow } from "./internal";
@@ -1261,7 +1262,11 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
             Sortable.create(x, sortableOptions));
     }
 
-    private colResizing() {
+    private colResizing(cell: number) {
+        if (this._options.forceFitColumns && resolveForceFitLimits(this._options.forceFitLimits)) {
+            // the others fit around the dragged column while it is dragged
+            this.fitColumns({ pinned: cell, colsOnly: true });
+        }
         this.updateCanvasWidth(false);
         this.applyColumnHeaderWidths();
         this._options.syncColumnCellResize && this.applyColumnWidths();
@@ -1287,10 +1292,13 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
 
     /**
      * Notifies the grid that column widths changed externally; updates limits,
-     * re-applies column widths and re-renders as needed.
+     * re-applies column widths and re-renders as needed. With `forceFitColumns` and `forceFitLimits`,
+     * the changed widths become the base widths and the columns fit again.
      * @param invalidate - When `true`, invalidates and re-renders visible rows.
      */
     public columnsResized(invalidate = true): void {
+        if (this._options.forceFitColumns && resolveForceFitLimits(this._options.forceFitLimits) && this._initialized)
+            this.fitColumns({ colsOnly: true });
         this.adjustPinnedColsLimit();
         this.applyColumnHeaderWidths();
         this.applyColumnWidths();
@@ -1476,12 +1484,26 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
 
     /**
      * Auto-fits resizable column widths to the available viewport width.
+     * With `forceFitLimits`, fits within the limits, and only while the grid is at least `minGridWidth` wide.
      */
     autosizeColumns(): void {
-        const vpi = this._viewportInfo,
-            availWidth = vpi.hasVScroll ? vpi.width - this._scrollDims.width : vpi.width;
+        this.fitColumns();
+    }
 
-        const reRender = autosizeColumns(this._cols, availWidth, this._absoluteColMinWidth);
+    private fitColumns(opt?: { fit?: boolean, pinned?: number, colsOnly?: boolean }): void {
+        const vpi = this._viewportInfo,
+            availWidth = vpi.hasVScroll ? vpi.width - this._scrollDims.width : vpi.width,
+            limits = resolveForceFitLimits(this._options.forceFitLimits);
+
+        const reRender = limits ?
+            fitColumnsWithLimits(this._cols, availWidth, this._absoluteColMinWidth, limits, {
+                fit: (opt?.fit ?? true) && vpi.width >= resolveMinGridWidth(limits.minGridWidth),
+                pinned: opt?.pinned
+            }) :
+            autosizeColumns(this._cols, availWidth, this._absoluteColMinWidth);
+
+        if (opt?.colsOnly)
+            return;
 
         this.applyColumnHeaderWidths();
         this.updateCanvasWidth(true);
@@ -1848,6 +1870,10 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
             this.invalidateRow(this.getDataLength());
         }
 
+        const fitChange = ("forceFitColumns" in args && !args.forceFitColumns !== !this._options.forceFitColumns) ||
+            ("forceFitLimits" in args && args.forceFitLimits !== this._options.forceFitLimits);
+        const fitLimitsBefore = this._options.forceFitLimits;
+
         this._options = Object.assign(this._options, args);
         this.validateAndEnforceOptions();
         this.setOptionDependentSignals();
@@ -1864,6 +1890,9 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         if ("fillRows" in args)
             this.invalidateAllRows();
 
+        if (fitChange && this._initialized && !(args.columns && !suppressColumnSet))
+            this.applyFitChange(fitLimitsBefore);
+
         if (args.columns && !suppressColumnSet) {
             this.setColumns(args.columns ?? this._allCols);
         }
@@ -1874,6 +1903,21 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
 
         if (!suppressRender)
             this.render();
+    }
+
+    private applyFitChange(fitLimitsBefore: ForceFitLimits | "none"): void {
+        // fitting with limits leaves the base widths, which the columns get back when fitting ends
+        const limits = resolveForceFitLimits(fitLimitsBefore) ?? resolveForceFitLimits(this._options.forceFitLimits);
+        if (!this._options.forceFitColumns && limits) {
+            const reRender = fitColumnsWithLimits(this._cols, 0, this._absoluteColMinWidth, limits, { fit: false });
+            this.applyColumnHeaderWidths();
+            this.updateCanvasWidth(true);
+            if (reRender)
+                this.invalidateAllRows();
+        }
+        // the last column has a resize handle only when the columns around may not give way
+        this.setupColumnResize();
+        this.resizeCanvas();
     }
 
     private validateAndEnforceOptions(): void {

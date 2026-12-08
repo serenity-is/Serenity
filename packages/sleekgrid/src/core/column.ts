@@ -68,6 +68,15 @@ export interface Column<TItem = any> {
     nameFormat?: (ctx: FormatterContext<TItem>) => FormatterResult;
     /** Previous width before the last resize; managed internally for `forceFitColumns`. */
     previousWidth?: number;
+    /**
+     * Width of the column before fitting with `forceFitLimits`; managed internally. Use `getColumnBaseWidth`
+     * to read it, as it is out of date when the width changed after fitting.
+     */
+    baseWidth?: number;
+    /** Width that fitting with `forceFitLimits` last gave the column; managed internally. */
+    fittedWidth?: number;
+    /** Whether the user resized the column, so fitting with `forceFitLimits` keeps its width; managed internally. */
+    fitFixed?: boolean;
     /** Extra field names the column depends on (besides `field`), used for dirty tracking. */
     referencedFields?: string[];
     /** When `true`, cells are re-rendered on column resize. */

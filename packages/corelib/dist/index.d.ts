@@ -11863,6 +11863,12 @@ export interface PersistedGridSettings {
     quickSearchText?: string;
     /** Whether the include-deleted toggle was pressed. */
     includeDeleted?: boolean;
+    /**
+     * Whether the columns are fit to the width of the grid (`forceFitColumns`), e.g. from the Fit Columns to View toggle
+     * of the header menu. Only stored for a grid with `forceFitLimits`, as turning the classic fitting off does not give
+     * the columns their widths back.
+     */
+    fitColumns?: boolean;
 }
 /**
  * Flags controlling which parts of grid state are persisted.
@@ -11887,6 +11893,8 @@ export interface GridPersistenceFlags {
     quickSearch?: boolean;
     /** Include deleted toggle state. Defaults to persist unless explicitly set to false. */
     includeDeleted?: boolean;
+    /** Whether the columns are fit to the width of a grid with `forceFitLimits`. Defaults to persist unless explicitly set to false. */
+    fitColumns?: boolean;
     /** Restore-only options; not stored in snapshots. Null values inherit defaults. */
     restoreOptions?: {
         /** Show default-visible columns absent from a complete snapshot. Defaults to true for personal settings restored from storage, false otherwise. */

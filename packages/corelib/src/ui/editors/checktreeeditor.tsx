@@ -500,7 +500,9 @@ export class CheckTreeEditor<TItem extends CheckTreeItem<TItem>, P = {}> extends
      */
     protected override getSlickOptions(): GridOptions {
         const opt = super.getSlickOptions();
+        // the one column of the tree fills the editor, whatever limits the application sets for the other grids
         opt.forceFitColumns = true;
+        opt.forceFitLimits = "none";
         return opt;
     }
 
