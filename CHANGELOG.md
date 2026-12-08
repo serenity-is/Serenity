@@ -1,4 +1,4 @@
-## Unreleased
+## 10.13.0 (2026-12-08)
 
 ### Features
 - `QueryWithParams.AutoAlias()` is public, and gives an alias that is not used in the query tree yet, e.g. for the source of a subquery: `T1`, `T2`... like `SubQueryFrom`, skipping the joins declared by the sources of the query, or with a prefix of lowercase letters and underscores, e.g. `AutoAlias("ls")`, `x__ls`, `x__ls2`... for an internal alias that should not mix with the aliases of the application. Like the automatic parameters (`@p1`, `@p2`...), the `x__` aliases are not meant to be written by hand. A join declared by a row that has the name of an automatic alias throws when it is used, instead of being silently left out (Serenity.Net.Services).
@@ -25,6 +25,9 @@
 - `formatDate` has the `D` (long date, e.g. "Tuesday, December 8, 2026"), `M` (month and day, e.g. "December 8") and `Y` (year and month, e.g. "December 2026") formats of .NET, which use the patterns of the culture, so the words are in the order of its language, e.g. "8 Aralık 2026 Salı" in Turkish. `ScriptCulture` sends them as `LongDateFormat`, `MonthDayFormat` and `YearMonthFormat`, and `Culture` has them as `longDateFormat`, `monthDayFormat` and `yearMonthFormat`. A single `M` was the month number before, as `%M` still is.
 - The dates and times of the audit log, and two on the email queue page, are formatted in the culture of the application with `formatDate` and `formatNumber`, instead of the language of the browser (Pro.Extensions).
 - The `DataGrid` page object of `Serenity.Testing.Playwright` also finds the toolbar buttons that a grid page placed in the header of its page, e.g. the add button, in `GetToolButtonByAction`, `GetToolButtonByClass` and `ClickAddButtonAsync`.
+- Publishing a StartSharp application doesn't copy the `.pdb` files of its NuGet packages anymore, e.g. `libSkiaSharp.pdb`, which was about 99 MB for each platform, as they are not used at runtime, while the `.pdb` files of the application are kept, so its stack traces are as before (StartSharp).
+- Bump template and shared NuGet package versions: `Microsoft.Data.SqlClient` 8.0.0, `Microsoft.Playwright.Xunit.v3` 1.65.2, Dapper 2.1.100, Npgsql 10.0.4, NUglify 1.24.1, OpenIddict.AspNetCore 7.10.1, PuppeteerSharp 26.0.0, SkiaSharp and `SkiaSharp.NativeAssets.Linux.NoDependencies` 4.159.0 and YamlDotNet 18.1.1 (Serene, StartSharp).
+- Bump template JS dependencies: chart.js 4.6.3, dompurify 3.5.1, preact 11.3.0, and jQuery 4.1.0, tiptap 3.35.2 and the Fontsource variable fonts 5.3.1 of the assets package, besides the CodeMirror commands and view packages 6.11.2 / 6.44.2, gridstack 14.1.1, `datatables.net-bs5` 3.1.6 and rtlcss 4.4.0 of the StartSharp catalog (Serene, StartSharp).
 
 ### Bugfixes
 - Making a column narrower by dragging its resize handle no longer sorts the grid by that column: the click that ends the drag lands on its header, and is not passed on to it anymore (SleekGrid).
