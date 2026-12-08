@@ -30,6 +30,7 @@
 - Making a column narrower by dragging its resize handle no longer sorts the grid by that column: the click that ends the drag lands on its header, and is not passed on to it anymore (SleekGrid).
 - A list request that filtered on more than one linking set of a row, e.g. with two quick filters, failed with `__ls alias is used more than once in the query!`, as since 10.7.0 the aliases of the subqueries are registered in their root query, and each linking set used the `__ls` alias for its `EXISTS` subquery. They use `x__ls`, `x__ls2`... now. Thanks to Marco Bisio ([@marcobisio](https://github.com/marcobisio)) for reporting it (Serenity.Net.Services).
 - The joins of the localized fields of a list use `x__local`, `x__local2`... from `AutoAlias` instead of the fixed `x__local__0`, `x__local__1`... aliases (Pro.Extensions).
+- The bar of the checked rows had a gap above the pager when it was below the rows, as its bottom margin, which keeps it apart from the rows when it is above them, applied there too (Pro.Extensions).
 
 ## 10.12.1 (2026-12-05)
 
