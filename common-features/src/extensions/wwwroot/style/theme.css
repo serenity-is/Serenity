@@ -4582,6 +4582,16 @@ button.toast-close-button {
   border-color: transparent;
 }
 
+/* a group of a grid toolbar with no button to show, e.g. when its buttons are redundant and hidden, see
+   DataGrid.isToolButtonRedundant, takes no room, and a toolbar with nothing to show, i.e. only such groups, is not shown */
+.grid-toolbar > .tool-group:not(:has(> :not([hidden], .separator))) {
+  display: none;
+}
+
+.grid-toolbar:not(:has(> :not(.tool-group, .clear, [hidden], .quick-filters-bar:empty), > .tool-group > :not([hidden], .separator))) {
+  display: none;
+}
+
 .tool-button {
   border: 1px solid var(--s-button-border-color, var(--bs-border-color));
   padding: var(--s-input-padding-v) 0.75rem;

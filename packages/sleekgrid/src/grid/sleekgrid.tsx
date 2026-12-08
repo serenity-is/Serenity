@@ -1121,7 +1121,9 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         this._mapBands(band => band.headerCols).forEach(hc => {
             hc.querySelectorAll(".slick-header-column")
                 .forEach((el) => {
-                    const columnDef = this.getColumnFromNode(el);
+                    // by its id, as the index of the cell is the one it had among the columns that were shown before,
+                    // so it may be the index of another column now, or of none, e.g. when its column was hidden
+                    const columnDef = this.getColumnById((el as HTMLElement).dataset.id) ?? this.getColumnFromNode(el);
                     if (columnDef) {
                         this._trigger(this.onBeforeHeaderCellDestroy, {
                             node: el as HTMLElement,

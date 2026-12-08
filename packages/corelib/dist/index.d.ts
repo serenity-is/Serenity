@@ -11787,6 +11787,11 @@ export interface DataGridOptions {
      * toolbar. See ToolbarOptions.buttonElement.
      */
     buttonElement?: (button: HTMLElement, tb: ToolButton) => void;
+    /**
+     * Whether the grid hides its toolbar buttons that are redundant, e.g. the refresh button when its pager has one,
+     * see DataGrid.isToolButtonRedundant. The default is `DataGrid.defaultOptions.hideRedundantButtons`.
+     */
+    hideRedundantButtons?: boolean;
 }
 /**
  * Arguments for auto register callback
@@ -12539,6 +12544,7 @@ export declare class DataGrid<TItem, P = DataGridOptions> extends Widget<P> impl
         enableAdvancedFiltering: (boolean | ((grid: DataGrid<any>) => boolean));
         indentDataRows: boolean;
         displayTotalsRow: (boolean | "groupheader");
+        hideRedundantButtons: boolean;
         openDialogsAsPanel: boolean;
         serverAggregates: boolean;
         rowHeight: number;
@@ -13045,6 +13051,65 @@ export declare class DataGrid<TItem, P = DataGridOptions> extends Widget<P> impl
      */
     protected createToolbar(buttons: ToolButton[]): void;
     /**
+     * Whether the grid hides its toolbar buttons that are redundant, see {@link isToolButtonRedundant}: its
+     * `hideRedundantButtons` option, or `DataGrid.defaultOptions.hideRedundantButtons`.
+     */
+    protected hideRedundantButtons(): boolean;
+    /** The toolbar buttons with an action, and whether it is the grid that hides them, see {@link updateToolButtons}. */
+    private actionToolButtons;
+    /**
+     * Keeps a toolbar button with an action, to hide it while it is unavailable or redundant, see
+     * {@link updateToolButtons}. The button is hidden from the start if it is one of them then.
+     */
+    private trackToolButton;
+    private updateToolButton;
+    /** The checks that the features of the grid added, see {@link addToolButtonCheck}. */
+    private toolButtonChecks;
+    /**
+     * Adds a check that tells whether a toolbar button of the grid should be hidden now, by its action, e.g.
+     * `"column-picker"`: `"unavailable"` while the action can't be used, e.g. the column picker while the grid shows
+     * cards, see {@link isToolButtonUnavailable}, or `"redundant"` while something else offers the action, e.g. a
+     * plugin with a column picker in its menu, see {@link isToolButtonRedundant}. The feature that adds the check calls
+     * {@link updateToolButtons} when what it tells changes.
+     * @param check - The check.
+     */
+    addToolButtonCheck(check: ToolButtonCheck): void;
+    /**
+     * Removes a check that {@link addToolButtonCheck} added.
+     * @param check - The check.
+     */
+    removeToolButtonCheck(check: ToolButtonCheck): void;
+    /**
+     * Hides the toolbar buttons with an action that is unavailable or redundant now, see
+     * {@link isToolButtonUnavailable} and {@link isToolButtonRedundant}, and shows the ones it hid that are not any
+     * more, unless their own `visible` hides them. A button that something else hides stays hidden. It is called by
+     * {@link updateInterface}, and by the features of the grid when what their checks tell changes.
+     */
+    updateToolButtons(): void;
+    /**
+     * Whether the action of a toolbar button can't be used now, as one of the checks of the features of the grid
+     * tells, see {@link addToolButtonCheck}, e.g. the column picker while the grid shows cards instead of its columns.
+     * Such a button is always hidden, and shown again when the action is available. A grid can override it for an
+     * action of its own.
+     * @param action - The action of the button, see `ToolButton.action`.
+     */
+    isToolButtonUnavailable(action: string): boolean;
+    /**
+     * Whether a toolbar button of the grid is redundant now, by its action, as something else in the grid offers
+     * the action: the refresh button (`"refresh"`) when the pager has one, and the ones the checks of the features
+     * of the grid tell, see {@link addToolButtonCheck}, e.g. the column picker button (`"column-picker"`) while the
+     * header menu of the columns has it. Such buttons are hidden, and shown again when they are not redundant any
+     * more. It is always false unless the grid hides its redundant buttons, see {@link hideRedundantButtons}. A grid
+     * can override it, e.g. to keep a button, or for an action of its own.
+     * @param action - The action of the button, see `ToolButton.action`.
+     */
+    isToolButtonRedundant(action: string): boolean;
+    /**
+     * Whether the pager of the grid has a reload button. Before the grid is initialized, when its pager is not
+     * created yet, it is assumed to have one if the grid uses a pager.
+     */
+    protected pagerHasReload(): boolean;
+    /**
      * Returns the current grid title text.
      * @returns The title text, or null if no title is set.
      */
@@ -13462,6 +13527,12 @@ export declare class DataGrid<TItem, P = DataGridOptions> extends Widget<P> impl
 /**
  * Base event arguments for data grid events.
  */
+/**
+ * A check that tells whether a toolbar button of a grid should be hidden now, by its action, see
+ * `DataGrid.addToolButtonCheck`: `"unavailable"` while the action can't be used, `"redundant"` while something else
+ * offers it, and nothing otherwise.
+ */
+export type ToolButtonCheck = (action: string) => "unavailable" | "redundant" | false | null | undefined | void;
 export interface DataGridEvent {
     /** The data grid that raised the event. */
     dataGrid: DataGrid<any>;

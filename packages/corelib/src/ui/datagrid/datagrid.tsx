@@ -556,6 +556,8 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
      * Cleans up event subscriptions, widgets, and the underlying grid.
      */
     public override destroy() {
+        this.toolButtonChecks = null;
+        this.actionToolButtons = null;
         this.onAfterInit?.clear();
         this.onDataChanged?.clear();
         this.onPersistence?.clear();
@@ -1233,12 +1235,142 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
      * @param buttons - Tool button definitions.
      */
     protected createToolbar(buttons: ToolButton[]): void {
+        buttons?.forEach(tb => this.trackToolButton(tb));
+
         this.toolbar = new Toolbar({
             buttons: buttons,
             hotkeyContext: this.domNode,
             buttonElement: (this.options as DataGridOptions).buttonElement,
             element: el => this.domNode.appendChild(el).classList.add("grid-toolbar")
         }).init();
+    }
+
+    /**
+     * Whether the grid hides its toolbar buttons that are redundant, see {@link isToolButtonRedundant}: its
+     * `hideRedundantButtons` option, or `DataGrid.defaultOptions.hideRedundantButtons`.
+     */
+    protected hideRedundantButtons(): boolean {
+        return (this.options as DataGridOptions)?.hideRedundantButtons ?? dataGridDefaults.hideRedundantButtons ?? false;
+    }
+
+    /** The toolbar buttons with an action, and whether it is the grid that hides them, see {@link updateToolButtons}. */
+    declare private actionToolButtons: { button: HTMLElement, tb: ToolButton, hidden?: boolean }[];
+
+    /**
+     * Keeps a toolbar button with an action, to hide it while it is unavailable or redundant, see
+     * {@link updateToolButtons}. The button is hidden from the start if it is one of them then.
+     */
+    private trackToolButton(tb: ToolButton): void {
+        if (!tb?.action)
+            return;
+
+        const ref = tb.ref;
+        tb.ref = button => {
+            ref?.(button);
+            const entry = { button, tb };
+            (this.actionToolButtons ??= []).push(entry);
+            this.updateToolButton(entry);
+        };
+    }
+
+    private updateToolButton(entry: { button: HTMLElement, tb: ToolButton, hidden?: boolean }): void {
+        const { button, tb } = entry;
+        if (this.isToolButtonUnavailable(tb.action) || this.isToolButtonRedundant(tb.action)) {
+            // only a button that is shown, so that one something else hides, e.g. its own `visible` or the code of
+            // a page, is not shown afterwards
+            if (!button.hidden && !button.classList.contains("hidden") && button.style.display !== "none") {
+                entry.hidden = true;
+                Fluent.toggle(button, false);
+            }
+        }
+        else if (entry.hidden) {
+            entry.hidden = false;
+            if (typeof tb.visible === "function" ? tb.visible() : tb.visible !== false)
+                Fluent.toggle(button, true);
+        }
+    }
+
+    /** The checks that the features of the grid added, see {@link addToolButtonCheck}. */
+    declare private toolButtonChecks: ToolButtonCheck[];
+
+    /**
+     * Adds a check that tells whether a toolbar button of the grid should be hidden now, by its action, e.g.
+     * `"column-picker"`: `"unavailable"` while the action can't be used, e.g. the column picker while the grid shows
+     * cards, see {@link isToolButtonUnavailable}, or `"redundant"` while something else offers the action, e.g. a
+     * plugin with a column picker in its menu, see {@link isToolButtonRedundant}. The feature that adds the check calls
+     * {@link updateToolButtons} when what it tells changes.
+     * @param check - The check.
+     */
+    public addToolButtonCheck(check: ToolButtonCheck): void {
+        if (check && !this.toolButtonChecks?.includes(check))
+            (this.toolButtonChecks ??= []).push(check);
+    }
+
+    /**
+     * Removes a check that {@link addToolButtonCheck} added.
+     * @param check - The check.
+     */
+    public removeToolButtonCheck(check: ToolButtonCheck): void {
+        const index = this.toolButtonChecks?.indexOf(check) ?? -1;
+        if (index >= 0)
+            this.toolButtonChecks.splice(index, 1);
+    }
+
+    /**
+     * Hides the toolbar buttons with an action that is unavailable or redundant now, see
+     * {@link isToolButtonUnavailable} and {@link isToolButtonRedundant}, and shows the ones it hid that are not any
+     * more, unless their own `visible` hides them. A button that something else hides stays hidden. It is called by
+     * {@link updateInterface}, and by the features of the grid when what their checks tell changes.
+     */
+    public updateToolButtons(): void {
+        this.actionToolButtons?.forEach(entry => this.updateToolButton(entry));
+    }
+
+    /**
+     * Whether the action of a toolbar button can't be used now, as one of the checks of the features of the grid
+     * tells, see {@link addToolButtonCheck}, e.g. the column picker while the grid shows cards instead of its columns.
+     * Such a button is always hidden, and shown again when the action is available. A grid can override it for an
+     * action of its own.
+     * @param action - The action of the button, see `ToolButton.action`.
+     */
+    public isToolButtonUnavailable(action: string): boolean {
+        return !!action && !!this.toolButtonChecks?.some(check => check(action) === "unavailable");
+    }
+
+    /**
+     * Whether a toolbar button of the grid is redundant now, by its action, as something else in the grid offers
+     * the action: the refresh button (`"refresh"`) when the pager has one, and the ones the checks of the features
+     * of the grid tell, see {@link addToolButtonCheck}, e.g. the column picker button (`"column-picker"`) while the
+     * header menu of the columns has it. Such buttons are hidden, and shown again when they are not redundant any
+     * more. It is always false unless the grid hides its redundant buttons, see {@link hideRedundantButtons}. A grid
+     * can override it, e.g. to keep a button, or for an action of its own.
+     * @param action - The action of the button, see `ToolButton.action`.
+     */
+    public isToolButtonRedundant(action: string): boolean {
+        if (!action || !this.hideRedundantButtons())
+            return false;
+
+        if (action === "refresh" && this.pagerHasReload())
+            return true;
+
+        // until the grid has its columns, it has none to pick, and it is not known whether something else offers
+        // the column picker, so the button is not shown and then hidden again
+        if (action === "column-picker" && !this._grid)
+            return true;
+
+        return !!this.toolButtonChecks?.some(check => check(action) === "redundant");
+    }
+
+    /**
+     * Whether the pager of the grid has a reload button. Before the grid is initialized, when its pager is not
+     * created yet, it is assumed to have one if the grid uses a pager.
+     */
+    protected pagerHasReload(): boolean {
+        if (!this._grid)
+            return this.usePager();
+
+        const reload = this.domNode?.querySelector<HTMLElement>(":scope > .slick-pg .slick-pg-reload");
+        return !!reload && !reload.hidden && !reload.closest<HTMLElement>(".slick-pg").hidden;
     }
 
     /**
@@ -1703,6 +1835,7 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
      */
     public updateInterface() {
         this.toolbar && this.toolbar.updateInterface();
+        this.updateToolButtons();
     }
 
     /**
@@ -2282,6 +2415,13 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
 /**
  * Base event arguments for data grid events.
  */
+/**
+ * A check that tells whether a toolbar button of a grid should be hidden now, by its action, see
+ * `DataGrid.addToolButtonCheck`: `"unavailable"` while the action can't be used, `"redundant"` while something else
+ * offers it, and nothing otherwise.
+ */
+export type ToolButtonCheck = (action: string) => "unavailable" | "redundant" | false | null | undefined | void;
+
 export interface DataGridEvent {
     /** The data grid that raised the event. */
     dataGrid: DataGrid<any>;
