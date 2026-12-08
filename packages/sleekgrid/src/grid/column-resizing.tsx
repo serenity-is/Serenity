@@ -97,6 +97,14 @@ export function setupColumnResize<TItem>(this: void, { absoluteColMinWidth, cont
         document.removeEventListener('mousemove', docMouseMove);
         document.removeEventListener('mouseup', docMouseUp);
         container.classList.remove('slick-column-resizing');
+
+        // the click that ends the drag is not a click on the header, e.g. to sort by the column: when the column was
+        // made narrower, the mouse is released over its header, which is where the click goes; it comes right after
+        // the mouseup, before the timeout that stops waiting for it
+        const swallowClick = (ev: Event) => ev.stopPropagation();
+        container.addEventListener("click", swallowClick, { capture: true, once: true });
+        setTimeout(() => container.removeEventListener("click", swallowClick, { capture: true }), 0);
+
         let invalidateAll = false;
         for (let j = 0; j < headerColEls.length; j++) {
             const c = cols[j];

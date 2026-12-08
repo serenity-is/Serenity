@@ -80,6 +80,52 @@ describe('setupColumnResize', () => {
         expect(container.classList.contains("slick-column-resizing")).toBe(false);
     });
 
+    it('does not let the click that ends a drag reach the header, while a later click does', () => {
+        vi.useFakeTimers();
+        try {
+            const { band, container } = setup();
+            document.body.appendChild(container);
+            const header = band.querySelector(".slick-header-column") as HTMLElement;
+            const clicked = vi.fn();
+            header.addEventListener("click", clicked);
+
+            fireMouse("mousedown", header.querySelector(".slick-resizable-handle"), 100);
+            fireMouse("mousemove", document, 60);
+            fireMouse("mouseup", document, 60);
+            header.click();
+            expect(clicked).not.toHaveBeenCalled();
+
+            vi.runAllTimers();
+            header.click();
+            expect(clicked).toHaveBeenCalledOnce();
+            container.remove();
+        }
+        finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('stops waiting for the click that ends a drag when it does not come', () => {
+        vi.useFakeTimers();
+        try {
+            const { band, container } = setup();
+            document.body.appendChild(container);
+            const header = band.querySelector(".slick-header-column") as HTMLElement;
+            const clicked = vi.fn();
+            header.addEventListener("click", clicked);
+
+            fireMouse("mousedown", header.querySelector(".slick-resizable-handle"), 100);
+            fireMouse("mouseup", document, 300);
+            vi.runAllTimers();
+            header.click();
+            expect(clicked).toHaveBeenCalledOnce();
+            container.remove();
+        }
+        finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('returns early when no columns are resizable', () => {
         const container = document.createElement("div");
         const band = makeHeaderBand(2);
