@@ -89,7 +89,7 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.VisualStudio.SDK" VersionOverride="17.14.40265" ExcludeAssets="runtime" />
-    <PackageReference Include="Microsoft.VSSDK.BuildTools" VersionOverride="18.9.820" />
+    <PackageReference Include="Microsoft.VSSDK.BuildTools" VersionOverride="18.12.1606" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="RootProjectWizard\RootProjectWizard.csproj">
