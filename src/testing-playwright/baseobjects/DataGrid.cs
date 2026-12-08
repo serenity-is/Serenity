@@ -49,14 +49,27 @@ public abstract class DataGrid : PageObject
         return Element.Locator(".grid-toolbar");
     }
 
+    /// <summary>
+    /// Gets the actions of the header of the page that contains the grid, where a grid page may place some of
+    /// its toolbar buttons, e.g. the add button (see pageHeaderPlacement in corelib).
+    /// </summary>
+    public ILocator GetPageHeaderActions()
+    {
+        return Element.Locator("xpath=ancestor::section[contains(concat(' ', normalize-space(@class), ' '), ' content ')][1]")
+            .Locator(":scope > section.content-header .s-page-actions");
+    }
+
     public ILocator GetToolButtonByClass(string className)
     {
-        return GetToolbar().Locator("." + className);
+        return GetToolbar().Locator("." + className)
+            .Or(GetPageHeaderActions().Locator(".tool-button." + className));
     }
 
     public ILocator GetToolButtonByAction(string action)
     {
-        return GetToolbar().Locator(".tool-button[data-action=" + action + "]");
+        var selector = ".tool-button[data-action=" + action + "]";
+        return GetToolbar().Locator(selector)
+            .Or(GetPageHeaderActions().Locator(selector));
     }
 
     public ILocator GetAddButton()
