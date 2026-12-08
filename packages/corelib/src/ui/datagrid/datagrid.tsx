@@ -18,6 +18,7 @@ import { PropertyItemColumnConverter } from "../helpers/propertyitemcolumnconver
 import { SlickFormatting } from "../helpers/slickformatting";
 import { SlickHelper } from "../helpers/slickhelper";
 import { ToolButton, Toolbar } from "../widgets/toolbar";
+import type { DataGridOptions } from "./datagridoptions";
 import { Widget, WidgetProps } from "../widgets/widget";
 import { getWidgetFrom, tryGetWidget } from "../widgets/widgetutils";
 import type { AutoRegisterArgs } from "./datagrid-autoregisterargs";
@@ -56,7 +57,7 @@ const quietEditLink = Symbol("quietEditLink");
  * @typeParam TItem - Row type displayed in the grid.
  * @typeParam P - Widget props type.
  */
-export class DataGrid<TItem, P = {}> extends Widget<P> implements IDataGrid, IReadOnly {
+export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements IDataGrid, IReadOnly {
     static override[Symbol.typeInfo] = this.registerClass(nsSerenity, [IReadOnly, Attributes.deferInit("optional")]);
 
     declare private _grid: ISleekGrid<TItem>;
@@ -593,6 +594,8 @@ export class DataGrid<TItem, P = {}> extends Widget<P> implements IDataGrid, IRe
             this.view = null;
         }
 
+        // a title placed outside the grid, e.g. in the header of its page, does not go with the element of the grid
+        this.titleDiv?.remove();
         this.titleDiv = null;
         super.destroy();
     }
@@ -1231,6 +1234,7 @@ export class DataGrid<TItem, P = {}> extends Widget<P> implements IDataGrid, IRe
         this.toolbar = new Toolbar({
             buttons: buttons,
             hotkeyContext: this.domNode,
+            buttonElement: (this.options as DataGridOptions).buttonElement,
             element: el => this.domNode.appendChild(el).classList.add("grid-toolbar")
         }).init();
     }
@@ -1248,6 +1252,25 @@ export class DataGrid<TItem, P = {}> extends Widget<P> implements IDataGrid, IRe
     }
 
     /**
+     * Places the title element of the grid when it is created: inside the grid, before its other contents, or where
+     * the titleElement option says.
+     * @param title - The title element, `div.grid-title`.
+     */
+    protected placeTitle(title: HTMLElement): void {
+        const target = (this.options as DataGridOptions).titleElement;
+        if (typeof target === "function") {
+            target(title);
+            return;
+        }
+
+        const parent = typeof target === "string" ? document.querySelector<HTMLElement>(target) : target;
+        if (parent)
+            parent.appendChild(title);
+        else
+            this.domNode.prepend(title);
+    }
+
+    /**
      * Sets the grid title text, creating or removing the title element as needed.
      * @param value - The title text, or null to remove the title.
      */
@@ -1261,8 +1284,8 @@ export class DataGrid<TItem, P = {}> extends Widget<P> implements IDataGrid, IRe
             }
             else {
                 if (!this.titleDiv) {
-                    this.titleDiv = Fluent(<div class="grid-title"><div class="title-text" /></div>)
-                        .prependTo(this.domNode);
+                    this.titleDiv = Fluent(<div class="grid-title"><div class="title-text" /></div>);
+                    this.placeTitle(this.titleDiv.getNode());
                 }
                 this.titleDiv.findFirst('.title-text').empty().append(value);
             }

@@ -5,7 +5,9 @@ export function SampleInfo(props: {
 }): any {
     const samplePagePath = getSamplePagePath();
     const samplePageFile = (samplePagePath?.split('/').pop() ?? "UnknownPage");
-    const title = props.contentTitle ?? document.title?.split(' - ').slice(0, -1).join(' - ');
+    // a grid that gridPageInit created may have put its title in the header of the page, which stays the heading
+    const pageHeader = document.querySelector("section.content > .s-page-header");
+    const title = pageHeader ? null : (props.contentTitle ?? document.title?.split(' - ').slice(0, -1).join(' - '));
     const markup = (<>
         {title && <section class="content-header">
             <h1>{title}</h1>
@@ -24,7 +26,10 @@ export function SampleInfo(props: {
         </div>
     </>);
 
-    document.querySelector("section.content")?.prepend(markup);
+    if (pageHeader)
+        pageHeader.after(markup);
+    else
+        document.querySelector("section.content")?.prepend(markup);
     return markup;
 }
 

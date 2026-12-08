@@ -13,6 +13,7 @@ import { ToolButton } from "../widgets/toolbar";
 import { Widget, WidgetProps } from "../widgets/widget";
 import { ColumnPickerDialog } from "./columnpickerdialog";
 import { DataGrid } from "./datagrid";
+import type { DataGridOptions } from "./datagridoptions";
 import { FilterDisplayBar } from "../filtering/filterdisplaybar";
 import { FilterDialog } from "../filtering/filterdialog";
 
@@ -23,7 +24,7 @@ import { FilterDialog } from "../filtering/filterdialog";
  * @typeParam TItem - Entity row type.
  * @typeParam P - Widget props type.
  */
-export class EntityGrid<TItem, P = {}> extends DataGrid<TItem, P> {
+export class EntityGrid<TItem, P = DataGridOptions> extends DataGrid<TItem, P> {
     static override[Symbol.typeInfo] = this.registerClass(nsSerenity);
 
     /**
@@ -208,7 +209,7 @@ export class EntityGrid<TItem, P = {}> extends DataGrid<TItem, P> {
             title: this.getAddButtonCaption(),
             action: 'add',
             cssClass: 'add-button',
-            icon: faIcon("plus-circle", "green"),
+            icon: faIcon("plus", "green"),
             hotkey: 'alt+n',
             onClick: () => {
                 this.addButtonClick();

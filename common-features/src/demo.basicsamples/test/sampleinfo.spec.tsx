@@ -28,6 +28,18 @@ describe("getSamplePagePath", () => {
 });
 
 describe("SampleInfo", () => {
+    it("keeps the page header of a grid as the heading and puts the info after it", () => {
+        resetDom();
+        const section = document.querySelector("section.content");
+        section.innerHTML = '<section class="content-header s-page-header"><div class="grid-title">Grid</div></section><div id="GridDiv"></div>';
+
+        SampleInfo({ contentTitle: "My Sample", children: "Some content" });
+
+        expect(section.querySelectorAll(".content-header").length).toBe(1);
+        expect(section.querySelector("h1")).toBeNull();
+        expect(section.children[1].classList.contains("s-sample-info")).toBe(true);
+    });
+
     it("renders a content header and sample info block with a given title", () => {
         resetDom();
         const markup = SampleInfo({ contentTitle: "My Sample", children: "Some content", sources: [".css"] });

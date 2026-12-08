@@ -197,6 +197,30 @@ describe("a quick filter bar that is narrow", () => {
         expect(observers.length).toBe(0);
     });
 
+    it("in a toolbar, watches the room the toolbar has for it, also when it is narrower itself", () => {
+        const toolbar = document.body.appendChild(document.createElement("div"));
+        toolbar.className = "s-Toolbar";
+        toolbar.style.padding = "0 10px";
+        const element = toolbar.appendChild(document.createElement("div"));
+        element.style.marginRight = "12px";
+        const bar = new QuickFilterBar({ filters: [{ field: "Supplier", title: "Supplier", type: SelectEditor, options: { items: ["X"] } }], element } as any);
+        expect(observers.map(x => x.element)).toEqual([toolbar]);
+
+        // beside something else in the toolbar, e.g. a quick search
+        Object.defineProperty(bar.domNode, "clientWidth", { configurable: true, value: 300 });
+        const resizeToolbar = (width: number) => {
+            Object.defineProperty(toolbar, "clientWidth", { configurable: true, value: width });
+            observers.forEach(x => x.callback([], null));
+        };
+        resizeToolbar(1000);
+        expect(bar.domNode.classList.contains("quick-filters-narrow")).toBe(false);
+
+        // 790 - 20 padding - 12 margin = 758
+        resizeToolbar(790);
+        expect(bar.domNode.classList.contains("quick-filters-narrow")).toBe(true);
+        bar.destroy();
+    });
+
     it("is not collapsed where the width can not be watched", () => {
         vi.stubGlobal("ResizeObserver", undefined);
         const bar = createBar();

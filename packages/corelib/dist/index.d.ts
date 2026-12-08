@@ -6238,6 +6238,21 @@ export interface CreateWidgetParams<TWidget extends Widget<P>, P> {
     init?: (w: TWidget) => void;
 }
 /**
+ * Defaults of {@link gridPageInit} and {@link panelPageInit}.
+ */
+export declare const pageInitDefaults: {
+    /**
+     * Whether a grid that gridPageInit or panelPageInit creates puts its title, and the toolbar buttons with the
+     * actions in pageHeaderActions, in the header of its page, the `section.content-header` of the `section.content`
+     * that contains it, which is created when the layout has none, see {@link pageHeaderPlacement}. It is skipped
+     * when that header already has an `h1`, when the props set titleElement or buttonElement, and for a widget that
+     * is passed already created. Other widgets ignore these options. Default is null, which is false.
+     */
+    pageHeader: boolean;
+    /** The actions of the toolbar buttons that go into the header of the page. Default is null, which is `["add"]`. */
+    pageHeaderActions: string[];
+};
+/**
  * Initializes a full-height grid page from a widget class and props object.
  * Compat shim for the legacy `GridPageInit` global; wraps {@link initWidgetPage} with `#GridDiv` as the default container.
  * @param type - The widget class to instantiate.
@@ -9078,6 +9093,12 @@ export interface ToolbarOptions {
     buttons?: ToolButton[];
     /** Optional default context element for hotkey bindings. */
     hotkeyContext?: any;
+    /**
+     * Called with each button the toolbar creates, before it is added to the toolbar, so it can be placed somewhere
+     * else, e.g. the add button of a grid in the header of its page. A button the callback appends to another element
+     * stays there and the toolbar still finds, updates and destroys it; one it leaves detached goes into the toolbar.
+     */
+    buttonElement?: (button: HTMLElement, tb: ToolButton) => void;
 }
 /**
  * A widget that renders a horizontal toolbar of buttons, supporting separators,
@@ -9091,14 +9112,21 @@ export declare class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends 
      * @returns The rendered tool group element.
      */
     protected renderContents(): any;
+    /** The buttons the buttonElement callback placed outside the toolbar. */
+    protected movedButtons: HTMLElement[];
     /**
-     * Destroys the toolbar, removing click handlers and hotkey bindings.
+     * Returns the buttons of the toolbar, including the ones placed outside it by the buttonElement callback.
+     */
+    protected getButtonElements(selector?: string): HTMLElement[];
+    /**
+     * Destroys the toolbar, removing click handlers and hotkey bindings, and the buttons placed outside it.
      */
     destroy(): void;
     /** The Mousetrap instance used for hotkey bindings, if any. */
     protected mouseTrap: any;
     /**
-     * Creates a button in the given container, handling separators and hotkeys.
+     * Creates a button in the given container, handling separators and hotkeys. The buttonElement callback of the
+     * options may place the button somewhere else.
      * @param container - The container (or array-like of containers) to append to.
      * @param tb - The button definition.
      * @returns The created button element.
@@ -11732,6 +11760,24 @@ export declare class GridRowSelectionMixin {
     static createSelectColumn(getMixin?: () => GridRowSelectionMixin, columnOptions?: Partial<Column>): Column;
 }
 /**
+ * Options of a {@link DataGrid} that place its title and toolbar buttons outside the grid, e.g. in the header of
+ * its page. Without them the grid renders its title and all of its buttons inside its own element.
+ */
+export interface DataGridOptions {
+    /**
+     * Where the title of the grid goes: an element or a selector it is appended to, or a callback that receives
+     * the title element (`div.grid-title`) to place it. A title the callback leaves detached is not shown, while
+     * getTitle and setTitle still work. The grid removes a title placed outside it when it is destroyed.
+     */
+    titleElement?: HTMLElement | string | ((title: HTMLElement) => void);
+    /**
+     * Called with each toolbar button of the grid, before it is added to the toolbar, so it can be placed somewhere
+     * else, e.g. the add button in the header of the page. A button the callback leaves detached goes into the
+     * toolbar. See ToolbarOptions.buttonElement.
+     */
+    buttonElement?: (button: HTMLElement, tb: ToolButton) => void;
+}
+/**
  * Arguments for auto register callback
  */
 export interface AutoRegisterArgs<P = any, T = any> {
@@ -12296,8 +12342,14 @@ export declare class QuickFilterBar<P extends QuickFilterBarOptions = QuickFilte
     private expanded;
     private resizeObserver;
     private isCollapsible;
-    /** Collapses the filters while the bar is narrow, which it watches, where it can. */
+    /**
+     * Collapses the filters while the bar is narrow, which it watches, where it can. A bar in a toolbar, e.g. the one of
+     * a grid, is as wide as the room it would have in a row of its own there, whether it is in one or not, e.g. beside
+     * the quick search of the grid, where a theme can put it, so it watches the toolbar.
+     */
     private observeWidth;
+    /** The width an element has in a row of its own in a toolbar: its content width, without the margins of the element. */
+    private static getRowWidth;
     /**
      * Sets whether the bar is narrow, when its filters, except the pinned ones, are collapsed behind its "Filters"
      * button, which it does by itself as its width changes, see {@link QuickFilterBarOptions.collapsible}.
@@ -12427,7 +12479,7 @@ export declare class QuickFilterBar<P extends QuickFilterBarOptions = QuickFilte
  * @typeParam TItem - Row type displayed in the grid.
  * @typeParam P - Widget props type.
  */
-export declare class DataGrid<TItem, P = {}> extends Widget<P> implements IDataGrid, IReadOnly {
+export declare class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements IDataGrid, IReadOnly {
     #private;
     static [Symbol.typeInfo]: ClassTypeInfo<"Serenity.">;
     private _grid;
@@ -12977,6 +13029,12 @@ export declare class DataGrid<TItem, P = {}> extends Widget<P> implements IDataG
      */
     getTitle(): string;
     /**
+     * Places the title element of the grid when it is created: inside the grid, before its other contents, or where
+     * the titleElement option says.
+     * @param title - The title element, `div.grid-title`.
+     */
+    protected placeTitle(title: HTMLElement): void;
+    /**
      * Sets the grid title text, creating or removing the title element as needed.
      * @param value - The title text, or null to remove the title.
      */
@@ -13415,7 +13473,7 @@ export interface DataGridProcessEvent<TItem> extends DataGridEvent {
  * @typeParam TItem - Entity row type.
  * @typeParam P - Widget props type.
  */
-export declare class EntityGrid<TItem, P = {}> extends DataGrid<TItem, P> {
+export declare class EntityGrid<TItem, P = DataGridOptions> extends DataGrid<TItem, P> {
     static [Symbol.typeInfo]: ClassTypeInfo<"Serenity.">;
     /**
      * Creates an entity grid and wires the route handler.
@@ -19207,6 +19265,27 @@ export declare namespace LazyLoadHelper {
      */
     const executeEverytimeWhenShown: typeof executeEverytimeWhenVisible;
 }
+/**
+ * Options for {@link pageHeaderPlacement}.
+ */
+export interface PageHeaderPlacementOptions {
+    /** The header of the page, e.g. `section.content-header`, or a function that returns it when it is first needed. */
+    header: HTMLElement | (() => HTMLElement);
+    /** The actions of the toolbar buttons that go into the header, see ToolButton.action. Default is `["add"]`. */
+    actions?: string[];
+}
+/**
+ * Returns the titleElement and buttonElement options of a grid that place its title, and the toolbar buttons
+ * with the given actions, e.g. the add button, in the header of its page. The header gets the `s-page-header`
+ * class, the title goes first in it as the heading of the page, and the buttons into a `div.s-page-actions` after
+ * it. The other buttons stay in the toolbar of the grid. When there is no header, the title is not shown.
+ * @param opt - The header and the actions of the buttons to place in it.
+ * @returns The options to pass to the grid.
+ */
+export declare function pageHeaderPlacement(opt: PageHeaderPlacementOptions): {
+    titleElement: (title: HTMLElement) => void;
+    buttonElement: DataGridOptions["buttonElement"];
+};
 /**
  * Converts {@link PropertyItem} definitions into sleek grid column definitions.
  */

@@ -1,8 +1,59 @@
 import { addDisposingListener } from "@serenity-is/domwise";
 import { Fluent, getjQuery, isArrayLike } from "../base";
+import { pageHeaderPlacement } from "../ui/helpers/pageheaderplacement";
 import { type CreateWidgetParams, type Widget, type WidgetProps } from "../ui/widgets/widget";
 import { executeEverytimeWhenVisible, LayoutTimer } from "./layouttimer";
 import { Router } from "./router";
+
+/**
+ * Defaults of {@link gridPageInit} and {@link panelPageInit}.
+ */
+export const pageInitDefaults = {
+    /**
+     * Whether a grid that gridPageInit or panelPageInit creates puts its title, and the toolbar buttons with the
+     * actions in pageHeaderActions, in the header of its page, the `section.content-header` of the `section.content`
+     * that contains it, which is created when the layout has none, see {@link pageHeaderPlacement}. It is skipped
+     * when that header already has an `h1`, when the props set titleElement or buttonElement, and for a widget that
+     * is passed already created. Other widgets ignore these options. Default is null, which is false.
+     */
+    pageHeader: null as boolean,
+    /** The actions of the toolbar buttons that go into the header of the page. Default is null, which is `["add"]`. */
+    pageHeaderActions: null as string[]
+};
+
+/**
+ * Adds the titleElement and buttonElement options that place the title and the buttons of a grid in the header of
+ * its page to the props, when pageInitDefaults.pageHeader is on.
+ */
+function applyPageHeader(props: any, defaultElement: string) {
+    if (!pageInitDefaults.pageHeader || "titleElement" in props || "buttonElement" in props)
+        return;
+
+    let el = props.element;
+    if (typeof el === "string")
+        el = document.querySelector(el);
+    else if (isArrayLike(el))
+        el = el[0];
+    else if (!(el instanceof HTMLElement))
+        el = defaultElement ? document.querySelector(defaultElement) : null;
+
+    const content = (el as HTMLElement)?.closest?.<HTMLElement>("section.content");
+    if (!content || content.querySelector(":scope > section.content-header h1"))
+        return;
+
+    Object.assign(props, pageHeaderPlacement({
+        header: () => {
+            let header = content.querySelector<HTMLElement>(":scope > section.content-header");
+            if (!header) {
+                header = document.createElement("section");
+                header.className = "content-header";
+                content.prepend(header);
+            }
+            return header;
+        },
+        actions: pageInitDefaults.pageHeaderActions ?? undefined
+    }));
+}
 
 function initWidgetPage<TWidget extends Widget<P>, P>(widgetOrType: (CreateWidgetParams<TWidget, P>["type"]) | TWidget,
     props?: WidgetProps<P>, defaultElement?: string, noRoute?: boolean): TWidget {
@@ -16,6 +67,7 @@ function initWidgetPage<TWidget extends Widget<P>, P>(widgetOrType: (CreateWidge
     }
     else {
         props ??= {} as any;
+        applyPageHeader(props, defaultElement);
         let oldFunction: (el: HTMLElement) => void;
         if (defaultElement) {
             if (typeof props.element === "function") {

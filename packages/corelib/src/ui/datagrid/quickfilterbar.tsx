@@ -246,24 +246,42 @@ export class QuickFilterBar<P extends QuickFilterBarOptions = QuickFilterBarOpti
         return !!(this.options.collapsible ?? QuickFilterBar.defaults.collapsible ?? true);
     }
 
-    /** Collapses the filters while the bar is narrow, which it watches, where it can. */
+    /**
+     * Collapses the filters while the bar is narrow, which it watches, where it can. A bar in a toolbar, e.g. the one of
+     * a grid, is as wide as the room it would have in a row of its own there, whether it is in one or not, e.g. beside
+     * the quick search of the grid, where a theme can put it, so it watches the toolbar.
+     */
     private observeWidth(): void {
         if (!this.isCollapsible() || typeof ResizeObserver === "undefined")
             return;
 
+        const toolbar = this.domNode.parentElement?.classList.contains("s-Toolbar") ? this.domNode.parentElement : null;
         let frame: number;
         this.resizeObserver = new ResizeObserver(() => {
             // in the next frame, as collapsing changes the layout, which the browser would report as a loop of the
             // observer if it was changed while it notifies
             cancelAnimationFrame(frame);
             frame = requestAnimationFrame(() => {
-                const width = this.domNode?.clientWidth;
+                if (!this.domNode)
+                    return;
+                const width = toolbar ? QuickFilterBar.getRowWidth(this.domNode, toolbar) : this.domNode.clientWidth;
                 // a bar that is not shown, e.g. in a tab that is not open, keeps how it is
-                if (width)
+                if (width > 0)
                     this.setNarrow(width < (QuickFilterBar.defaults.collapseWidth ?? 768));
             });
         });
-        this.resizeObserver.observe(this.domNode);
+        this.resizeObserver.observe(toolbar ?? this.domNode);
+    }
+
+    /** The width an element has in a row of its own in a toolbar: its content width, without the margins of the element. */
+    private static getRowWidth(element: HTMLElement, toolbar: HTMLElement): number {
+        if (!toolbar.clientWidth)
+            return 0;
+        const px = (value: string) => parseFloat(value) || 0;
+        const toolbarStyle = getComputedStyle(toolbar);
+        const style = getComputedStyle(element);
+        return toolbar.clientWidth - px(toolbarStyle.paddingLeft) - px(toolbarStyle.paddingRight) -
+            px(style.marginLeft) - px(style.marginRight);
     }
 
     /**

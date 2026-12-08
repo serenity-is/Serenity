@@ -96,6 +96,12 @@ export interface ToolbarOptions {
     buttons?: ToolButton[];
     /** Optional default context element for hotkey bindings. */
     hotkeyContext?: any;
+    /**
+     * Called with each button the toolbar creates, before it is added to the toolbar, so it can be placed somewhere
+     * else, e.g. the add button of a grid in the header of its page. A button the callback appends to another element
+     * stays there and the toolbar still finds, updates and destroys it; one it leaves detached goes into the toolbar.
+     */
+    buttonElement?: (button: HTMLElement, tb: ToolButton) => void;
 }
 
 /**
@@ -122,24 +128,46 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
 
         const buttons = this.options.buttons || [];
         let currentCount = 0;
+        // the group a separator starts is added only when a button goes into it, as the buttonElement callback may
+        // place the button somewhere else
+        let nextGroup: HTMLElement;
         for (let i = 0; i < buttons.length; i++) {
             const button = buttons[i];
-            if (button.separator && currentCount > 0) {
-                group = group.parentElement.appendChild(<div class="tool-group" />);
+            if (button.separator && currentCount > 0 && !nextGroup)
+                nextGroup = <div class="tool-group" /> as HTMLElement;
+            const el = this.createButton(nextGroup ?? group, button);
+            if (nextGroup && el.parentNode === nextGroup) {
+                group.after(nextGroup);
+                group = nextGroup;
+                nextGroup = null;
                 currentCount = 0;
             }
-            this.createButton(group, button);
-            currentCount++;
+            if (el.parentNode === group)
+                currentCount++;
         }
 
         return group;
     }
 
+    /** The buttons the buttonElement callback placed outside the toolbar. */
+    declare protected movedButtons: HTMLElement[];
+
     /**
-     * Destroys the toolbar, removing click handlers and hotkey bindings.
+     * Returns the buttons of the toolbar, including the ones placed outside it by the buttonElement callback.
+     */
+    protected getButtonElements(selector = 'div.tool-button'): HTMLElement[] {
+        const result = Array.from(this.domNode?.querySelectorAll<HTMLElement>(selector) ?? []);
+        this.movedButtons?.forEach(el => el.matches(selector) && result.push(el));
+        return result;
+    }
+
+    /**
+     * Destroys the toolbar, removing click handlers and hotkey bindings, and the buttons placed outside it.
      */
     override destroy() {
-        this.domNode.querySelectorAll('div.tool-button').forEach(el => Fluent.off(el, 'click'));
+        this.getButtonElements().forEach(el => Fluent.off(el, 'click'));
+        this.movedButtons?.forEach(el => el.remove());
+        this.movedButtons = null;
         if (this.mouseTrap) {
             if (this.mouseTrap.__listeners) {
                 this.mouseTrap.__listeners.forEach((li: { node: Element, type: string; fn: EventListenerOrEventListenerObject; }) => {
@@ -163,7 +191,8 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
     declare protected mouseTrap: any;
 
     /**
-     * Creates a button in the given container, handling separators and hotkeys.
+     * Creates a button in the given container, handling separators and hotkeys. The buttonElement callback of the
+     * options may place the button somewhere else.
      * @param container - The container (or array-like of containers) to append to.
      * @param tb - The button definition.
      * @returns The created button element.
@@ -174,12 +203,19 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
             container = container[0];
         }
 
-        if (tb.separator === 'right' || tb.separator === 'both') {
-            container.appendChild(<div class="separator" />);
-        }
-
         const button = ToolbarButton(tb);
-        container.append(button);
+        this.options.buttonElement?.(button, tb);
+
+        if (button.parentNode) {
+            (this.movedButtons ??= []).push(button);
+        }
+        else {
+            if (tb.separator === 'right' || tb.separator === 'both') {
+                container.appendChild(<div class="separator" />);
+            }
+
+            container.append(button);
+        }
 
         if (tb.hotkey && window['Mousetrap' as any] != null) {
             if (!this.mouseTrap) {
@@ -218,7 +254,7 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
             className = className.substring(1);
         }
 
-        return Fluent(this.domNode.querySelector<HTMLElement>('div.tool-button.' + className));
+        return Fluent(this.getButtonElements('div.tool-button.' + className)[0] ?? null);
     }
 
     /**
@@ -226,7 +262,7 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
      * visibility/disabled functions are re-evaluated.
      */
     updateInterface() {
-        this.domNode.querySelectorAll('.tool-button').forEach(function (el: Element) {
+        this.getButtonElements('.tool-button').forEach(function (el: Element) {
             Fluent.trigger(el, 'updateInterface', { bubbles: false });
         });
     }
