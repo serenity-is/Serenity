@@ -76,6 +76,17 @@ export interface GridOptions<TItem = any> {
     endPaneScrollbar?: boolean;
 
     /**
+     * Defaults to `false`. Experimental: whether the body panes of the grid, the ones of the pinned columns and the
+     * main one, are inside one element that scrolls them vertically, `div.sg-body-scroller`, so that the browser
+     * moves them together, instead of the pinned panes following the main one with a script, a frame late. The
+     * main pane then only scrolls horizontally, with its own scrollbar hidden, and a scrollbar under the scroller,
+     * `div.sg-hbar`, as wide as the main pane, scrolls it. The vertical scrollbar is at the far end of the grid, so
+     * `endPaneScrollbar` does not apply. The container gets the `sg-body-scroll` class, and `sg-hscroll` while the
+     * horizontal scrollbar is shown. It is read when the grid is created.
+     */
+    bodyScroller?: boolean;
+
+    /**
      * Defaults to `true`. Whether the rows fill the width of the main pane when the columns are narrower than it, with an
      * empty `slick-cell sg-fill` cell after the last column, so that the lines, the stripes and the fills of the rows reach
      * the columns that are pinned to the end, or the end of the grid. The container gets the `sg-fill-rows` class.
@@ -497,6 +508,7 @@ export const gridDefaults: GridOptions = {
     alwaysAllowHorizontalScroll: false,
     alwaysShowVerticalScroll: false,
     endPaneScrollbar: true,
+    bodyScroller: false,
     fillRows: true,
     asyncEditorLoadDelay: 100,
     asyncEditorLoading: false,

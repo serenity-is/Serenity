@@ -73,6 +73,14 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     declare private _hPostRender: number;
     declare private _hPostRenderCleanup: number;
     declare private _hRender: number;
+    /** The element that scrolls the body panes vertically, see the `bodyScroller` option. */
+    declare private _bodyScroller: HTMLElement;
+    /** The horizontal scrollbar under the body scroller, which scrolls the main pane. */
+    declare private _hbar: HTMLElement;
+    /** The position the grid last gave that scrollbar, or the user scrolled it to, see {@link handleHBarScroll}. */
+    private _hbarLeft: number = 0;
+    /** The position the grid last gave the elements that follow the main pane horizontally, e.g. the footer row. */
+    private _hSyncLeft: number = 0;
     private _ignoreScrollUntil: number = 0;
     declare private _allCols: Column<TItem>[];
     declare private _allColsById: { [key: string]: number };
@@ -282,6 +290,9 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
 
         const frozenTopBottomChanged = () => {
             if (this._initialized) {
+                // the frozen rows are limited by the number of rows, so they also change with the data, e.g. when
+                // the first rows arrive, and their panes had no height while there were none
+                this.setPaneHeights?.();
                 this.invalidateAllRows?.();
                 this.render?.();
             }
@@ -359,6 +370,9 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
                 getPluginByName: boundThis.getPluginByName
             });
 
+            if (options.bodyScroller)
+                this.createBodyScroller();
+
             this.applyLegacyHeightOptions();
         }
         finally {
@@ -430,13 +444,15 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         this._on(this._container, "resize", boundThis.resizeCanvas);
 
         const scrollContainerX = this.getScrollContainerX();
-        this.getViewports().forEach(vp => {
+        const bodyScroller = this._bodyScroller;
+        [...this.getViewports(), bodyScroller].filter(Boolean).forEach(vp => {
             let scrollTicking = false;
             this._on(vp, "scroll", (e) => {
                 // a pinned pane scrolled on its own, e.g. with the scrollbar of the end pane, or the focus moving into a
                 // row that was hidden, so the main pane follows it, and then brings every pane to its position; the
-                // position the grid gave the pane itself is not followed back, so a late echo can not undo a newer one
-                if (vp !== scrollContainerX && vp.classList.contains("sg-body")) {
+                // position the grid gave the pane itself is not followed back, so a late echo can not undo a newer one;
+                // the panes in a body scroller do not scroll vertically
+                if (!bodyScroller && vp !== scrollContainerX && vp.classList.contains("sg-body")) {
                     const top = vp.scrollTop;
                     if (Math.abs(top - scrollContainerX.scrollTop) >= 1 && Math.abs(top - this._scrollTop) >= 1)
                         scrollContainerX.scrollTop = top;
@@ -450,11 +466,22 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
                     });
                 }
             });
-            if (vp !== scrollContainerX) {
+            // the body scroller scrolls its panes itself, so the wheel over them is left to the browser
+            if (vp !== scrollContainerX && !(bodyScroller && (vp === bodyScroller || vp.classList.contains("sg-body")))) {
                 this._on(vp, "wheel", boundThis.handleMouseWheel as any);
                 this._on(vp, "mousewheel" as any, boundThis.handleMouseWheel);
             }
         });
+
+        if (bodyScroller) {
+            // its scrollbar scrolls the main pane
+            this._on(this._hbar, "scroll", boundThis.handleHBarScroll);
+            // the wheel over the panes of the pinned columns scrolls them vertically with the scroller, which the browser
+            // does, and the main pane horizontally, which they can not do themselves; the listener is passive, so that
+            // the browser does not wait for it before it scrolls
+            this._mapBands(band => band.key !== "main" ? band.canvas.body?.parentElement : null).forEach(vp =>
+                this._on(vp, "wheel", boundThis.handlePinnedWheelX, { passive: true }));
+        }
 
         this._forEachBand(band => {
             const hs = band.headerCols;
@@ -812,7 +839,8 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
 
         const opt = this._options;
         const refs = this._refs;
-        const enabled = opt.endPaneScrollbar !== false && !opt.autoHeight &&
+        // the scrollbar of a body scroller is after the end pane already, and the main pane has none
+        const enabled = !this._bodyScroller && opt.endPaneScrollbar !== false && !opt.autoHeight &&
             refs.pinnedEndFirst != null && refs.pinnedEndFirst != Infinity && refs.pinnedEndFirst < this._cols.length;
         const hasBar = enabled && (this._viewportInfo.hasVScroll || !!opt.alwaysShowVerticalScroll);
         const barWidth = this._scrollDims?.width || 0;
@@ -827,7 +855,7 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         style.setProperty("--sg-vbar-pad", pad + "px");
         // the width of the main pane that a container query gives the cell that fills its rows includes its
         // vertical scrollbar, or the part of the pane under the end pane, which the cell leaves out
-        const ownBar = !enabled && (this._viewportInfo.hasVScroll || !!opt.alwaysShowVerticalScroll) ? barWidth : 0;
+        const ownBar = !enabled && !this._bodyScroller && (this._viewportInfo.hasVScroll || !!opt.alwaysShowVerticalScroll) ? barWidth : 0;
         style.setProperty("--sg-fill-trim", (enabled ? hide : ownBar) + "px");
         return changed;
     }
@@ -862,6 +890,13 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
             end.canvasWidth !== oldCanvasWidths[2];
 
         this._viewportInfo.hasHScroll = newCanvasWidths.hasHScroll;
+        if (this._bodyScroller) {
+            const showBar = newCanvasWidths.hasHScroll || !!this._options.alwaysAllowHorizontalScroll;
+            this._hbar.hidden = !showBar;
+            // scrollbars that take no room, e.g. the ones of touch devices and macOS
+            this._hbar.classList.toggle("sg-hbar-overlay", !this._scrollDims?.height);
+            this._container.classList.toggle("sg-hscroll", showBar);
+        }
 
         const style = this._cssVarRules?.style ?? this._container.style;
         setStyleProp(style, "--sg-start-width", newCanvasWidths.startBand + "px");
@@ -1313,8 +1348,11 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         const alwaysVS = this._options.alwaysShowVerticalScroll;
         const autoHeight = this._options.autoHeight;
 
+        const overflowY = alwaysVS ? "scroll" : autoHeight ? "hidden" : "auto";
         this._refs.main.canvas.body.parentElement.style.overflowX = alwaysHS ? "scroll" : "auto";
-        this._refs.main.canvas.body.parentElement.style.overflowY = alwaysVS ? "scroll" : autoHeight ? "hidden" : "auto";
+        this._refs.main.canvas.body.parentElement.style.overflowY = this._bodyScroller ? "hidden" : overflowY;
+        if (this._bodyScroller)
+            this._bodyScroller.style.overflowY = overflowY;
 
         if (this._options.viewportClass)
             this.getViewports().forEach(vp => addCssClass(vp, this._options.viewportClass));
@@ -1423,6 +1461,9 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
 
         this._layout?.destroy();
         forEachBand(refs, band => disposeBandRefs(band, this._removeNode));
+        this._bodyScroller && this._removeNode(this._bodyScroller);
+        this._hbar && this._removeNode(this._hbar);
+        this._bodyScroller = this._hbar = null;
         this._removeNode(refs.topPanel);
         refs.topPanel = null;
 
@@ -2160,7 +2201,9 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     private scrollTo(y: number): void {
         const vpi = this._viewportInfo;
         y = Math.max(y, 0);
-        y = Math.min(y, vpi.virtualHeight - Math.round(this.getScrollContainerY().clientHeight) + ((vpi.hasHScroll || this.hasPinnedCols()) ? this._scrollDims.height : 0));
+        // the scrollbar of a body scroller is under it, and not a part of its height
+        y = Math.min(y, vpi.virtualHeight - Math.round(this.getScrollContainerY().clientHeight) +
+            (!this._bodyScroller && (vpi.hasHScroll || this.hasPinnedCols()) ? this._scrollDims.height : 0));
 
         const oldOffset = this._pageOffset;
 
@@ -2177,7 +2220,7 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         if (this._scrollTopPrev != newScrollTop) {
             this._vScrollDir = (this._scrollTopPrev + oldOffset < newScrollTop + this._pageOffset) ? 1 : -1;
             this._scrollTopRendered = (this._scrollTop = this._scrollTopPrev = newScrollTop);
-            getAllVScrollContainers(this._refs).forEach(sc => sc.scrollTop = newScrollTop);
+            this.getVScrollContainers().forEach(sc => sc.scrollTop = newScrollTop);
             this._trigger(this.onViewportChanged);
         }
     }
@@ -2571,10 +2614,32 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     }
 
     /**
-     * Returns the vertical scroll container (main body viewport).
+     * Returns the vertical scroll container (main body viewport, or the body scroller, see the `bodyScroller` option).
      */
     public getScrollContainerY(): HTMLElement {
-        return this._refs.main.canvas.body.parentElement;
+        return this._bodyScroller ?? this._refs.main.canvas.body.parentElement;
+    }
+
+    /** The elements that are scrolled vertically: the body panes, or the body scroller that has them. */
+    private getVScrollContainers(): HTMLElement[] {
+        return this._bodyScroller ? [this._bodyScroller] : getAllVScrollContainers(this._refs);
+    }
+
+    /**
+     * Puts the body panes into one element that scrolls them vertically, see the `bodyScroller` option, with a
+     * horizontal scrollbar for the main pane in a row of the container under it.
+     */
+    private createBodyScroller(): void {
+        const viewports = this._mapBands(band => band.canvas.body?.parentElement);
+        if (!viewports.length)
+            return;
+
+        const scroller = <div class="sg-body-scroller" /> as HTMLElement;
+        viewports[0].before(scroller);
+        scroller.append(...viewports);
+        scroller.after(this._hbar = <div class="sg-hbar" hidden><div class="sg-hbar-content" /></div> as HTMLElement);
+        this._bodyScroller = scroller;
+        this._container.classList.add("sg-body-scroll");
     }
 
     /**
@@ -2618,7 +2683,8 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
 
         this.startPostProcessingCleanup();
 
-        vpi.virtualHeight = Math.max(this._options.rowHeight * numberOfRows, Math.floor(tempViewportH - this._scrollDims.height));
+        vpi.virtualHeight = Math.max(this._options.rowHeight * numberOfRows,
+            Math.floor(tempViewportH - (this._bodyScroller ? 0 : this._scrollDims.height)));
 
         if (this._activeCellNode && this._activeRow > l) {
             this.resetActiveCell();
@@ -3170,11 +3236,58 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         this._hRender = null;
     }
 
+    /**
+     * The scrollbar of the body scroller was scrolled, see the `bodyScroller` option, so the main pane is scrolled to
+     * its position, and the headers with it in the same step. The scroll event of a position that the grid gave the
+     * scrollbar itself is told by its value and left alone, as the main pane may have been scrolled further since. It
+     * is not ignored for a time after a scroll, like the scroll events of the header and footer rows, which would
+     * leave out most of the positions of a scrollbar that is dragged.
+     */
+    private handleHBarScroll = (): void => {
+        const scrollLeft = this._hbar.scrollLeft;
+        if (Math.abs(scrollLeft - this._hbarLeft) < 0.5)
+            return;
+
+        this._hbarLeft = scrollLeft;
+        const scrollContainerX = this.getScrollContainerX();
+        if (scrollContainerX.scrollLeft != scrollLeft) {
+            scrollContainerX.scrollLeft = scrollLeft;
+            this.handleScroll();
+        }
+    }
+
+    /**
+     * The wheel turned sideways, or with the shift key, over a pane of the pinned columns in a body scroller, which
+     * scrolls the main pane horizontally.
+     */
+    private handlePinnedWheelX = (e: WheelEvent): void => {
+        let delta = e.deltaX || (e.shiftKey ? e.deltaY : 0);
+        if (!delta || (!e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)))
+            return;
+
+        // in lines or pages, and not pixels
+        if (e.deltaMode === 1)
+            delta *= 40;
+        else if (e.deltaMode === 2)
+            delta *= this.getScrollContainerX().clientWidth;
+
+        const scrollContainerX = this.getScrollContainerX();
+        const scrollLeft = scrollContainerX.scrollLeft;
+        scrollContainerX.scrollLeft = scrollLeft + delta;
+        if (scrollContainerX.scrollLeft !== scrollLeft)
+            this.handleScroll();
+    }
+
     private handleHeaderFooterRowScroll = (e: Event): void => {
         if (this._ignoreScrollUntil >= new Date().getTime())
             return;
 
         const scrollLeft = (e.target as HTMLElement).scrollLeft;
+        // the position the grid gave the row itself, whose scroll event may come after that time, e.g. in a slow frame,
+        // when the main pane is scrolled further already, and would be brought back by it
+        if (Math.abs(scrollLeft - this._hSyncLeft) < 0.5)
+            return;
+
         if (scrollLeft != this.getScrollContainerX().scrollLeft) {
             this.getScrollContainerX().scrollLeft = scrollLeft;
         }
@@ -3238,7 +3351,12 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
 
         if (hScrollDist || opt?.forceSync) {
             const scrollLeft = this._scrollLeftPrev = this._scrollLeft;
+            this._hSyncLeft = scrollLeft;
             getAllHScrollContainers(this._refs).forEach(sc => sc.scrollLeft = scrollLeft);
+            if (this._hbar && Math.abs(this._hbar.scrollLeft - scrollLeft) >= 0.5) {
+                this._hbarLeft = scrollLeft;
+                this._hbar.scrollLeft = scrollLeft;
+            }
             this.updateScrollEdges();
         }
 
@@ -3256,7 +3374,7 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
                 }
             }
 
-            getAllVScrollContainers(this._refs).forEach(sc => sc !== scrollContainerY && (sc.scrollTop = this._scrollTop));
+            this.getVScrollContainers().forEach(sc => sc !== scrollContainerY && (sc.scrollTop = this._scrollTop));
 
             if (vScrollDist) {
                 // switch virtual pages if needed
@@ -4267,7 +4385,7 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
             const rowAtTop = rowNumber * this._options.rowHeight;
             const rowAtBottom = (rowNumber + 1) * this._options.rowHeight
                 - viewportScrollH
-                + (this._viewportInfo.hasHScroll ? this._scrollDims.height : 0);
+                + (!this._bodyScroller && this._viewportInfo.hasHScroll ? this._scrollDims.height : 0);
 
             // need to page down?
             if ((rowNumber + 1) * this._options.rowHeight > this._scrollTop + viewportScrollH + this._pageOffset) {

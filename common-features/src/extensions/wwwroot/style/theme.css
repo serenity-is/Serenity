@@ -3833,10 +3833,12 @@ button.panel-titlebar-close::after {
   z-index: 2;
 }
 
+.sg-scrolled-start > .sg-body-scroller > .slick-viewport.sg-start,
 .sg-scrolled-start > :is(.slick-header, .slick-headerrow, .slick-viewport, .slick-footerrow).sg-start {
   box-shadow: 6px 0 8px -6px var(--s-pinned-shadow, color-mix(in srgb, var(--bs-body-color) 28%, transparent));
 }
 
+.sg-scrolled-end > .sg-body-scroller > .slick-viewport.sg-end,
 .sg-scrolled-end > :is(.slick-header, .slick-headerrow, .slick-viewport, .slick-footerrow).sg-end {
   box-shadow: -6px 0 8px -6px var(--s-pinned-shadow, color-mix(in srgb, var(--bs-body-color) 28%, transparent));
 }

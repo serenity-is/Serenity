@@ -1137,6 +1137,16 @@ export interface GridOptions<TItem = any> {
      */
     endPaneScrollbar?: boolean;
     /**
+     * Defaults to `false`. Experimental: whether the body panes of the grid, the ones of the pinned columns and the
+     * main one, are inside one element that scrolls them vertically, `div.sg-body-scroller`, so that the browser
+     * moves them together, instead of the pinned panes following the main one with a script, a frame late. The
+     * main pane then only scrolls horizontally, with its own scrollbar hidden, and a scrollbar under the scroller,
+     * `div.sg-hbar`, as wide as the main pane, scrolls it. The vertical scrollbar is at the far end of the grid, so
+     * `endPaneScrollbar` does not apply. The container gets the `sg-body-scroll` class, and `sg-hscroll` while the
+     * horizontal scrollbar is shown. It is read when the grid is created.
+     */
+    bodyScroller?: boolean;
+    /**
      * Defaults to `true`. Whether the rows fill the width of the main pane when the columns are narrower than it, with an
      * empty `slick-cell sg-fill` cell after the last column, so that the lines, the stripes and the fills of the rows reach
      * the columns that are pinned to the end, or the end of the grid. The container gets the `sg-fill-rows` class.
@@ -2879,6 +2889,14 @@ export declare class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     private _hPostRender;
     private _hPostRenderCleanup;
     private _hRender;
+    /** The element that scrolls the body panes vertically, see the `bodyScroller` option. */
+    private _bodyScroller;
+    /** The horizontal scrollbar under the body scroller, which scrolls the main pane. */
+    private _hbar;
+    /** The position the grid last gave that scrollbar, or the user scrolled it to, see {@link handleHBarScroll}. */
+    private _hbarLeft;
+    /** The position the grid last gave the elements that follow the main pane horizontally, e.g. the footer row. */
+    private _hSyncLeft;
     private _ignoreScrollUntil;
     private _allCols;
     private _allColsById;
@@ -3480,9 +3498,16 @@ export declare class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
      */
     getScrollContainerX(): HTMLElement;
     /**
-     * Returns the vertical scroll container (main body viewport).
+     * Returns the vertical scroll container (main body viewport, or the body scroller, see the `bodyScroller` option).
      */
     getScrollContainerY(): HTMLElement;
+    /** The elements that are scrolled vertically: the body panes, or the body scroller that has them. */
+    private getVScrollContainers;
+    /**
+     * Puts the body panes into one element that scrolls them vertically, see the `bodyScroller` option, with a
+     * horizontal scrollbar for the main pane in a row of the container under it.
+     */
+    private createBodyScroller;
     /**
      * Recomputes virtual/real scroll heights, page offsets and active cell state
      * after row count or scrollbar visibility changes.
@@ -3524,6 +3549,19 @@ export declare class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
      * Coalesces calls via a pending `_hRender` timeout when scrolling fast.
      */
     render(): void;
+    /**
+     * The scrollbar of the body scroller was scrolled, see the `bodyScroller` option, so the main pane is scrolled to
+     * its position, and the headers with it in the same step. The scroll event of a position that the grid gave the
+     * scrollbar itself is told by its value and left alone, as the main pane may have been scrolled further since. It
+     * is not ignored for a time after a scroll, like the scroll events of the header and footer rows, which would
+     * leave out most of the positions of a scrollbar that is dragged.
+     */
+    private handleHBarScroll;
+    /**
+     * The wheel turned sideways, or with the shift key, over a pane of the pinned columns in a body scroller, which
+     * scrolls the main pane horizontally.
+     */
+    private handlePinnedWheelX;
     private handleHeaderFooterRowScroll;
     private handleMouseWheel;
     private handleScroll;

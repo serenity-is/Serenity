@@ -1,7 +1,7 @@
 .slick-container {
   display: grid;
   grid-template-columns: max-content minmax(100px, 1fr) max-content;
-  grid-template-rows: max-content max-content max-content max-content max-content minmax(0, 1fr) max-content max-content;
+  grid-template-rows: max-content max-content max-content max-content max-content minmax(0, 1fr) max-content max-content max-content;
   grid-template-areas:
     "grouping-panel grouping-panel grouping-panel"
     "header-start header-main header-end"
@@ -9,6 +9,7 @@
     "top-panel top-panel top-panel"
     "viewport-top-start viewport-top-main viewport-top-end"
     "viewport-body-start viewport-body-main viewport-body-end"
+    "hscroll-start hscroll-main hscroll-end"
     "viewport-bottom-start viewport-bottom-main viewport-bottom-end"
     "footerrow-start footerrow-main footerrow-end";
 }
@@ -144,6 +145,86 @@
   width: var(--sg-vbar-pad, 0px);
   height: 1px;
   pointer-events: none;
+}
+
+/* the bodyScroller option: the body panes are inside one element that scrolls them vertically, so the browser moves
+   them together. It takes the columns of the container, with its scrollbar in the last one, after the end pane, so the
+   headers and the other panes of the end band stay in line with it. The panes are as tall as their canvas, and the
+   main one scrolls only horizontally, with its own scrollbar hidden, as that would be under its last row; the
+   scrollbar that scrolls it, sg-hbar, is in a row of the container under the scroller, in the column of the main
+   pane, so the scroller is shorter by its height while it is shown, which the sg-hscroll class tells. */
+.sg-body-scroller {
+  grid-row: viewport-body-main;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-template-rows: max-content;
+  align-content: start;
+  position: relative;
+  overflow-x: hidden;
+  overflow-y: auto;
+  height: var(--sg-body-height, auto);
+  outline: 0;
+}
+
+.sg-hscroll > .sg-body-scroller {
+  height: calc(var(--sg-body-height, auto) - var(--sg-scrollbar-h, 0px));
+}
+
+.sg-body-scroller > .slick-viewport.sg-body {
+  grid-row: 1;
+  height: auto;
+  overflow-y: hidden;
+}
+
+.sg-body-scroller > .slick-viewport.sg-body.sg-start {
+  grid-column: 1;
+}
+
+.sg-body-scroller > .slick-viewport.sg-body.sg-main {
+  grid-column: 2;
+  min-width: 0;
+  scrollbar-width: none;
+}
+
+.sg-body-scroller > .slick-viewport.sg-body.sg-main::-webkit-scrollbar {
+  display: none;
+}
+
+.sg-body-scroller > .slick-viewport.sg-body.sg-end {
+  grid-column: 3;
+}
+
+.sg-body-scroller .grid-canvas.sg-body.sg-start,
+.sg-body-scroller .grid-canvas.sg-body.sg-end {
+  margin-bottom: 0;
+}
+
+.sg-hbar {
+  grid-area: hscroll-main;
+  min-width: 0;
+  height: var(--sg-scrollbar-h);
+  overflow-x: scroll;
+  overflow-y: hidden;
+}
+
+.sg-hbar[hidden] {
+  display: none;
+}
+
+/* scrollbars that are drawn over the content and take no room, e.g. the ones of touch devices and macOS: the bar is
+   then over the end of the scroller, so that it shows where the main pane is scrolled to, which is scrolled by touch
+   or the trackpad, and it leaves the clicks and the touches to the rows under it */
+.sg-hbar.sg-hbar-overlay {
+  height: 12px;
+  margin-top: -12px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.sg-hbar-content {
+  width: var(--sg-virtual-width);
+  height: 1px;
 }
 
 /* the rows fill the width of the main pane (the fillRows option), with a cell after the last column that reaches
@@ -384,7 +465,13 @@
   margin-left: var(--sg-scrollbar-w);
 }
 
-/* the main pane has no scrollbar of its own to keep room for when the end pane has it */
+/* the main pane has no scrollbar of its own to keep room for when the end pane, or the body scroller, has it */
+.sg-body-scroll .slick-hscrollspacer,
+.sg-body-scroll .slick-footerrow-columns.sg-main,
+.sg-body-scroll .slick-headerrow-columns.sg-main,
+.sg-body-scroll .slick-header-columns.sg-main,
+.sg-body-scroll .grid-canvas.sg-top.sg-main,
+.sg-body-scroll .grid-canvas.sg-bottom.sg-main,
 .sg-vbar-end .slick-hscrollspacer,
 .sg-vbar-end .slick-footerrow-columns.sg-main,
 .sg-vbar-end .slick-headerrow-columns.sg-main,
