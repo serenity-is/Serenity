@@ -1,4 +1,4 @@
-## Unreleased
+## 10.13.1 (2026-12-08)
 
 ### Features
 - `EnumSelectFormatterAttribute` has a constructor that takes an enum or a `StringEnum` type, e.g. `[EnumSelectFormatter(typeof(MeetingAttendeeType))]`, and sets `EnumKey` to its key, including one inferred from a module attribute, so it does not have to be written by hand (Serenity.Extensions).
