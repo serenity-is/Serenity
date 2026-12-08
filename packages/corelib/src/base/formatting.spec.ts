@@ -1007,3 +1007,85 @@ describe("ScriptCulture names", () => {
         });
     });
 });
+
+describe("formatDate long date, month day and year month formats", () => {
+    function withScriptCulture(json: any, test: () => void) {
+        const script = document.head.appendChild(document.createElement('script'));
+        try {
+            script.type = "application/json";
+            script.id = "ScriptCulture";
+            script.textContent = JSON.stringify(json);
+            formatting.resetCultureSettings();
+            test();
+        }
+        finally {
+            script.remove();
+            formatting.resetCultureSettings();
+        }
+    }
+
+    const date = new Date(2026, 11, 8, 14, 5, 9);
+
+    it("uses day first patterns with English names when the server sends none", () => {
+        expect(formatting.formatDate(date, "D")).toBe("Tuesday, 8 December 2026");
+        expect(formatting.formatDate(date, "M")).toBe("8 December");
+        expect(formatting.formatDate(date, "Y")).toBe("December 2026");
+    });
+
+    it("uses the patterns of the invariant locale when it is given", () => {
+        expect(formatting.formatDate(date, "D", formatting.Invariant)).toBe("Tuesday, December 8, 2026");
+        expect(formatting.formatDate(date, "M", formatting.Invariant)).toBe("December 8");
+        expect(formatting.formatDate(date, "Y", formatting.Invariant)).toBe("December 2026");
+    });
+
+    it("uses the patterns the server sends, in the order of the words of its language", () => {
+        // what the server sends for tr-TR
+        withScriptCulture({
+            LongDateFormat: "d MMMM yyyy dddd", MonthDayFormat: "d MMMM", YearMonthFormat: "MMMM yyyy",
+            MonthNames: ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık", ""],
+            DayNames: ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"]
+        }, () => {
+            expect(formatting.Culture.longDateFormat).toBe("d MMMM yyyy dddd");
+            expect(formatting.formatDate(date, "D")).toBe("8 Aralık 2026 Salı");
+            expect(formatting.formatDate(date, "M")).toBe("8 Aralık");
+            expect(formatting.formatDate(date, "Y")).toBe("Aralık 2026");
+        });
+    });
+
+    it("uses the genitive month names in the patterns with a day number", () => {
+        // what the server sends for pl-PL
+        withScriptCulture({
+            LongDateFormat: "dddd, d MMMM yyyy", MonthDayFormat: "d MMMM", YearMonthFormat: "MMMM yyyy",
+            MonthNames: ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień", ""],
+            MonthGenitiveNames: ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia", ""],
+            DayNames: ["niedziela", "poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota"]
+        }, () => {
+            expect(formatting.formatDate(date, "D")).toBe("wtorek, 8 grudnia 2026");
+            expect(formatting.formatDate(date, "M")).toBe("8 grudnia");
+            expect(formatting.formatDate(date, "Y")).toBe("grudzień 2026");
+        });
+    });
+
+    it("keeps the quoted text of a pattern", () => {
+        // what the server sends for pt-BR
+        withScriptCulture({
+            LongDateFormat: "dddd, d' de 'MMMM' de 'yyyy",
+            MonthNames: ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro", ""],
+            DayNames: ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"]
+        }, () => {
+            expect(formatting.formatDate(date, "D")).toBe("terça-feira, 8 de dezembro de 2026");
+        });
+    });
+
+    it("takes the patterns of the given locale, and the ones of the culture for those it does not have", () => {
+        expect(formatting.formatDate(date, "D", { longDateFormat: "yyyy MMMM d, dddd" })).toBe("2026 December 8, Tuesday");
+        expect(formatting.formatDate(date, "M", { longDateFormat: "yyyy MMMM d, dddd" })).toBe("8 December");
+    });
+
+    it("gives the month number for \"%M\", and leaves the other single letters as they were", () => {
+        expect(formatting.formatDate(date, "%M")).toBe("12");
+        expect(formatting.formatDate(date, "%d")).toBe("8");
+        expect(formatting.formatDate(date, "m")).toBe("5");
+        expect(formatting.formatDate(date, "y")).toBe("26");
+    });
+});

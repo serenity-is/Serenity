@@ -56,6 +56,30 @@ public class ScriptCultureTests
         Assert.Equal(13, culture.MonthNames.Length);
     }
 
+    [Theory]
+    [InlineData("en-US")]
+    [InlineData("de-DE")]
+    [InlineData("tr-TR")]
+    public void Constructor_Reads_Long_Date_Month_Day_And_Year_Month_Patterns(string cultureName)
+    {
+        var dtf = new CultureInfo(cultureName).DateTimeFormat;
+        var culture = new ScriptCulture(new CultureInfo(cultureName));
+
+        Assert.Equal(dtf.LongDatePattern, culture.LongDateFormat);
+        Assert.Equal(dtf.MonthDayPattern, culture.MonthDayFormat);
+        Assert.Equal(dtf.YearMonthPattern, culture.YearMonthFormat);
+    }
+
+    [Fact]
+    public void Patterns_Are_Sent_To_The_Client()
+    {
+        var json = JSON.Stringify(new ScriptCulture(new CultureInfo("en-US")));
+
+        Assert.Contains("\"LongDateFormat\":", json);
+        Assert.Contains("\"MonthDayFormat\":", json);
+        Assert.Contains("\"YearMonthFormat\":", json);
+    }
+
     [Fact]
     public void Constructor_Leaves_Out_Genitive_Names_That_Are_The_Same()
     {

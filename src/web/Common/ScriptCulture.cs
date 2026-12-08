@@ -24,6 +24,10 @@ public class ScriptCulture
         DateOrder = DateHelper.DateOrderString(order);
         DateFormat = DateHelper.DefaultDateFormat(order);
         DateTimeFormat = DateHelper.DefaultDateTimeFormat(order);
+        // the patterns of the culture itself, unlike the ones above, as they have words whose order differs by language
+        LongDateFormat = culture.DateTimeFormat.LongDatePattern;
+        MonthDayFormat = culture.DateTimeFormat.MonthDayPattern;
+        YearMonthFormat = culture.DateTimeFormat.YearMonthPattern;
         DateSeparator = string.IsNullOrEmpty(culture.DateTimeFormat.DateSeparator) ?
             DateTime.Now.ToString("yy/MM/dd", culture.DateTimeFormat)[2].ToString() :
             culture.DateTimeFormat.DateSeparator;
@@ -55,6 +59,24 @@ public class ScriptCulture
     /// Gets or sets the date format.
     /// </summary>
     public string DateFormat { get; set; }
+
+    /// <summary>
+    /// Gets or sets the long date pattern of the culture, e.g. <c>dddd, MMMM d, yyyy</c>, which the <c>D</c>
+    /// format of <c>formatDate</c> uses.
+    /// </summary>
+    public string LongDateFormat { get; set; }
+
+    /// <summary>
+    /// Gets or sets the month and day pattern of the culture, e.g. <c>MMMM d</c>, which the <c>M</c> format
+    /// of <c>formatDate</c> uses.
+    /// </summary>
+    public string MonthDayFormat { get; set; }
+
+    /// <summary>
+    /// Gets or sets the year and month pattern of the culture, e.g. <c>MMMM yyyy</c>, which the <c>Y</c> format
+    /// of <c>formatDate</c> uses.
+    /// </summary>
+    public string YearMonthFormat { get; set; }
 
     /// <summary>
     /// Gets or sets the date separator.

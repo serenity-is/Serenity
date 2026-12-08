@@ -34,6 +34,15 @@ export interface DateFormat {
     dateOrder?: string;
     /** Default combined date+time format string (e.g. `"dd/MM/yyyy HH:mm:ss"`). */
     dateTimeFormat?: string;
+    /**
+     * Long date pattern of the culture (e.g. `"dddd, MMMM d, yyyy"`), used by the `"D"` format of {@link formatDate}.
+     * Unlike {@link dateFormat}, it is the pattern of the culture itself, with the order of the words of its language.
+     */
+    longDateFormat?: string;
+    /** Month and day pattern of the culture (e.g. `"MMMM d"`, or `"d MMMM"` in many languages), used by the `"M"` format of {@link formatDate}. */
+    monthDayFormat?: string;
+    /** Year and month pattern of the culture (e.g. `"MMMM yyyy"`), used by the `"Y"` format of {@link formatDate}. */
+    yearMonthFormat?: string;
     /** Designator for AM hours (used with `t`/`tt` tokens). @defaultValue `"AM"`. */
     amDesignator?: string;
     /** Designator for PM hours (used with `t`/`tt` tokens). @defaultValue `"PM"`. */
@@ -98,6 +107,9 @@ export let Invariant: Locale = {
     dateOrder: 'mdy',
     dateFormat: 'MM/dd/yyyy',
     dateTimeFormat: 'MM/dd/yyyy HH:mm:ss',
+    longDateFormat: 'dddd, MMMM d, yyyy',
+    monthDayFormat: 'MMMM d',
+    yearMonthFormat: 'MMMM yyyy',
     amDesignator: 'AM',
     pmDesignator: 'PM',
     timeSeparator: ':',
@@ -115,14 +127,14 @@ export let Invariant: Locale = {
 /**
  * Current culture used by all formatting and parsing helpers, analogous to `CultureInfo.CurrentCulture`.
  * @remarks
- * Initialized by {@link resetCultureSettings}. When a `<script id="ScriptCulture">` element containing a JSON object is present (rendered by `_LayoutHead.cshtml`), its values override the defaults. The `DecimalSeparator` / `GroupSeparator` keys are mapped explicitly; remaining keys are camel-cased from PascalCase. The server sends the names of the months and days, the AM / PM designators, the time separator and the first day of the week of its current culture there, so they are localized; without it they are the English ones of {@link Invariant}.
+ * Initialized by {@link resetCultureSettings}. When a `<script id="ScriptCulture">` element containing a JSON object is present (rendered by `_LayoutHead.cshtml`), its values override the defaults. The `DecimalSeparator` / `GroupSeparator` keys are mapped explicitly; remaining keys are camel-cased from PascalCase. The server sends the long date, month day and year month patterns, the names of the months and days, the AM / PM designators, the time separator and the first day of the week of its current culture there, so they are localized; without it they are the English ones of {@link Invariant}.
  */
 export let Culture: Locale;
 
 /**
  * Resets {@link Culture} to its default values derived from {@link Invariant}.
  * @remarks
- * - Sets `dateOrder` to `"dmy"`, `dateFormat` to `"dd/MM/yyyy"`, and installs a `stringCompare` based on `String.prototype.localeCompare` with `document.documentElement.lang` when available.
+ * - Sets `dateOrder` to `"dmy"`, `dateFormat` to `"dd/MM/yyyy"`, the long date, month day and year month patterns to the matching day-first ones (`"dddd, d MMMM yyyy"`, `"d MMMM"`, `"MMMM yyyy"`), and installs a `stringCompare` based on `String.prototype.localeCompare` with `document.documentElement.lang` when available.
  * - If a `<script id="ScriptCulture">` JSON block exists, its properties override the defaults (with special handling for `DecimalSeparator` / `GroupSeparator`).
  * - Exports in `vite8-symbol-typeinfo-workaround.md` note that no `Symbol.typeInfo` side-effects occur here.
  */
@@ -135,6 +147,9 @@ export function resetCultureSettings() {
         dateOrder: 'dmy',
         dateFormat: 'dd/MM/yyyy',
         dateTimeFormat: 'dd/MM/yyyy HH:mm:ss',
+        longDateFormat: 'dddd, d MMMM yyyy',
+        monthDayFormat: 'd MMMM',
+        yearMonthFormat: 'MMMM yyyy',
         stringCompare: Invariant.stringCompare
     };
 
@@ -674,7 +689,7 @@ const _dateFormatRE = /'.*?[^\\]'|dddd|ddd|dd|d|MMMM|MMM|MM|M|yyyy|yy|y|hh|h|HH|
 /**
  * Formats a `Date` (or date string) using .NET-style format tokens and locale settings.
  * @param d - Date to format, or an ISO / locale date string that is first parsed. Falsy yields `""`.
- * @param format - Format string. Special single-letter presets: `"d"` (short date), `"g"` (short datetime without seconds), `"G"` (full datetime), `"t"` (time only), `"s"` (sortable `yyyy-MM-ddTHH:mm:ss`), `"u"` (UTC sortable), `"U"` (locale datetime in UTC), `"i"`/`"id"`/`"it"` (JS `toString` variants). Prefixing with `"%"` forces a custom token (e.g. `"%M"`). When `null`, the locale's `dateFormat` is used.
+ * @param format - Format string. Special single-letter presets: `"d"` (short date), `"D"` (long date of the culture, e.g. "Monday, December 8, 2026"), `"M"` (month and day, e.g. "December 8"), `"Y"` (year and month, e.g. "December 2026"), `"g"` (short datetime without seconds), `"G"` (full datetime), `"t"` (time only), `"s"` (sortable `yyyy-MM-ddTHH:mm:ss`), `"u"` (UTC sortable), `"U"` (locale datetime in UTC), `"i"`/`"id"`/`"it"` (JS `toString` variants). Like .NET, a single `"M"` is the month and day; prefixing with `"%"` forces a custom token (e.g. `"%M"` for the month number). When `null`, the locale's `dateFormat` is used.
  * @param locale - Locale overrides token names and separators. Defaults to {@link Culture}.
  * @returns The formatted date string, or `""` / the original string on parse failure.
  * @example
@@ -683,6 +698,8 @@ const _dateFormatRE = /'.*?[^\\]'|dddd|ddd|dd|d|MMMM|MMM|MM|M|yyyy|yy|y|hh|h|HH|
  * formatDate(new Date(2019, 0, 1, 12), "yyyy-MM-dd HH:mm:ss");   // "2019-01-01 12:00:00"
  * formatDate(new Date(2019, 0, 1, 12), "yyyy-MM-dd HH:mm:ss.fff"); // "2019-01-01 12:00:00.000"
  * formatDate(new Date(2019, 0, 1, 12), "yyyy-MM-dd HH:mm:ss.fff tt"); // "2019-01-01 12:00:00.000 PM"
+ * formatDate(new Date(2019, 0, 1), "D", Invariant);              // "Tuesday, January 1, 2019"
+ * formatDate(new Date(2019, 0, 1), "M", Invariant);              // "January 1"
  * ```
  */
 export function formatDate(d: Date | string, format?: string, locale?: Locale) {
@@ -717,6 +734,10 @@ export function formatDate(d: Date | string, format?: string, locale?: Locale) {
         switch (format) {
             case "g": format = (locale.dateTimeFormat ?? Culture.dateTimeFormat).replace(":ss", ""); break;
             case "G": format = (locale.dateTimeFormat ?? Culture.dateTimeFormat); break;
+            // the patterns of the culture, which have the order of the words of its language, e.g. "d MMMM" or "MMMM d"
+            case "D": format = (locale.longDateFormat ?? Culture.longDateFormat); break;
+            case "M": format = (locale.monthDayFormat ?? Culture.monthDayFormat); break;
+            case "Y": format = (locale.yearMonthFormat ?? Culture.yearMonthFormat); break;
             case "s": format = "yyyy-MM-ddTHH:mm:ss"; break;
             case 't': format = (locale.dateTimeFormat && locale.dateFormat) ? locale.dateTimeFormat.replace(locale.dateFormat + " ", "") : "HH:mm"; break;
             case 'u':
