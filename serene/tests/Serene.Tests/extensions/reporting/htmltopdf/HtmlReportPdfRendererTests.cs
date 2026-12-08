@@ -65,11 +65,48 @@ public class HtmlReportPdfRendererTests
         public void Customize(IHtmlToPdfOptions options) => Customized = true;
     }
 
+    [Report("Test.Titled")]
+    [DisplayName("Titled Report")]
+    private class TitledReport : IReport
+    {
+        public object? GetData() => null;
+    }
+
+    [Report("Test.TitledCustomizing")]
+    [DisplayName("Titled Report")]
+    private class TitledCustomizingReport : IReport, ICustomizeHtmlToPdf
+    {
+        public string? TitleSeen { get; private set; }
+        public object? GetData() => null;
+
+        public void Customize(IHtmlToPdfOptions options)
+        {
+            TitleSeen = options.DefaultTitle;
+            options.DefaultTitle = "Custom Title";
+        }
+    }
+
+    private class FakeRegistry(params Type[] types) : IReportRegistry
+    {
+        public bool? ValidatePermission { get; private set; }
+
+        public IEnumerable<ReportRegistry.Report> GetAvailableReportsInCategory(string categoryKey) => [];
+        public bool HasAvailableReportsInCategory(string categoryKey) => false;
+
+        public ReportRegistry.Report? GetReport(string reportKey, bool validatePermission = true)
+        {
+            ValidatePermission = validatePermission;
+            return types.Select(x => new ReportRegistry.Report(x, NullTextLocalizer.Instance))
+                .FirstOrDefault(x => x.Key == reportKey);
+        }
+    }
+
     private class TestRenderer(
         IHtmlToPdfConverter converter,
         IHtmlReportRenderUrlBuilder builder,
-        IWKHtmlToPdfConverter? wkConverter = null)
-        : HtmlReportPdfRenderer(converter, builder, wkConverter)
+        IWKHtmlToPdfConverter? wkConverter = null,
+        IReportRegistry? reportRegistry = null)
+        : HtmlReportPdfRenderer(converter, builder, wkConverter, reportRegistry)
     {
         public IHtmlToPdfConverter GetConverterForExposed(IReport report, ReportRenderOptions options) =>
             GetConverterFor(report, options);
@@ -143,5 +180,55 @@ public class HtmlReportPdfRendererTests
         Assert.Throws<InvalidOperationException>(() =>
             renderer.GetConverterOptionsExposed(new TestReport(), new ReportRenderOptions(), out _));
         Assert.True(builder.RenderUrl.Disposed);
+    }
+
+    [Fact]
+    public void GetConverterOptions_Sets_DefaultTitle_From_Registry()
+    {
+        var registry = new FakeRegistry(typeof(TitledReport));
+        var renderer = new TestRenderer(new FakeConverter(), new FakeRenderUrlBuilder(), reportRegistry: registry);
+
+        var options = renderer.GetConverterOptionsExposed(new TitledReport(), new ReportRenderOptions(), out _);
+
+        Assert.Equal("Titled Report", options.DefaultTitle);
+        Assert.False(registry.ValidatePermission);
+    }
+
+    [Fact]
+    public void GetConverterOptions_Uses_ReportKey_Of_RenderOptions_For_DefaultTitle()
+    {
+        var registry = new FakeRegistry(typeof(TitledReport));
+        var renderer = new TestRenderer(new FakeConverter(), new FakeRenderUrlBuilder(), reportRegistry: registry);
+
+        var options = renderer.GetConverterOptionsExposed(new TestReport(),
+            new ReportRenderOptions { ReportKey = "Test.Titled" }, out _);
+
+        Assert.Equal("Titled Report", options.DefaultTitle);
+    }
+
+    [Fact]
+    public void GetConverterOptions_Has_No_DefaultTitle_Without_Registry_Or_Title()
+    {
+        var withoutRegistry = new TestRenderer(new FakeConverter(), new FakeRenderUrlBuilder());
+        Assert.Null(withoutRegistry.GetConverterOptionsExposed(new TitledReport(), new ReportRenderOptions(), out _).DefaultTitle);
+
+        // not registered, and registered with no display name
+        var registry = new FakeRegistry(typeof(CustomizingReport));
+        var renderer = new TestRenderer(new FakeConverter(), new FakeRenderUrlBuilder(), reportRegistry: registry);
+        Assert.Null(renderer.GetConverterOptionsExposed(new TestReport(), new ReportRenderOptions(), out _).DefaultTitle);
+        Assert.Null(renderer.GetConverterOptionsExposed(new CustomizingReport(), new ReportRenderOptions(), out _).DefaultTitle);
+    }
+
+    [Fact]
+    public void GetConverterOptions_Lets_Report_Change_DefaultTitle()
+    {
+        var report = new TitledCustomizingReport();
+        var registry = new FakeRegistry(typeof(TitledCustomizingReport));
+        var renderer = new TestRenderer(new FakeConverter(), new FakeRenderUrlBuilder(), reportRegistry: registry);
+
+        var options = renderer.GetConverterOptionsExposed(report, new ReportRenderOptions(), out _);
+
+        Assert.Equal("Titled Report", report.TitleSeen);
+        Assert.Equal("Custom Title", options.DefaultTitle);
     }
 }
