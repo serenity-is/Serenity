@@ -1,10 +1,12 @@
 ## Unreleased
 
 ### Features
-- `EnumSelectFormatterAttribute` has a constructor that takes the enum type, e.g. `[EnumSelectFormatter(typeof(MeetingAttendeeType))]`, and sets `EnumKey` to its key, including one inferred from a module attribute, so it does not have to be written by hand (Serenity.Extensions).
+- `EnumSelectFormatterAttribute` has a constructor that takes an enum or a `StringEnum` type, e.g. `[EnumSelectFormatter(typeof(MeetingAttendeeType))]`, and sets `EnumKey` to its key, including one inferred from a module attribute, so it does not have to be written by hand (Serenity.Extensions).
+- `EnumSelectFormatter` uses the text keys and texts that the members of its enum declare, e.g. with a `DescriptionText` attribute, like the enum editor does, instead of always `Enums.<EnumKey>.<Member>` (Serenity.Extensions).
 
 ### Bugfixes
 - Opening a meeting showed *The enum type "Meeting.MeetingAttendeeType" was not found* errors, and the Attendee Type and Attendance Status columns of its attendee list were empty, as they still used the keys that the enums had before 10.7.0. They are set with `typeof` now, so they follow the key of the enum (Pro.Meeting).
+- The server typings could import a client type, e.g. a card view, from a file that re-exports it instead of the one that declares it, and which one changed from build to build, as the TypeScript files were scanned in parallel without a fixed order. They are ordered by path now, index files last, and a type that a file declares comes before the same type re-exported by another (Sergen, Pro.Coder).
 
 ## 10.13.0 (2026-12-08)
 

@@ -44,6 +44,7 @@ public class TSTypeListerAST
         resolvedExternals = other.resolvedExternals;
         parsedFiles = other.parsedFiles;
         sourceFileInfos = other.sourceFileInfos;
+        reExportedTypes = other.reExportedTypes;
         context = new SourceFileContext(sourceFile);
     }
 
@@ -1292,6 +1293,7 @@ public class TSTypeListerAST
                         }
                     }
 
+                    reExportedTypes[type] = true;
                     result.Add(type);
                 }
 
@@ -1450,6 +1452,14 @@ public class TSTypeListerAST
 
     private readonly ConcurrentDictionary<SourceFile, SourceFileInfo> sourceFileInfos = new();
 
+    /// <summary>
+    /// The types a file lists because it re-exports them from another file, e.g. with <c>export { X } from "./x"</c>,
+    /// which <see cref="ExtractTypes()"/> puts after the ones the files declare themselves, so that a lookup that
+    /// takes the first match, e.g. by registration key, prefers the declaring file. ExternalType has reference
+    /// equality.
+    /// </summary>
+    private readonly ConcurrentDictionary<ExternalType, bool> reExportedTypes = new();
+
     SourceFile ParseFile(string fileFullPath, string? moduleName, bool extractExportsOnly)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -1536,6 +1546,19 @@ public class TSTypeListerAST
             return resolveResult;
     }
 
+    /// <summary>
+    /// Whether the file is an index file of its folder, e.g. <c>index.ts</c>, <c>index.tsx</c> or <c>index.d.ts</c>.
+    /// </summary>
+    private static bool IsIndexFile(string? fileName)
+    {
+        if (string.IsNullOrEmpty(fileName))
+            return false;
+
+        var name = System.IO.Path.GetFileName(fileName);
+        var dot = name.IndexOf('.');
+        return dot > 0 && string.Equals(name.Substring(0, dot), "index", StringComparison.OrdinalIgnoreCase);
+    }
+
     public List<ExternalType> ExtractTypes()
     {
         fileNames.AsParallel()
@@ -1557,6 +1580,12 @@ public class TSTypeListerAST
             ];
         }
 
+        // the files are parsed in parallel, so they are ordered by path for a result that does not depend on timing,
+        // the index files last, as they usually re-export the types of the others
+        sourceFiles = [.. sourceFiles
+            .OrderBy(x => IsIndexFile(x.FileName))
+            .ThenBy(x => x.FileName, StringComparer.Ordinal)];
+
         exportedTypeNames.Clear();
         foreach (var hashset in sourceFiles.AsParallel().Select(sourceFile =>
         {
@@ -1573,7 +1602,9 @@ public class TSTypeListerAST
         var result = new List<ExternalType>();
         var resultIndex = new Dictionary<string, int>();
 
-        foreach (var types in sourceFiles.AsParallel().Select(sourceFile =>
+        var reExported = new List<ExternalType>();
+
+        foreach (var types in sourceFiles.AsParallel().AsOrdered().Select(sourceFile =>
         {
             cancellationToken.ThrowIfCancellationRequested();
             var result = ExtractTypes(sourceFile, []);
@@ -1587,11 +1618,27 @@ public class TSTypeListerAST
         {
             foreach (var k in types)
             {
+                if (reExportedTypes.ContainsKey(k))
+                {
+                    reExported.Add(k);
+                    continue;
+                }
+
                 if (resultIndex.TryGetValue(k.FullName, out int index))
                     continue;
                 resultIndex[k.FullName] = result.Count;
                 result.Add(k);
             }
+        }
+
+        // a type that a file re-exports from another one comes after the types that the files declare, e.g. after
+        // the same class listed for its own file, so the first match of a lookup is the file that declares it
+        foreach (var k in reExported)
+        {
+            if (resultIndex.TryGetValue(k.FullName, out int index))
+                continue;
+            resultIndex[k.FullName] = result.Count;
+            result.Add(k);
         }
 
         return result;
