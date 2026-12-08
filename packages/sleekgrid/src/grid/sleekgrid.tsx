@@ -818,7 +818,9 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         const endViewport = end.canvas.body?.parentElement;
         result.startBand = result.start + ((startViewport?.offsetWidth || 0) - (startViewport?.clientWidth || 0)); // include pinned start border
         result.endBand = result.end + ((endViewport?.offsetWidth || 0) - (endViewport?.clientWidth || 0)); // include pinned end border
-        result.mainBand = this._viewportInfo.width - result.startBand - result.endBand;
+        // the scrollbar of a body scroller is after the end pane, and in none of the panes
+        const scrollerBar = this._bodyScroller ? this._bodyScroller.offsetWidth - this._bodyScroller.clientWidth : 0;
+        result.mainBand = this._viewportInfo.width - result.startBand - result.endBand - scrollerBar;
         if (result.mainBand < 0) {
             result.mainBand = 0;
         }

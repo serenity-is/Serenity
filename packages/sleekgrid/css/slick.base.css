@@ -200,6 +200,16 @@
   margin-bottom: 0;
 }
 
+/* the last column of the container is wider than the end pane by the scrollbar of the scroller, so the other panes
+   of the end band fill that column, e.g. for the header to reach over the scrollbar, and not leave a gap there */
+.sg-body-scroll > .slick-header.sg-end,
+.sg-body-scroll > .slick-headerrow.sg-end,
+.sg-body-scroll > .slick-viewport.sg-end,
+.sg-body-scroll > .slick-footerrow.sg-end {
+  width: auto;
+  max-width: none;
+}
+
 .sg-hbar {
   grid-area: hscroll-main;
   min-width: 0;
