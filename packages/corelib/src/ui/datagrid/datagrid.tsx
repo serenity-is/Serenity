@@ -71,6 +71,8 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
 
     /** The title element. */
     declare protected titleDiv: Fluent;
+    /** The subtitle under the title, see {@link setSubtitle}. */
+    declare private _subtitle: RenderableContent;
     /** The toolbar widget. */
     declare protected toolbar: Toolbar;
     /** The advanced filter bar widget. */
@@ -1288,10 +1290,40 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
                     this.placeTitle(this.titleDiv.getNode());
                 }
                 this.titleDiv.findFirst('.title-text').empty().append(value);
+                this.renderSubtitle();
             }
 
             this.layout();
         }
+    }
+
+    /**
+     * Sets a short subtitle under the title of the grid, e.g. the counts of its records. It is a `div.subtitle-text`
+     * inside the title element, so it goes where the title goes, e.g. the header of the page, see
+     * pageHeaderPlacement. A grid without a title shows it once it has one.
+     * @param value - The subtitle, or null or an empty string to remove it.
+     */
+    setSubtitle(value: RenderableContent) {
+        this._subtitle = value;
+        if (this.titleDiv) {
+            this.renderSubtitle();
+            this.layout();
+        }
+    }
+
+    private renderSubtitle() {
+        const title = this.titleDiv?.getNode();
+        if (!title)
+            return;
+
+        let subtitle = title.querySelector<HTMLElement>(":scope > .subtitle-text");
+        if (this._subtitle == null || this._subtitle === "") {
+            subtitle?.remove();
+            return;
+        }
+
+        subtitle ??= title.appendChild(<div class="subtitle-text" /> as HTMLElement);
+        Fluent(subtitle).empty().append(this._subtitle);
     }
 
     /**

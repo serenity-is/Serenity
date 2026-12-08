@@ -25,6 +25,20 @@ describe("pageHeaderPlacement", () => {
         expect(header.classList.contains("s-page-header")).toBe(true);
     });
 
+    it("makes the text of a grid title the heading, so a subtitle in the title is not a part of it", () => {
+        const header = document.createElement("section");
+        const title = createTitle();
+        const text = title.appendChild(document.createElement("div"));
+        text.className = "title-text";
+        const subtitle = title.appendChild(document.createElement("div"));
+        subtitle.className = "subtitle-text";
+        pageHeaderPlacement({ header }).titleElement(title);
+        expect(text.getAttribute("role")).toBe("heading");
+        expect(text.getAttribute("aria-level")).toBe("1");
+        expect(title.hasAttribute("role")).toBe(false);
+        expect(subtitle.hasAttribute("role")).toBe(false);
+    });
+
     it("puts the add button in the actions of the header by default, and leaves the others", () => {
         const header = document.createElement("section");
         const placement = pageHeaderPlacement({ header });

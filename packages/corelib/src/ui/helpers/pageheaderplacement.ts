@@ -34,8 +34,10 @@ export function pageHeaderPlacement(opt: PageHeaderPlacementOptions): {
             const header = getHeader();
             if (!header)
                 return;
-            title.setAttribute("role", "heading");
-            title.setAttribute("aria-level", "1");
+            // the text of the title, and not the subtitle under it, see DataGrid.setSubtitle, is the heading
+            const heading = title.querySelector<HTMLElement>(":scope > .title-text") ?? title;
+            heading.setAttribute("role", "heading");
+            heading.setAttribute("aria-level", "1");
             header.prepend(title);
         },
         buttonElement: (button, tb) => {

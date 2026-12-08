@@ -568,6 +568,20 @@ section.content-header>h1 {
   display: flex;
 }
 
+/* a subtitle under the title, e.g. the counts of the records, see DataGrid.setSubtitle of corelib */
+.grid-title:has(> .subtitle-text) {
+  flex-wrap: wrap;
+}
+
+.grid-title > .subtitle-text {
+  flex-basis: 100%;
+  margin-top: 0.25rem;
+  font-family: var(--bs-body-font-family);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  color: var(--bs-secondary-color);
+}
+
 .inline-action {
   cursor: pointer;
 }

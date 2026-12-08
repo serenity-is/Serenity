@@ -1,3 +1,9 @@
+## Unreleased
+
+### Features
+- `DataGrid.setSubtitle(content)` shows a short subtitle under the title of a grid, e.g. the counts of its records, in a `div.subtitle-text` inside the title element, so it goes where the title goes, e.g. the header of the page with `pageHeaderPlacement`. It is kept when the title changes, and shown once a grid without a title gets one. `pageHeaderPlacement` puts the `heading` role on the text of the title (`div.title-text`) now, instead of the whole title element, so the subtitle is not read as a part of the heading (Serenity.Corelib, Serenity.Extensions, Pro themes).
+- The order grid of Northwind Pro shows a subtitle under its title, e.g. *84 orders. 15 not shipped, 5 past the required date.*, of all the orders the filters match, which its new list service (`ProOrderService.List`) counts when the request has `IncludeStatusCounts` (StartSharp).
+
 ## 10.13.1 (2026-12-08)
 
 ### Features

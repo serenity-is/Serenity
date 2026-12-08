@@ -76,6 +76,52 @@ describe("DataGrid.titleElement", () => {
     });
 });
 
+describe("DataGrid.setSubtitle", () => {
+    it("puts the subtitle in the title element, after the text of the title", async () => {
+        const grid = await new TitledGrid({}).initAsync();
+        grid.setSubtitle("12 records");
+        const title = grid.domNode.querySelector(".grid-title");
+        expect(title.lastElementChild.classList.contains("subtitle-text")).toBe(true);
+        expect(title.querySelector(".subtitle-text").textContent).toBe("12 records");
+        expect(grid.getTitle()).toBe("Titled");
+    });
+
+    it("replaces the subtitle, and removes it for null or an empty string", async () => {
+        const grid = await new TitledGrid({}).initAsync();
+        grid.setSubtitle("one");
+        const strong = document.createElement("strong");
+        strong.textContent = "two";
+        grid.setSubtitle(strong);
+        expect(grid.domNode.querySelectorAll(".subtitle-text").length).toBe(1);
+        expect(grid.domNode.querySelector(".subtitle-text strong").textContent).toBe("two");
+        grid.setSubtitle("");
+        expect(grid.domNode.querySelector(".subtitle-text")).toBeNull();
+        grid.setSubtitle("three");
+        grid.setSubtitle(null);
+        expect(grid.domNode.querySelector(".subtitle-text")).toBeNull();
+    });
+
+    it("goes with the title where it is placed", async () => {
+        const target = document.createElement("div");
+        const grid = await new TitledGrid({ titleElement: target }).initAsync();
+        grid.setSubtitle("12 records");
+        expect(target.querySelector(".grid-title > .subtitle-text").textContent).toBe("12 records");
+        grid.destroy();
+        expect(target.querySelector(".subtitle-text")).toBeNull();
+    });
+
+    it("keeps the subtitle when the title changes, and shows it once a grid without a title has one", async () => {
+        const grid = await new DataGrid<any, any>({}).initAsync();
+        grid.setSubtitle("12 records");
+        expect(grid.domNode.querySelector(".subtitle-text")).toBeNull();
+        grid.setTitle("Later");
+        expect(grid.domNode.querySelector(".grid-title > .subtitle-text").textContent).toBe("12 records");
+        grid.setTitle("Changed");
+        expect(grid.domNode.querySelector(".grid-title > .subtitle-text").textContent).toBe("12 records");
+        expect(grid.getTitle()).toBe("Changed");
+    });
+});
+
 describe("DataGrid.buttonElement", () => {
     it("is passed to the toolbar, which places the buttons the callback moves", async () => {
         const target = document.createElement("div");

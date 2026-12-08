@@ -12511,6 +12511,8 @@ export declare class DataGrid<TItem, P = DataGridOptions> extends Widget<P> impl
     private automaticFlags;
     /** The title element. */
     protected titleDiv: Fluent;
+    /** The subtitle under the title, see {@link setSubtitle}. */
+    private _subtitle;
     /** The toolbar widget. */
     protected toolbar: Toolbar;
     /** The advanced filter bar widget. */
@@ -13058,6 +13060,14 @@ export declare class DataGrid<TItem, P = DataGridOptions> extends Widget<P> impl
      * @param value - The title text, or null to remove the title.
      */
     setTitle(value: RenderableContent): void;
+    /**
+     * Sets a short subtitle under the title of the grid, e.g. the counts of its records. It is a `div.subtitle-text`
+     * inside the title element, so it goes where the title goes, e.g. the header of the page, see
+     * pageHeaderPlacement. A grid without a title shows it once it has one.
+     * @param value - The subtitle, or null or an empty string to remove it.
+     */
+    setSubtitle(value: RenderableContent): void;
+    private renderSubtitle;
     /**
      * Returns the item type key for this grid.
      * @returns The item type key.
