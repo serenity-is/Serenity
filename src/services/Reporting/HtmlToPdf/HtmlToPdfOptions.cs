@@ -24,6 +24,9 @@ public class HtmlToPdfOptions : IHtmlToPdfOptions
     public string? Url { get; set; }
 
     /// <inheritdoc/>
+    public string? DefaultTitle { get; set; }
+
+    /// <inheritdoc/>
     public List<string> AdditionalUrls { get; set; }
 
     /// <inheritdoc/>

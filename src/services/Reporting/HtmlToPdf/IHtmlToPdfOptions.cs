@@ -11,6 +11,12 @@ public interface IHtmlToPdfOptions
     string? Url { get; set; }
 
     /// <summary>
+    /// The title of the PDF document if the page has no title of its own, e.g. the title of the report. A browser
+    /// uses the URL of the page as the title otherwise, which PDF viewers show. Only the Puppeteer converter uses it.
+    /// </summary>
+    string? DefaultTitle { get => null; set { } }
+
+    /// <summary>
     /// Optional list of URLs that should be converted and appended to the document
     /// </summary>
     List<string> AdditionalUrls { get; }

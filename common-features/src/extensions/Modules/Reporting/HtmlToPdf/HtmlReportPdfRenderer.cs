@@ -6,10 +6,15 @@ namespace Serenity.Reporting;
 /// <summary>
 /// Default implementation for <see cref="IHtmlReportPdfRenderer"/>
 /// </summary>
+/// <param name="htmlToPdfConverter">The HTML to PDF converter</param>
+/// <param name="renderUrlBuilder">The render URL builder</param>
+/// <param name="wkHtmlToPdfConverter">The WKHtmlToPdf converter, for the reports that request it</param>
+/// <param name="reportRegistry">The report registry, which tells the title of a report, see <see cref="GetDefaultTitle"/></param>
 public class HtmlReportPdfRenderer(
     IHtmlToPdfConverter htmlToPdfConverter,
     IHtmlReportRenderUrlBuilder renderUrlBuilder,
-    IWKHtmlToPdfConverter? wkHtmlToPdfConverter = null) : IHtmlReportPdfRenderer
+    IWKHtmlToPdfConverter? wkHtmlToPdfConverter = null,
+    IReportRegistry? reportRegistry = null) : IHtmlReportPdfRenderer
 {
     /// <summary>
     /// The environment settings used to resolve the internal URL of the web site.
@@ -35,6 +40,30 @@ public class HtmlReportPdfRenderer(
     /// The optional WKHtmlToPdf converter used when a report requests it.
     /// </summary>
     protected readonly IWKHtmlToPdfConverter? wkHtmlToPdfConverter = wkHtmlToPdfConverter;
+
+    /// <summary>
+    /// The optional report registry, which tells the title of a report.
+    /// </summary>
+    protected readonly IReportRegistry? reportRegistry = reportRegistry;
+
+    /// <summary>
+    /// Gets the title of the PDF document for a report whose page has no title of its own, which is the title of the
+    /// report in the registry, e.g. the one from its <see cref="DisplayNameAttribute"/>, if it is registered and has one.
+    /// The converter uses the URL of the page as the title otherwise.
+    /// </summary>
+    /// <param name="report">The report.</param>
+    /// <param name="renderOptions">The render options.</param>
+    protected virtual string? GetDefaultTitle(IReport report, ReportRenderOptions renderOptions)
+    {
+        if (reportRegistry is null || report is null)
+            return null;
+
+        var reportKey = string.IsNullOrEmpty(renderOptions?.ReportKey) ?
+            ReportRegistry.GetReportKey(report.GetType()) : renderOptions.ReportKey;
+
+        // only its title is read, the permission is checked where the report is created
+        return reportRegistry.GetReport(reportKey, validatePermission: false)?.Title.TrimToNull();
+    }
 
     /// <summary>
     /// Forwards the cookies from the render URL to the converter options.
@@ -65,6 +94,7 @@ public class HtmlReportPdfRenderer(
             var converterOptions = new HtmlToPdfOptions
             {
                 Url = renderUrl.Url,
+                DefaultTitle = GetDefaultTitle(report, renderOptions),
                 DisableLocalFileAccess = true
             };
 
