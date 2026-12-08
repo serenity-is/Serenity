@@ -1,3 +1,11 @@
+## Unreleased
+
+### Features
+- `EnumSelectFormatterAttribute` has a constructor that takes the enum type, e.g. `[EnumSelectFormatter(typeof(MeetingAttendeeType))]`, and sets `EnumKey` to its key, including one inferred from a module attribute, so it does not have to be written by hand (Serenity.Extensions).
+
+### Bugfixes
+- Opening a meeting showed *The enum type "Meeting.MeetingAttendeeType" was not found* errors, and the Attendee Type and Attendance Status columns of its attendee list were empty, as they still used the keys that the enums had before 10.7.0. They are set with `typeof` now, so they follow the key of the enum (Pro.Meeting).
+
 ## 10.13.0 (2026-12-08)
 
 ### Features

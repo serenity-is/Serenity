@@ -21,9 +21,12 @@ export class EnumSelectFormatter implements Formatter {
                 {Enum.getValues(enumType).map(x => {
                     const value = String(x);
                     const name = Enum.toString(enumType, x);
+                    // a member may declare a key of its own, or none, in which case its text is shown as it is, as in EnumEditor
+                    const textKey = Enum.getTextKey(enumType, x);
+                    const text = Enum.getText(enumType, x) ?? name;
                     return (
                         <option value={value} selected={value == ctx.value}>
-                            {localText("Enums." + this.props.enumKey + "." + name, name)}
+                            {textKey === "" ? text : localText(textKey ?? "Enums." + this.props.enumKey + "." + name, text)}
                         </option>
                     );
                 })}

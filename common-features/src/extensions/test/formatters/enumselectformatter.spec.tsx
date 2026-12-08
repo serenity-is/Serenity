@@ -1,4 +1,4 @@
-import { registerEnum } from "@serenity-is/corelib";
+import { addLocalText, registerEnum } from "@serenity-is/corelib";
 import { beforeEach, describe, expect, it } from "vitest";
 import { EnumSelectFormatter } from "../../Modules/Formatters/EnumSelectFormatter";
 
@@ -38,6 +38,19 @@ describe("EnumSelectFormatter", () => {
         expect(options.map(x => x.value)).toStrictEqual(["", "charts", "tables"]);
         expect(options.map(x => x.textContent)).toStrictEqual([options[0].textContent, "Charts", "Tables"]);
         expect(options.map(x => x.selected)).toStrictEqual([false, false, true]);
+    });
+
+    it("uses the member text keys and texts of the enum", () => {
+        const KeyedEnum = { Draft: "draft", Final: "final", Other: "other" } as const;
+        registerEnum(KeyedEnum, "My.KeyedEnum", {
+            enumKey: "KeyedEnum",
+            enumTextKeys: { draft: "My.Draft.Key", other: "" },
+            enumTexts: { other: "Something Else" }
+        });
+        addLocalText({ "My.Draft.Key": "Taslak", "Enums.KeyedEnum.Final": "Son" });
+        const select = new EnumSelectFormatter({ enumKey: "KeyedEnum", allowClear: false }).format({ value: "final" } as any) as HTMLElement;
+        const options = Array.from(select.querySelectorAll("option"));
+        expect(options.map(x => x.textContent)).toStrictEqual(["Taslak", "Son", "Something Else"]);
     });
 
     it("omits clear option when allowClear is false", () => {
