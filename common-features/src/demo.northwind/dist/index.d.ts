@@ -1310,6 +1310,8 @@ export declare class CustomerDialog<P = {}> extends EntityDialog<CustomerRow, P>
     protected loadResponse(data: any): void;
     protected loadEntity(entity: CustomerRow): void;
     protected onSaveSuccess(response: SaveResponse, initiator: SaveInitiator): void;
+    /** The grid of the Orders tab, which a subclass may replace with another that has a `customerID` property. */
+    protected getOrdersGridType(): any;
     protected renderContents(): any;
 }
 export declare class CustomerGrid<P = {}> extends EntityGrid<CustomerRow, P> {

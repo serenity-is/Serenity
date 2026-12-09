@@ -17,7 +17,7 @@ export class CustomerDialog<P = {}> extends EntityDialog<CustomerRow, P> impleme
 
     protected form = new CustomerForm(this);
 
-    declare private ordersGrid: CustomerOrdersGrid;
+    declare private ordersGrid: { customerID: string, openDialogsAsPanel?: boolean };
     declare private loadedState: string;
 
     protected override async deferredInit() {
@@ -60,8 +60,14 @@ export class CustomerDialog<P = {}> extends EntityDialog<CustomerRow, P> impleme
         reloadLookup('Northwind.Customer');
     }
 
+    /** The grid of the Orders tab, which a subclass may replace with another that has a `customerID` property. */
+    protected getOrdersGridType(): any {
+        return CustomerOrdersGrid;
+    }
+
     protected override renderContents(): any {
         const id = this.useIdPrefix();
+        const OrdersGrid = this.getOrdersGridType();
         return (
             <div id={id.Tabs} class="s-DialogContent">
                 <ul>
@@ -79,7 +85,7 @@ export class CustomerDialog<P = {}> extends EntityDialog<CustomerRow, P> impleme
                 <div id={id.TabNotes} class="tab-pane s-TabNotes">
                 </div>
                 <div id={id.TabOrders} class="tab-pane s-TabOrders">
-                    <CustomerOrdersGrid id={id.OrdersGrid} ref={grid => {
+                    <OrdersGrid id={id.OrdersGrid} ref={(grid: any) => {
                         this.ordersGrid = grid;
                         // force order dialog to open in Dialog mode instead of Panel mode
                         // which is set as default on OrderDialog with @panelAttribute
