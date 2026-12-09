@@ -13,7 +13,7 @@ public sealed class ShipperRow : Row<ShipperRow.RowFields>, IIdRow, INameRow
     [DisplayText("Company Name"), Size(40), NotNull, QuickSearch, NameProperty]
     public string? CompanyName { get => fields.CompanyName[this]; set => fields.CompanyName[this] = value; }
 
-    [DisplayText("Phone"), Size(24)]
+    [DisplayText("Phone"), Size(24), LookupInclude]
     public string? Phone { get => fields.Phone[this]; set => fields.Phone[this] = value; }
 
     public class RowFields : RowFieldsBase

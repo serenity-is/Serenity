@@ -16,7 +16,7 @@ public sealed class CustomerRow : Row<CustomerRow.RowFields>, IIdRow, INameRow
     [DisplayText("Company Name"), Size(40), NotNull, QuickSearch, LookupInclude, NameProperty]
     public string? CompanyName { get => fields.CompanyName[this]; set => fields.CompanyName[this] = value; }
 
-    [DisplayText("Contact Name"), Size(30), QuickSearch]
+    [DisplayText("Contact Name"), Size(30), QuickSearch, LookupInclude]
     public string? ContactName { get => fields.ContactName[this]; set => fields.ContactName[this] = value; }
 
     [DisplayText("Contact Title"), Size(30)]
@@ -25,7 +25,7 @@ public sealed class CustomerRow : Row<CustomerRow.RowFields>, IIdRow, INameRow
     [DisplayText("Address"), Size(60)]
     public string? Address { get => fields.Address[this]; set => fields.Address[this] = value; }
 
-    [DisplayText("City"), Size(15), AsyncLookupEditor(typeof(Lookups.CustomerCityLookup), CascadeFrom = "Country", AutoComplete = true)]
+    [DisplayText("City"), Size(15), AsyncLookupEditor(typeof(Lookups.CustomerCityLookup), CascadeFrom = "Country", AutoComplete = true), LookupInclude]
     public string? City { get => fields.City[this]; set => fields.City[this] = value; }
 
     [DisplayText("Region"), Size(15)]
@@ -34,7 +34,7 @@ public sealed class CustomerRow : Row<CustomerRow.RowFields>, IIdRow, INameRow
     [DisplayText("Postal Code"), Size(10)]
     public string? PostalCode { get => fields.PostalCode[this]; set => fields.PostalCode[this] = value; }
 
-    [DisplayText("Country"), Size(15), AsyncLookupEditor(typeof(Lookups.CustomerCountryLookup), AutoComplete = true)]
+    [DisplayText("Country"), Size(15), AsyncLookupEditor(typeof(Lookups.CustomerCountryLookup), AutoComplete = true), LookupInclude]
     public string? Country { get => fields.Country[this]; set => fields.Country[this] = value; }
 
     [DisplayText("Phone"), Size(24)]
