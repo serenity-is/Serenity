@@ -4550,6 +4550,7 @@ declare namespace webTexts {
             const LocalizationButton: string;
             const LocalizationConfirmation: string;
             const NewRecordTitle: string;
+            const SaveAndNewButton: string;
             const SaveButton: string;
             const SaveSuccessMessage: string;
             const UndeleteButton: string;
@@ -9200,6 +9201,8 @@ export declare const CommonActionKeys: {
     readonly Localization: "localization";
     /** The refresh button of a grid. */
     readonly Refresh: "refresh";
+    /** The save and new item of the save button of a dialog, which saves and loads a new record. */
+    readonly SaveAndNew: "save-and-new";
     /** The save button of a dialog, which saves and closes the dialog. */
     readonly SaveAndClose: "save-and-close";
     /** The select all button of a grid with row selection. */
@@ -9272,7 +9275,8 @@ export interface ToolButtonProps {
      * The items of a `menu` or `split` button. They are tool buttons themselves, so they have a title, icon,
      * action, `visible`, `disabled` and hotkey like the others, and `Toolbar.setActionHidden` and
      * `Toolbar.setActionDisabled` apply to them by their action. An item whose `kind` is `danger` is red and comes
-     * after a divider, as an item with a `separator` does. A menu none of whose items is shown is hidden.
+     * after a divider, as an item with a `separator` does. A menu none of whose items is shown is hidden,
+     * and a split button none of whose items is shown has no arrow, so it is a button.
      */
     items?: ToolButton[];
     /** Handler invoked when the button is clicked. */
@@ -14705,7 +14709,7 @@ export declare class EntityLocalizer {
 /**
  * Identifies how a save operation was initiated.
  */
-export type SaveInitiator = "save-and-close" | "apply-changes";
+export type SaveInitiator = "save-and-close" | "apply-changes" | "save-and-new";
 /**
  * Creates a toolbar button that saves the entity and closes the dialog.
  * @param opt - Optional overrides merged into the button definition.
@@ -14718,6 +14722,21 @@ export declare function saveAndCloseToolButton(opt?: ToolButton): ToolButton;
  * @returns Tool button definition.
  */
 export declare function applyChangesToolButton(opt?: ToolButton): ToolButton;
+/**
+ * Creates the item of the save button that saves the entity and loads a new one, see `saveSplitToolButton`.
+ * @param opt - Optional overrides merged into the button definition.
+ * @returns Tool button definition.
+ */
+export declare function saveAndNewToolButton(opt?: ToolButton): ToolButton;
+/**
+ * Makes a save button a split button, whose arrow opens the other ways of saving, e.g. the apply changes button as
+ * its "Save & Keep Open" item. An item that has a hint and no title, like the apply changes button, has its hint
+ * as its title, and the items have no icons and colors of their own.
+ * @param save - The save button, e.g. the result of `saveAndCloseToolButton`.
+ * @param items - The other buttons, e.g. the results of `applyChangesToolButton` and `saveAndNewToolButton`.
+ * @returns Tool button definition.
+ */
+export declare function saveSplitToolButton(save: ToolButton, items: ToolButton[]): ToolButton;
 /**
  * Creates a toolbar button that deletes the entity.
  * @param opt - Optional overrides merged into the button definition.
@@ -14761,8 +14780,24 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
     private _entityId;
     protected propertyItemsData: PropertyItemsData;
     protected propertyGrid: PropertyGrid;
+    /**
+     * The defaults of the entity dialogs, which an application can set in its script initialization.
+     */
+    static readonly defaultOptions: {
+        /**
+         * Whether the save and apply changes buttons of the dialogs are one split button: its main part saves and
+         * closes, and its arrow opens "Save & Keep Open", which is the apply changes button, and "Save & New". A
+         * dialog can tell it for itself by overriding `useSaveSplitButton`. Default is null, which is false.
+         */
+        saveSplitButton: boolean;
+    };
     protected saveAndCloseButton: Fluent;
     protected applyChangesButton: Fluent;
+    protected saveAndNewButton: Fluent;
+    /** A copy of the entity the dialog was opened with for a new record, which "Save & New" loads again. */
+    private newEntityTemplate;
+    /** Set by a dialog that opens this one to clone its record, whose values are not those of a new record. */
+    private loadingClone;
     protected deleteButton: Fluent;
     protected undeleteButton: Fluent;
     protected cloneButton: Fluent;
@@ -15177,10 +15212,27 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
      */
     protected showSaveSuccessMessage(response: SaveResponse, initiator?: SaveInitiator): void;
     /**
+     * Whether the save and apply changes buttons are one split button, see
+     * `EntityDialog.defaultOptions.saveSplitButton`, which a dialog can override for itself.
+     */
+    protected useSaveSplitButton(): boolean;
+    /**
+     * Whether the dialog offers "Save & New" for a new record, in the split save button. Override to return false
+     * for a dialog whose new records can't be started by the dialog alone, e.g. one that is opened with values
+     * that change from one record to the next.
+     */
+    protected canSaveAndNew(): boolean;
+    /**
+     * Returns the entity "Save & New" loads after saving: a copy of what the dialog was opened with for its new
+     * record, e.g. the ID of its master record, so the next one starts the same way.
+     */
+    protected getSaveAndNewEntity(): TItem;
+    /**
      * Returns the toolbar buttons for the entity dialog.
      * @returns Tool button definitions.
      */
     protected getToolbarButtons(): ToolButton[];
+    private getEntityToolbarButtons;
     /**
      * Returns a clone of the current entity with identity and state fields removed.
      * @returns The cloning entity.

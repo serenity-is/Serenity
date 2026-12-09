@@ -31,6 +31,8 @@ export const CommonActionKeys = {
     Localization: "localization",
     /** The refresh button of a grid. */
     Refresh: "refresh",
+    /** The save and new item of the save button of a dialog, which saves and loads a new record. */
+    SaveAndNew: "save-and-new",
     /** The save button of a dialog, which saves and closes the dialog. */
     SaveAndClose: "save-and-close",
     /** The select all button of a grid with row selection. */
@@ -114,7 +116,8 @@ export interface ToolButtonProps {
      * The items of a `menu` or `split` button. They are tool buttons themselves, so they have a title, icon,
      * action, `visible`, `disabled` and hotkey like the others, and `Toolbar.setActionHidden` and
      * `Toolbar.setActionDisabled` apply to them by their action. An item whose `kind` is `danger` is red and comes
-     * after a divider, as an item with a `separator` does. A menu none of whose items is shown is hidden.
+     * after a divider, as an item with a `separator` does. A menu none of whose items is shown is hidden,
+     * and a split button none of whose items is shown has no arrow, so it is a button.
      */
     items?: ToolButton[];
     /** Handler invoked when the button is clicked. */
@@ -195,7 +198,7 @@ function toolButtonType(tb: ToolButtonProps): ToolButtonType {
  * @returns The created item, a `button.dropdown-item.tool-item`.
  */
 export function ToolbarMenuItem(tb: ToolButtonProps): HTMLElement {
-    const title = tb.title instanceof Node ? tb.title.cloneNode(true) : (tb.title ?? tb.hint);
+    const title = tb.title instanceof Node ? tb.title.cloneNode(true) : (tb.title || tb.hint);
     const color = tb.kind && tb.kind !== "link" && tb.kind !== "outline" ? "text-" + tb.kind.replace(/^outline-/, "") : null;
     const item = <button type="button" class={["dropdown-item tool-item", color, tb.cssClass]}
         title={!!tb.hint && !!tb.title && tb.hint} onClick={e => {
@@ -209,6 +212,10 @@ export function ToolbarMenuItem(tb: ToolButtonProps): HTMLElement {
         {tb.icon && <i class={toolButtonIconClass(tb)} />}{title}
     </button> as HTMLElement;
     bindButtonState(item, tb);
+    if (tb.ref) {
+        tb.ref(item);
+        delete tb.ref;
+    }
     return item;
 }
 
@@ -621,7 +628,7 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
                 sinceDivider++;
             }
 
-            button.classList.toggle("no-items", shown === 0 && button.classList.contains("menu-tool-button"));
+            button.classList.toggle("no-items", shown === 0);
         }
     }
 
@@ -647,8 +654,8 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
             }
         }
 
-        const shown = (el: HTMLElement) => getComputedStyle(el).display !== "none" &&
-            !el.classList.contains("in-actions-menu") && !el.classList.contains("no-items");
+        const shown = (el: HTMLElement) => getComputedStyle(el).display !== "none" && !el.classList.contains("in-actions-menu") &&
+            !(el.classList.contains("no-items") && el.classList.contains("menu-tool-button"));
         this.mouseTrap.bind(tb.hotkey, function () {
             const target = elements.find(el => !el.classList.contains("tool-item") ? shown(el) :
                 shown(el) && !(el.parentElement as HTMLElement)?.hidden && shown(el.closest<HTMLElement>(".tool-button") ?? el));

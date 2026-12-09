@@ -4697,8 +4697,17 @@ button.toast-close-button {
 
 /* a button that is in the actions menu of its toolbar for now, and a menu none of whose items is shown */
 .tool-button.in-actions-menu,
-.tool-button.no-items {
+.menu-tool-button.no-items {
   display: none !important;
+}
+
+/* a split button none of whose items is shown has no arrow, so it is a button */
+.split-tool-button.no-items > .tool-button-caret {
+  display: none;
+}
+
+.split-tool-button.no-items > .button-inner {
+  padding-inline-end: 0.75rem;
 }
 
 .button-inner {

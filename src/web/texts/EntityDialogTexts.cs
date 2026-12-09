@@ -10,7 +10,8 @@ public static class EntityDialogTexts
     public static readonly LocalText SaveSuccessMessage = "Save success";
     public static readonly LocalText SaveButton = "Save";
     public static readonly LocalText UpdateButton = "Update";
-    public static readonly LocalText ApplyChangesButton = "Apply Changes";
+    public static readonly LocalText ApplyChangesButton = "Save & Keep Open";
+    public static readonly LocalText SaveAndNewButton = "Save & New";
     public static readonly LocalText DeleteButton = "Delete";
     public static readonly LocalText EditButton = "Edit";
     public static readonly LocalText LocalizationButton = "Localization";

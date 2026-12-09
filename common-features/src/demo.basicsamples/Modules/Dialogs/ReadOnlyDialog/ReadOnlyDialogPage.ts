@@ -35,14 +35,11 @@ export class ReadOnlyDialog extends SupplierDialog {
     protected override getToolbarButtons(): ToolButton[] {
         const buttons = super.getToolbarButtons();
 
-        buttons.splice(buttons.findIndex(x => x.action == CommonActionKeys.SaveAndClose), 1);
-        buttons.splice(buttons.findIndex(x => x.action == CommonActionKeys.ApplyChanges), 1);
-
         // We could also remove delete button here, but for demonstration 
         // purposes we'll hide it in another method (updateInterface)
-        // buttons.splice(buttons.indexOf(x => x.action == CommonActionKeys.Delete), 1);
 
-        return buttons;
+        // the apply changes button is not one of them when it is an item of a split save button
+        return buttons.filter(x => x.action != CommonActionKeys.SaveAndClose && x.action != CommonActionKeys.ApplyChanges);
     }
 
     /**

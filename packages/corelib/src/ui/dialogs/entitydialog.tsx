@@ -9,11 +9,11 @@ import { EditorUtils } from "../editors/editorutils";
 import { SubDialogHelper } from "../helpers/subdialoghelper";
 import { TabsExtensions } from "../helpers/tabsextensions";
 import { PropertyGrid, PropertyGridMode, PropertyGridOptions } from "../widgets/propertygrid";
-import { ToolButton } from "../widgets/toolbar";
+import { CommonActionKeys, ToolButton } from "../widgets/toolbar";
 import { Widget, WidgetProps } from "../widgets/widget";
 import { BaseDialog } from "./basedialog";
 import { EntityLocalizer, EntityLocalizerOptions } from "./entitylocalizer";
-import { SaveInitiator, applyChangesToolButton, cloneToolButton, deleteToolButton, editToolButton, localizationToolButton, saveAndCloseToolButton, undeleteToolButton } from "./entitytoolbuttons";
+import { SaveInitiator, applyChangesToolButton, cloneToolButton, deleteToolButton, editToolButton, localizationToolButton, saveAndCloseToolButton, saveAndNewToolButton, saveSplitToolButton, undeleteToolButton } from "./entitytoolbuttons";
 
 /**
  * Runs a callback that expects the entity to be loaded: at once, or for a dialog that defers its initialization and is
@@ -42,8 +42,25 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
     declare protected propertyItemsData: PropertyItemsData;
     declare protected propertyGrid: PropertyGrid;
 
+    /**
+     * The defaults of the entity dialogs, which an application can set in its script initialization.
+     */
+    public static readonly defaultOptions = {
+        /**
+         * Whether the save and apply changes buttons of the dialogs are one split button: its main part saves and
+         * closes, and its arrow opens "Save & Keep Open", which is the apply changes button, and "Save & New". A
+         * dialog can tell it for itself by overriding `useSaveSplitButton`. Default is null, which is false.
+         */
+        saveSplitButton: null as boolean
+    };
+
     declare protected saveAndCloseButton: Fluent;
     declare protected applyChangesButton: Fluent;
+    declare protected saveAndNewButton: Fluent;
+    /** A copy of the entity the dialog was opened with for a new record, which "Save & New" loads again. */
+    declare private newEntityTemplate: TItem;
+    /** Set by a dialog that opens this one to clone its record, whose values are not those of a new record. */
+    declare private loadingClone: boolean;
     declare protected deleteButton: Fluent;
     declare protected undeleteButton: Fluent;
     declare protected cloneButton: Fluent;
@@ -563,8 +580,12 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         this.onLoadingData(data);
         const entity = data.Entity || new Object();
         this.beforeLoadEntity(entity);
+        // what a new record was opened with, e.g. the ID of its master record, before it is edited
+        const template = !this.loadingClone ? { ...entity } : null;
+        this.loadingClone = false;
         this.loadEntity(entity);
         this.entity = entity;
+        this.newEntityTemplate = this.isNew() ? template : null;
         this.afterLoadEntity();
         EntityDialog.onAfterLoadEntity.notify({ dialog: this });
         this.onAfterLoadEntity.notify({ dialog: this });
@@ -995,10 +1016,61 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
     }
 
     /**
+     * Whether the save and apply changes buttons are one split button, see
+     * `EntityDialog.defaultOptions.saveSplitButton`, which a dialog can override for itself.
+     */
+    protected useSaveSplitButton(): boolean {
+        return EntityDialog.defaultOptions.saveSplitButton ?? false;
+    }
+
+    /**
+     * Whether the dialog offers "Save & New" for a new record, in the split save button. Override to return false
+     * for a dialog whose new records can't be started by the dialog alone, e.g. one that is opened with values
+     * that change from one record to the next.
+     */
+    protected canSaveAndNew(): boolean {
+        return true;
+    }
+
+    /**
+     * Returns the entity "Save & New" loads after saving: a copy of what the dialog was opened with for its new
+     * record, e.g. the ID of its master record, so the next one starts the same way.
+     */
+    protected getSaveAndNewEntity(): TItem {
+        return { ...this.newEntityTemplate };
+    }
+
+    /**
      * Returns the toolbar buttons for the entity dialog.
      * @returns Tool button definitions.
      */
     protected override getToolbarButtons(): ToolButton[] {
+        // EntityGridDialog borrows this method, and has none of the others
+        const buttons = EntityDialog.prototype.getEntityToolbarButtons.call(this) as ToolButton[];
+        if (!this.useSaveSplitButton?.())
+            return buttons;
+
+        const save = buttons.find(x => x.action === CommonActionKeys.SaveAndClose);
+        const apply = buttons.find(x => x.action === CommonActionKeys.ApplyChanges);
+        if (!save || !apply)
+            return buttons;
+
+        buttons.splice(buttons.indexOf(apply), 1);
+        buttons[buttons.indexOf(save)] = saveSplitToolButton(save, [apply, saveAndNewToolButton({
+            onClick: async () => {
+                if (!(await this.commitEdits()))
+                    return;
+                const entity = this.getSaveAndNewEntity();
+                this.save(() => this.loadResponse({ Entity: entity }), "save-and-new");
+            },
+            visible: () => this.isNew() && !this.isViewMode() && this.canSaveAndNew(),
+            disabled: () => !this.hasSavePermission() || this.readOnly,
+            ref: el => this.saveAndNewButton = Fluent(el)
+        })]);
+        return buttons;
+    }
+
+    private getEntityToolbarButtons(): ToolButton[] {
         return [
             saveAndCloseToolButton({
                 onClick: async () => {
@@ -1058,6 +1130,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
                     const cloneEntity = this.getCloningEntity();
                     const cloneDialog = Widget.create({ type: getInstanceType(this) })
                     SubDialogHelper.bubbleDataChange(SubDialogHelper.cascade(cloneDialog, this.domNode), this, true);
+                    (cloneDialog as any).loadingClone = true;
                     (cloneDialog as typeof this).loadEntityAndOpenDialog(cloneEntity, null);
                 },
                 visible: () => false,

@@ -25,6 +25,9 @@ export abstract class GridEditorDialog<TEntity, P = {}> extends EntityDialog<TEn
         this.toolbar.setActionHidden(CommonActionKeys.ApplyChanges, true);
     }
 
+    // the next record of an in-memory grid is started by the grid, which gives it its ID
+    protected override canSaveAndNew() { return false; }
+
     protected override saveHandler(options: ServiceOptions<SaveResponse>,
         callback: (response: SaveResponse) => void, initiator: SaveInitiator): PromiseLike<SaveResponse> {
         return this.onSave?.(options, callback, initiator);

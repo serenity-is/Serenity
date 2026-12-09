@@ -245,6 +245,7 @@ export declare abstract class GridEditorDialog<TEntity, P = {}> extends EntityDi
     onDelete: (options: ServiceOptions<DeleteResponse>, callback: (response: DeleteResponse) => void) => PromiseLike<DeleteResponse>;
     destroy(): void;
     protected updateInterface(): void;
+    protected canSaveAndNew(): boolean;
     protected saveHandler(options: ServiceOptions<SaveResponse>, callback: (response: SaveResponse) => void, initiator: SaveInitiator): PromiseLike<SaveResponse>;
     protected deleteHandler(options: ServiceOptions<DeleteResponse>, callback: (response: DeleteResponse) => void): PromiseLike<DeleteResponse>;
 }
@@ -409,17 +410,7 @@ export declare class ReportDialog<P extends ReportDialogOptions = ReportDialogOp
     protected loadReport(reportKey: string): void;
     protected updateInterface(): void;
     executeReport(target: string, ext: string, download: boolean): void;
-    protected getToolbarButtons(): ({
-        title: string;
-        cssClass: string;
-        onClick: () => void;
-        icon?: undefined;
-    } | {
-        title: string;
-        cssClass: string;
-        icon: string;
-        onClick: () => void;
-    })[];
+    protected getToolbarButtons(): ToolButton[];
     protected renderContents(): any;
 }
 export interface ReportDialogOptions {

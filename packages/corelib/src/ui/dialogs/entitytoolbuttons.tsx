@@ -4,7 +4,7 @@ import { ToolButton, CommonActionKeys } from "../widgets/toolbar";
 /**
  * Identifies how a save operation was initiated.
  */
-export type SaveInitiator = "save-and-close" | "apply-changes";
+export type SaveInitiator = "save-and-close" | "apply-changes" | "save-and-new";
 
 /**
  * Creates a toolbar button that saves the entity and closes the dialog.
@@ -38,6 +38,36 @@ export function applyChangesToolButton(opt?: ToolButton): ToolButton {
         iconColor: "purple",
         hotkey: 'alt+a',
         ...opt
+    }
+}
+
+/**
+ * Creates the item of the save button that saves the entity and loads a new one, see `saveSplitToolButton`.
+ * @param opt - Optional overrides merged into the button definition.
+ * @returns Tool button definition.
+ */
+export function saveAndNewToolButton(opt?: ToolButton): ToolButton {
+    return {
+        title: EntityDialogTexts.SaveAndNewButton,
+        action: CommonActionKeys.SaveAndNew,
+        cssClass: 'save-and-new-button',
+        ...opt
+    }
+}
+
+/**
+ * Makes a save button a split button, whose arrow opens the other ways of saving, e.g. the apply changes button as
+ * its "Save & Keep Open" item. An item that has a hint and no title, like the apply changes button, has its hint
+ * as its title, and the items have no icons and colors of their own.
+ * @param save - The save button, e.g. the result of `saveAndCloseToolButton`.
+ * @param items - The other buttons, e.g. the results of `applyChangesToolButton` and `saveAndNewToolButton`.
+ * @returns Tool button definition.
+ */
+export function saveSplitToolButton(save: ToolButton, items: ToolButton[]): ToolButton {
+    return {
+        ...save,
+        type: "split",
+        items: items.filter(x => x).map(({ icon, iconColor, ...item }) => ({ ...item, title: item.title || item.hint, hint: null as string }))
     }
 }
 

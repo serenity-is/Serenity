@@ -50,7 +50,7 @@ export class PhoneEditor<P extends PhoneEditorOptions = PhoneEditorOptions> exte
     }
 
     override set_value(value: string) {
-        (this.domNode as HTMLInputElement).value = value;
+        (this.domNode as HTMLInputElement).value = value ?? "";
     }
 
     static validate(phone: string, isMultiple: boolean) {
