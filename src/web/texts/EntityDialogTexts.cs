@@ -17,6 +17,9 @@ public static class EntityDialogTexts
     public static readonly LocalText LocalizationButton = "Localization";
     public static readonly LocalText LocalizationBack = "Back to Form";
     public static readonly LocalText LocalizationConfirmation = "Save changes to translations?";
+    public static readonly LocalText KeepEditingButton = "Keep editing";
+    public static readonly LocalText UnsavedChangesMessage = "You have unsaved changes.";
+    public static readonly LocalText DiscardConfirmation = "You have unsaved changes. Discard them?";
     public static readonly LocalText NewRecordTitle = "New {0}";
     public static readonly LocalText EditRecordTitle = "Edit {0}{1}";
     public static readonly LocalText ViewRecordTitle = "View {0}{1}";

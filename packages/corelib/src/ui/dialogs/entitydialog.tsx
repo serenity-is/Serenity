@@ -1,4 +1,4 @@
-import { Authorization, DeleteRequest, DeleteResponse, EntityDialogTexts, Fluent, LanguageList, RetrieveColumnSelection, RetrieveRequest, RetrieveResponse, SaveRequest, SaveResponse, ServiceOptions, TranslationConfig, UndeleteRequest, UndeleteResponse, confirmDialog, getInstanceType, getTypeFullName, localText, notifySuccess, nsSerenity, serviceCall, stringFormat, type PropertyItem, type PropertyItemsData, nowOrThen, type RenderableContent } from "../../base";
+import { Authorization, ButtonTexts, DeleteRequest, DeleteResponse, EntityDialogTexts, Fluent, LanguageList, RetrieveColumnSelection, RetrieveRequest, RetrieveResponse, SaveRequest, SaveResponse, ServiceOptions, TranslationConfig, UndeleteRequest, UndeleteResponse, confirmDialog, getInstanceType, getTypeFullName, localText, notifySuccess, nsSerenity, serviceCall, stringFormat, type PropertyItem, type PropertyItemsData, nowOrThen, type RenderableContent } from "../../base";
 import { PubSub } from "../../base/pubsub";
 import { ValidationHelper, canLoadScriptData, getFormData, getFormDataAsync, validatorAbortHandler } from "../../compat";
 import { IEditDialog, IReadOnly } from "../../interfaces";
@@ -25,6 +25,13 @@ function afterLoad(dialog: Widget<any>, callback: () => void) {
         callback();
     else
         dialog.initAsync().then(() => dialog.domNode && callback(), () => { });
+}
+
+/** The arguments of the handler of `EntityDialog.enableUnsavedChangesGuard`. */
+export interface UnsavedChangesGuardArgs {
+    dialog: EntityDialog<any, any>;
+    /** Set to true to leave the dialog without the guard. */
+    cancel: boolean;
 }
 
 /**
@@ -58,8 +65,45 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
          * title bar, next to the title, and the delete button in the actions menu of the toolbar. A dialog can tell
          * it for itself by overriding `useButtonPlacement`. Default is null, which is false.
          */
-        buttonPlacement: null as boolean
+        buttonPlacement: null as boolean,
+        /**
+         * Whether the dialogs keep a record with unsaved changes from being left by mistake: closing such a dialog
+         * shows "Keep editing" and "Discard changes" in place of its cancel button, with a message, and every
+         * further try shakes "Discard changes"; a dialog with no cancel button in its footer asks to discard in a
+         * confirmation. Leaving the page asks too. A dialog can tell it for itself by overriding
+         * `useUnsavedChangesGuard`. Default is null, which is false. `EntityDialog.enableUnsavedChangesGuard` turns
+         * it on with a handler that can leave some dialogs out.
+         */
+        unsavedChangesGuard: null as boolean
     };
+
+    private static unsavedChangesGuardHandler: (args: UnsavedChangesGuardArgs) => void;
+
+    /**
+     * Turns the guard of the unsaved changes on for the entity dialogs, see
+     * `EntityDialog.defaultOptions.unsavedChangesGuard`. A handler can leave a dialog out by setting `cancel`, e.g.
+     * by its type; a dialog class can do so itself by overriding `useUnsavedChangesGuard`.
+     * @param handler - Called once for each dialog that is created.
+     */
+    public static enableUnsavedChangesGuard(handler?: (args: UnsavedChangesGuardArgs) => void): void {
+        EntityDialog.defaultOptions.unsavedChangesGuard = true;
+        if (handler) {
+            const prev = EntityDialog.unsavedChangesGuardHandler;
+            EntityDialog.unsavedChangesGuardHandler = prev ? (args => { prev(args); if (!args.cancel) handler(args); }) : handler;
+        }
+    }
+
+    /** Whether the guard is used by the dialog, as its handler told when it was first asked. */
+    declare private unsavedGuardUsed: boolean;
+
+    /** What the dialog would save, as it was when its record was loaded, see `hasUnsavedChanges`. */
+    declare private unsavedGuardState: string;
+    /** Whether the guard of the unsaved changes is shown in the footer. */
+    declare private unsavedGuardShown: boolean;
+    /** What "Discard changes" does instead of closing the dialog, see `leaveGuarded`. */
+    declare private unsavedGuardLeave: () => void;
+    declare private unsavedGuardMessage: HTMLElement;
+    declare private unsavedGuardUnload: (e: BeforeUnloadEvent) => void;
 
     declare protected saveAndCloseButton: Fluent;
     declare protected applyChangesButton: Fluent;
@@ -167,6 +211,12 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
      * Cleans up the property grid, localizer, and toolbar buttons.
      */
     override destroy(): void {
+        if (this.unsavedGuardUnload) {
+            window.removeEventListener("beforeunload", this.unsavedGuardUnload);
+            delete this.unsavedGuardUnload;
+        }
+        delete this.unsavedGuardLeave;
+        delete this.unsavedGuardMessage;
         this.onAfterLoadEntity?.clear();
         this.propertyGrid?.destroy();
         delete this.propertyGrid;
@@ -317,6 +367,8 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
             service: this.getDeleteServiceMethod(),
             request: request,
             onSuccess: response => {
+                this.unsavedGuardState = null;
+                this.hideUnsavedChangesGuard?.();
                 this.onDeleteSuccess(response);
                 callback?.(response);
                 Fluent.trigger(this.domNode, "ondatachange", {
@@ -605,6 +657,151 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         this.afterLoadEntity();
         EntityDialog.onAfterLoadEntity.notify({ dialog: this });
         this.onAfterLoadEntity.notify({ dialog: this });
+        // EntityGridDialog borrows this method and the ones that save and delete, and has no guard
+        this.resetUnsavedChanges?.();
+    }
+
+    /**
+     * Whether the dialog keeps its record from being left with unsaved changes, see
+     * `EntityDialog.defaultOptions.unsavedChangesGuard`, which a dialog can override for itself.
+     */
+    protected useUnsavedChangesGuard(): boolean {
+        if (this.unsavedGuardUsed != null)
+            return this.unsavedGuardUsed;
+        if (!EntityDialog.defaultOptions.unsavedChangesGuard)
+            return false;
+        const args: UnsavedChangesGuardArgs = { dialog: this, cancel: false };
+        EntityDialog.unsavedChangesGuardHandler?.(args);
+        return this.unsavedGuardUsed = !args.cancel;
+    }
+
+    /**
+     * Returns what tells the unsaved changes of the dialog: what it would save, as a string, which is compared with
+     * the one taken when the record was loaded. Override to add what is edited outside the form.
+     */
+    protected getUnsavedChangesState(): string {
+        try {
+            return JSON.stringify(this.getSaveEntity());
+        }
+        catch {
+            return null;
+        }
+    }
+
+    /**
+     * Takes what the dialog would save now as its saved state, so it has no unsaved changes until it is edited
+     * again. It is called when a record is loaded; call it after changing the form in code, e.g. after a value is
+     * saved by a service of its own and put into the form.
+     */
+    protected resetUnsavedChanges(): void {
+        this.unsavedGuardState = this.useUnsavedChangesGuard?.() ? this.getUnsavedChangesState() : null;
+        this.hideUnsavedChangesGuard();
+    }
+
+    /**
+     * Whether the dialog has changes that are not saved. It is false for a dialog without the guard, see
+     * `useUnsavedChangesGuard`, and after a save or a delete until a record is loaded again.
+     */
+    public hasUnsavedChanges(): boolean {
+        if (this.unsavedGuardState == null || !this.domNode || this.readOnly || this.isViewMode())
+            return false;
+        return this.getUnsavedChangesState() !== this.unsavedGuardState;
+    }
+
+    /**
+     * Runs an action that leaves the record of the dialog, e.g. one that loads another record into it: at once when
+     * there are no unsaved changes, and otherwise when "Discard changes" of the guard is clicked.
+     * @param leave - The action; null closes the dialog.
+     * @param result - The result the dialog is closed with when there is no action.
+     */
+    public leaveGuarded(leave?: () => void, result?: string): void {
+        leave ??= () => this.dialogClose(result);
+        if (!this.hasUnsavedChanges()) {
+            leave();
+            return;
+        }
+
+        const discard = () => {
+            this.unsavedGuardState = null;
+            this.hideUnsavedChangesGuard?.();
+            leave();
+        };
+
+        if (!this.footerTools?.querySelector(".tool-button[data-action='" + CommonActionKeys.DiscardChanges + "']")) {
+            confirmDialog(EntityDialogTexts.DiscardConfirmation, discard);
+            return;
+        }
+
+        this.unsavedGuardLeave = discard;
+        if (!this.unsavedGuardMessage) {
+            this.unsavedGuardMessage = <span class="s-unsaved-changes-message" role="status">
+                {EntityDialogTexts.UnsavedChangesMessage}</span> as HTMLElement;
+            this.footerTools.prepend(this.unsavedGuardMessage);
+        }
+        this.unsavedGuardMessage.hidden = false;
+        const shown = this.unsavedGuardShown;
+        this.unsavedGuardShown = true;
+        this.footerTools.classList.add("s-unsaved-changes-guard");
+        !shown && this.updateInterface();
+
+        // each try to leave shakes the button that would do it
+        this.footerTools.classList.remove("s-nudge");
+        void this.footerTools.offsetWidth;
+        this.footerTools.classList.add("s-nudge");
+
+        // the safe choice has the focus, so that Enter never discards; the two can be reached and pressed by the
+        // keyboard, as they answer a question
+        for (const action of [CommonActionKeys.KeepEditing, CommonActionKeys.DiscardChanges]) {
+            const button = this.footerTools.querySelector<HTMLElement>(".tool-button[data-action='" + action + "']");
+            if (!button || button.tabIndex === 0)
+                continue;
+            button.tabIndex = 0;
+            button.setAttribute("role", "button");
+            button.addEventListener("keydown", e => {
+                if (e.key !== "Enter" && e.key !== " ")
+                    return;
+                e.preventDefault();
+                button.click();
+            });
+        }
+        !shown && this.footerTools.querySelector<HTMLElement>(
+            ".tool-button[data-action='" + CommonActionKeys.KeepEditing + "']")?.focus();
+    }
+
+    /** Hides the guard of the unsaved changes, as "Keep editing" does. */
+    protected hideUnsavedChangesGuard(): void {
+        delete this.unsavedGuardLeave;
+        if (!this.unsavedGuardShown)
+            return;
+        this.unsavedGuardShown = false;
+        this.unsavedGuardMessage && (this.unsavedGuardMessage.hidden = true);
+        this.footerTools?.classList.remove("s-unsaved-changes-guard", "s-nudge");
+        this.domNode && this.updateInterface();
+    }
+
+    protected override initDialog(): void {
+        super.initDialog();
+
+        if (!this.useUnsavedChangesGuard?.())
+            return;
+
+        this.onClose((result, e) => {
+            // a dialog that is closed by its save or delete, e.g. one of a grid editor that saves into its grid
+            if (result === "save-and-close" || result === "save" || result === "delete" || result === "done" ||
+                !this.hasUnsavedChanges())
+                return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            this.leaveGuarded(null, result);
+        }, { before: true });
+
+        this.unsavedGuardUnload = e => {
+            if (!this.domNode?.isConnected || this.domNode.closest("[hidden]") || !this.hasUnsavedChanges())
+                return;
+            e.preventDefault();
+            e.returnValue = "";
+        };
+        window.addEventListener("beforeunload", this.unsavedGuardUnload);
     }
 
     /**
@@ -928,6 +1125,9 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         const opt: ServiceOptions<SaveResponse> = {};
         opt.service = this.isEditMode() ? this.getUpdateServiceMethod() : this.getCreateServiceMethod();
         opt.onSuccess = response => {
+            // what was edited is saved; a record that is loaded next takes its state again
+            this.unsavedGuardState = null;
+            this.hideUnsavedChangesGuard?.();
             this.onSaveSuccess(response, initiator);
             callback?.(response);
             Fluent.trigger(this.domNode, "ondatachange", {
@@ -999,8 +1199,14 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
      * @returns A promise resolving to the save response.
      */
     protected save_submitHandler(callback: (response: SaveResponse) => void, initiator: SaveInitiator): PromiseLike<SaveResponse> {
-        const options = this.getSaveOptions(callback, initiator);
-        return this.saveHandler(options, callback, initiator);
+        // what was edited is saved when the callback is called, also by a save handler that calls no service
+        const saved = (response: SaveResponse) => {
+            this.unsavedGuardState = null;
+            this.hideUnsavedChangesGuard?.();
+            callback?.(response);
+        };
+        const options = this.getSaveOptions(saved, initiator);
+        return this.saveHandler(options, saved, initiator);
     }
 
     /**
@@ -1082,7 +1288,29 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
             // delete is the last item of the actions menu
             if (save) {
                 Object.assign(save, { placement: "footer", kind: "primary" } satisfies ToolButton);
-                buttons.splice(buttons.indexOf(save), 0, cancelToolButton({ onClick: () => this.dialogClose("cancel") }));
+                const guard = !!this.useUnsavedChangesGuard?.();
+                buttons.splice(buttons.indexOf(save), 0, cancelToolButton({
+                    onClick: () => this.dialogClose("cancel"),
+                    visible: () => !this.unsavedGuardShown
+                }));
+                // the guard of the unsaved changes takes the place of the cancel button
+                guard && buttons.splice(buttons.indexOf(save), 0, {
+                    title: EntityDialogTexts.KeepEditingButton,
+                    action: CommonActionKeys.KeepEditing,
+                    cssClass: "keep-editing-button",
+                    kind: "outline",
+                    placement: "footer",
+                    visible: () => !!this.unsavedGuardShown,
+                    onClick: () => this.hideUnsavedChangesGuard()
+                }, {
+                    title: ButtonTexts.Discard,
+                    action: CommonActionKeys.DiscardChanges,
+                    cssClass: "discard-changes-button",
+                    kind: "danger",
+                    placement: "footer",
+                    visible: () => !!this.unsavedGuardShown,
+                    onClick: () => this.unsavedGuardLeave?.()
+                });
             }
             apply && Object.assign(apply, { placement: "footer", kind: "outline" } satisfies ToolButton);
             const del = buttons.find(x => x.action === CommonActionKeys.Delete);

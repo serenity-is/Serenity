@@ -32,6 +32,10 @@ export const CommonActionKeys = {
     IncludeDeleted: "include-deleted",
     /** The cancel button of a dialog, which closes it without saving. */
     Cancel: "cancel",
+    /** The button that discards the unsaved changes of a dialog and leaves it, see `EntityDialog.useUnsavedChangesGuard`. */
+    DiscardChanges: "discard-changes",
+    /** The button that goes back to a dialog with unsaved changes, see `EntityDialog.useUnsavedChangesGuard`. */
+    KeepEditing: "keep-editing",
     /** The localization button of a dialog. */
     Localization: "localization",
     /** The refresh button of a grid. */

@@ -29,7 +29,9 @@ export class CustomerDialog<P = {}> extends EntityDialog<CustomerRow, P> impleme
 
     override initDialog() {
         super.initDialog();
-        DialogUtils.pendingChangesConfirmation(this.domNode, () => this.getSaveState() != this.loadedState);
+        // a dialog with the guard of the unsaved changes, see useUnsavedChangesGuard, has it instead
+        if (!this.useUnsavedChangesGuard())
+            DialogUtils.pendingChangesConfirmation(this.domNode, () => this.getSaveState() != this.loadedState);
     }
 
     getSaveState() {

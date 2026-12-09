@@ -60,6 +60,9 @@ namespace webTexts {
             export const LocalizationBack: string;
             export const LocalizationButton: string;
             export const LocalizationConfirmation: string;
+            export const KeepEditingButton: string;
+            export const UnsavedChangesMessage: string;
+            export const DiscardConfirmation: string;
             export const NewRecordTitle: string;
             export const SaveAndNewButton: string;
             export const SaveButton: string;

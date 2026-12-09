@@ -4567,6 +4567,9 @@ declare namespace webTexts {
             const LocalizationBack: string;
             const LocalizationButton: string;
             const LocalizationConfirmation: string;
+            const KeepEditingButton: string;
+            const UnsavedChangesMessage: string;
+            const DiscardConfirmation: string;
             const NewRecordTitle: string;
             const SaveAndNewButton: string;
             const SaveButton: string;
@@ -9219,6 +9222,10 @@ export declare const CommonActionKeys: {
     readonly IncludeDeleted: "include-deleted";
     /** The cancel button of a dialog, which closes it without saving. */
     readonly Cancel: "cancel";
+    /** The button that discards the unsaved changes of a dialog and leaves it, see `EntityDialog.useUnsavedChangesGuard`. */
+    readonly DiscardChanges: "discard-changes";
+    /** The button that goes back to a dialog with unsaved changes, see `EntityDialog.useUnsavedChangesGuard`. */
+    readonly KeepEditing: "keep-editing";
     /** The localization button of a dialog. */
     readonly Localization: "localization";
     /** The refresh button of a grid. */
@@ -14932,6 +14939,12 @@ export declare function localizationToolButton(opt?: ToolButton): ToolButton;
  * @returns Tool button definition.
  */
 export declare function cloneToolButton(opt?: ToolButton): ToolButton;
+/** The arguments of the handler of `EntityDialog.enableUnsavedChangesGuard`. */
+export interface UnsavedChangesGuardArgs {
+    dialog: EntityDialog<any, any>;
+    /** Set to true to leave the dialog without the guard. */
+    cancel: boolean;
+}
 /**
  * Base dialog for editing entities, integrating property grids, save/delete
  * operations, localization, and toolbar buttons.
@@ -14962,7 +14975,34 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
          * it for itself by overriding `useButtonPlacement`. Default is null, which is false.
          */
         buttonPlacement: boolean;
+        /**
+         * Whether the dialogs keep a record with unsaved changes from being left by mistake: closing such a dialog
+         * shows "Keep editing" and "Discard changes" in place of its cancel button, with a message, and every
+         * further try shakes "Discard changes"; a dialog with no cancel button in its footer asks to discard in a
+         * confirmation. Leaving the page asks too. A dialog can tell it for itself by overriding
+         * `useUnsavedChangesGuard`. Default is null, which is false. `EntityDialog.enableUnsavedChangesGuard` turns
+         * it on with a handler that can leave some dialogs out.
+         */
+        unsavedChangesGuard: boolean;
     };
+    private static unsavedChangesGuardHandler;
+    /**
+     * Turns the guard of the unsaved changes on for the entity dialogs, see
+     * `EntityDialog.defaultOptions.unsavedChangesGuard`. A handler can leave a dialog out by setting `cancel`, e.g.
+     * by its type; a dialog class can do so itself by overriding `useUnsavedChangesGuard`.
+     * @param handler - Called once for each dialog that is created.
+     */
+    static enableUnsavedChangesGuard(handler?: (args: UnsavedChangesGuardArgs) => void): void;
+    /** Whether the guard is used by the dialog, as its handler told when it was first asked. */
+    private unsavedGuardUsed;
+    /** What the dialog would save, as it was when its record was loaded, see `hasUnsavedChanges`. */
+    private unsavedGuardState;
+    /** Whether the guard of the unsaved changes is shown in the footer. */
+    private unsavedGuardShown;
+    /** What "Discard changes" does instead of closing the dialog, see `leaveGuarded`. */
+    private unsavedGuardLeave;
+    private unsavedGuardMessage;
+    private unsavedGuardUnload;
     protected saveAndCloseButton: Fluent;
     protected applyChangesButton: Fluent;
     protected saveAndNewButton: Fluent;
@@ -15197,6 +15237,37 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
      * @param data - The retrieve response data.
      */
     protected loadResponse(data: any): void;
+    /**
+     * Whether the dialog keeps its record from being left with unsaved changes, see
+     * `EntityDialog.defaultOptions.unsavedChangesGuard`, which a dialog can override for itself.
+     */
+    protected useUnsavedChangesGuard(): boolean;
+    /**
+     * Returns what tells the unsaved changes of the dialog: what it would save, as a string, which is compared with
+     * the one taken when the record was loaded. Override to add what is edited outside the form.
+     */
+    protected getUnsavedChangesState(): string;
+    /**
+     * Takes what the dialog would save now as its saved state, so it has no unsaved changes until it is edited
+     * again. It is called when a record is loaded; call it after changing the form in code, e.g. after a value is
+     * saved by a service of its own and put into the form.
+     */
+    protected resetUnsavedChanges(): void;
+    /**
+     * Whether the dialog has changes that are not saved. It is false for a dialog without the guard, see
+     * `useUnsavedChangesGuard`, and after a save or a delete until a record is loaded again.
+     */
+    hasUnsavedChanges(): boolean;
+    /**
+     * Runs an action that leaves the record of the dialog, e.g. one that loads another record into it: at once when
+     * there are no unsaved changes, and otherwise when "Discard changes" of the guard is clicked.
+     * @param leave - The action; null closes the dialog.
+     * @param result - The result the dialog is closed with when there is no action.
+     */
+    leaveGuarded(leave?: () => void, result?: string): void;
+    /** Hides the guard of the unsaved changes, as "Keep editing" does. */
+    protected hideUnsavedChangesGuard(): void;
+    protected initDialog(): void;
     /**
      * Loads an entity into the property grid.
      * @param entity - The entity to load.
