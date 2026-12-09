@@ -1439,7 +1439,8 @@ input[type=checkbox].editor,
   margin-inline-end: var(--s-col-gap);
 }
 
-.s-vertical-form .field:has(> input[type=checkbox].editor.label-on-end.align-with-editors)::before {
+.s-vertical-form .field:has(> input[type=checkbox].editor.label-on-end.align-with-editors)::before,
+.s-labels-top .field:has(> input[type=checkbox].editor.label-on-end.align-with-editors)::before {
   display: none;
 }
 
@@ -1763,26 +1764,31 @@ form,
   flex: 1 1 auto;
 }
 
-.s-vertical-form .field {
+.s-vertical-form .field,
+.s-labels-top .field {
   flex-wrap: wrap;
 }
 
-.s-vertical-form .field .select2-container {
+.s-vertical-form .field .select2-container,
+.s-labels-top .field .select2-container {
   flex: 1 1 0.01%;
 }
 
-.s-vertical-form .field .caption {
+.s-vertical-form .field .caption,
+.s-labels-top .field .caption {
   flex: 0 0 100%;
   width: auto;
 }
 
-.s-vertical-form .field .caption {
+.s-vertical-form .field .caption,
+.s-labels-top .field .caption {
   display: flex;
   text-align: left;
   padding-top: 0px;
 }
 
-.s-vertical-form .caption sup {
+.s-vertical-form .caption sup,
+.s-labels-top .caption sup {
   order: 2;
 }
 

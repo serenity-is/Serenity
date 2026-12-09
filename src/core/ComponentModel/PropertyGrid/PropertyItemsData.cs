@@ -34,4 +34,12 @@ public class PropertyItemsData
     [JsonPropertyName("recordViews")]
     [Newtonsoft.Json.JsonProperty("recordViews")]
     public List<RecordViewInfo>? RecordViews { get; set; }
+
+    /// <summary>
+    /// Where the labels of the fields of the form are, from the <see cref="LabelPlacementAttribute"/> on the class, see
+    /// <see cref="LabelPlacements"/>. Null leaves it to the default of the client.
+    /// </summary>
+    [JsonPropertyName("labelPlacement")]
+    [Newtonsoft.Json.JsonProperty("labelPlacement")]
+    public string? LabelPlacement { get; set; }
 }

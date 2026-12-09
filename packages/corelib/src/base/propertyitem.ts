@@ -260,6 +260,11 @@ export interface PropertyItemsData {
      * {@link PropertyItem.recordViews}.
      */
     recordViews?: RecordViewInfo[];
+    /**
+     * Where the labels of the fields of the form are, from the `LabelPlacementAttribute` on the form class: "side",
+     * beside the editors, or "top", over them. Without it, `PropertyGrid.defaultOptions.labelPlacement` applies.
+     */
+    labelPlacement?: "side" | "top";
 }
 
 /**

@@ -480,6 +480,15 @@ export class PropertyGrid<P extends PropertyGridOptions = PropertyGridOptions> e
     // whatever Widget.defaultDeferInit says
     static override[Symbol.typeInfo] = this.registerClass(nsSerenity, [Attributes.deferInit(false)]);
 
+    /**
+     * The defaults of the options of the property grids of an application, which a script that runs before they are
+     * created may change, e.g. `PropertyGrid.defaultOptions.labelPlacement = "top";`
+     */
+    public static readonly defaultOptions = {
+        /** Where the labels of the fields are when a property grid does not say: beside the editors unless set to "top". */
+        labelPlacement: null as "side" | "top"
+    };
+
     declare private fieldElements: PropertyFieldElement[];
     /** What the conditions made of the fields that have some, when they were last applied. */
     declare private conditionStates: Map<PropertyFieldElement, PropertyFieldConditionState>;
@@ -493,6 +502,9 @@ export class PropertyGrid<P extends PropertyGridOptions = PropertyGridOptions> e
     protected override renderContents(): any {
 
         this.domNode.classList.add('s-PropertyGrid');
+        // the themes put the labels over the editors for this class
+        this.domNode.classList.toggle('s-labels-top',
+            (this.options.labelPlacement ?? PropertyGrid.defaultOptions.labelPlacement) === "top");
         this.options.mode ??= PropertyGridMode.insert;
         this.fieldElements = [];
 
@@ -1145,4 +1157,10 @@ export interface PropertyGridOptions {
      * (false); {@link PropertyGrid.getEditorsLoading} waits for the ones that defer it.
      */
     deferInit?: boolean;
+    /**
+     * Where the labels of the fields are: "side", beside the editors, or "top", over them, which suits a form whose
+     * fields are in columns. Without it, `PropertyGrid.defaultOptions.labelPlacement` applies. A dialog passes the one
+     * of its form, see `LabelPlacementAttribute`.
+     */
+    labelPlacement?: "side" | "top";
 }

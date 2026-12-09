@@ -114,6 +114,11 @@ public abstract partial class PropertyItemsScript(string scriptName, Type type,
         if (recordViews.Count > 0)
             data.RecordViews = [.. recordViews.Select(x => RecordViewInfo.FromAttribute(x))];
 
+        // where the labels of the form are, when its class says
+        var labelPlacement = type.GetCustomAttribute<LabelPlacementAttribute>(inherit: true)?.Value;
+        if (!string.IsNullOrEmpty(labelPlacement))
+            data.LabelPlacement = labelPlacement;
+
         if (typeof(ICustomizePropertyItems).IsAssignableFrom(type))
         {
             var instance = ActivatorUtilities.CreateInstance(

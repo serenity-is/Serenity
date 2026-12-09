@@ -210,7 +210,9 @@ export class PropertyDialog<TItem, P> extends BaseDialog<P> {
             mode: 1,
             localTextPrefix: 'Forms.' + this.getFormKey() + '.',
             // the editors of a dialog that defers its initialization may defer their initialization too, e.g. load their lookups
-            deferInit: this.usesDeferredInit
+            deferInit: this.usesDeferredInit,
+            // the one of the form class, if it has a LabelPlacementAttribute
+            labelPlacement: this.propertyItemsData?.labelPlacement
         };
     }
 

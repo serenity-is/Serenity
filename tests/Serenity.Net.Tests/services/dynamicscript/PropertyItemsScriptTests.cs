@@ -189,6 +189,37 @@ public class PropertyItemsScriptTests
     }
 
     [Fact]
+    public void Compact_WithLabelPlacement_AddsItAsTheSixthEntry()
+    {
+        var result = PropertyItemsScript.Compact([
+            ("Form.A", new PropertyItemsData { Items = [new PropertyItem { Name = "A" }], LabelPlacement = "top" }),
+            ("Form.B", new PropertyItemsData { Items = [new PropertyItem { Name = "B" }] })
+        ]);
+
+        Assert.Contains("labelPlacement:d[5]", result, StringComparison.Ordinal);
+        // without additional items, a revision or record views, the entries before it are empty
+        Assert.Contains(",[],0,null,", result, StringComparison.Ordinal);
+        Assert.Contains("'top'", result, StringComparison.Ordinal);
+    }
+
+    [LabelPlacement(LabelPlacements.Top)]
+    private class TopLabelsForm
+    {
+    }
+
+    [Fact]
+    public void GetScriptData_AddsTheLabelPlacementOfTheClass()
+    {
+        var (script, _) = CreateFormScript(typeof(TopLabelsForm), (_, _) => [new PropertyItem { Name = "A" }]);
+        var data = Assert.IsType<PropertyItemsData>(script.GetScriptData());
+        Assert.Equal("top", data.LabelPlacement);
+
+        (script, _) = CreateFormScript(typeof(CardViewType), (_, _) => [new PropertyItem { Name = "A" }]);
+        data = Assert.IsType<PropertyItemsData>(script.GetScriptData());
+        Assert.Null(data.LabelPlacement);
+    }
+
+    [Fact]
     public void GetScriptData_AddsTheRecordViewsOfTheClass()
     {
         var (script, _) = CreateFormScript(typeof(CardViewType), (_, _) => [new PropertyItem { Name = "A" }]);

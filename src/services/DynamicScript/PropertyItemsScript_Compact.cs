@@ -247,6 +247,8 @@ public abstract partial class PropertyItemsScript
         // the views of the columns class as a whole are only in the output when some script has them
         inputs = inputs.ToList();
         var anyRecordViews = inputs.Any(x => x.data?.RecordViews?.Count > 0);
+        // and so is the placement of the labels of a form, as the sixth entry
+        var anyLabelPlacement = inputs.Any(x => !string.IsNullOrEmpty(x.data?.LabelPlacement));
 
         void serializeRecordView(RecordViewInfo view)
         {
@@ -286,7 +288,9 @@ public abstract partial class PropertyItemsScript
             var addi = input.data?.AdditionalItems;
             var revision = input.data?.Revision;
             var recordViews = input.data?.RecordViews;
-            if (addi?.Count > 0 || revision > 0 || recordViews?.Count > 0)
+            var labelPlacement = input.data?.LabelPlacement;
+            var hasLabelPlacement = !string.IsNullOrEmpty(labelPlacement);
+            if (addi?.Count > 0 || revision > 0 || recordViews?.Count > 0 || hasLabelPlacement)
             {
                 sb.Append("\n,[");
                 if (addi?.Count > 0)
@@ -302,7 +306,7 @@ public abstract partial class PropertyItemsScript
                     }
                 }
                 sb.Append(']');
-                if (revision > 0 || recordViews?.Count > 0)
+                if (revision > 0 || recordViews?.Count > 0 || hasLabelPlacement)
                 {
                     sb.Append(',');
                     sb.Append(Invariants.ToInvariant(revision > 0 ? revision.Value : 0));
@@ -321,12 +325,21 @@ public abstract partial class PropertyItemsScript
                     }
                     sb.Append(']');
                 }
+                else if (hasLabelPlacement)
+                    sb.Append(",null");
+
+                if (hasLabelPlacement)
+                {
+                    sb.Append(',');
+                    writeValue(labelPlacement);
+                }
             }
             sb.Append(']');
         }
         sb.Append("].forEach(d=>");
-        sb.AppendFormat(DataScript.SetScriptDataFormat.TrimEnd(';'), "d[0]", anyRecordViews ? "{items:d[1],additionalItems:(d[2]||[]),revision:d[3],recordViews:d[4]}" :
-            "{items:d[1],additionalItems:(d[2]||[]),revision:d[3]}");
+        sb.AppendFormat(DataScript.SetScriptDataFormat.TrimEnd(';'), "d[0]", "{items:d[1],additionalItems:(d[2]||[]),revision:d[3]" +
+            (anyRecordViews ? ",recordViews:d[4]" : "") +
+            (anyLabelPlacement ? (anyRecordViews ? "" : ",recordViews:(d[4]||void 0)") + ",labelPlacement:d[5]" : "") + "}");
         sb.Append(")})();");
         if (strMap.Count == 0)
             return "(function(){" + sb.ToString();

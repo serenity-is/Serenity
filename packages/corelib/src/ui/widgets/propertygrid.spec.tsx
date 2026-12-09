@@ -839,3 +839,22 @@ describe("activePropertyTabKey", () => {
         pg.destroy();
     });
 });
+
+describe("PropertyGrid labelPlacement", () => {
+    const grid = (labelPlacement?: "side" | "top") => new PropertyGrid({ items: [], labelPlacement });
+
+    it("has the s-labels-top class when its option or the default is top", () => {
+        expect(grid().domNode.classList.contains("s-labels-top")).toBe(false);
+        expect(grid("top").domNode.classList.contains("s-labels-top")).toBe(true);
+
+        PropertyGrid.defaultOptions.labelPlacement = "top";
+        try {
+            expect(grid().domNode.classList.contains("s-labels-top")).toBe(true);
+            // a grid can keep its labels beside its editors
+            expect(grid("side").domNode.classList.contains("s-labels-top")).toBe(false);
+        }
+        finally {
+            PropertyGrid.defaultOptions.labelPlacement = null;
+        }
+    });
+});

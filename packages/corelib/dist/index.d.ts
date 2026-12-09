@@ -3687,6 +3687,11 @@ export interface PropertyItemsData {
      * {@link PropertyItem.recordViews}.
      */
     recordViews?: RecordViewInfo[];
+    /**
+     * Where the labels of the fields of the form are, from the `LabelPlacementAttribute` on the form class: "side",
+     * beside the editors, or "top", over them. Without it, `PropertyGrid.defaultOptions.labelPlacement` applies.
+     */
+    labelPlacement?: "side" | "top";
 }
 /**
  * Alias for {@link PropertyItemsData}.
@@ -14509,6 +14514,14 @@ export declare function PropertyTabs(props: {
  */
 export declare class PropertyGrid<P extends PropertyGridOptions = PropertyGridOptions> extends Widget<P> {
     static [Symbol.typeInfo]: ClassTypeInfo<"Serenity.">;
+    /**
+     * The defaults of the options of the property grids of an application, which a script that runs before they are
+     * created may change, e.g. `PropertyGrid.defaultOptions.labelPlacement = "top";`
+     */
+    static readonly defaultOptions: {
+        /** Where the labels of the fields are when a property grid does not say: beside the editors unless set to "top". */
+        labelPlacement: "side" | "top";
+    };
     private fieldElements;
     /** What the conditions made of the fields that have some, when they were last applied. */
     private conditionStates;
@@ -14710,6 +14723,12 @@ export interface PropertyGridOptions {
      * (false); {@link PropertyGrid.getEditorsLoading} waits for the ones that defer it.
      */
     deferInit?: boolean;
+    /**
+     * Where the labels of the fields are: "side", beside the editors, or "top", over them, which suits a form whose
+     * fields are in columns. Without it, `PropertyGrid.defaultOptions.labelPlacement` applies. A dialog passes the one
+     * of its form, see `LabelPlacementAttribute`.
+     */
+    labelPlacement?: "side" | "top";
 }
 /**
  * Options for the {@link EntityLocalizer}.
