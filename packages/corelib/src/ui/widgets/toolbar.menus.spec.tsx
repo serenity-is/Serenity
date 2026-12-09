@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { commonIcons } from "../../base";
 import { CommonActionKeys, Toolbar, type ToolbarOptions, type ToolButton } from "./toolbar";
 
 class WidthToolbar extends Toolbar {
@@ -116,6 +117,7 @@ describe("actions menu of a toolbar", () => {
         expect(menu.dataset.action).toBe(CommonActionKeys.ActionsMenu);
         expect(menu.classList.contains("actions-menu-button")).toBe(true);
         expect(menu.querySelector(".button-inner").getAttribute("aria-label")).toBeTruthy();
+        expect(menu.querySelector(".button-inner i").className).toBe(commonIcons.moreActions);
 
         const item = toolbar.findButton("delete-button").getNode();
         expect(item.classList.contains("tool-item")).toBe(true);

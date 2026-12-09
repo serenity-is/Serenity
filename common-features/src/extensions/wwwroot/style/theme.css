@@ -4695,6 +4695,43 @@ button.toast-close-button {
   background-color: transparent;
 }
 
+/* a toggle button that is pressed, see ToolButton.type, looks held down: a plain one like a hovered one with its border
+   on, and one with a kind like the active state of its kind */
+.tool-button.toggle-tool-button.pressed:not(.btn) {
+  background-color: var(--s-menu-item-hover-bg, var(--bs-tertiary-bg));
+  border-color: var(--s-button-border-color, var(--bs-border-color));
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.tool-button.toggle-tool-button.btn.pressed {
+  color: var(--bs-btn-active-color);
+  background-color: var(--bs-btn-active-bg);
+  border-color: var(--bs-btn-active-border-color);
+}
+
+/* a switch in a toolbar: the button is what is clicked, and its input only shows whether it is on */
+.switch-tool-button > .button-inner {
+  align-items: center;
+  column-gap: 0.5rem;
+}
+
+.switch-tool-button input.s-switch {
+  margin: 0;
+  pointer-events: none;
+}
+
+/* the check mark of a toggle or switch that is an item of a menu, at the end of the item while it is on */
+.tool-item-checkmark {
+  flex: none;
+  margin-inline-start: auto;
+  padding-inline-start: 1rem;
+  visibility: hidden;
+}
+
+.tool-item.checked > .tool-item-checkmark {
+  visibility: visible;
+}
+
 /* a button that is in the actions menu of its toolbar for now, and a menu none of whose items is shown */
 .tool-button.in-actions-menu,
 .menu-tool-button.no-items {

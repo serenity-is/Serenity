@@ -1075,6 +1075,8 @@ export interface CommonIcons {
     localization: string;
     /** The maximize button in the title bar of a dialog. */
     maximize: string;
+    /** The button of the actions menu of a toolbar, which has the buttons that are `inActionsMenu`. */
+    moreActions: string;
     /** Going to the next page or step. */
     next: string;
     /** Going to the previous page or step, or back. */
@@ -9230,10 +9232,11 @@ export type ToolButtonKindColor = Exclude<UtilityColor, "muted" | "white">;
  */
 export declare function toolButtonKindClass(kind: ToolButtonKind): string;
 /**
- * The type of a toolbar button, see `ToolButton.type`: a `button`, a `menu` that opens a dropdown of its items, or a
- * `split` button, whose main part is a button and whose arrow opens a dropdown of its items.
+ * The type of a toolbar button, see `ToolButton.type`: a `button`, a `menu` that opens a dropdown of its items, a
+ * `split` button, whose main part is a button and whose arrow opens a dropdown of its items, a `toggle` button that
+ * stays pressed until it is clicked again, or a `switch`.
  */
-export type ToolButtonType = "button" | "menu" | "split";
+export type ToolButtonType = "button" | "menu" | "split" | "toggle" | "switch";
 /**
  * Whether a toolbar button goes into the actions menu of its toolbar, see `ToolButton.inActionsMenu`: true for
  * always, or the width of the toolbar it goes into the menu below, as one of the Bootstrap breakpoints (`sm` 576,
@@ -9279,6 +9282,21 @@ export interface ToolButtonProps {
      * and a split button none of whose items is shown has no arrow, so it is a button.
      */
     items?: ToolButton[];
+    /**
+     * Whether a `toggle` button is pressed. With a value, the button keeps its state itself, starting with the
+     * value and changing when it is clicked. With a function, the state is the one of the application: the
+     * function is called for it when the button is created, clicked, and when the toolbar updates its interface,
+     * and {@link onToggle} is what changes it.
+     */
+    pressed?: boolean | (() => boolean);
+    /** Whether a `switch` is on, which is a value or a function like {@link pressed}. */
+    checked?: boolean | (() => boolean);
+    /**
+     * Called when a `toggle` button or a `switch` is clicked, with its new state: whether it is pressed, or on.
+     */
+    onToggle?: (value: boolean, e: MouseEvent & {
+        currentTarget: EventTarget & HTMLElement;
+    }) => void;
     /** Handler invoked when the button is clicked. */
     onClick?: (e: MouseEvent & {
         currentTarget: EventTarget & HTMLElement;
@@ -9307,7 +9325,7 @@ export interface ToolButton extends ToolButtonProps {
      * Puts the button into the actions menu of its toolbar, a menu button at the end of the toolbar that is there
      * while it has an item to show: always when true, or while the toolbar is narrower than a width, e.g. `md`.
      * The `inActionsMenu` option of the toolbar can tell it for all its buttons instead. It has no effect on a
-     * `menu` or `split` button.
+     * `menu` or `split` button. A `toggle` button or `switch` is an item with a check mark there.
      */
     inActionsMenu?: ToolButtonInActionsMenu;
 }
@@ -9354,7 +9372,7 @@ export interface ToolbarOptions {
      */
     inActionsMenu?: (tb: ToolButton) => ToolButtonInActionsMenu | null | undefined;
     /**
-     * Changes the button of the actions menu, e.g. its `icon`, which is `commonIcons.rowActions`, its `hint` or
+     * Changes the button of the actions menu, e.g. its `icon`, which is `commonIcons.moreActions`, its `hint` or
      * `title`, or its `kind`.
      */
     actionsMenuButton?: Partial<ToolButton>;
@@ -9481,6 +9499,20 @@ export declare class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends 
      * @param reason - If passed, whether it is disabled for this reason.
      */
     isActionDisabled(action: ActionKey, reason?: string): boolean;
+    /**
+     * Whether the toggle button with the given action is pressed, or the switch with it is on.
+     * @param action - The action of the button.
+     */
+    isActionPressed(action: ActionKey): boolean;
+    /**
+     * Presses or releases the toggle button with the given action, or turns the switch with it on or off, without
+     * calling its `onToggle`. It is for a button that keeps its state itself; one whose `pressed` or `checked` is a
+     * function shows what the function returns again.
+     * @param action - The action of the button.
+     * @param pressed - Whether it is pressed, or on.
+     */
+    setActionPressed(action: ActionKey, pressed: boolean): void;
+    private findToggle;
     private hasActionState;
     private setActionState;
     /**

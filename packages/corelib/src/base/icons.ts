@@ -315,6 +315,8 @@ export interface CommonIcons {
     localization: string;
     /** The maximize button in the title bar of a dialog. */
     maximize: string;
+    /** The button of the actions menu of a toolbar, which has the buttons that are `inActionsMenu`. */
+    moreActions: string;
     /** Going to the next page or step. */
     next: string;
     /** Going to the previous page or step, or back. */
@@ -378,6 +380,7 @@ export const commonIcons: CommonIcons = {
     info: faIcon("info-circle"),
     localization: faIcon("language"),
     maximize: faIcon("window-maximize"),
+    moreActions: faIcon("ellipsis-h"),
     next: faIcon("chevron-right"),
     previous: faIcon("chevron-left"),
     print: faIcon("print"),

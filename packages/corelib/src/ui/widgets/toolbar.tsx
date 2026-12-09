@@ -67,10 +67,11 @@ export function toolButtonKindClass(kind: ToolButtonKind): string {
 }
 
 /**
- * The type of a toolbar button, see `ToolButton.type`: a `button`, a `menu` that opens a dropdown of its items, or a
- * `split` button, whose main part is a button and whose arrow opens a dropdown of its items.
+ * The type of a toolbar button, see `ToolButton.type`: a `button`, a `menu` that opens a dropdown of its items, a
+ * `split` button, whose main part is a button and whose arrow opens a dropdown of its items, a `toggle` button that
+ * stays pressed until it is clicked again, or a `switch`.
  */
-export type ToolButtonType = "button" | "menu" | "split";
+export type ToolButtonType = "button" | "menu" | "split" | "toggle" | "switch";
 
 /**
  * Whether a toolbar button goes into the actions menu of its toolbar, see `ToolButton.inActionsMenu`: true for
@@ -120,6 +121,19 @@ export interface ToolButtonProps {
      * and a split button none of whose items is shown has no arrow, so it is a button.
      */
     items?: ToolButton[];
+    /**
+     * Whether a `toggle` button is pressed. With a value, the button keeps its state itself, starting with the
+     * value and changing when it is clicked. With a function, the state is the one of the application: the
+     * function is called for it when the button is created, clicked, and when the toolbar updates its interface,
+     * and {@link onToggle} is what changes it.
+     */
+    pressed?: boolean | (() => boolean);
+    /** Whether a `switch` is on, which is a value or a function like {@link pressed}. */
+    checked?: boolean | (() => boolean);
+    /**
+     * Called when a `toggle` button or a `switch` is clicked, with its new state: whether it is pressed, or on.
+     */
+    onToggle?: (value: boolean, e: MouseEvent & { currentTarget: EventTarget & HTMLElement }) => void;
     /** Handler invoked when the button is clicked. */
     onClick?: (e: MouseEvent & { currentTarget: EventTarget & HTMLElement }) => void;
     /** Callback invoked with the created button element. */
@@ -147,7 +161,7 @@ export interface ToolButton extends ToolButtonProps {
      * Puts the button into the actions menu of its toolbar, a menu button at the end of the toolbar that is there
      * while it has an item to show: always when true, or while the toolbar is narrower than a width, e.g. `md`.
      * The `inActionsMenu` option of the toolbar can tell it for all its buttons instead. It has no effect on a
-     * `menu` or `split` button.
+     * `menu` or `split` button. A `toggle` button or `switch` is an item with a check mark there.
      */
     inActionsMenu?: ToolButtonInActionsMenu;
 }
@@ -192,6 +206,76 @@ function toolButtonType(tb: ToolButtonProps): ToolButtonType {
     return tb.type ?? (tb.items ? "menu" : "button");
 }
 
+/** Whether a button opens a menu of its items. */
+function hasToolButtonMenu(tb: ToolButtonProps): boolean {
+    const type = toolButtonType(tb);
+    return type === "menu" || type === "split";
+}
+
+/** Whether a button is a toggle or a switch, which has a state. */
+function isToolButtonToggle(tb: ToolButtonProps): boolean {
+    return tb.type === "toggle" || tb.type === "switch";
+}
+
+/**
+ * The states of the toggle buttons and switches by their definitions, and what shows it on their elements: a button
+ * that is in the actions menu below a width has two, the button and its item.
+ */
+const toggleStates = new WeakMap<ToolButtonProps, { value: boolean, renders: Map<HTMLElement, (value: boolean) => void> }>();
+
+function toggleValueOf(tb: ToolButtonProps): boolean | (() => boolean) {
+    return tb.type === "switch" ? tb.checked : tb.pressed;
+}
+
+/** Returns whether a toggle button is pressed, or a switch is on. */
+function getToggleState(tb: ToolButtonProps): boolean {
+    const source = toggleValueOf(tb);
+    if (typeof source === "function")
+        return !!source();
+    return toggleStates.get(tb)?.value ?? !!source;
+}
+
+/** Shows the state of a toggle button or switch on all its elements. */
+function renderToggleState(tb: ToolButtonProps): void {
+    const state = toggleStates.get(tb);
+    if (!state)
+        return;
+    const value = getToggleState(tb);
+    state.renders.forEach((render, el) => el.isConnected || el.parentNode ? render(value) : state.renders.delete(el));
+}
+
+/** Sets the state of a toggle button or switch that keeps it itself, and shows it. */
+function setToggleState(tb: ToolButtonProps, value: boolean): void {
+    const state = toggleStates.get(tb);
+    if (!state)
+        return;
+    if (typeof toggleValueOf(tb) !== "function")
+        state.value = !!value;
+    renderToggleState(tb);
+}
+
+/**
+ * Makes an element one of a toggle button or switch: it shows the state with the render function, also when the
+ * toolbar updates its interface, and the function returned is what a click on it calls.
+ */
+function bindToggle(el: HTMLElement, tb: ToolButtonProps, render: (value: boolean) => void): (e: any) => void {
+    let state = toggleStates.get(tb);
+    if (!state) {
+        const source = toggleValueOf(tb);
+        toggleStates.set(tb, state = { value: typeof source === "function" ? false : !!source, renders: new Map() });
+    }
+    state.renders.set(el, render);
+    render(getToggleState(tb));
+    Fluent.on(el, "updateInterface", () => render(getToggleState(tb)));
+    return e => {
+        const value = !getToggleState(tb);
+        if (typeof toggleValueOf(tb) !== "function")
+            state.value = value;
+        tb.onToggle?.(value, e);
+        renderToggleState(tb);
+    };
+}
+
 /**
  * Creates the item of a button in the menu of a `menu` or `split` button, or in the actions menu of a toolbar.
  * @param tb - The button the item is of.
@@ -200,17 +284,29 @@ function toolButtonType(tb: ToolButtonProps): ToolButtonType {
 export function ToolbarMenuItem(tb: ToolButtonProps): HTMLElement {
     const title = tb.title instanceof Node ? tb.title.cloneNode(true) : (tb.title || tb.hint);
     const color = tb.kind && tb.kind !== "link" && tb.kind !== "outline" ? "text-" + tb.kind.replace(/^outline-/, "") : null;
-    const item = <button type="button" class={["dropdown-item tool-item", color, tb.cssClass]}
+    const isToggle = isToolButtonToggle(tb);
+    let toggle: (e: any) => void;
+    const item = <button type="button" class={["dropdown-item tool-item", isToggle && "tool-item-check", color, tb.cssClass]}
         title={!!tb.hint && !!tb.title && tb.hint} onClick={e => {
             if (e.currentTarget?.classList.contains("disabled")) {
                 e.preventDefault();
                 e.stopPropagation();
                 return;
             }
+            toggle?.(e);
             tb.onClick?.(e);
         }}>
         {tb.icon && <i class={toolButtonIconClass(tb)} />}{title}
+        {isToggle && <i class={["tool-item-checkmark", commonIcons.success]} />}
     </button> as HTMLElement;
+    if (isToggle) {
+        // a toggle button or a switch is an item with a check mark in a menu
+        item.setAttribute("role", "menuitemcheckbox");
+        toggle = bindToggle(item, tb, value => {
+            item.classList.toggle("checked", value);
+            item.setAttribute("aria-checked", "" + value);
+        });
+    }
     bindButtonState(item, tb);
     if (tb.ref) {
         tb.ref(item);
@@ -246,10 +342,13 @@ export function appendToolbarMenuItem(menu: HTMLElement, tb: ToolButtonProps & {
 export function ToolbarButton(tb: ToolButtonProps): HTMLElement {
 
     const type = toolButtonType(tb);
-    const hasMenu = type !== "button";
+    const hasMenu = type === "menu" || type === "split";
+    const isSwitch = type === "switch";
+    let toggle: (e: any) => void;
 
     const node = <div class={["tool-button", toolButtonKindClass(tb.kind), hasMenu && "dropdown",
         type === "menu" && "menu-tool-button", type === "split" && "split-tool-button",
+        type === "toggle" && "toggle-tool-button", isSwitch && "switch-tool-button",
         tb.cssClass, tb.icon && "icon-tool-button", !tb.title && "no-text"]}
         title={!!tb.hint && tb.hint} onClick={e => {
             const target = e.target as Element;
@@ -266,13 +365,41 @@ export function ToolbarButton(tb: ToolButtonProps): HTMLElement {
                 return;
             }
 
-            if (tb.onClick && !disabled)
-                tb.onClick(e);
+            if (disabled)
+                return;
+
+            toggle?.(e);
+            tb.onClick?.(e);
         }}>
         <span class={["button-inner", type === "menu" && !!tb.title && "dropdown-toggle"]}>
+            {isSwitch && <><input type="checkbox" class="form-check-input s-switch" tabindex={-1} aria-hidden="true" />{" "}</>}
             {tb.icon && <><i class={toolButtonIconClass(tb)} />{" "}</>}{tb.title}
         </span>
     </div> as HTMLElement;
+
+    if (type === "toggle" || isSwitch) {
+        // the input of a switch only shows its state: the button is what is clicked and has the focus
+        const input = node.querySelector<HTMLInputElement>("input.s-switch");
+        node.setAttribute("role", isSwitch ? "switch" : "button");
+        node.tabIndex = 0;
+        if (!tb.title && tb.hint)
+            node.setAttribute("aria-label", tb.hint);
+        node.addEventListener("keydown", e => {
+            if (e.target === node && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault();
+                node.click();
+            }
+        });
+        toggle = bindToggle(node, tb, value => {
+            if (isSwitch) {
+                input.checked = value;
+                node.setAttribute("aria-checked", "" + value);
+            }
+            else
+                node.setAttribute("aria-pressed", "" + value);
+            node.classList.toggle("pressed", value);
+        });
+    }
 
     if (hasMenu) {
         let toggle = node.firstElementChild as HTMLElement;
@@ -333,7 +460,7 @@ export interface ToolbarOptions {
      */
     inActionsMenu?: (tb: ToolButton) => ToolButtonInActionsMenu | null | undefined;
     /**
-     * Changes the button of the actions menu, e.g. its `icon`, which is `commonIcons.rowActions`, its `hint` or
+     * Changes the button of the actions menu, e.g. its `icon`, which is `commonIcons.moreActions`, its `hint` or
      * `title`, or its `kind`.
      */
     actionsMenuButton?: Partial<ToolButton>;
@@ -489,7 +616,7 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
         this.applyActionStates(button);
 
         const elements = [button];
-        if (tb.items && toolButtonType(tb) !== "button") {
+        if (tb.items && hasToolButtonMenu(tb)) {
             const items = Array.from(button.querySelectorAll<HTMLElement>(":scope > .dropdown-menu .tool-item"));
             tb.items.filter(x => x).forEach((def, index) => {
                 const item = items[index];
@@ -541,7 +668,7 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
 
     /** Whether the button goes into the actions menu, as the option of the toolbar or the button itself tells. */
     private inActionsMenu(tb: ToolButton): ToolButtonInActionsMenu {
-        if (tb.action === CommonActionKeys.ActionsMenu || toolButtonType(tb) !== "button")
+        if (tb.action === CommonActionKeys.ActionsMenu || hasToolButtonMenu(tb))
             return false;
 
         const value = this.options.inActionsMenu?.(tb);
@@ -559,7 +686,7 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
                 type: "menu",
                 action: CommonActionKeys.ActionsMenu,
                 cssClass: "actions-menu-button",
-                icon: commonIcons.rowActions,
+                icon: commonIcons.moreActions,
                 hint: ButtonTexts.asTry().MoreActions ?? "More actions",
                 items: [],
                 ...this.options.actionsMenuButton
@@ -746,6 +873,36 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
      */
     isActionDisabled(action: ActionKey, reason?: string): boolean {
         return this.hasActionState(action, "disabled", reason);
+    }
+
+    /**
+     * Whether the toggle button with the given action is pressed, or the switch with it is on.
+     * @param action - The action of the button.
+     */
+    isActionPressed(action: ActionKey): boolean {
+        const tb = this.findToggle(action);
+        return !!tb && getToggleState(tb);
+    }
+
+    /**
+     * Presses or releases the toggle button with the given action, or turns the switch with it on or off, without
+     * calling its `onToggle`. It is for a button that keeps its state itself; one whose `pressed` or `checked` is a
+     * function shows what the function returns again.
+     * @param action - The action of the button.
+     * @param pressed - Whether it is pressed, or on.
+     */
+    setActionPressed(action: ActionKey, pressed: boolean): void {
+        const tb = this.findToggle(action);
+        tb && setToggleState(tb, pressed);
+    }
+
+    private findToggle(action: string): ToolButton {
+        for (const el of this.getActionElements()) {
+            const tb = el.dataset.action === action ? this.buttonDefs?.get(el) : null;
+            if (tb && isToolButtonToggle(tb))
+                return tb;
+        }
+        return null;
     }
 
     private hasActionState(action: string, state: "hidden" | "disabled", reason?: string): boolean {
