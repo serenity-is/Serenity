@@ -309,6 +309,8 @@ export interface CommonIcons {
     expand: string;
     /** A link that opens somewhere else, e.g. the record of an entry. */
     externalLink: string;
+    /** The toggle of a grid that shows the deleted records, see `CommonActionKeys.IncludeDeleted`. */
+    includeDeleted: string;
     /** A note that informs. */
     info: string;
     /** Translating, e.g. the translations of a localizable field. */
@@ -377,6 +379,7 @@ export const commonIcons: CommonIcons = {
     editFilter: faIcon("filter"),
     expand: faIcon("plus"),
     externalLink: "fa fa-external-link",
+    includeDeleted: faIcon("trash-restore"),
     info: faIcon("info-circle"),
     localization: faIcon("language"),
     maximize: faIcon("window-maximize"),

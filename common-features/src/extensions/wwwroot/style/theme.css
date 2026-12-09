@@ -4732,6 +4732,17 @@ button.toast-close-button {
   visibility: visible;
 }
 
+/* the include deleted toggle of a grid as a toolbar button: orange, and red while the deleted records are shown */
+.tool-button.s-IncludeDeletedToggle .button-inner > i,
+.tool-item.s-IncludeDeletedToggle > i:first-child {
+  color: var(--bs-warning);
+}
+
+.tool-button.s-IncludeDeletedToggle.pressed .button-inner > i,
+.tool-item.s-IncludeDeletedToggle.checked > i:first-child {
+  color: var(--bs-danger);
+}
+
 /* a button that is in the actions menu of its toolbar for now, and a menu none of whose items is shown */
 .tool-button.in-actions-menu,
 .menu-tool-button.no-items {
@@ -4814,7 +4825,8 @@ button.toast-close-button {
     --s-ico: var(--s-icon-add-file-button-inner, var(--s-icon-upload));
 }
 
-.s-IncludeDeletedToggle {
+/* the older include deleted toggle, which is not a toolbar button */
+.s-IncludeDeletedToggle:not(.tool-button, .tool-item) {
   width: 2.35em;
   height: 2.35em;
   align-self: flex-end;

@@ -1,9 +1,10 @@
 import { addDisposingListener } from "@serenity-is/domwise";
 import { RowMoveManager, type ISleekGrid } from "@serenity-is/sleekgrid";
-import { EntityGridTexts, SaveRequest, isArrayLike, serviceRequest } from "../../base";
+import { EntityGridTexts, SaveRequest, commonIcons, isArrayLike, serviceRequest } from "../../base";
 import { IRemoteView } from "../../slick";
 import { IDataGrid } from "../datagrid/idatagrid";
 import { QuickSearchField, QuickSearchInput, type QuickSearchArgs } from "../datagrid/quicksearchinput";
+import { CommonActionKeys, type ToolButton } from "../widgets/toolbar";
 
 /**
  * Utility functions for working with data grids.
@@ -67,6 +68,43 @@ export namespace GridUtils {
             view.onSubmit = null;
             oldSubmit = null;
         });
+    }
+
+    /**
+     * Creates the "include deleted" toggle of a grid as a toolbar button, which sets the IncludeDeleted parameter
+     * on the submit requests of the view, and loads the first page again when it is toggled. It has the
+     * `s-IncludeDeletedToggle` class the toggle {@link addIncludeDeletedToggle} adds has, and the `pressed` class
+     * while it is on.
+     * @param view - The remote view.
+     * @param opt - Optional overrides merged into the button definition, e.g. `pressed` for its initial state.
+     * @returns Tool button definition.
+     */
+    export function includeDeletedToggleButton(view: IRemoteView<any>, opt?: ToolButton): ToolButton {
+        let includeDeleted = opt?.pressed === true;
+        const oldSubmit = view.onSubmit;
+        view.onSubmit = function (v) {
+            v.params.IncludeDeleted = includeDeleted;
+            if (oldSubmit != null) {
+                return oldSubmit(v);
+            }
+            return true;
+        };
+
+        const { onToggle, ...rest } = opt ?? {};
+        return {
+            type: "toggle",
+            action: CommonActionKeys.IncludeDeleted,
+            cssClass: "s-IncludeDeletedToggle",
+            icon: commonIcons.includeDeleted,
+            hint: EntityGridTexts.IncludeDeletedToggle,
+            ...rest,
+            onToggle: (pressed, e) => {
+                includeDeleted = pressed;
+                view.seekToPage = 1;
+                view.populate();
+                onToggle?.(pressed, e);
+            }
+        };
     }
 
     /**

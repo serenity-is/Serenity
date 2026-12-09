@@ -2408,7 +2408,7 @@ describe("EntityDialog toolbar button onClick handlers", () => {
         dialog.destroy();
     });
 
-    it("localization button onClick calls localizer.buttonClick", async () => {
+    it("localization button onToggle calls localizer.buttonClick", async () => {
         class DefaultDialog extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
         }
@@ -2416,7 +2416,8 @@ describe("EntityDialog toolbar button onClick handlers", () => {
         const buttonClick = vi.fn();
         dialog["localizer"] = { buttonClick, destroy: vi.fn() } as any;
         const buttons = getToolbarButtons(dialog);
-        buttons[5].onClick();
+        expect(buttons[5].type).toBe("toggle");
+        buttons[5].onToggle(true, null);
         expect(buttonClick).toHaveBeenCalled();
         dialog.destroy();
     });

@@ -532,8 +532,19 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
      * Creates the include-deleted toggle button when the row type supports it.
      */
     protected createIncludeDeletedButton(): void {
-        if (this.getIsActiveProperty() || this.getIsDeletedProperty())
-            GridUtils.addIncludeDeletedToggle(this.toolbar.domNode, this.view, null, false);
+        if (this.getIsActiveProperty() || this.getIsDeletedProperty()) {
+            this.toolbar.createButton(this.toolbar.domNode.querySelector(":scope > .tool-group:last-of-type") ?? this.toolbar.domNode,
+                GridUtils.includeDeletedToggleButton(this.view));
+        }
+    }
+
+    /**
+     * Returns the include-deleted toggle: the button of the toolbar, wherever it is placed, or the toggle
+     * `GridUtils.addIncludeDeletedToggle` adds, for a grid that still creates that one.
+     */
+    protected getIncludeDeletedToggle(): HTMLElement {
+        return this.toolbar?.findButton("s-IncludeDeletedToggle").getNode() ??
+            this.domNode.querySelector<HTMLElement>('.s-IncludeDeletedToggle');
     }
 
     /**
@@ -2101,7 +2112,7 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
                 columnsRevision: this.getColumnsRevision(),
                 filterStore: this.filterBar?.get_store(),
                 flags: flagsToUse,
-                includeDeletedToggle: this.domNode.querySelector('.s-IncludeDeletedToggle'),
+                includeDeletedToggle: this.getIncludeDeletedToggle(),
                 initialColumns: this.initialSettings?.columns,
                 quickFiltersDiv: this.quickFiltersDiv?.getNode(),
                 sleekGrid: this._grid,
@@ -2214,7 +2225,7 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
             columnsRevision: this.getColumnsRevision(),
             filterStore: this.filterBar?.get_store(),
             flags: event.flagsToUse,
-            includeDeletedToggle: this.domNode.querySelector('.s-IncludeDeletedToggle'),
+            includeDeletedToggle: this.getIncludeDeletedToggle(),
             quickFiltersDiv: this.quickFiltersDiv?.getNode(),
             sleekGrid: this._grid,
             toolbarNode: this.toolbar?.domNode,

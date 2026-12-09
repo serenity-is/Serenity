@@ -211,7 +211,8 @@ export function getCurrentSettings(this: void, opt: {
     }
 
     if (flags.includeDeleted && opt.includeDeletedToggle) {
-        settings.includeDeleted = opt.includeDeletedToggle.matches(".pressed");
+        // a toggle that is an item of a menu is checked instead of pressed
+        settings.includeDeleted = opt.includeDeletedToggle.matches(".pressed, .checked");
     }
 
     if (flags.fitColumns && resolveForceFitLimits(opt.sleekGrid?.getOptions?.()?.forceFitLimits)) {
@@ -465,8 +466,9 @@ export function restoreSettingsFrom(this: void, opt: {
 
     if (settings.includeDeleted != null &&
         flags.includeDeleted) {
-        if (opt.includeDeletedToggle && !!settings.includeDeleted !== opt.includeDeletedToggle.classList.contains('pressed')) {
-            Fluent.trigger(opt.includeDeletedToggle.querySelector('a'), "click");
+        if (opt.includeDeletedToggle && !!settings.includeDeleted !== opt.includeDeletedToggle.matches('.pressed, .checked')) {
+            // the toggle is a toolbar button, or the older one with a link in it
+            Fluent.trigger(opt.includeDeletedToggle.querySelector('a') ?? opt.includeDeletedToggle, "click");
         }
     }
 

@@ -1119,7 +1119,10 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
                 ref: el => this.editButton = Fluent(el)
             }),
             localizationToolButton({
-                onClick: () => this.localizer?.buttonClick(),
+                // a toggle, whose pressed class the localizer has as its state and changes itself
+                type: "toggle",
+                pressed: () => !!this.localizerButton?.hasClass("pressed"),
+                onToggle: () => this.localizer?.buttonClick(),
                 visible: () => this.localizer?.isEnabled(),
                 ref: el => this.localizerButton = Fluent(el)
             }),

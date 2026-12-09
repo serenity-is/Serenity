@@ -27,6 +27,8 @@ export const CommonActionKeys = {
     Edit: "edit",
     /** The edit filter button of a grid. */
     EditFilter: "edit-filter",
+    /** The toggle of a grid that shows the deleted records. */
+    IncludeDeleted: "include-deleted",
     /** The localization button of a dialog. */
     Localization: "localization",
     /** The refresh button of a grid. */
@@ -639,6 +641,9 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
             }
 
             container.append(button);
+            // the actions menu stays the last button of its group
+            if (this.actionsMenu && this.actionsMenu !== button && this.actionsMenu.parentNode === container)
+                container.append(this.actionsMenu);
         }
 
         if (inMenu) {

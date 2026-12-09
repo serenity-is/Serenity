@@ -1069,6 +1069,8 @@ export interface CommonIcons {
     expand: string;
     /** A link that opens somewhere else, e.g. the record of an entry. */
     externalLink: string;
+    /** The toggle of a grid that shows the deleted records, see `CommonActionKeys.IncludeDeleted`. */
+    includeDeleted: string;
     /** A note that informs. */
     info: string;
     /** Translating, e.g. the translations of a localizable field. */
@@ -9199,6 +9201,8 @@ export declare const CommonActionKeys: {
     readonly Edit: "edit";
     /** The edit filter button of a grid. */
     readonly EditFilter: "edit-filter";
+    /** The toggle of a grid that shows the deleted records. */
+    readonly IncludeDeleted: "include-deleted";
     /** The localization button of a dialog. */
     readonly Localization: "localization";
     /** The refresh button of a grid. */
@@ -13118,6 +13122,11 @@ export declare class DataGrid<TItem, P = DataGridOptions> extends Widget<P> impl
      * Creates the include-deleted toggle button when the row type supports it.
      */
     protected createIncludeDeletedButton(): void;
+    /**
+     * Returns the include-deleted toggle: the button of the toolbar, wherever it is placed, or the toggle
+     * `GridUtils.addIncludeDeletedToggle` adds, for a grid that still creates that one.
+     */
+    protected getIncludeDeletedToggle(): HTMLElement;
     /**
      * Returns the quick search fields available for this grid.
      * @returns The quick search fields, or null for none.
@@ -19661,6 +19670,16 @@ export declare namespace GridUtils {
      * @param initial - Optional initial state.
      */
     function addIncludeDeletedToggle(toolDiv: HTMLElement | ArrayLike<HTMLElement>, view: IRemoteView<any>, hint?: string, initial?: boolean): void;
+    /**
+     * Creates the "include deleted" toggle of a grid as a toolbar button, which sets the IncludeDeleted parameter
+     * on the submit requests of the view, and loads the first page again when it is toggled. It has the
+     * `s-IncludeDeletedToggle` class the toggle {@link addIncludeDeletedToggle} adds has, and the `pressed` class
+     * while it is on.
+     * @param view - The remote view.
+     * @param opt - Optional overrides merged into the button definition, e.g. `pressed` for its initial state.
+     * @returns Tool button definition.
+     */
+    function includeDeletedToggleButton(view: IRemoteView<any>, opt?: ToolButton): ToolButton;
     /**
      * Adds a quick search input to a container and wires it to the given view.
      * @param options - The quick search options.
