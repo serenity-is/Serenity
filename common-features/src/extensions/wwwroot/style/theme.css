@@ -4632,6 +4632,75 @@ button.toast-close-button {
   color: inherit;
 }
 
+/* a menu or split tool button, see ToolButton.type: its padding is on its parts, so that all of it opens the menu or
+   clicks the button, and its menu looks like any other dropdown menu, whatever the button looks like */
+.tool-button.menu-tool-button,
+.tool-button.split-tool-button {
+  padding: 0;
+}
+
+.tool-button.split-tool-button:not([hidden]) {
+  display: flex;
+}
+
+.menu-tool-button > .button-inner,
+.split-tool-button > .button-inner {
+  padding: var(--s-input-padding-v) 0.75rem;
+  align-items: center;
+}
+
+.split-tool-button > .button-inner {
+  flex: 1 1 auto;
+  padding-inline-end: 0.5rem;
+}
+
+.tool-button-caret {
+  display: flex;
+  align-items: center;
+  padding: 0 0.5rem;
+  border-inline-start: 1px solid color-mix(in srgb, currentcolor 25%, transparent);
+}
+
+.tool-button-caret.dropdown-toggle::after {
+  margin: 0;
+}
+
+.tool-button > .dropdown-menu {
+  cursor: default;
+  font-weight: normal;
+  text-align: start;
+}
+
+.tool-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tool-item > i {
+  flex: 0 0 1.25em;
+  text-align: center;
+}
+
+/* the color utility of an item with a kind, e.g. a danger one, wins over the color of a disabled dropdown item, so
+   a disabled item is faded like a disabled tool button is */
+.tool-item.disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  pointer-events: auto;
+}
+
+.tool-item.disabled:hover,
+.tool-item.disabled:focus {
+  background-color: transparent;
+}
+
+/* a button that is in the actions menu of its toolbar for now, and a menu none of whose items is shown */
+.tool-button.in-actions-menu,
+.tool-button.no-items {
+  display: none !important;
+}
+
 .button-inner {
   line-height: 1.5rem;
   display: flex;

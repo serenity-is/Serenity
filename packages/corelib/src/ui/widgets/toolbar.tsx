@@ -1,4 +1,4 @@
-import { Fluent, IconClassName, iconClassName, iconWithColor, isArrayLike, nsSerenity, type TextColor, type UtilityColor } from "../../base";
+import { ButtonTexts, commonIcons, Fluent, IconClassName, iconClassName, iconWithColor, isArrayLike, nsSerenity, type TextColor, type UtilityColor } from "../../base";
 import { Widget } from "./widget";
 import { Attributes } from "../../types/attributes";
 
@@ -11,6 +11,8 @@ import { Attributes } from "../../types/attributes";
 export const CommonActionKeys = {
     /** The new record button of a grid. */
     Add: "add",
+    /** The button of the actions menu of a toolbar, which has the buttons that are `inActionsMenu`. */
+    ActionsMenu: "actions-menu",
     /** The add file button of an upload editor. */
     AddFile: "add-file",
     /** The apply changes button of a dialog, which saves and keeps the dialog open. */
@@ -63,6 +65,21 @@ export function toolButtonKindClass(kind: ToolButtonKind): string {
 }
 
 /**
+ * The type of a toolbar button, see `ToolButton.type`: a `button`, a `menu` that opens a dropdown of its items, or a
+ * `split` button, whose main part is a button and whose arrow opens a dropdown of its items.
+ */
+export type ToolButtonType = "button" | "menu" | "split";
+
+/**
+ * Whether a toolbar button goes into the actions menu of its toolbar, see `ToolButton.inActionsMenu`: true for
+ * always, or the width of the toolbar it goes into the menu below, as one of the Bootstrap breakpoints (`sm` 576,
+ * `md` 768, `lg` 992, `xl` 1200, `xxl` 1400) or in pixels.
+ */
+export type ToolButtonInActionsMenu = boolean | "sm" | "md" | "lg" | "xl" | "xxl" | number;
+
+const actionsMenuWidths = { sm: 576, md: 768, lg: 992, xl: 1200, xxl: 1400 };
+
+/**
  * Props describing a single toolbar button.
  */
 export interface ToolButtonProps {
@@ -88,6 +105,18 @@ export interface ToolButtonProps {
      * then, so {@link iconColor} and a color class in the icon are left out.
      */
     kind?: ToolButtonKind;
+    /**
+     * The type of the button: a `button` by default, or a `menu` when it has {@link items}. A `split` button has
+     * its own {@link onClick} for its main part, and an arrow that opens its items.
+     */
+    type?: ToolButtonType;
+    /**
+     * The items of a `menu` or `split` button. They are tool buttons themselves, so they have a title, icon,
+     * action, `visible`, `disabled` and hotkey like the others, and `Toolbar.setActionHidden` and
+     * `Toolbar.setActionDisabled` apply to them by their action. An item whose `kind` is `danger` is red and comes
+     * after a divider, as an item with a `separator` does. A menu none of whose items is shown is hidden.
+     */
+    items?: ToolButton[];
     /** Handler invoked when the button is clicked. */
     onClick?: (e: MouseEvent & { currentTarget: EventTarget & HTMLElement }) => void;
     /** Callback invoked with the created button element. */
@@ -111,6 +140,13 @@ export interface ToolButton extends ToolButtonProps {
     hotkeyContext?: any;
     /** Whether (and where) a separator should be rendered before the button. */
     separator?: (false | true | 'left' | 'right' | 'both');
+    /**
+     * Puts the button into the actions menu of its toolbar, a menu button at the end of the toolbar that is there
+     * while it has an item to show: always when true, or while the toolbar is narrower than a width, e.g. `md`.
+     * The `inActionsMenu` option of the toolbar can tell it for all its buttons instead. It has no effect on a
+     * `menu` or `split` button.
+     */
+    inActionsMenu?: ToolButtonInActionsMenu;
 }
 
 /**
@@ -125,26 +161,9 @@ function toolButtonIconClass(tb: ToolButtonProps): string {
     return icon.split(/\s+/).filter(x => !/^text-\S/.test(x)).join(" ");
 }
 
-/**
- * Creates a toolbar button element from the given props.
- * @param tb - The button props.
- * @returns The created button element.
- */
-export function ToolbarButton(tb: ToolButtonProps): HTMLElement {
-
-    const btn = Fluent(
-        <div class={["tool-button", toolButtonKindClass(tb.kind), tb.cssClass, tb.icon && "icon-tool-button", !tb.title && "no-text"]}
-            title={!!tb.hint && tb.hint} onClick={e => {
-                if (tb.onClick && !e.currentTarget?.classList.contains("disabled")) {
-                    tb.onClick(e);
-                }
-            }}>
-            <span class="button-inner">
-                {tb.icon && <><i class={toolButtonIconClass(tb)} />{" "}</>}{tb.title}
-            </span>
-        </div>
-    );
-
+/** Hides, disables and updates the element of a button or menu item as its `visible` and `disabled` tell. */
+function bindButtonState(el: HTMLElement, tb: ToolButtonProps): void {
+    const btn = Fluent(el);
     if (tb.action != null)
         btn.data("action", tb.action);
 
@@ -163,8 +182,122 @@ export function ToolbarButton(tb: ToolButtonProps): HTMLElement {
                 btn.toggleClass("disabled", !!tb.disabled());
         });
     }
+}
 
-    const node = btn.getNode();
+/** The type of a button: the one it tells, or a menu when it only has items. */
+function toolButtonType(tb: ToolButtonProps): ToolButtonType {
+    return tb.type ?? (tb.items ? "menu" : "button");
+}
+
+/**
+ * Creates the item of a button in the menu of a `menu` or `split` button, or in the actions menu of a toolbar.
+ * @param tb - The button the item is of.
+ * @returns The created item, a `button.dropdown-item.tool-item`.
+ */
+export function ToolbarMenuItem(tb: ToolButtonProps): HTMLElement {
+    const title = tb.title instanceof Node ? tb.title.cloneNode(true) : (tb.title ?? tb.hint);
+    const color = tb.kind && tb.kind !== "link" && tb.kind !== "outline" ? "text-" + tb.kind.replace(/^outline-/, "") : null;
+    const item = <button type="button" class={["dropdown-item tool-item", color, tb.cssClass]}
+        title={!!tb.hint && !!tb.title && tb.hint} onClick={e => {
+            if (e.currentTarget?.classList.contains("disabled")) {
+                e.preventDefault();
+                e.stopPropagation();
+                return;
+            }
+            tb.onClick?.(e);
+        }}>
+        {tb.icon && <i class={toolButtonIconClass(tb)} />}{title}
+    </button> as HTMLElement;
+    bindButtonState(item, tb);
+    return item;
+}
+
+/**
+ * Adds the item of a button to a menu, after a divider if the button has a separator, or is the first one of the
+ * `danger` kind after others.
+ * @param menu - The `ul.dropdown-menu` to add to.
+ * @param tb - The button the item is of.
+ * @returns The created item, whose parent is the `li` added to the menu.
+ */
+export function appendToolbarMenuItem(menu: HTMLElement, tb: ToolButtonProps & { separator?: ToolButton["separator"] }): HTMLElement {
+    const last = menu.lastElementChild;
+    const isDanger = (el: Element) => !!el?.querySelector(":scope > .tool-item.text-danger");
+    if (last && !last.classList.contains("tool-item-divider") &&
+        (tb.separator || (tb.kind === "danger" && !isDanger(last)))) {
+        menu.append(<li class="tool-item-divider"><hr class="dropdown-divider" /></li>);
+    }
+    const item = ToolbarMenuItem(tb);
+    menu.append(<li>{item}</li>);
+    return item;
+}
+
+/**
+ * Creates a toolbar button element from the given props.
+ * @param tb - The button props.
+ * @returns The created button element.
+ */
+export function ToolbarButton(tb: ToolButtonProps): HTMLElement {
+
+    const type = toolButtonType(tb);
+    const hasMenu = type !== "button";
+
+    const node = <div class={["tool-button", toolButtonKindClass(tb.kind), hasMenu && "dropdown",
+        type === "menu" && "menu-tool-button", type === "split" && "split-tool-button",
+        tb.cssClass, tb.icon && "icon-tool-button", !tb.title && "no-text"]}
+        title={!!tb.hint && tb.hint} onClick={e => {
+            const target = e.target as Element;
+            const disabled = e.currentTarget?.classList.contains("disabled");
+            if (hasMenu && target?.closest?.(".dropdown-menu"))
+                return;
+
+            if (hasMenu && (type === "menu" || target?.closest?.(".tool-button-caret"))) {
+                // the click that would open the menu of a disabled button stops here
+                if (disabled) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+                return;
+            }
+
+            if (tb.onClick && !disabled)
+                tb.onClick(e);
+        }}>
+        <span class={["button-inner", type === "menu" && !!tb.title && "dropdown-toggle"]}>
+            {tb.icon && <><i class={toolButtonIconClass(tb)} />{" "}</>}{tb.title}
+        </span>
+    </div> as HTMLElement;
+
+    if (hasMenu) {
+        let toggle = node.firstElementChild as HTMLElement;
+        if (type === "split") {
+            toggle = <span class="tool-button-caret dropdown-toggle dropdown-toggle-split" /> as HTMLElement;
+            toggle.setAttribute("aria-label", ButtonTexts.asTry().MoreActions ?? "More actions");
+            node.append(toggle);
+        }
+        else if (!tb.title && tb.hint)
+            toggle.setAttribute("aria-label", tb.hint);
+
+        toggle.setAttribute("data-bs-toggle", "dropdown");
+        // the menu is not clipped by what the toolbar is in, e.g. a dialog or a panel that scrolls
+        toggle.setAttribute("data-bs-popper-config", '{"strategy":"fixed"}');
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.setAttribute("aria-haspopup", "true");
+        toggle.setAttribute("role", "button");
+        toggle.tabIndex = 0;
+        toggle.addEventListener("keydown", e => {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                toggle.click();
+            }
+        });
+
+        const menu = <ul class={["dropdown-menu", type !== "menu" || !tb.title ? "dropdown-menu-end" : null]} /> as HTMLElement;
+        (tb.items ?? []).forEach(item => item && appendToolbarMenuItem(menu, item));
+        node.append(menu);
+    }
+
+    bindButtonState(node, tb);
+
     if (tb.ref) {
         tb.ref(node);
         delete tb.ref;
@@ -186,6 +319,17 @@ export interface ToolbarOptions {
      * stays there and the toolbar still finds, updates and destroys it; one it leaves detached goes into the toolbar.
      */
     buttonElement?: (button: HTMLElement, tb: ToolButton) => void;
+    /**
+     * Tells which buttons go into the actions menu of the toolbar, instead of the `inActionsMenu` of each button,
+     * e.g. for the dialogs of an application to have their delete, clone and localization buttons there. What it
+     * returns is used unless it is undefined, which leaves it to the button.
+     */
+    inActionsMenu?: (tb: ToolButton) => ToolButtonInActionsMenu | null | undefined;
+    /**
+     * Changes the button of the actions menu, e.g. its `icon`, which is `commonIcons.rowActions`, its `hint` or
+     * `title`, or its `kind`.
+     */
+    actionsMenuButton?: Partial<ToolButton>;
 }
 
 /**
@@ -230,6 +374,10 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
                 currentCount++;
         }
 
+        // the actions menu is created with the first button that goes into it, and is the last button of the toolbar
+        if (this.actionsMenu?.parentNode && this.actionsMenu.parentNode.parentNode === this.domNode)
+            group.append(this.actionsMenu);
+
         return group;
     }
 
@@ -244,6 +392,21 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
     declare private actionOverrides: Record<string, { hidden?: boolean, disabled?: boolean }>;
     /** The buttons whose state the toolbar itself set for their action. */
     declare private appliedStates: WeakMap<HTMLElement, { hidden?: boolean, disabled?: boolean }>;
+    /** The button of the actions menu, once a button went into it. */
+    declare private actionsMenu: HTMLElement;
+    /** The buttons that go into the actions menu below a width, with their items there. */
+    declare private collapsibles: { button: HTMLElement, item: HTMLElement, width: number }[];
+    declare private resizeObserver: ResizeObserver;
+
+    /**
+     * Returns the buttons of the toolbar and the items of their menus, which are the elements that are hidden,
+     * disabled and updated by their actions.
+     */
+    protected getActionElements(): HTMLElement[] {
+        const result = this.getButtonElements('.tool-button');
+        result.slice().forEach(button => button.querySelectorAll<HTMLElement>(".tool-item").forEach(item => result.push(item)));
+        return result;
+    }
 
     /**
      * Returns the buttons of the toolbar, including the ones placed outside it by the buttonElement callback.
@@ -258,7 +421,11 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
      * Destroys the toolbar, removing click handlers and hotkey bindings, and the buttons placed outside it.
      */
     override destroy() {
-        this.getButtonElements().forEach(el => Fluent.off(el, 'click'));
+        this.getActionElements().forEach(el => Fluent.off(el, 'click'));
+        this.resizeObserver?.disconnect();
+        this.resizeObserver = null;
+        this.collapsibles = null;
+        this.actionsMenu = null;
         this.movedButtons?.forEach(el => el.remove());
         this.movedButtons = null;
         this.actionReasons = null;
@@ -300,10 +467,33 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
             container = container[0];
         }
 
+        const inMenu = this.inActionsMenu(tb);
+        if (inMenu === true) {
+            // it is only an item of the actions menu
+            const item = this.addActionsMenuItem(tb);
+            this.bindHotkey(tb, [item]);
+            this.syncMenus();
+            return item;
+        }
+
         const button = ToolbarButton(tb);
         (this.buttonDefs ??= new WeakMap()).set(button, tb);
         // a button whose action is hidden or disabled already starts so
         this.applyActionStates(button);
+
+        const elements = [button];
+        if (tb.items && toolButtonType(tb) !== "button") {
+            const items = Array.from(button.querySelectorAll<HTMLElement>(":scope > .dropdown-menu .tool-item"));
+            tb.items.filter(x => x).forEach((def, index) => {
+                const item = items[index];
+                if (!item)
+                    return;
+                this.buttonDefs.set(item, def);
+                this.applyActionStates(item);
+                this.bindHotkey(def, [item]);
+            });
+        }
+
         this.options.buttonElement?.(button, tb);
 
         if (button.parentNode) {
@@ -317,31 +507,156 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
             container.append(button);
         }
 
-        if (tb.hotkey && window['Mousetrap' as any] != null) {
-            if (!this.mouseTrap) {
-                const mouseTrap = (window['Mousetrap' as any] as any);
-                const el = (tb.hotkeyContext || this.options.hotkeyContext || window.document.documentElement) as Element;
-                const prevAddEventListener = el.addEventListener;
-                const listeners: Array<{ node: Element, type: string, fn: EventListenerOrEventListenerObject }> = [];
-                el.addEventListener = function (type: string, fn: EventListenerOrEventListenerObject, flag: boolean) {
-                    listeners.push({ node: this, type, fn });
-                    prevAddEventListener.call(this, type, fn, flag);
-                }
-                this.mouseTrap = mouseTrap(el);
-                this.mouseTrap.__listeners = listeners;
-                delete el.addEventListener;
-                if (el.addEventListener !== prevAddEventListener) {
-                    el.addEventListener = prevAddEventListener;
-                }
+        if (inMenu) {
+            const item = this.addActionsMenuItem(tb);
+            elements.push(item);
+            (this.collapsibles ??= []).push({ button, item, width: typeof inMenu === "number" ? inMenu : actionsMenuWidths[inMenu] });
+            if (!this.resizeObserver && typeof ResizeObserver !== "undefined") {
+                // moving buttons changes the size of the toolbar again, which is not to be done while its size is
+                // being told, so it waits for the next frame
+                let frame = 0;
+                this.resizeObserver = new ResizeObserver(() => {
+                    frame ||= requestAnimationFrame(() => {
+                        frame = 0;
+                        this.updateActionsMenu();
+                    });
+                });
+                this.resizeObserver.observe(this.domNode);
             }
-            this.mouseTrap.bind(tb.hotkey, function () {
-                if (getComputedStyle(button).display !== "none") {
-                    Fluent.trigger(button, "click");
-                }
-                return tb.hotkeyAllowDefault;
+            this.updateActionsMenu();
+        }
+        else
+            this.syncMenus();
+
+        this.bindHotkey(tb, elements);
+        return button;
+    }
+
+    /** Whether the button goes into the actions menu, as the option of the toolbar or the button itself tells. */
+    private inActionsMenu(tb: ToolButton): ToolButtonInActionsMenu {
+        if (tb.action === CommonActionKeys.ActionsMenu || toolButtonType(tb) !== "button")
+            return false;
+
+        const value = this.options.inActionsMenu?.(tb);
+        const result = value !== undefined ? value : tb.inActionsMenu;
+        if (result === true || typeof result === "number")
+            return result;
+
+        return result && actionsMenuWidths[result] ? result : false;
+    }
+
+    /** Adds the item of a button to the actions menu, which is created with its first item. */
+    private addActionsMenuItem(tb: ToolButton): HTMLElement {
+        if (!this.actionsMenu) {
+            this.actionsMenu = this.createButton(this.domNode.querySelector(":scope > .tool-group:last-of-type") ?? this.domNode, {
+                type: "menu",
+                action: CommonActionKeys.ActionsMenu,
+                cssClass: "actions-menu-button",
+                icon: commonIcons.rowActions,
+                hint: ButtonTexts.asTry().MoreActions ?? "More actions",
+                items: [],
+                ...this.options.actionsMenuButton
             });
         }
-        return button;
+
+        const item = appendToolbarMenuItem(this.actionsMenu.querySelector(":scope > .dropdown-menu"), tb);
+        (this.buttonDefs ??= new WeakMap()).set(item, tb);
+        this.applyActionStates(item);
+        return item;
+    }
+
+    /** The width the buttons that are `inActionsMenu` below a width are compared with, which is the one of the toolbar. */
+    protected getAvailableWidth(): number {
+        return this.domNode?.offsetWidth ?? 0;
+    }
+
+    /**
+     * Moves the buttons that are `inActionsMenu` below a width into the actions menu, or out of it, by the width of
+     * the toolbar now. The toolbar calls it when its size changes.
+     */
+    updateActionsMenu(): void {
+        if (!this.domNode)
+            return;
+
+        if (this.collapsibles?.length) {
+            const width = this.getAvailableWidth();
+            for (const c of this.collapsibles) {
+                // a toolbar that is not shown yet has no width, and its buttons stay where they are until it is
+                const collapsed = width > 0 && width < c.width;
+                c.button.classList.toggle("in-actions-menu", collapsed);
+                (c.item.parentElement as HTMLElement).hidden = !collapsed;
+            }
+        }
+
+        this.syncMenus();
+    }
+
+    /**
+     * Hides the dividers of the menus that have no item shown before or after them, and the menu buttons none of
+     * whose items is shown.
+     */
+    private syncMenus(): void {
+        const isHidden = (el: HTMLElement) => el.hidden || el.classList.contains("hidden") || el.style.display === "none";
+        for (const button of this.getButtonElements(".tool-button.dropdown")) {
+            const menu = button.querySelector<HTMLElement>(":scope > .dropdown-menu");
+            if (!menu)
+                continue;
+
+            let shown = 0, sinceDivider = 0, pending: HTMLElement = null;
+            for (const li of Array.from(menu.children) as HTMLElement[]) {
+                if (li.classList.contains("tool-item-divider")) {
+                    li.hidden = true;
+                    pending = shown > 0 ? li : null;
+                    sinceDivider = 0;
+                    continue;
+                }
+
+                const item = li.firstElementChild as HTMLElement;
+                if (li.hidden || !item || isHidden(item))
+                    continue;
+
+                if (pending && sinceDivider === 0)
+                    pending.hidden = false;
+                shown++;
+                sinceDivider++;
+            }
+
+            button.classList.toggle("no-items", shown === 0 && button.classList.contains("menu-tool-button"));
+        }
+    }
+
+    /** Binds the hotkey of a button to the first of its elements that is shown: the button, or its item in a menu. */
+    private bindHotkey(tb: ToolButton, elements: HTMLElement[]): void {
+        if (!tb.hotkey || window['Mousetrap' as any] == null)
+            return;
+
+        if (!this.mouseTrap) {
+            const mouseTrap = (window['Mousetrap' as any] as any);
+            const el = (tb.hotkeyContext || this.options.hotkeyContext || window.document.documentElement) as Element;
+            const prevAddEventListener = el.addEventListener;
+            const listeners: Array<{ node: Element, type: string, fn: EventListenerOrEventListenerObject }> = [];
+            el.addEventListener = function (type: string, fn: EventListenerOrEventListenerObject, flag: boolean) {
+                listeners.push({ node: this, type, fn });
+                prevAddEventListener.call(this, type, fn, flag);
+            }
+            this.mouseTrap = mouseTrap(el);
+            this.mouseTrap.__listeners = listeners;
+            delete el.addEventListener;
+            if (el.addEventListener !== prevAddEventListener) {
+                el.addEventListener = prevAddEventListener;
+            }
+        }
+
+        const shown = (el: HTMLElement) => getComputedStyle(el).display !== "none" &&
+            !el.classList.contains("in-actions-menu") && !el.classList.contains("no-items");
+        this.mouseTrap.bind(tb.hotkey, function () {
+            const target = elements.find(el => !el.classList.contains("tool-item") ? shown(el) :
+                shown(el) && !(el.parentElement as HTMLElement)?.hidden && shown(el.closest<HTMLElement>(".tool-button") ?? el));
+            if (target) {
+                Fluent.trigger(target, "click");
+            }
+            return tb.hotkeyAllowDefault;
+        });
     }
 
     /**
@@ -354,7 +669,9 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
             className = className.substring(1);
         }
 
-        return Fluent(this.getButtonElements('div.tool-button.' + className)[0] ?? null);
+        return Fluent(this.getButtonElements('div.tool-button.' + className)[0] ??
+            // a button that is only in the actions menu is its item there
+            this.getActionElements().find(el => el.matches('.tool-item.' + className)) ?? null);
     }
 
     /**
@@ -363,10 +680,11 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
      * disabled, see {@link setActionHidden} and {@link setActionDisabled}.
      */
     updateInterface() {
-        this.getButtonElements('.tool-button').forEach(el => {
+        this.getActionElements().forEach(el => {
             Fluent.trigger(el, 'updateInterface', { bubbles: false });
             this.applyActionStates(el);
         });
+        this.syncMenus();
     }
 
     /**
@@ -454,7 +772,8 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
             overrides[state] = value;
         }
 
-        this.getButtonElements().forEach(el => el.dataset.action === action && this.applyActionStates(el));
+        this.getActionElements().forEach(el => el.dataset.action === action && this.applyActionStates(el));
+        this.syncMenus();
     }
 
     /**

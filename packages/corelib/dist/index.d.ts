@@ -9180,6 +9180,8 @@ export declare namespace ReflectionOptionsSetter {
 export declare const CommonActionKeys: {
     /** The new record button of a grid. */
     readonly Add: "add";
+    /** The button of the actions menu of a toolbar, which has the buttons that are `inActionsMenu`. */
+    readonly ActionsMenu: "actions-menu";
     /** The add file button of an upload editor. */
     readonly AddFile: "add-file";
     /** The apply changes button of a dialog, which saves and keeps the dialog open. */
@@ -9225,6 +9227,17 @@ export type ToolButtonKindColor = Exclude<UtilityColor, "muted" | "white">;
  */
 export declare function toolButtonKindClass(kind: ToolButtonKind): string;
 /**
+ * The type of a toolbar button, see `ToolButton.type`: a `button`, a `menu` that opens a dropdown of its items, or a
+ * `split` button, whose main part is a button and whose arrow opens a dropdown of its items.
+ */
+export type ToolButtonType = "button" | "menu" | "split";
+/**
+ * Whether a toolbar button goes into the actions menu of its toolbar, see `ToolButton.inActionsMenu`: true for
+ * always, or the width of the toolbar it goes into the menu below, as one of the Bootstrap breakpoints (`sm` 576,
+ * `md` 768, `lg` 992, `xl` 1200, `xxl` 1400) or in pixels.
+ */
+export type ToolButtonInActionsMenu = boolean | "sm" | "md" | "lg" | "xl" | "xxl" | number;
+/**
  * Props describing a single toolbar button.
  */
 export interface ToolButtonProps {
@@ -9250,6 +9263,18 @@ export interface ToolButtonProps {
      * then, so {@link iconColor} and a color class in the icon are left out.
      */
     kind?: ToolButtonKind;
+    /**
+     * The type of the button: a `button` by default, or a `menu` when it has {@link items}. A `split` button has
+     * its own {@link onClick} for its main part, and an arrow that opens its items.
+     */
+    type?: ToolButtonType;
+    /**
+     * The items of a `menu` or `split` button. They are tool buttons themselves, so they have a title, icon,
+     * action, `visible`, `disabled` and hotkey like the others, and `Toolbar.setActionHidden` and
+     * `Toolbar.setActionDisabled` apply to them by their action. An item whose `kind` is `danger` is red and comes
+     * after a divider, as an item with a `separator` does. A menu none of whose items is shown is hidden.
+     */
+    items?: ToolButton[];
     /** Handler invoked when the button is clicked. */
     onClick?: (e: MouseEvent & {
         currentTarget: EventTarget & HTMLElement;
@@ -9274,7 +9299,30 @@ export interface ToolButton extends ToolButtonProps {
     hotkeyContext?: any;
     /** Whether (and where) a separator should be rendered before the button. */
     separator?: (false | true | 'left' | 'right' | 'both');
+    /**
+     * Puts the button into the actions menu of its toolbar, a menu button at the end of the toolbar that is there
+     * while it has an item to show: always when true, or while the toolbar is narrower than a width, e.g. `md`.
+     * The `inActionsMenu` option of the toolbar can tell it for all its buttons instead. It has no effect on a
+     * `menu` or `split` button.
+     */
+    inActionsMenu?: ToolButtonInActionsMenu;
 }
+/**
+ * Creates the item of a button in the menu of a `menu` or `split` button, or in the actions menu of a toolbar.
+ * @param tb - The button the item is of.
+ * @returns The created item, a `button.dropdown-item.tool-item`.
+ */
+export declare function ToolbarMenuItem(tb: ToolButtonProps): HTMLElement;
+/**
+ * Adds the item of a button to a menu, after a divider if the button has a separator, or is the first one of the
+ * `danger` kind after others.
+ * @param menu - The `ul.dropdown-menu` to add to.
+ * @param tb - The button the item is of.
+ * @returns The created item, whose parent is the `li` added to the menu.
+ */
+export declare function appendToolbarMenuItem(menu: HTMLElement, tb: ToolButtonProps & {
+    separator?: ToolButton["separator"];
+}): HTMLElement;
 /**
  * Creates a toolbar button element from the given props.
  * @param tb - The button props.
@@ -9295,6 +9343,17 @@ export interface ToolbarOptions {
      * stays there and the toolbar still finds, updates and destroys it; one it leaves detached goes into the toolbar.
      */
     buttonElement?: (button: HTMLElement, tb: ToolButton) => void;
+    /**
+     * Tells which buttons go into the actions menu of the toolbar, instead of the `inActionsMenu` of each button,
+     * e.g. for the dialogs of an application to have their delete, clone and localization buttons there. What it
+     * returns is used unless it is undefined, which leaves it to the button.
+     */
+    inActionsMenu?: (tb: ToolButton) => ToolButtonInActionsMenu | null | undefined;
+    /**
+     * Changes the button of the actions menu, e.g. its `icon`, which is `commonIcons.rowActions`, its `hint` or
+     * `title`, or its `kind`.
+     */
+    actionsMenuButton?: Partial<ToolButton>;
 }
 /**
  * A widget that renders a horizontal toolbar of buttons, supporting separators,
@@ -9318,6 +9377,16 @@ export declare class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends 
     private actionOverrides;
     /** The buttons whose state the toolbar itself set for their action. */
     private appliedStates;
+    /** The button of the actions menu, once a button went into it. */
+    private actionsMenu;
+    /** The buttons that go into the actions menu below a width, with their items there. */
+    private collapsibles;
+    private resizeObserver;
+    /**
+     * Returns the buttons of the toolbar and the items of their menus, which are the elements that are hidden,
+     * disabled and updated by their actions.
+     */
+    protected getActionElements(): HTMLElement[];
     /**
      * Returns the buttons of the toolbar, including the ones placed outside it by the buttonElement callback.
      */
@@ -9336,6 +9405,24 @@ export declare class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends 
      * @returns The created button element.
      */
     createButton(container: ParentNode | ArrayLike<ParentNode>, tb: ToolButton): HTMLElement;
+    /** Whether the button goes into the actions menu, as the option of the toolbar or the button itself tells. */
+    private inActionsMenu;
+    /** Adds the item of a button to the actions menu, which is created with its first item. */
+    private addActionsMenuItem;
+    /** The width the buttons that are `inActionsMenu` below a width are compared with, which is the one of the toolbar. */
+    protected getAvailableWidth(): number;
+    /**
+     * Moves the buttons that are `inActionsMenu` below a width into the actions menu, or out of it, by the width of
+     * the toolbar now. The toolbar calls it when its size changes.
+     */
+    updateActionsMenu(): void;
+    /**
+     * Hides the dividers of the menus that have no item shown before or after them, and the menu buttons none of
+     * whose items is shown.
+     */
+    private syncMenus;
+    /** Binds the hotkey of a button to the first of its elements that is shown: the button, or its item in a menu. */
+    private bindHotkey;
     /**
      * Finds a button by its CSS class name.
      * @param className - The button class name, optionally prefixed with `.`.
