@@ -15,6 +15,36 @@ describe("RadioButtonEditor", () => {
         B = "b"
     }
 
+    it('renders a segmented control with the segmented option', () => {
+        const editor = new RadioButtonEditor({
+            element: Fluent("input").appendTo(document.body),
+            enumType: TestEnum,
+            segmented: true
+        });
+
+        try {
+            expect(editor.domNode.classList.contains("btn-group")).toBe(true);
+            expect(editor.domNode.classList.contains("s-segmented")).toBe(true);
+            expect(editor.domNode.getAttribute("role")).toBe("radiogroup");
+            const inputs = editor.element.findAll<HTMLInputElement>('input[type=radio].btn-check');
+            expect(inputs.length).toBe(3);
+            const label = inputs[1].nextElementSibling as HTMLLabelElement;
+            expect(label.className).toBe("btn btn-outline-secondary");
+            expect(label.htmlFor).toBe(inputs[1].id);
+
+            editor.value = "2";
+            expect(inputs[1].checked).toBe(true);
+            inputs[2].checked = true;
+            expect(editor.value).toBe("3");
+
+            editor.set_readOnly(true);
+            expect(inputs.every(x => x.disabled)).toBe(true);
+        }
+        finally {
+            editor.destroy();
+        }
+    });
+
     it('sets disabled of each radio button', () => {
         const editor = new RadioButtonEditor({
             element: Fluent("input").appendTo(document.body),

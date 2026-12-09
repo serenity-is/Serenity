@@ -136,6 +136,7 @@ export * from "./ui/widgets/propertygrid";
 export * from "./ui/widgets/propertyconditions";
 export * from "./ui/widgets/propertypanel";
 export * from "./ui/widgets/reflectionoptionssetter";
+export * from "./ui/widgets/segmented";
 export * from "./ui/widgets/toolbar";
 export * from "./ui/widgets/widget";
 export * from "./ui/widgets/widgetutils";

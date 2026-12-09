@@ -72,4 +72,15 @@ public partial class RadioButtonEditorAttribute : CustomEditorAttribute
         get { return GetOption<string>("lookupKey"); }
         set { SetOption("lookupKey", value); }
     }
+
+    /// <summary>
+    /// Gets or sets whether the editor shows its options as a segmented control, a row of joined buttons one of which
+    /// is on, instead of radio buttons with their texts. It is for a few options with short texts, as they are side by
+    /// side. The value is the same.
+    /// </summary>
+    public bool Segmented
+    {
+        get { return GetOption<bool>("segmented"); }
+        set { SetOption("segmented", value); }
+    }
 }

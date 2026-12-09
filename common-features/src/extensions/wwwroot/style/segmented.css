@@ -1,0 +1,74 @@
+/* A segmented control: a row of joined buttons one of which is on, which are radio buttons (btn-check) and their
+   labels in a button group with the s-segmented class, see the Segmented component, the RadioButtonEditor with its
+   segmented option, and the segmented buttons of the toolbars. Shared by the Serenity and the Pro themes. */
+
+.s-segmented .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+}
+
+/* a small button group takes the small radius, which some themes make nearly square (e.g. 2px), so a segmented control
+   looked squarer than the inputs and the buttons beside it; it takes their radius */
+.s-segmented > .btn {
+  --bs-btn-border-radius: var(--bs-border-radius);
+}
+
+/* the count of an item: neutral, and the reverse of the item that is on, unless it has a color of its own */
+.s-segmented-count {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.s-segmented-count:not([class*="text-bg-"]) {
+  background-color: var(--bs-secondary-bg);
+  color: var(--bs-body-color);
+}
+
+.s-segmented > .btn-check:checked + .btn > .s-segmented-count:not([class*="text-bg-"]) {
+  background-color: var(--bs-body-bg);
+  color: var(--bs-body-color);
+}
+
+/* as an editor: as wide as its items, not as the field, and without the margins of the radio buttons */
+.s-RadioButtonEditor.editor.s-segmented {
+  width: auto;
+  flex: none;
+  align-self: flex-start;
+}
+
+.s-RadioButtonEditor.editor.s-segmented > label {
+  margin: 0;
+}
+
+/* in a toolbar: the control itself is not a button */
+.tool-button.segmented-tool-button,
+.tool-button.segmented-tool-button:hover {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  cursor: default;
+}
+
+/* as high as the buttons of the toolbar */
+.tool-button.segmented-tool-button .btn {
+  --bs-btn-padding-y: calc(0.375rem - 1px);
+}
+
+.tool-button.segmented-tool-button.disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* the count of the item of a segment in the actions menu */
+.tool-item > .tool-item-count:empty {
+  display: none;
+}
+
+.tool-item > .tool-item-count {
+  margin-inline-start: 0.5em;
+}

@@ -9238,9 +9238,10 @@ export declare function toolButtonKindClass(kind: ToolButtonKind): string;
 /**
  * The type of a toolbar button, see `ToolButton.type`: a `button`, a `menu` that opens a dropdown of its items, a
  * `split` button, whose main part is a button and whose arrow opens a dropdown of its items, a `toggle` button that
- * stays pressed until it is clicked again, or a `switch`.
+ * stays pressed until it is clicked again, a `switch`, or a `segmented` control, which is a row of joined buttons one
+ * of which is on.
  */
-export type ToolButtonType = "button" | "menu" | "split" | "toggle" | "switch";
+export type ToolButtonType = "button" | "menu" | "split" | "toggle" | "switch" | "segmented";
 /**
  * Whether a toolbar button goes into the actions menu of its toolbar, see `ToolButton.inActionsMenu`: true for
  * always, or the width of the toolbar it goes into the menu below, as one of the Bootstrap breakpoints (`sm` 576,
@@ -9284,8 +9285,27 @@ export interface ToolButtonProps {
      * `Toolbar.setActionDisabled` apply to them by their action. An item whose `kind` is `danger` is red and comes
      * after a divider, as an item with a `separator` does. A menu none of whose items is shown is hidden,
      * and a split button none of whose items is shown has no arrow, so it is a button.
+     *
+     * For a `segmented` control they are its segments: each has a {@link value}, and a title, an icon or both, and
+     * can have a {@link count}, a hint, `visible` and `disabled`.
      */
     items?: ToolButton[];
+    /**
+     * The value of the segment that is on for a `segmented` control, and the value of the segment for one of its
+     * items. With a value, the control keeps what is chosen itself, starting with the value. With a function, it is
+     * the state of the application: the function is called for it when the control is created, a segment is chosen,
+     * and when the toolbar updates its interface, and {@link onChange} is what changes it.
+     */
+    value?: string | (() => string);
+    /**
+     * A number, or a short text, in a badge after the title of a segment of a `segmented` control, e.g. how many
+     * records it filters to. A function is called for it again when the toolbar updates its interface.
+     */
+    count?: number | string | (() => number | string);
+    /** The color of the badge of the {@link count}, e.g. `danger` or `success`, which is a neutral one by default. */
+    countColor?: UtilityColor;
+    /** Called when a segment of a `segmented` control is chosen, with its value. */
+    onChange?: (value: string, e: Event) => void;
     /**
      * Whether a `toggle` button is pressed. With a value, the button keeps its state itself, starting with the
      * value and changing when it is clicked. With a function, the state is the one of the application: the
@@ -9329,10 +9349,19 @@ export interface ToolButton extends ToolButtonProps {
      * Puts the button into the actions menu of its toolbar, a menu button at the end of the toolbar that is there
      * while it has an item to show: always when true, or while the toolbar is narrower than a width, e.g. `md`.
      * The `inActionsMenu` option of the toolbar can tell it for all its buttons instead. It has no effect on a
-     * `menu` or `split` button. A `toggle` button or `switch` is an item with a check mark there.
+     * `menu` or `split` button. A `toggle` button or `switch` is an item with a check mark there, and a
+     * `segmented` control is an item for each of its segments, the one that is on with a check mark.
      */
     inActionsMenu?: ToolButtonInActionsMenu;
 }
+/**
+ * Creates the item of a segment of a `segmented` control in the actions menu of a toolbar: an item with a check mark
+ * while its segment is the one that is on.
+ * @param tb - The `segmented` control.
+ * @param seg - The segment, one of its items.
+ * @returns The created item, a `button.dropdown-item.tool-item`.
+ */
+export declare function ToolbarSegmentMenuItem(tb: ToolButtonProps, seg: ToolButtonProps): HTMLElement;
 /**
  * Creates the item of a button in the menu of a `menu` or `split` button, or in the actions menu of a toolbar.
  * @param tb - The button the item is of.
@@ -9407,6 +9436,8 @@ export declare class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends 
     private actionsMenu;
     /** The buttons that go into the actions menu below a width, with their items there. */
     private collapsibles;
+    private segmentedGroups;
+    private segmentedInMenu;
     private resizeObserver;
     /**
      * Returns the buttons of the toolbar and the items of their menus, which are the elements that are hidden,
@@ -9433,8 +9464,11 @@ export declare class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends 
     createButton(container: ParentNode | ArrayLike<ParentNode>, tb: ToolButton): HTMLElement;
     /** Whether the button goes into the actions menu, as the option of the toolbar or the button itself tells. */
     private inActionsMenu;
-    /** Adds the item of a button to the actions menu, which is created with its first item. */
-    private addActionsMenuItem;
+    /**
+     * Adds the item of a button to the actions menu, which is created with its first item. A segmented control has
+     * an item for each of its segments.
+     */
+    private addActionsMenuItems;
     /** The width the buttons that are `inActionsMenu` below a width are compared with, which is the one of the toolbar. */
     protected getAvailableWidth(): number;
     /**
@@ -9516,6 +9550,19 @@ export declare class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends 
      * @param pressed - Whether it is pressed, or on.
      */
     setActionPressed(action: ActionKey, pressed: boolean): void;
+    /**
+     * Returns the value of the segment that is on in the `segmented` control with the given action.
+     * @param action - The action of the control.
+     */
+    getActionValue(action: ActionKey): string;
+    /**
+     * Chooses a segment of the `segmented` control with the given action, without calling its `onChange`. It is for a
+     * control that keeps what is chosen itself; one whose `value` is a function shows what the function returns again.
+     * @param action - The action of the control.
+     * @param value - The value of the segment.
+     */
+    setActionValue(action: ActionKey, value: string): void;
+    private findSegmented;
     private findToggle;
     private hasActionState;
     private setActionState;
@@ -17160,6 +17207,11 @@ export interface RadioButtonEditorOptions {
     enumType?: any;
     /** Key of the lookup to load radio options from. */
     lookupKey?: string;
+    /**
+     * Shows the options as a segmented control, a row of joined buttons one of which is on, instead of radio buttons
+     * with their texts. It is for a few options with short texts, as they are side by side. The value is the same.
+     */
+    segmented?: boolean;
 }
 /**
  * An editor that renders a set of radio buttons for enum or lookup values.
@@ -20293,6 +20345,68 @@ export declare class PropertyPanel<TItem, P> extends BasePanel<P> {
     /** The property grid hosted by this panel. */
     protected propertyGrid: PropertyGrid;
 }
+/**
+ * An item of a {@link Segmented} control.
+ */
+export interface SegmentedItem {
+    /** The value of the item. */
+    value: string;
+    /** The text of the item. An item without a text should have a {@link hint}, which screen readers read then. */
+    text?: any;
+    /** An icon before the text. */
+    icon?: AnyIconClass;
+    /** A number, or a short text, shown in a badge after the text, e.g. how many records the item filters to. */
+    count?: number | string;
+    /** The color of the badge of the {@link count}, e.g. `danger` or `success`, which is a neutral one by default. */
+    countColor?: UtilityColor;
+    /** The tooltip of the item. */
+    hint?: string;
+    /** Whether the item can't be chosen. */
+    disabled?: boolean;
+}
+/**
+ * The props of the {@link Segmented} control.
+ */
+export interface SegmentedProps {
+    /** The name of the radio buttons, which also gives their IDs, e.g. "view" gives "view_list". */
+    name: string;
+    /** The items, which should be a few with short texts, as they are side by side. */
+    items: SegmentedItem[];
+    /** The value of the item that is on. */
+    value?: string;
+    /** Called with the value of the item that is chosen. */
+    onChange?: (value: string, e: Event) => void;
+    /** What it switches, for screen readers. */
+    label?: string;
+    /** `sm` for a small one, `lg` for a large one. */
+    size?: "sm" | "lg";
+    /** More classes for the group. */
+    class?: string;
+}
+/**
+ * Shows the count of an item of a {@link Segmented} control that is created already, adding or removing its badge.
+ * @param label - The label of the item, see {@link SegmentedOption}.
+ * @param count - The count, null for none.
+ * @param color - The color of the badge.
+ */
+export declare function setSegmentedCount(label: HTMLElement, count: number | string, color?: UtilityColor): void;
+/**
+ * Creates one item of a {@link Segmented} control: a radio button that is not seen, and its label, which looks like a
+ * button. It is for the ones that build the group themselves, like the RadioButtonEditor.
+ * @param name - The name of the radio buttons of the group.
+ * @param item - The item.
+ * @param checked - Whether it is the one that is on.
+ * @param onChange - Called when it is chosen.
+ * @returns The radio button and its label.
+ */
+export declare function SegmentedOption(name: string, item: SegmentedItem, checked?: boolean, onChange?: (value: string, e: Event) => void): [HTMLInputElement, HTMLLabelElement];
+/**
+ * A segmented control: a row of joined buttons one of which is on, e.g. the switch of the views of a page, or the
+ * filter of a list by a status, with the number of the records of each. They are radio buttons, so the arrow keys
+ * move between them. A toolbar has it as a button of the `segmented` type, and a form as a RadioButtonEditor with
+ * its `segmented` option.
+ */
+export declare function Segmented(props: SegmentedProps): HTMLElement;
 export type Constructor<T> = new (...args: any[]) => T;
 
 export {};

@@ -2,6 +2,7 @@
 import { getLookup } from "../../compat";
 import { IReadOnly, IStringValue } from "../../interfaces";
 import { EnumTypeRegistry } from "../../types/enumtyperegistry";
+import { SegmentedOption } from "../widgets/segmented";
 import { EditorProps, EditorWidget } from "./editorwidget";
 
 /**
@@ -14,6 +15,11 @@ export interface RadioButtonEditorOptions {
     enumType?: any;
     /** Key of the lookup to load radio options from. */
     lookupKey?: string;
+    /**
+     * Shows the options as a segmented control, a row of joined buttons one of which is on, instead of radio buttons
+     * with their texts. It is for a few options with short texts, as they are side by side. The value is the same.
+     */
+    segmented?: boolean;
 }
 
 /**
@@ -31,6 +37,11 @@ export class RadioButtonEditor<P extends RadioButtonEditorOptions = RadioButtonE
      */
     constructor(props: EditorProps<P>) {
         super(props);
+
+        if (this.options.segmented) {
+            this.domNode.classList.add("btn-group", "s-segmented");
+            this.domNode.setAttribute("role", "radiogroup");
+        }
 
         if (!this.options.enumKey &&
             this.options.enumType == null &&
@@ -92,6 +103,10 @@ export class RadioButtonEditor<P extends RadioButtonEditorOptions = RadioButtonE
      * @param text - The display text.
      */
     protected addRadio(value: string, text: string): void {
+        if (this.options.segmented) {
+            this.domNode.append(...SegmentedOption(this.uniqueName, { value, text }));
+            return;
+        }
         this.domNode.appendChild(<label><input type="radio" name={this.uniqueName} id={this.uniqueName + '_' + value} value={value} />{text}</label>);
     }
 

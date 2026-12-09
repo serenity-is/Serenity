@@ -1,4 +1,5 @@
 import { ButtonTexts, commonIcons, Fluent, IconClassName, iconClassName, iconWithColor, isArrayLike, nsSerenity, type TextColor, type UtilityColor } from "../../base";
+import { Segmented, setSegmentedCount } from "./segmented";
 import { Widget } from "./widget";
 import { Attributes } from "../../types/attributes";
 
@@ -71,9 +72,10 @@ export function toolButtonKindClass(kind: ToolButtonKind): string {
 /**
  * The type of a toolbar button, see `ToolButton.type`: a `button`, a `menu` that opens a dropdown of its items, a
  * `split` button, whose main part is a button and whose arrow opens a dropdown of its items, a `toggle` button that
- * stays pressed until it is clicked again, or a `switch`.
+ * stays pressed until it is clicked again, a `switch`, or a `segmented` control, which is a row of joined buttons one
+ * of which is on.
  */
-export type ToolButtonType = "button" | "menu" | "split" | "toggle" | "switch";
+export type ToolButtonType = "button" | "menu" | "split" | "toggle" | "switch" | "segmented";
 
 /**
  * Whether a toolbar button goes into the actions menu of its toolbar, see `ToolButton.inActionsMenu`: true for
@@ -121,8 +123,27 @@ export interface ToolButtonProps {
      * `Toolbar.setActionDisabled` apply to them by their action. An item whose `kind` is `danger` is red and comes
      * after a divider, as an item with a `separator` does. A menu none of whose items is shown is hidden,
      * and a split button none of whose items is shown has no arrow, so it is a button.
+     *
+     * For a `segmented` control they are its segments: each has a {@link value}, and a title, an icon or both, and
+     * can have a {@link count}, a hint, `visible` and `disabled`.
      */
     items?: ToolButton[];
+    /**
+     * The value of the segment that is on for a `segmented` control, and the value of the segment for one of its
+     * items. With a value, the control keeps what is chosen itself, starting with the value. With a function, it is
+     * the state of the application: the function is called for it when the control is created, a segment is chosen,
+     * and when the toolbar updates its interface, and {@link onChange} is what changes it.
+     */
+    value?: string | (() => string);
+    /**
+     * A number, or a short text, in a badge after the title of a segment of a `segmented` control, e.g. how many
+     * records it filters to. A function is called for it again when the toolbar updates its interface.
+     */
+    count?: number | string | (() => number | string);
+    /** The color of the badge of the {@link count}, e.g. `danger` or `success`, which is a neutral one by default. */
+    countColor?: UtilityColor;
+    /** Called when a segment of a `segmented` control is chosen, with its value. */
+    onChange?: (value: string, e: Event) => void;
     /**
      * Whether a `toggle` button is pressed. With a value, the button keeps its state itself, starting with the
      * value and changing when it is clicked. With a function, the state is the one of the application: the
@@ -163,7 +184,8 @@ export interface ToolButton extends ToolButtonProps {
      * Puts the button into the actions menu of its toolbar, a menu button at the end of the toolbar that is there
      * while it has an item to show: always when true, or while the toolbar is narrower than a width, e.g. `md`.
      * The `inActionsMenu` option of the toolbar can tell it for all its buttons instead. It has no effect on a
-     * `menu` or `split` button. A `toggle` button or `switch` is an item with a check mark there.
+     * `menu` or `split` button. A `toggle` button or `switch` is an item with a check mark there, and a
+     * `segmented` control is an item for each of its segments, the one that is on with a check mark.
      */
     inActionsMenu?: ToolButtonInActionsMenu;
 }
@@ -279,6 +301,180 @@ function bindToggle(el: HTMLElement, tb: ToolButtonProps, render: (value: boolea
 }
 
 /**
+ * What is chosen in the `segmented` controls by their definitions, and what shows it on their elements: the control,
+ * and its items in the actions menu.
+ */
+const segmentedStates = new WeakMap<ToolButtonProps, { value: string, renders: Map<HTMLElement, (value: string) => void> }>();
+
+/** The value of a segment of a `segmented` control. */
+function segmentValue(seg: ToolButtonProps): string {
+    return typeof seg.value === "string" ? seg.value : (seg.action ?? "");
+}
+
+function segmentCount(seg: ToolButtonProps): number | string {
+    return typeof seg.count === "function" ? seg.count() : seg.count;
+}
+
+/** Returns the value of the segment of a `segmented` control that is on. */
+function getSegmentedValue(tb: ToolButtonProps): string {
+    if (typeof tb.value === "function")
+        return tb.value();
+    const state = segmentedStates.get(tb);
+    return state ? state.value : tb.value;
+}
+
+/** Shows what is chosen in a `segmented` control on all its elements. */
+function renderSegmentedValue(tb: ToolButtonProps): void {
+    const state = segmentedStates.get(tb);
+    if (!state)
+        return;
+    const value = getSegmentedValue(tb);
+    state.renders.forEach((render, el) => el.isConnected || el.parentNode ? render(value) : state.renders.delete(el));
+}
+
+/** Sets what is chosen in a `segmented` control that keeps it itself, and shows it. */
+function setSegmentedValue(tb: ToolButtonProps, value: string): void {
+    const state = segmentedStates.get(tb);
+    if (!state)
+        return;
+    if (typeof tb.value !== "function")
+        state.value = value;
+    renderSegmentedValue(tb);
+}
+
+/**
+ * Makes an element one of a `segmented` control: it shows what is chosen with the render function, also when the
+ * toolbar updates its interface, and the function returned is what choosing a segment on it calls.
+ */
+function bindSegmented(el: HTMLElement, tb: ToolButtonProps, render: (value: string) => void): (value: string, e: Event) => void {
+    let state = segmentedStates.get(tb);
+    if (!state)
+        segmentedStates.set(tb, state = { value: typeof tb.value === "function" ? void 0 : tb.value, renders: new Map() });
+    state.renders.set(el, render);
+    render(getSegmentedValue(tb));
+    Fluent.on(el, "updateInterface", () => render(getSegmentedValue(tb)));
+    return (value, e) => {
+        if (value !== getSegmentedValue(tb)) {
+            if (typeof tb.value !== "function")
+                state.value = value;
+            tb.onChange?.(value, e);
+        }
+        renderSegmentedValue(tb);
+    };
+}
+
+const isOn = (value: boolean | (() => boolean), ifNull: boolean) =>
+    typeof value === "function" ? !!value() : value == null ? ifNull : !!value;
+
+/**
+ * The definition of the item of a segment in the actions menu: the segment with the action of its control when it has
+ * none, shown while both are visible, and disabled while one of them is.
+ */
+function segmentItemDef(tb: ToolButtonProps, seg: ToolButtonProps): ToolButtonProps {
+    const dynamic = (a: any, b: any) => typeof a === "function" || typeof b === "function";
+    return {
+        ...seg,
+        action: seg.action ?? tb.action,
+        visible: dynamic(tb.visible, seg.visible) ? () => isOn(tb.visible, true) && isOn(seg.visible, true) :
+            isOn(tb.visible, true) && isOn(seg.visible, true),
+        disabled: dynamic(tb.disabled, seg.disabled) ? () => isOn(tb.disabled, false) || isOn(seg.disabled, false) :
+            isOn(tb.disabled, false) || isOn(seg.disabled, false)
+    };
+}
+
+/**
+ * Creates the item of a segment of a `segmented` control in the actions menu of a toolbar: an item with a check mark
+ * while its segment is the one that is on.
+ * @param tb - The `segmented` control.
+ * @param seg - The segment, one of its items.
+ * @returns The created item, a `button.dropdown-item.tool-item`.
+ */
+export function ToolbarSegmentMenuItem(tb: ToolButtonProps, seg: ToolButtonProps): HTMLElement {
+    const value = segmentValue(seg);
+    const title = seg.title instanceof Node ? seg.title.cloneNode(true) : (seg.title || seg.hint);
+    let choose: (value: string, e: Event) => void;
+    const badge = <span class="tool-item-count" /> as HTMLElement;
+    const item = <button type="button" class={["dropdown-item tool-item tool-item-check tool-item-radio", seg.cssClass]}
+        title={!!seg.hint && !!seg.title && seg.hint} onClick={e => {
+            if (e.currentTarget?.classList.contains("disabled")) {
+                e.preventDefault();
+                e.stopPropagation();
+                return;
+            }
+            choose(value, e);
+        }}>
+        {seg.icon && <i class={toolButtonIconClass(seg)} />}{title}{badge}
+        <i class={["tool-item-checkmark", commonIcons.success]} />
+    </button> as HTMLElement;
+    item.setAttribute("role", "menuitemradio");
+    item.dataset.value = value;
+    const showCount = () => setSegmentedCount(badge, segmentCount(seg), seg.countColor);
+    showCount();
+    if (typeof seg.count === "function")
+        Fluent.on(item, "updateInterface", showCount);
+    choose = bindSegmented(item, tb, current => {
+        item.classList.toggle("checked", current === value);
+        item.setAttribute("aria-checked", "" + (current === value));
+    });
+    bindButtonState(item, segmentItemDef(tb, seg));
+    return item;
+}
+
+let segmentedCounter = 0;
+
+/** Creates a `segmented` control of a toolbar. */
+function ToolbarSegmented(tb: ToolButtonProps): HTMLElement {
+    const segs = (tb.items ?? []).filter(x => x);
+    let choose: (value: string, e: Event) => void;
+    const label = tb.hint || (typeof tb.title === "string" ? tb.title : null);
+    const group = Segmented({
+        name: "s_tool_segmented_" + (++segmentedCounter),
+        label,
+        items: segs.map(seg => ({
+            value: segmentValue(seg),
+            text: seg.title,
+            icon: seg.icon ? toolButtonIconClass(seg) : null,
+            hint: seg.hint,
+            count: segmentCount(seg),
+            countColor: seg.countColor
+        })),
+        onChange: (value, e) => choose(value, e)
+    });
+    const node = <div class={["tool-button segmented-tool-button", tb.cssClass]} title={!!tb.hint && tb.hint}>
+        {tb.title && <span class="segmented-tool-button-title">{tb.title}</span>}
+        {group}
+    </div> as HTMLElement;
+
+    const inputs = Array.from(group.querySelectorAll<HTMLInputElement>(":scope > input"));
+    const updateSegments = () => segs.forEach((seg, index) => {
+        const input = inputs[index];
+        const segLabel = input.nextElementSibling as HTMLElement;
+        input.hidden = segLabel.hidden = !isOn(seg.visible, true);
+        input.disabled = isOn(seg.disabled, false);
+        if (typeof seg.count === "function")
+            setSegmentedCount(segLabel, seg.count(), seg.countColor);
+    });
+    updateSegments();
+    Fluent.on(node, "updateInterface", updateSegments);
+
+    choose = bindSegmented(node, tb, value => inputs.forEach(input => input.checked = input.value === value));
+    // a control that is disabled puts back what was on
+    group.addEventListener("change", e => {
+        if (node.classList.contains("disabled")) {
+            e.stopImmediatePropagation();
+            renderSegmentedValue(tb);
+        }
+    }, true);
+
+    bindButtonState(node, tb);
+    if (tb.ref) {
+        tb.ref(node);
+        delete tb.ref;
+    }
+    return node;
+}
+
+/**
  * Creates the item of a button in the menu of a `menu` or `split` button, or in the actions menu of a toolbar.
  * @param tb - The button the item is of.
  * @returns The created item, a `button.dropdown-item.tool-item`.
@@ -325,10 +521,11 @@ export function ToolbarMenuItem(tb: ToolButtonProps): HTMLElement {
  * @returns The created item, whose parent is the `li` added to the menu.
  */
 export function appendToolbarMenuItem(menu: HTMLElement, tb: ToolButtonProps & { separator?: ToolButton["separator"] }): HTMLElement {
-    const last = menu.lastElementChild;
+    const last = menu.lastElementChild as HTMLElement;
     const isDanger = (el: Element) => !!el?.querySelector(":scope > .tool-item.text-danger");
+    // the items of the segments of a segmented control are a group of their own
     if (last && !last.classList.contains("tool-item-divider") &&
-        (tb.separator || (tb.kind === "danger" && !isDanger(last)))) {
+        (tb.separator || last.dataset.group || (tb.kind === "danger" && !isDanger(last)))) {
         menu.append(<li class="tool-item-divider"><hr class="dropdown-divider" /></li>);
     }
     const item = ToolbarMenuItem(tb);
@@ -344,6 +541,9 @@ export function appendToolbarMenuItem(menu: HTMLElement, tb: ToolButtonProps & {
 export function ToolbarButton(tb: ToolButtonProps): HTMLElement {
 
     const type = toolButtonType(tb);
+    if (type === "segmented")
+        return ToolbarSegmented(tb);
+
     const hasMenu = type === "menu" || type === "split";
     const isSwitch = type === "switch";
     let toggle: (e: any) => void;
@@ -531,7 +731,9 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
     /** The button of the actions menu, once a button went into it. */
     declare private actionsMenu: HTMLElement;
     /** The buttons that go into the actions menu below a width, with their items there. */
-    declare private collapsibles: { button: HTMLElement, item: HTMLElement, width: number }[];
+    declare private collapsibles: { button: HTMLElement, items: HTMLElement[], width: number }[];
+    declare private segmentedGroups: number;
+    declare private segmentedInMenu: ToolButton[];
     declare private resizeObserver: ResizeObserver;
 
     /**
@@ -605,11 +807,14 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
 
         const inMenu = this.inActionsMenu(tb);
         if (inMenu === true) {
-            // it is only an item of the actions menu
-            const item = this.addActionsMenuItem(tb);
-            this.bindHotkey(tb, [item]);
+            // it is only an item of the actions menu, or an item for each segment of a segmented control
+            const items = this.addActionsMenuItems(tb);
+            if (tb.type === "segmented")
+                (this.segmentedInMenu ??= []).push(tb);
+            else
+                this.bindHotkey(tb, items);
             this.syncMenus();
-            return item;
+            return items[0];
         }
 
         const button = ToolbarButton(tb);
@@ -647,9 +852,9 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
         }
 
         if (inMenu) {
-            const item = this.addActionsMenuItem(tb);
-            elements.push(item);
-            (this.collapsibles ??= []).push({ button, item, width: typeof inMenu === "number" ? inMenu : actionsMenuWidths[inMenu] });
+            const items = this.addActionsMenuItems(tb);
+            elements.push(...items);
+            (this.collapsibles ??= []).push({ button, items, width: typeof inMenu === "number" ? inMenu : actionsMenuWidths[inMenu] });
             if (!this.resizeObserver && typeof ResizeObserver !== "undefined") {
                 // moving buttons changes the size of the toolbar again, which is not to be done while its size is
                 // being told, so it waits for the next frame
@@ -667,7 +872,7 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
         else
             this.syncMenus();
 
-        this.bindHotkey(tb, elements);
+        tb.type !== "segmented" && this.bindHotkey(tb, elements);
         return button;
     }
 
@@ -684,8 +889,11 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
         return result && actionsMenuWidths[result] ? result : false;
     }
 
-    /** Adds the item of a button to the actions menu, which is created with its first item. */
-    private addActionsMenuItem(tb: ToolButton): HTMLElement {
+    /**
+     * Adds the item of a button to the actions menu, which is created with its first item. A segmented control has
+     * an item for each of its segments.
+     */
+    private addActionsMenuItems(tb: ToolButton): HTMLElement[] {
         if (!this.actionsMenu) {
             this.actionsMenu = this.createButton(this.domNode.querySelector(":scope > .tool-group:last-of-type") ?? this.domNode, {
                 type: "menu",
@@ -698,10 +906,28 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
             });
         }
 
-        const item = appendToolbarMenuItem(this.actionsMenu.querySelector(":scope > .dropdown-menu"), tb);
-        (this.buttonDefs ??= new WeakMap()).set(item, tb);
+        const menu = this.actionsMenu.querySelector<HTMLElement>(":scope > .dropdown-menu");
+        this.buttonDefs ??= new WeakMap();
+        if (tb.type === "segmented") {
+            const group = "segmented" + (this.segmentedGroups = (this.segmentedGroups ?? 0) + 1);
+            return (tb.items ?? []).filter(x => x).map((seg, index) => {
+                const last = menu.lastElementChild;
+                if (index === 0 && last && !last.classList.contains("tool-item-divider"))
+                    menu.append(<li class="tool-item-divider"><hr class="dropdown-divider" /></li>);
+                const item = ToolbarSegmentMenuItem(tb, seg);
+                const li = <li>{item}</li> as HTMLElement;
+                li.dataset.group = group;
+                menu.append(li);
+                this.buttonDefs.set(item, segmentItemDef(tb, seg));
+                this.applyActionStates(item);
+                return item;
+            });
+        }
+
+        const item = appendToolbarMenuItem(menu, tb);
+        this.buttonDefs.set(item, tb);
         this.applyActionStates(item);
-        return item;
+        return [item];
     }
 
     /** The width the buttons that are `inActionsMenu` below a width are compared with, which is the one of the toolbar. */
@@ -723,7 +949,7 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
                 // a toolbar that is not shown yet has no width, and its buttons stay where they are until it is
                 const collapsed = width > 0 && width < c.width;
                 c.button.classList.toggle("in-actions-menu", collapsed);
-                (c.item.parentElement as HTMLElement).hidden = !collapsed;
+                c.items.forEach(item => (item.parentElement as HTMLElement).hidden = !collapsed);
             }
         }
 
@@ -899,6 +1125,40 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
     setActionPressed(action: ActionKey, pressed: boolean): void {
         const tb = this.findToggle(action);
         tb && setToggleState(tb, pressed);
+    }
+
+    /**
+     * Returns the value of the segment that is on in the `segmented` control with the given action.
+     * @param action - The action of the control.
+     */
+    getActionValue(action: ActionKey): string {
+        const tb = this.findSegmented(action);
+        return tb ? getSegmentedValue(tb) : void 0;
+    }
+
+    /**
+     * Chooses a segment of the `segmented` control with the given action, without calling its `onChange`. It is for a
+     * control that keeps what is chosen itself; one whose `value` is a function shows what the function returns again.
+     * @param action - The action of the control.
+     * @param value - The value of the segment.
+     */
+    setActionValue(action: ActionKey, value: string): void {
+        const tb = this.findSegmented(action);
+        tb && setSegmentedValue(tb, value);
+    }
+
+    private findSegmented(action: string): ToolButton {
+        for (const el of this.getButtonElements(".tool-button.segmented-tool-button")) {
+            const tb = el.dataset.action === action ? this.buttonDefs?.get(el) : null;
+            if (tb)
+                return tb;
+        }
+        // one that is only in the actions menu
+        for (const tb of this.segmentedInMenu ?? []) {
+            if (tb.action === action)
+                return tb;
+        }
+        return null;
     }
 
     private findToggle(action: string): ToolButton {
