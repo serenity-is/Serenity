@@ -7,7 +7,7 @@ import type { IRemoteView } from "../../slick";
 import { BaseDialog } from "../dialogs/basedialog";
 import { stripDiacritics } from "../editors/combobox";
 import { GridUtils } from "../helpers/gridutils";
-import { ToolButton } from "../widgets/toolbar";
+import { ToolButton, CommonActionKeys } from "../widgets/toolbar";
 import type { DataGrid } from "./datagrid";
 import { IDataGrid } from "./idatagrid";
 import type { QuickSearchArgs } from "./quicksearchinput";
@@ -423,7 +423,7 @@ export class ColumnPickerDialog<P extends ColumnPickerDialogOptions = ColumnPick
 
         return {
             hint: ColumnPickerDialogTexts.Title,
-            action: 'column-picker',
+            action: CommonActionKeys.ColumnPicker,
             cssClass: "column-picker-button",
             icon: faIcon("th-list", "blue"),
             onClick: onClick

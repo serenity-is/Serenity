@@ -1,4 +1,4 @@
-import { ComboboxEditor, Lookup, LookupEditorBase, LookupEditorOptions, formatNumber, toId, tryGetWidget } from "@serenity-is/corelib";
+import { ComboboxEditor, Lookup, LookupEditorBase, LookupEditorOptions, formatNumber, toId, tryGetWidget, CommonActionKeys } from "@serenity-is/corelib";
 import { OrderDetailRow, ProductRow } from "@serenity-is/demo.northwind";
 import { GridEditorDialog } from "@serenity-is/extensions";
 import { ChangingLookupTextForm } from "../../ServerTypes/Demo";
@@ -69,7 +69,7 @@ export class ChangingLookupTextDialog<P = {}> extends GridEditorDialog<OrderDeta
 
     protected override updateInterface() {
         super.updateInterface();
-        this.toolbar.findButton('apply-changes-button').hide();
-        this.toolbar.findButton('save-and-close-button').hide();
+        this.toolbar.setActionHidden(CommonActionKeys.ApplyChanges, true);
+        this.toolbar.setActionHidden(CommonActionKeys.SaveAndClose, true);
     }
 }

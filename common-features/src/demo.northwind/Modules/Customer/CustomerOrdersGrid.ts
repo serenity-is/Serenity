@@ -1,5 +1,5 @@
 
-import { SubDialogHelper, type Widget } from "@serenity-is/corelib";
+import { SubDialogHelper, type Widget, CommonActionKeys } from "@serenity-is/corelib";
 import { Column } from "@serenity-is/sleekgrid";
 import { OrderGrid } from "../Order/OrderGrid";
 import { OrderRow } from "../ServerTypes/Demo";
@@ -24,7 +24,7 @@ export class CustomerOrdersGrid<P = {}> extends OrderGrid<P> {
 
     protected override getButtons() {
         const buttons = super.getButtons();
-        const addButton = buttons.find(x => x.action === 'add');
+        const addButton = buttons.find(x => x.action === CommonActionKeys.Add);
         if (addButton)
             addButton.disabled = () => !this.customerID;
         return buttons;

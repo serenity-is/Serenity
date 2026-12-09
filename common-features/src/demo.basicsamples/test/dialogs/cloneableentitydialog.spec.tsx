@@ -73,18 +73,18 @@ describe("CloneableEntityDialog", () => {
     it("shows the clone button in edit mode", async () => {
         const wrapper = await new EntityDialogWrapper(new CloneableEntityDialog()).initAsync();
         wrapper.actual.loadEntityAndOpenDialog({ ProductID: 1, ProductName: "Chai" });
-        const toggle = vi.spyOn(wrapper.actual["cloneButton"], "toggle");
         wrapper.actual["updateInterface"]();
-        expect(toggle).toHaveBeenCalledWith(true);
+        expect(wrapper.actual["toolbar"].isActionHidden("clone")).toBe(false);
+        expect(wrapper.actual["cloneButton"].getNode().hidden).toBe(false);
         wrapper.actual.destroy();
     });
 
     it("hides the clone button in new mode", () => {
         const wrapper = new EntityDialogWrapper(new CloneableEntityDialog());
         wrapper.actual.loadNewAndOpenDialog();
-        const toggle = vi.spyOn(wrapper.actual["cloneButton"], "toggle");
         wrapper.actual["updateInterface"]();
-        expect(toggle).toHaveBeenCalledWith(false);
+        expect(wrapper.actual["toolbar"].isActionHidden("clone")).toBe(true);
+        expect(wrapper.actual["cloneButton"].getNode().hidden).toBe(true);
         wrapper.actual.destroy();
     });
 });

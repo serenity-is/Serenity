@@ -9,7 +9,7 @@ import { DialogType } from "../../types/dialogtype";
 import { DialogTypeRegistry } from "../../types/dialogtyperegistry";
 import { EditorUtils } from "../editors/editorutils";
 import { SubDialogHelper } from "../helpers/subdialoghelper";
-import { ToolButton } from "../widgets/toolbar";
+import { ToolButton, CommonActionKeys } from "../widgets/toolbar";
 import { Widget, WidgetProps } from "../widgets/widget";
 import { ColumnPickerDialog } from "./columnpickerdialog";
 import { DataGrid } from "./datagrid";
@@ -207,7 +207,7 @@ export class EntityGrid<TItem, P = DataGridOptions> extends DataGrid<TItem, P> {
         const buttons: ToolButton[] = [];
         buttons.push({
             title: this.getAddButtonCaption(),
-            action: 'add',
+            action: CommonActionKeys.Add,
             cssClass: 'add-button',
             icon: faIcon("plus", "green"),
             hotkey: 'alt+n',
@@ -274,7 +274,7 @@ export class EntityGrid<TItem, P = DataGridOptions> extends DataGrid<TItem, P> {
             title: (noText ? null : EntityGridTexts.RefreshButton),
             hint: (noText ? EntityGridTexts.RefreshButton : null),
             icon: faIcon("refresh", "blue"),
-            action: 'refresh',
+            action: CommonActionKeys.Refresh,
             cssClass: 'refresh-button',
             onClick: () => {
                 this.refresh();

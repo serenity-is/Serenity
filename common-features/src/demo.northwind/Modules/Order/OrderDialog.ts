@@ -16,22 +16,21 @@ export class OrderDialog<P = {}> extends EntityDialog<OrderRow, P> implements La
     protected override getToolbarButtons() {
         const buttons = super.getToolbarButtons();
 
-        buttons.push(ReportHelper.createToolButton({
-            title: 'Invoice',
-            cssClass: 'export-pdf-button',
-            reportKey: 'Northwind.OrderDetail',
-            getParams: () => ({
-                OrderID: this.entityId
-            })
-        }));
+        buttons.push({
+            ...ReportHelper.createToolButton({
+                title: 'Invoice',
+                cssClass: 'export-pdf-button',
+                reportKey: 'Northwind.OrderDetail',
+                getParams: () => ({
+                    OrderID: this.entityId
+                })
+            }),
+            action: 'invoice',
+            // an order that is not saved yet has no invoice
+            visible: () => this.isEditMode()
+        });
 
         return buttons;
-    }
-
-    protected override updateInterface() {
-        super.updateInterface();
-
-        this.toolbar.findButton('export-pdf-button').toggle(this.isEditMode());
     }
 
     protected override afterLoadEntity() {

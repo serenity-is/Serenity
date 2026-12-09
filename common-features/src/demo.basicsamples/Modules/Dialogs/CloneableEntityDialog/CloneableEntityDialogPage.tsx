@@ -1,4 +1,4 @@
-import { EntityGrid, gridPageInit } from "@serenity-is/corelib";
+import { EntityGrid, gridPageInit, CommonActionKeys } from "@serenity-is/corelib";
 import { ProductColumns, ProductDialog, ProductRow, ProductService } from "@serenity-is/demo.northwind";
 import { nsDemoBasicSamples } from "../../ServerTypes/Namespaces";
 import { SampleInfo } from "../../sample-info";
@@ -29,11 +29,12 @@ export class CloneableEntityDialog extends ProductDialog {
 
     protected override updateInterface() {
 
-        // by default cloneButton is hidden in base UpdateInterface method
-        super.updateInterface();
+        // the clone button is hidden by default, here we show it if it is edit mode (not new). It is done through
+        // the toolbar, by the action of the button, instead of toggling the button itself, so it is not undone when
+        // the toolbar updates its buttons, and it shows the button though its own `visible` is false
+        this.toolbar.setActionHidden(CommonActionKeys.Clone, !this.isEditMode());
 
-        // here we show it if it is edit mode (not new)
-        this.cloneButton.toggle(this.isEditMode());
+        super.updateInterface();
     }
 
     /** Overriding this method is optional to customize cloned entity */

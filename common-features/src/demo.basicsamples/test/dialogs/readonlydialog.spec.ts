@@ -56,9 +56,9 @@ describe("ReadOnlyDialog", () => {
     it("makes the dialog readonly and hides delete button", () => {
         const wrapper = new EntityDialogWrapper(new ReadOnlyDialog());
         wrapper.actual.loadEntityAndOpenDialog({ SupplierID: 1, CompanyName: "Exotic Liquids" });
-        const hide = vi.spyOn(wrapper.actual["deleteButton"], "hide");
         wrapper.actual["updateInterface"]();
-        expect(hide).toHaveBeenCalled();
+        expect(wrapper.actual["toolbar"].isActionHidden("delete")).toBe(true);
+        expect(wrapper.actual["deleteButton"].getNode().hidden).toBe(true);
         const inputs = wrapper.actual.domNode.querySelectorAll(".editor");
         inputs.forEach(el => expect((el as HTMLInputElement).readOnly || (el as HTMLInputElement).disabled).toBe(true));
         expect(wrapper.actual.domNode.querySelectorAll("sup").length).toBeGreaterThanOrEqual(0);

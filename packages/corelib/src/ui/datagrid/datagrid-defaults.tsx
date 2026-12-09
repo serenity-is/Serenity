@@ -32,12 +32,11 @@ export const dataGridDefaults = {
      */
     displayTotalsRow: null as (boolean | "groupheader"),
     /**
-     * Controls whether the grids hide the toolbar buttons that are redundant, as something else in the grid offers
-     * what they do, see `DataGrid.isToolButtonRedundant`: the refresh button of a grid whose pager has one, and the
-     * column picker button while e.g. the header menu of the columns has it. A grid can set it for itself with the
-     * `hideRedundantButtons` option. Default is null, which is false.
+     * Controls whether the grids with a pager hide the refresh button of their toolbar, as the pager has a reload
+     * button that does the same. A grid can set it for itself with the `hideRefreshWithPager` option. Default is
+     * null, which is false.
      */
-    hideRedundantButtons: null as boolean,
+    hideRefreshWithPager: null as boolean,
     /** Controls whether to open dialogs as panels. Default is null. */
     openDialogsAsPanel: null as boolean,
     /** Controls whether the views of the grids ask the server for the aggregates of the summary options, e.g. the totals in the footer, from all the rows and not only the page. Grids can override it in getViewOptions. Default is null, which is false. */

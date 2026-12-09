@@ -44,9 +44,9 @@ describe("GridEditorDialog", () => {
         const dialog = await new TestGridEditorDialog({}).initAsync();
         const button = dialog["applyChangesButton"];
         expect(button).toBeTruthy();
-        const hideSpy = vi.spyOn(button, "hide");
         dialog["updateInterface"]();
-        expect(hideSpy).toHaveBeenCalled();
+        expect(dialog["toolbar"].isActionHidden("apply-changes")).toBe(true);
+        expect(button.getNode().hidden).toBe(true);
         dialog.destroy();
     });
 

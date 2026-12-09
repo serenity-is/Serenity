@@ -1,4 +1,4 @@
-import { DataChangeInfo, DeleteResponse, DialogType, EditorProps, EntityGrid, IGetEditValue, ISetEditValue, PropertyItem, SaveInitiator, SaveRequest, ServiceOptions, ServiceResponse, ToolButton, deepClone, getInstanceType, getTypeFullName, serviceCall, type SaveResponse } from "@serenity-is/corelib";
+import { DataChangeInfo, DeleteResponse, DialogType, EditorProps, EntityGrid, IGetEditValue, ISetEditValue, PropertyItem, SaveInitiator, SaveRequest, ServiceOptions, ServiceResponse, ToolButton, deepClone, getInstanceType, getTypeFullName, serviceCall, type SaveResponse, CommonActionKeys } from "@serenity-is/corelib";
 import { bindThis } from "@serenity-is/domwise";
 import { nsExtensions } from "../ServerTypes/Namespaces";
 import { GridEditorDialog } from "./GridEditorDialog";
@@ -198,7 +198,7 @@ export abstract class GridEditorBase<TEntity, P = {}> extends EntityGrid<TEntity
 
     protected override getButtons(): ToolButton[] {
         const buttons = super.getButtons();
-        const addButton = buttons.find(x => x.action === 'add');
+        const addButton = buttons.find(x => x.action === CommonActionKeys.Add);
         if (addButton) {
             addButton.onClick = () => {
                 this.createEntityDialog(this.getItemType(), dlg => {
@@ -361,7 +361,7 @@ export abstract class GridEditorBase<TEntity, P = {}> extends EntityGrid<TEntity
         super.updateInterface();
 
         this.element.toggleClass("connected-mode", !!this.connectedMode);
-        this.toolbar.findButton(".refresh-button").toggle(this.connectedMode);
+        this.toolbar?.setActionHidden(CommonActionKeys.Refresh, !this.connectedMode, "connected-mode");
         this.byId("QuickSearchInput").closest("s-QuickSearchBar").toggle(!!this.connectedMode);
     }
 

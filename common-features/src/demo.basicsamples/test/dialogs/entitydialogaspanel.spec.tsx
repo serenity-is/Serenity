@@ -70,11 +70,9 @@ describe("EntityDialogAsPanel", () => {
     it("extends the order dialog and hides delete/apply buttons", async () => {
         const dialog = await new EntityDialogAsPanel({}).initAsync();
         expect(dialog instanceof OrderDialog).toBe(true);
-        const deleteHide = vi.spyOn(dialog["deleteButton"], "hide");
-        const applyHide = vi.spyOn(dialog["applyChangesButton"], "hide");
         dialog["updateInterface"]();
-        expect(deleteHide).toHaveBeenCalled();
-        expect(applyHide).toHaveBeenCalled();
+        expect(dialog["deleteButton"].getNode().hidden).toBe(true);
+        expect(dialog["applyChangesButton"].getNode().hidden).toBe(true);
         dialog.destroy();
     });
 

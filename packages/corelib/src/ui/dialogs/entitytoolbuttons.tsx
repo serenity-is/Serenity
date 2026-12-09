@@ -1,5 +1,5 @@
 import { EntityDialogTexts, faIcon } from "../../base";
-import { ToolButton } from "../widgets/toolbar";
+import { ToolButton, CommonActionKeys } from "../widgets/toolbar";
 
 /**
  * Identifies how a save operation was initiated.
@@ -14,7 +14,7 @@ export type SaveInitiator = "save-and-close" | "apply-changes";
 export function saveAndCloseToolButton(opt?: ToolButton): ToolButton {
     return {
         title: EntityDialogTexts.SaveButton,
-        action: 'save-and-close',
+        action: CommonActionKeys.SaveAndClose,
         cssClass: 'save-and-close-button',
         icon: faIcon("check-circle", "purple"),
         hotkey: 'alt+s',
@@ -31,7 +31,7 @@ export function applyChangesToolButton(opt?: ToolButton): ToolButton {
     return {
         title: '',
         hint: EntityDialogTexts.ApplyChangesButton,
-        action: 'apply-changes',
+        action: CommonActionKeys.ApplyChanges,
         cssClass: 'apply-changes-button',
         icon: faIcon("clipboard-check", "purple"),
         hotkey: 'alt+a',
@@ -47,7 +47,7 @@ export function applyChangesToolButton(opt?: ToolButton): ToolButton {
 export function deleteToolButton(opt?: ToolButton): ToolButton {
     return {
         title: EntityDialogTexts.DeleteButton,
-        action: "delete",
+        action: CommonActionKeys.Delete,
         cssClass: 'delete-button',
         icon: faIcon("trash-o", "danger"),
         hotkey: 'alt+x',
@@ -63,7 +63,7 @@ export function deleteToolButton(opt?: ToolButton): ToolButton {
 export function undeleteToolButton(opt?: ToolButton): ToolButton {
     return {
         title: EntityDialogTexts.UndeleteButton,
-        action: 'undo-delete',
+        action: CommonActionKeys.UndoDelete,
         cssClass: 'undo-delete-button',
         ...opt
     }
@@ -77,7 +77,7 @@ export function undeleteToolButton(opt?: ToolButton): ToolButton {
 export function editToolButton(opt?: ToolButton): ToolButton {
     return {
         title: EntityDialogTexts.EditButton,
-        action: 'edit',
+        action: CommonActionKeys.Edit,
         cssClass: 'edit-button',
         icon: faIcon("edit"),
         ...opt
@@ -92,7 +92,7 @@ export function editToolButton(opt?: ToolButton): ToolButton {
 export function localizationToolButton(opt?: ToolButton): ToolButton {
     return {
         title: EntityDialogTexts.LocalizationButton,
-        action: 'localization',
+        action: CommonActionKeys.Localization,
         cssClass: 'localization-button',
         ...opt
     }
@@ -106,7 +106,7 @@ export function localizationToolButton(opt?: ToolButton): ToolButton {
 export function cloneToolButton(opt?: ToolButton): ToolButton {
     return {
         title: EntityDialogTexts.CloneButton,
-        action: 'clone',
+        action: CommonActionKeys.Clone,
         cssClass: 'clone-button',
         icon: faIcon("clone"),
         ...opt

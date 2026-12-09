@@ -1,4 +1,4 @@
-import { Attributes, DeleteResponse, EntityDialog, SaveInitiator, SaveResponse, ServiceOptions } from "@serenity-is/corelib";
+import { Attributes, DeleteResponse, EntityDialog, SaveInitiator, SaveResponse, ServiceOptions, CommonActionKeys } from "@serenity-is/corelib";
 import { nsExtensions } from "../ServerTypes/Namespaces";
 
 export abstract class GridEditorDialog<TEntity, P = {}> extends EntityDialog<TEntity, P> {
@@ -22,7 +22,7 @@ export abstract class GridEditorDialog<TEntity, P = {}> extends EntityDialog<TEn
         super.updateInterface();
 
         // apply changes button doesn't work properly with in-memory grids yet
-        this.applyChangesButton.hide();
+        this.toolbar.setActionHidden(CommonActionKeys.ApplyChanges, true);
     }
 
     protected override saveHandler(options: ServiceOptions<SaveResponse>,

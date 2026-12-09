@@ -18,8 +18,8 @@ export interface DataGridOptions {
      */
     buttonElement?: (button: HTMLElement, tb: ToolButton) => void;
     /**
-     * Whether the grid hides its toolbar buttons that are redundant, e.g. the refresh button when its pager has one,
-     * see DataGrid.isToolButtonRedundant. The default is `DataGrid.defaultOptions.hideRedundantButtons`.
+     * Whether the grid hides the refresh button of its toolbar when it has a pager, as the pager has a reload button
+     * that does the same. The default is `DataGrid.defaultOptions.hideRefreshWithPager`.
      */
-    hideRedundantButtons?: boolean;
+    hideRefreshWithPager?: boolean;
 }

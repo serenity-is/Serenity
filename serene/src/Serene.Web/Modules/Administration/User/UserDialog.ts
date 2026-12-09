@@ -39,8 +39,10 @@ export class UserDialog extends EntityDialog<UserRow, any> {
 
         buttons.push({
             title: UserDialogTexts.EditPermissionsButton,
+            action: 'edit-permissions',
             cssClass: 'edit-permissions-button',
             icon: 'fa-lock text-green',
+            disabled: () => this.isNewOrDeleted(),
             onClick: () => {
                 UserPermissionDialog({
                     userID: this.entity.UserId,
@@ -50,12 +52,6 @@ export class UserDialog extends EntityDialog<UserRow, any> {
         });
 
         return buttons;
-    }
-
-    protected override updateInterface() {
-        super.updateInterface();
-
-        this.toolbar.findButton("edit-permissions-button").toggleClass("disabled", this.isNewOrDeleted());
     }
 
     protected override afterLoadEntity() {

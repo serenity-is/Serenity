@@ -72,10 +72,12 @@ describe("ChangingLookupTextDialog", () => {
 
     it("hides apply changes and save and close buttons", async () => {
         const wrapper = await new EntityDialogWrapper(new ChangingLookupTextDialog({})).initAsync();
-        const hide = vi.spyOn(wrapper.actual["toolbar"], "findButton").mockReturnValue({ hide: vi.fn() } as any);
         wrapper.actual["updateInterface"]();
-        expect(hide).toHaveBeenCalledWith("apply-changes-button");
-        expect(hide).toHaveBeenCalledWith("save-and-close-button");
+        const toolbar = wrapper.actual["toolbar"];
+        expect(toolbar.isActionHidden("apply-changes")).toBe(true);
+        expect(toolbar.isActionHidden("save-and-close")).toBe(true);
+        expect(toolbar.findButton("apply-changes-button").getNode().hidden).toBe(true);
+        expect(toolbar.findButton("save-and-close-button").getNode().hidden).toBe(true);
         wrapper.actual.destroy();
     });
 

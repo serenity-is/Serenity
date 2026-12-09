@@ -9052,11 +9052,50 @@ export declare namespace ReflectionOptionsSetter {
     function set(target: any, options: any): void;
 }
 /**
+ * The actions of the toolbar buttons the framework itself creates, see `ToolButton.action`. Use them instead of
+ * their strings when finding a button definition by its action, or when hiding or disabling the buttons of an action
+ * with `Toolbar.setActionHidden` and `Toolbar.setActionDisabled`. An application or a package can have such an
+ * object of its own for the actions of its buttons.
+ */
+export declare const CommonActionKeys: {
+    /** The new record button of a grid. */
+    readonly Add: "add";
+    /** The add file button of an upload editor. */
+    readonly AddFile: "add-file";
+    /** The apply changes button of a dialog, which saves and keeps the dialog open. */
+    readonly ApplyChanges: "apply-changes";
+    /** The clone button of a dialog, which is hidden unless the dialog shows it. */
+    readonly Clone: "clone";
+    /** The column picker button of a grid. */
+    readonly ColumnPicker: "column-picker";
+    /** The delete button of a dialog, or the one that removes the file of an upload editor. */
+    readonly Delete: "delete";
+    /** The edit button of a dialog in view mode. */
+    readonly Edit: "edit";
+    /** The edit filter button of a grid. */
+    readonly EditFilter: "edit-filter";
+    /** The localization button of a dialog. */
+    readonly Localization: "localization";
+    /** The refresh button of a grid. */
+    readonly Refresh: "refresh";
+    /** The save button of a dialog, which saves and closes the dialog. */
+    readonly SaveAndClose: "save-and-close";
+    /** The select all button of a grid with row selection. */
+    readonly SelectAll: "select-all";
+    /** The undelete button of a dialog. */
+    readonly UndoDelete: "undo-delete";
+};
+/**
+ * The action of a toolbar button: one of {@link CommonActionKeys}, which editors suggest, or any other string for
+ * the actions of an application or a package.
+ */
+export type ActionKey = typeof CommonActionKeys[keyof typeof CommonActionKeys] | (string & {});
+/**
  * Props describing a single toolbar button.
  */
 export interface ToolButtonProps {
-    /** Optional action name stored on the button's `data-action` attribute. */
-    action?: string;
+    /** Optional action name stored on the button's `data-action` attribute, see {@link CommonActionKeys}. */
+    action?: ActionKey;
     /** The button's title (text or element). */
     title?: string | HTMLElement | SVGElement | MathMLElement | DocumentFragment;
     /** Optional tooltip hint shown on hover. */
@@ -9125,6 +9164,14 @@ export declare class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends 
     protected renderContents(): any;
     /** The buttons the buttonElement callback placed outside the toolbar. */
     protected movedButtons: HTMLElement[];
+    /** The definitions of the buttons the toolbar created. */
+    private buttonDefs;
+    /** The reasons the actions are hidden or disabled for, see {@link setActionHidden}. */
+    private actionReasons;
+    /** What replaces the `visible` and `disabled` of the buttons of the actions, see {@link setActionHidden}. */
+    private actionOverrides;
+    /** The buttons whose state the toolbar itself set for their action. */
+    private appliedStates;
     /**
      * Returns the buttons of the toolbar, including the ones placed outside it by the buttonElement callback.
      */
@@ -9151,9 +9198,60 @@ export declare class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends 
     findButton(className: string): Fluent<HTMLElement>;
     /**
      * Triggers an `updateInterface` event on all buttons so dynamic
-     * visibility/disabled functions are re-evaluated.
+     * visibility/disabled functions are re-evaluated, and then hides and disables the ones whose action is hidden or
+     * disabled, see {@link setActionHidden} and {@link setActionDisabled}.
      */
     updateInterface(): void;
+    /**
+     * Hides or shows the buttons with the given action, see `ToolButton.action`, instead of toggling the buttons
+     * themselves, so that the ones that do it don't undo each other: the `updateInterface` of a grid or dialog, the
+     * `visible` of the button, and the features that hide a button, e.g. the column picker button while it can't
+     * be used.
+     *
+     * Without a reason, it replaces the `visible` of the buttons: true hides them, false shows them even if their
+     * `visible` is false, e.g. the clone button of a dialog, and null leaves it to their `visible` again. With a
+     * reason, e.g. the name of a feature, true hides them for that reason, whatever the above tells, and false or
+     * null stops hiding them for it. A button is shown while its `visible`, or what replaces it, allows it, and its
+     * action is not hidden for any reason.
+     *
+     * It applies at once, to the buttons created later and to the ones placed outside the toolbar as well.
+     * @param action - The action of the buttons.
+     * @param hidden - Whether to hide them.
+     * @param reason - What hides them, so that it can be undone on its own while the others still apply.
+     */
+    setActionHidden(action: ActionKey, hidden: boolean | null, reason?: string): void;
+    /**
+     * Disables or enables the buttons with the given action, see `ToolButton.action`, instead of toggling their
+     * `disabled` class. Without a reason, it replaces the `disabled` of the buttons: true disables them, false
+     * enables them even if their `disabled` is true, and null leaves it to their `disabled` again. With a reason,
+     * true disables them for that reason, and false or null stops disabling them for it. See {@link setActionHidden}.
+     * @param action - The action of the buttons.
+     * @param disabled - Whether to disable them.
+     * @param reason - What disables them, so that it can be undone on its own while the others still apply.
+     */
+    setActionDisabled(action: ActionKey, disabled: boolean | null, reason?: string): void;
+    /**
+     * Whether the action is hidden by {@link setActionHidden}, for any reason or without one. It does not tell
+     * whether a button with the action is shown, as its own `visible` may hide it too.
+     * @param action - The action of the buttons.
+     * @param reason - If passed, whether it is hidden for this reason.
+     */
+    isActionHidden(action: ActionKey, reason?: string): boolean;
+    /**
+     * Whether the action is disabled by {@link setActionDisabled}, for any reason or without one. It does not
+     * tell whether a button with the action is enabled, as its own `disabled` may disable it too.
+     * @param action - The action of the buttons.
+     * @param reason - If passed, whether it is disabled for this reason.
+     */
+    isActionDisabled(action: ActionKey, reason?: string): boolean;
+    private hasActionState;
+    private setActionState;
+    /**
+     * Hides and disables a button as {@link setActionHidden} and {@link setActionDisabled} tell for its action, and
+     * puts back what its own `visible` and `disabled` tell when they don't any more. Only a button whose state the
+     * toolbar itself set is put back, so one that something else hides, e.g. the code of a page, stays hidden.
+     */
+    private applyActionStates;
 }
 /**
  * Base class for dialog widgets, providing dialog/modal/panel behavior,
@@ -11788,10 +11886,10 @@ export interface DataGridOptions {
      */
     buttonElement?: (button: HTMLElement, tb: ToolButton) => void;
     /**
-     * Whether the grid hides its toolbar buttons that are redundant, e.g. the refresh button when its pager has one,
-     * see DataGrid.isToolButtonRedundant. The default is `DataGrid.defaultOptions.hideRedundantButtons`.
+     * Whether the grid hides the refresh button of its toolbar when it has a pager, as the pager has a reload button
+     * that does the same. The default is `DataGrid.defaultOptions.hideRefreshWithPager`.
      */
-    hideRedundantButtons?: boolean;
+    hideRefreshWithPager?: boolean;
 }
 /**
  * Arguments for auto register callback
@@ -12544,7 +12642,7 @@ export declare class DataGrid<TItem, P = DataGridOptions> extends Widget<P> impl
         enableAdvancedFiltering: (boolean | ((grid: DataGrid<any>) => boolean));
         indentDataRows: boolean;
         displayTotalsRow: (boolean | "groupheader");
-        hideRedundantButtons: boolean;
+        hideRefreshWithPager: boolean;
         openDialogsAsPanel: boolean;
         serverAggregates: boolean;
         rowHeight: number;
@@ -13051,64 +13149,12 @@ export declare class DataGrid<TItem, P = DataGridOptions> extends Widget<P> impl
      */
     protected createToolbar(buttons: ToolButton[]): void;
     /**
-     * Whether the grid hides its toolbar buttons that are redundant, see {@link isToolButtonRedundant}: its
-     * `hideRedundantButtons` option, or `DataGrid.defaultOptions.hideRedundantButtons`.
+     * Whether the grid hides the refresh button of its toolbar, as its pager has a reload button that does the same:
+     * its `hideRefreshWithPager` option, or `DataGrid.defaultOptions.hideRefreshWithPager`, for a grid that uses a
+     * pager. The button is hidden through the toolbar, see `Toolbar.setActionHidden`, with the reason `"pager"`,
+     * and shown again once the pager is created, if it has no reload button, e.g. with `showReload: false`.
      */
-    protected hideRedundantButtons(): boolean;
-    /** The toolbar buttons with an action, and whether it is the grid that hides them, see {@link updateToolButtons}. */
-    private actionToolButtons;
-    /**
-     * Keeps a toolbar button with an action, to hide it while it is unavailable or redundant, see
-     * {@link updateToolButtons}. The button is hidden from the start if it is one of them then.
-     */
-    private trackToolButton;
-    private updateToolButton;
-    /** The checks that the features of the grid added, see {@link addToolButtonCheck}. */
-    private toolButtonChecks;
-    /**
-     * Adds a check that tells whether a toolbar button of the grid should be hidden now, by its action, e.g.
-     * `"column-picker"`: `"unavailable"` while the action can't be used, e.g. the column picker while the grid shows
-     * cards, see {@link isToolButtonUnavailable}, or `"redundant"` while something else offers the action, e.g. a
-     * plugin with a column picker in its menu, see {@link isToolButtonRedundant}. The feature that adds the check calls
-     * {@link updateToolButtons} when what it tells changes.
-     * @param check - The check.
-     */
-    addToolButtonCheck(check: ToolButtonCheck): void;
-    /**
-     * Removes a check that {@link addToolButtonCheck} added.
-     * @param check - The check.
-     */
-    removeToolButtonCheck(check: ToolButtonCheck): void;
-    /**
-     * Hides the toolbar buttons with an action that is unavailable or redundant now, see
-     * {@link isToolButtonUnavailable} and {@link isToolButtonRedundant}, and shows the ones it hid that are not any
-     * more, unless their own `visible` hides them. A button that something else hides stays hidden. It is called by
-     * {@link updateInterface}, and by the features of the grid when what their checks tell changes.
-     */
-    updateToolButtons(): void;
-    /**
-     * Whether the action of a toolbar button can't be used now, as one of the checks of the features of the grid
-     * tells, see {@link addToolButtonCheck}, e.g. the column picker while the grid shows cards instead of its columns.
-     * Such a button is always hidden, and shown again when the action is available. A grid can override it for an
-     * action of its own.
-     * @param action - The action of the button, see `ToolButton.action`.
-     */
-    isToolButtonUnavailable(action: string): boolean;
-    /**
-     * Whether a toolbar button of the grid is redundant now, by its action, as something else in the grid offers
-     * the action: the refresh button (`"refresh"`) when the pager has one, and the ones the checks of the features
-     * of the grid tell, see {@link addToolButtonCheck}, e.g. the column picker button (`"column-picker"`) while the
-     * header menu of the columns has it. Such buttons are hidden, and shown again when they are not redundant any
-     * more. It is always false unless the grid hides its redundant buttons, see {@link hideRedundantButtons}. A grid
-     * can override it, e.g. to keep a button, or for an action of its own.
-     * @param action - The action of the button, see `ToolButton.action`.
-     */
-    isToolButtonRedundant(action: string): boolean;
-    /**
-     * Whether the pager of the grid has a reload button. Before the grid is initialized, when its pager is not
-     * created yet, it is assumed to have one if the grid uses a pager.
-     */
-    protected pagerHasReload(): boolean;
+    protected hideRefreshWithPager(): boolean;
     /**
      * Returns the current grid title text.
      * @returns The title text, or null if no title is set.
@@ -13527,12 +13573,6 @@ export declare class DataGrid<TItem, P = DataGridOptions> extends Widget<P> impl
 /**
  * Base event arguments for data grid events.
  */
-/**
- * A check that tells whether a toolbar button of a grid should be hidden now, by its action, see
- * `DataGrid.addToolButtonCheck`: `"unavailable"` while the action can't be used, `"redundant"` while something else
- * offers it, and nothing otherwise.
- */
-export type ToolButtonCheck = (action: string) => "unavailable" | "redundant" | false | null | undefined | void;
 export interface DataGridEvent {
     /** The data grid that raised the event. */
     dataGrid: DataGrid<any>;

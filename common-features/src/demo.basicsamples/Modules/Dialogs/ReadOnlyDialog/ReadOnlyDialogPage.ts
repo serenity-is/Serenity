@@ -1,4 +1,4 @@
-import { EditorUtils, ToolButton, gridPageInit } from "@serenity-is/corelib";
+import { EditorUtils, ToolButton, gridPageInit, CommonActionKeys } from "@serenity-is/corelib";
 import { SupplierDialog, SupplierGrid } from "@serenity-is/demo.northwind";
 import { nsDemoBasicSamples } from "../../ServerTypes/Namespaces";
 
@@ -17,7 +17,7 @@ export class ReadOnlyGrid extends SupplierGrid {
      */
     protected override getButtons(): ToolButton[] {
         const buttons = super.getButtons();
-        buttons.splice(buttons.findIndex(x => x.action == "add"), 1);
+        buttons.splice(buttons.findIndex(x => x.action == CommonActionKeys.Add), 1);
         return buttons;
     }
 }
@@ -35,12 +35,12 @@ export class ReadOnlyDialog extends SupplierDialog {
     protected override getToolbarButtons(): ToolButton[] {
         const buttons = super.getToolbarButtons();
 
-        buttons.splice(buttons.findIndex(x => x.action == "save-and-close"), 1);
-        buttons.splice(buttons.findIndex(x => x.action == "apply-changes"), 1);
+        buttons.splice(buttons.findIndex(x => x.action == CommonActionKeys.SaveAndClose), 1);
+        buttons.splice(buttons.findIndex(x => x.action == CommonActionKeys.ApplyChanges), 1);
 
         // We could also remove delete button here, but for demonstration 
         // purposes we'll hide it in another method (updateInterface)
-        // buttons.splice(buttons.indexOf(x => x.action == "delete"), 1);
+        // buttons.splice(buttons.indexOf(x => x.action == CommonActionKeys.Delete), 1);
 
         return buttons;
     }
@@ -61,27 +61,19 @@ export class ReadOnlyDialog extends SupplierDialog {
         // remove required asterisk (*)
         this.domNode.querySelectorAll('sup').forEach(el => el.hidden = true);
 
-        // here is a way to locate a button by its css class
-        // note that this method is not available in 
-        // getToolbarButtons() because buttons are not 
-        // created there yet!
-        // 
-        // this.toolbar.findButton('delete-button').hide();
+        // the buttons of a toolbar are hidden by their action, here the delete button. It is done through the
+        // toolbar instead of toggling the button itself, so it is not undone when the toolbar updates its buttons
+        this.toolbar.setActionHidden(CommonActionKeys.Delete, true);
 
-        // entity dialog also has reference variables to
-        // its default buttons, lets use them to hide delete button
-        this.deleteButton.hide();
-
-        // we could also hide save buttons just like delete button,
-        // but they are null now as we removed them in getToolbarButtons()
-        // if we didn't we could write like this:
+        // we could also hide the save buttons just like the delete button, if we did not remove them in
+        // getToolbarButtons():
         // 
-        // this.applyChangesButton.hide();
-        // this.saveAndCloseButton.hide();
+        // this.toolbar.setActionHidden(CommonActionKeys.ApplyChanges, true);
+        // this.toolbar.setActionHidden(CommonActionKeys.SaveAndClose, true);
 
         // instead of hiding, we could disable a button
         // 
-        // this.deleteButton.toggleClass('disabled', true);
+        // this.toolbar.setActionDisabled(CommonActionKeys.Delete, true);
     }
 
     /**

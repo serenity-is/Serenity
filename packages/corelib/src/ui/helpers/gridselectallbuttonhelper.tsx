@@ -1,6 +1,6 @@
 import { CheckTreeEditorTexts } from "../../base";
 import { IDataGrid } from "../datagrid/idatagrid";
-import { ToolButton, Toolbar } from "../widgets/toolbar";
+import { ToolButton, CommonActionKeys, Toolbar } from "../widgets/toolbar";
 import { getWidgetFrom } from "../widgets/widgetutils";
 
 /**
@@ -45,7 +45,7 @@ export namespace GridSelectAllButtonHelper {
         }
         return {
             title: text,
-            action: "select-all",
+            action: CommonActionKeys.SelectAll,
             cssClass: 'select-all-button',
             onClick: function (e: Event) {
                 const grid = getGrid();

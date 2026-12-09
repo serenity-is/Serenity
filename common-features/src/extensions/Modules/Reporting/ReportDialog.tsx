@@ -68,20 +68,12 @@ export class ReportDialog<P extends ReportDialogOptions = ReportDialogOptions> e
         const report = this.report;
         const designed = !!report && !report.IsDataOnlyReport && !report.IsExternalReport && !report.IsStructuredReport;
 
-        this.toolbar.findButton('print-preview-button')
-            .toggle(designed);
-
-        this.toolbar.findButton('run-button')
-            .toggle(!!report?.IsExternalReport);
-
-        this.toolbar.findButton('export-pdf-button')
-            .toggle(designed);
-
-        this.toolbar.findButton('export-xlsx-button')
-            .toggle(!!report && (!!report.IsDataOnlyReport || !!report.IsStructuredReport) && !report.IsExternalReport);
-
-        this.toolbar.findButton('export-csv-button')
-            .toggle(!!report?.IsStructuredReport);
+        this.toolbar.setActionHidden('print-preview', !designed);
+        this.toolbar.setActionHidden('run', !report?.IsExternalReport);
+        this.toolbar.setActionHidden('export-pdf', !designed);
+        this.toolbar.setActionHidden('export-xlsx',
+            !(!!report && (!!report.IsDataOnlyReport || !!report.IsStructuredReport) && !report.IsExternalReport));
+        this.toolbar.setActionHidden('export-csv', !report?.IsStructuredReport);
     }
 
     executeReport(target: string, ext: string, download: boolean) {
@@ -104,27 +96,32 @@ export class ReportDialog<P extends ReportDialogOptions = ReportDialogOptions> e
         return [
             {
                 title: 'Preview',
+                action: 'print-preview',
                 cssClass: 'print-preview-button',
                 onClick: () => this.executeReport('_blank', null, false)
             },
             {
                 title: 'Run',
+                action: 'run',
                 cssClass: 'run-button',
                 icon: faIcon("print", "blue"),
                 onClick: () => this.executeReport('_blank', null, false)
             },
             {
                 title: 'PDF',
+                action: 'export-pdf',
                 cssClass: 'export-pdf-button',
                 onClick: () => this.executeReport('_blank', 'pdf', true)
             },
             {
                 title: 'Excel',
+                action: 'export-xlsx',
                 cssClass: 'export-xlsx-button',
                 onClick: () => this.executeReport('_blank', 'xlsx', true)
             },
             {
                 title: 'CSV',
+                action: 'export-csv',
                 cssClass: 'export-csv-button',
                 onClick: () => this.executeReport('_blank', 'csv', true)
             }

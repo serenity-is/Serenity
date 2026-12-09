@@ -1,4 +1,4 @@
-import { Attributes, EditorUtils, EntityGrid, FormValidationTexts, Lookup, WidgetProps, deepClone, formatNumber, notifyError, parseDecimal, parseInteger, parseQueryString, serviceRequest, toId } from "@serenity-is/corelib";
+import { Attributes, EditorUtils, EntityGrid, FormValidationTexts, Lookup, WidgetProps, deepClone, formatNumber, notifyError, parseDecimal, parseInteger, parseQueryString, serviceRequest, toId, CommonActionKeys } from "@serenity-is/corelib";
 import { ExcelExportHelper, PdfExportHelper } from "@serenity-is/extensions";
 import { Column, FormatterContext, FormatterResult, NonDataRow } from "@serenity-is/sleekgrid";
 import { CategoryRow, ProductColumns, ProductRow, ProductService, SupplierRow } from "../ServerTypes/Demo";
@@ -50,7 +50,10 @@ export class ProductGrid<P = {}> extends EntityGrid<ProductRow, P> {
 
         buttons.push({
             title: 'Save Changes',
-            cssClass: 'apply-changes-button disabled',
+            action: CommonActionKeys.ApplyChanges,
+            cssClass: 'apply-changes-button',
+            // until there is a change to save, see setSaveButtonState
+            disabled: true,
             onClick: e => this.saveClick(),
             separator: true
         });
@@ -195,8 +198,7 @@ export class ProductGrid<P = {}> extends EntityGrid<ProductRow, P> {
     }
 
     private setSaveButtonState() {
-        this.toolbar.findButton('apply-changes-button').toggleClass('disabled',
-            Object.keys(this.pendingChanges).length === 0);
+        this.toolbar.setActionDisabled(CommonActionKeys.ApplyChanges, Object.keys(this.pendingChanges).length === 0);
     }
 
     private saveClick() {

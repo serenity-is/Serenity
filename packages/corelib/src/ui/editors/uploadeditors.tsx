@@ -2,7 +2,7 @@ import { FileUploadTexts, Fluent, PropertyItem, getjQuery, localText, nsSerenity
 import { ValidationHelper } from "../../compat";
 import { IGetEditValue, IReadOnly, ISetEditValue, IValidateRequired } from "../../interfaces";
 import { FileUploadConstraints, UploadHelper, UploadInputOptions, UploadedFile } from "../helpers/uploadhelper";
-import { ToolButton, Toolbar } from "../widgets/toolbar";
+import { ToolButton, CommonActionKeys, Toolbar } from "../widgets/toolbar";
 import { EditorProps, EditorWidget } from "./editorwidget";
 
 /**
@@ -257,7 +257,7 @@ export class FileUploadEditor<P extends FileUploadEditorOptions = FileUploadEdit
         return [
             {
                 title: this.addFileButtonText(),
-                action: 'add-file',
+                action: CommonActionKeys.AddFile,
                 cssClass: 'add-file-button',
                 onClick: function () {
                 }
@@ -265,7 +265,7 @@ export class FileUploadEditor<P extends FileUploadEditorOptions = FileUploadEdit
             {
                 title: '',
                 hint: FileUploadTexts.DeleteButtonHint,
-                action: 'delete',
+                action: CommonActionKeys.Delete,
                 cssClass: 'delete-button',
                 onClick: () => this.removeFile()
             }
@@ -316,13 +316,10 @@ export class FileUploadEditor<P extends FileUploadEditorOptions = FileUploadEdit
      * Updates the interface to reflect the current state.
      */
     protected updateInterface(): void {
-        const addButton = this.toolbar.findButton('add-file-button');
-        const delButton = this.toolbar.findButton('delete-button');
-        addButton.toggleClass('disabled', this.get_readOnly());
-        delButton.toggleClass('disabled', this.get_readOnly() ||
-            this.entity == null);
+        this.toolbar.setActionDisabled(CommonActionKeys.AddFile, this.get_readOnly());
+        this.toolbar.setActionDisabled(CommonActionKeys.Delete, this.get_readOnly() || this.entity == null);
         // there is nothing to remove without a file
-        delButton.toggle(this.entity != null);
+        this.toolbar.setActionHidden(CommonActionKeys.Delete, this.entity == null);
         updateFileDropHint(this.dropHint, this.fileSymbols, this.entity == null, this.get_readOnly());
         this.fileSymbols?.querySelector<HTMLElement>('.file-menu')?.toggleAttribute('hidden', this.get_readOnly());
     }
@@ -718,7 +715,7 @@ export class MultipleFileUploadEditor<P extends MultipleFileUploadEditorOptions 
     protected getToolButtons(): ToolButton[] {
         return [{
             title: this.addFileButtonText(),
-            action: 'add-file',
+            action: CommonActionKeys.AddFile,
             cssClass: 'add-file-button',
             onClick: function () {
             }
@@ -772,8 +769,7 @@ export class MultipleFileUploadEditor<P extends MultipleFileUploadEditorOptions 
      * Updates the interface to reflect the current state.
      */
     protected updateInterface(): void {
-        const addButton = this.toolbar.findButton('add-file-button');
-        addButton.toggleClass('disabled', this.get_readOnly());
+        this.toolbar.setActionDisabled(CommonActionKeys.AddFile, this.get_readOnly());
         this.fileSymbols.querySelectorAll('a.delete').forEach(x => Fluent(x).toggle(!this.get_readOnly()));
         updateFileDropHint(this.dropHint, this.fileSymbols, !this.entities.length, this.get_readOnly());
         this.fileSymbols.querySelectorAll<HTMLElement>('.file-menu').forEach(x => x.toggleAttribute('hidden', this.get_readOnly()));

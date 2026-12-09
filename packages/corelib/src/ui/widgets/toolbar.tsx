@@ -3,11 +3,52 @@ import { Widget } from "./widget";
 import { Attributes } from "../../types/attributes";
 
 /**
+ * The actions of the toolbar buttons the framework itself creates, see `ToolButton.action`. Use them instead of
+ * their strings when finding a button definition by its action, or when hiding or disabling the buttons of an action
+ * with `Toolbar.setActionHidden` and `Toolbar.setActionDisabled`. An application or a package can have such an
+ * object of its own for the actions of its buttons.
+ */
+export const CommonActionKeys = {
+    /** The new record button of a grid. */
+    Add: "add",
+    /** The add file button of an upload editor. */
+    AddFile: "add-file",
+    /** The apply changes button of a dialog, which saves and keeps the dialog open. */
+    ApplyChanges: "apply-changes",
+    /** The clone button of a dialog, which is hidden unless the dialog shows it. */
+    Clone: "clone",
+    /** The column picker button of a grid. */
+    ColumnPicker: "column-picker",
+    /** The delete button of a dialog, or the one that removes the file of an upload editor. */
+    Delete: "delete",
+    /** The edit button of a dialog in view mode. */
+    Edit: "edit",
+    /** The edit filter button of a grid. */
+    EditFilter: "edit-filter",
+    /** The localization button of a dialog. */
+    Localization: "localization",
+    /** The refresh button of a grid. */
+    Refresh: "refresh",
+    /** The save button of a dialog, which saves and closes the dialog. */
+    SaveAndClose: "save-and-close",
+    /** The select all button of a grid with row selection. */
+    SelectAll: "select-all",
+    /** The undelete button of a dialog. */
+    UndoDelete: "undo-delete"
+} as const;
+
+/**
+ * The action of a toolbar button: one of {@link CommonActionKeys}, which editors suggest, or any other string for
+ * the actions of an application or a package.
+ */
+export type ActionKey = typeof CommonActionKeys[keyof typeof CommonActionKeys] | (string & {});
+
+/**
  * Props describing a single toolbar button.
  */
 export interface ToolButtonProps {
-    /** Optional action name stored on the button's `data-action` attribute. */
-    action?: string;
+    /** Optional action name stored on the button's `data-action` attribute, see {@link CommonActionKeys}. */
+    action?: ActionKey;
     /** The button's title (text or element). */
     title?: string | HTMLElement | SVGElement | MathMLElement | DocumentFragment;
     /** Optional tooltip hint shown on hover. */
@@ -152,6 +193,15 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
     /** The buttons the buttonElement callback placed outside the toolbar. */
     declare protected movedButtons: HTMLElement[];
 
+    /** The definitions of the buttons the toolbar created. */
+    declare private buttonDefs: WeakMap<HTMLElement, ToolButton>;
+    /** The reasons the actions are hidden or disabled for, see {@link setActionHidden}. */
+    declare private actionReasons: Record<string, { hidden?: string[], disabled?: string[] }>;
+    /** What replaces the `visible` and `disabled` of the buttons of the actions, see {@link setActionHidden}. */
+    declare private actionOverrides: Record<string, { hidden?: boolean, disabled?: boolean }>;
+    /** The buttons whose state the toolbar itself set for their action. */
+    declare private appliedStates: WeakMap<HTMLElement, { hidden?: boolean, disabled?: boolean }>;
+
     /**
      * Returns the buttons of the toolbar, including the ones placed outside it by the buttonElement callback.
      */
@@ -168,6 +218,10 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
         this.getButtonElements().forEach(el => Fluent.off(el, 'click'));
         this.movedButtons?.forEach(el => el.remove());
         this.movedButtons = null;
+        this.actionReasons = null;
+        this.actionOverrides = null;
+        this.buttonDefs = null;
+        this.appliedStates = null;
         if (this.mouseTrap) {
             if (this.mouseTrap.__listeners) {
                 this.mouseTrap.__listeners.forEach((li: { node: Element, type: string; fn: EventListenerOrEventListenerObject; }) => {
@@ -204,6 +258,9 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
         }
 
         const button = ToolbarButton(tb);
+        (this.buttonDefs ??= new WeakMap()).set(button, tb);
+        // a button whose action is hidden or disabled already starts so
+        this.applyActionStates(button);
         this.options.buttonElement?.(button, tb);
 
         if (button.parentNode) {
@@ -259,11 +316,151 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
 
     /**
      * Triggers an `updateInterface` event on all buttons so dynamic
-     * visibility/disabled functions are re-evaluated.
+     * visibility/disabled functions are re-evaluated, and then hides and disables the ones whose action is hidden or
+     * disabled, see {@link setActionHidden} and {@link setActionDisabled}.
      */
     updateInterface() {
-        this.getButtonElements('.tool-button').forEach(function (el: Element) {
+        this.getButtonElements('.tool-button').forEach(el => {
             Fluent.trigger(el, 'updateInterface', { bubbles: false });
+            this.applyActionStates(el);
         });
+    }
+
+    /**
+     * Hides or shows the buttons with the given action, see `ToolButton.action`, instead of toggling the buttons
+     * themselves, so that the ones that do it don't undo each other: the `updateInterface` of a grid or dialog, the
+     * `visible` of the button, and the features that hide a button, e.g. the column picker button while it can't
+     * be used.
+     *
+     * Without a reason, it replaces the `visible` of the buttons: true hides them, false shows them even if their
+     * `visible` is false, e.g. the clone button of a dialog, and null leaves it to their `visible` again. With a
+     * reason, e.g. the name of a feature, true hides them for that reason, whatever the above tells, and false or
+     * null stops hiding them for it. A button is shown while its `visible`, or what replaces it, allows it, and its
+     * action is not hidden for any reason.
+     *
+     * It applies at once, to the buttons created later and to the ones placed outside the toolbar as well.
+     * @param action - The action of the buttons.
+     * @param hidden - Whether to hide them.
+     * @param reason - What hides them, so that it can be undone on its own while the others still apply.
+     */
+    setActionHidden(action: ActionKey, hidden: boolean | null, reason?: string): void {
+        this.setActionState(action, "hidden", hidden, reason);
+    }
+
+    /**
+     * Disables or enables the buttons with the given action, see `ToolButton.action`, instead of toggling their
+     * `disabled` class. Without a reason, it replaces the `disabled` of the buttons: true disables them, false
+     * enables them even if their `disabled` is true, and null leaves it to their `disabled` again. With a reason,
+     * true disables them for that reason, and false or null stops disabling them for it. See {@link setActionHidden}.
+     * @param action - The action of the buttons.
+     * @param disabled - Whether to disable them.
+     * @param reason - What disables them, so that it can be undone on its own while the others still apply.
+     */
+    setActionDisabled(action: ActionKey, disabled: boolean | null, reason?: string): void {
+        this.setActionState(action, "disabled", disabled, reason);
+    }
+
+    /**
+     * Whether the action is hidden by {@link setActionHidden}, for any reason or without one. It does not tell
+     * whether a button with the action is shown, as its own `visible` may hide it too.
+     * @param action - The action of the buttons.
+     * @param reason - If passed, whether it is hidden for this reason.
+     */
+    isActionHidden(action: ActionKey, reason?: string): boolean {
+        return this.hasActionState(action, "hidden", reason);
+    }
+
+    /**
+     * Whether the action is disabled by {@link setActionDisabled}, for any reason or without one. It does not
+     * tell whether a button with the action is enabled, as its own `disabled` may disable it too.
+     * @param action - The action of the buttons.
+     * @param reason - If passed, whether it is disabled for this reason.
+     */
+    isActionDisabled(action: ActionKey, reason?: string): boolean {
+        return this.hasActionState(action, "disabled", reason);
+    }
+
+    private hasActionState(action: string, state: "hidden" | "disabled", reason?: string): boolean {
+        if (reason)
+            return !!this.actionReasons?.[action]?.[state]?.includes(reason);
+
+        return !!this.actionReasons?.[action]?.[state]?.length || this.actionOverrides?.[action]?.[state] === true;
+    }
+
+    private setActionState(action: string, state: "hidden" | "disabled", value: boolean | null, reason?: string): void {
+        if (!action || !this.domNode)
+            return;
+
+        if (reason) {
+            const reasons = ((this.actionReasons ??= Object.create(null))[action] ??= {})[state] ??= [];
+            const index = reasons.indexOf(reason);
+            if (!!value === (index >= 0))
+                return;
+
+            if (value)
+                reasons.push(reason);
+            else
+                reasons.splice(index, 1);
+        }
+        else {
+            const overrides = (this.actionOverrides ??= Object.create(null))[action] ??= {};
+            value = value == null ? null : !!value;
+            if ((overrides[state] ?? null) === value)
+                return;
+
+            overrides[state] = value;
+        }
+
+        this.getButtonElements().forEach(el => el.dataset.action === action && this.applyActionStates(el));
+    }
+
+    /**
+     * Hides and disables a button as {@link setActionHidden} and {@link setActionDisabled} tell for its action, and
+     * puts back what its own `visible` and `disabled` tell when they don't any more. Only a button whose state the
+     * toolbar itself set is put back, so one that something else hides, e.g. the code of a page, stays hidden.
+     */
+    private applyActionStates(button: HTMLElement): void {
+        const action = button.dataset.action;
+        const reasons = action ? this.actionReasons?.[action] : null;
+        const overrides = action ? this.actionOverrides?.[action] : null;
+        let applied = this.appliedStates?.get(button);
+        if (!reasons && !overrides && !applied)
+            return;
+
+        const tb = this.buttonDefs?.get(button);
+        const setApplied = (state: "hidden" | "disabled", value: boolean) => {
+            if (!applied)
+                (this.appliedStates ??= new WeakMap()).set(button, applied = {});
+            applied[state] = value;
+        };
+
+        // true or false when the toolbar tells the state, null when it is left to the button
+        const wanted = (state: "hidden" | "disabled"): boolean | null =>
+            reasons?.[state]?.length || overrides?.[state] === true ? true : overrides?.[state] === false ? false : null;
+
+        const hide = wanted("hidden");
+        const isHidden = button.hidden || button.classList.contains("hidden") || button.style.display === "none";
+        if (hide != null) {
+            if (hide !== isHidden) {
+                setApplied("hidden", true);
+                Fluent.toggle(button, !hide);
+            }
+        }
+        else if (applied?.hidden) {
+            setApplied("hidden", false);
+            Fluent.toggle(button, typeof tb?.visible === "function" ? !!tb.visible() : tb?.visible !== false);
+        }
+
+        const disable = wanted("disabled");
+        if (disable != null) {
+            if (disable !== button.classList.contains("disabled")) {
+                setApplied("disabled", true);
+                button.classList.toggle("disabled", disable);
+            }
+        }
+        else if (applied?.disabled) {
+            setApplied("disabled", false);
+            button.classList.toggle("disabled", typeof tb?.disabled === "function" ? !!tb.disabled() : !!tb?.disabled);
+        }
     }
 }

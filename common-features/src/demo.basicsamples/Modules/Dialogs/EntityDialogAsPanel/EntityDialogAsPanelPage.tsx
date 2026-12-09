@@ -1,4 +1,4 @@
-import { Attributes, notifySuccess, PanelAttribute, resolveUrl, SaveInitiator, SaveResponse } from "@serenity-is/corelib";
+import { Attributes, notifySuccess, PanelAttribute, resolveUrl, SaveInitiator, SaveResponse, CommonActionKeys } from "@serenity-is/corelib";
 import { OrderDialog, type OrderRow } from "@serenity-is/demo.northwind";
 import { SampleInfo } from "../../sample-info";
 import { nsDemoBasicSamples } from "../../ServerTypes/Namespaces";
@@ -44,8 +44,8 @@ export class EntityDialogAsPanel extends OrderDialog {
     protected override updateInterface() {
         super.updateInterface();
 
-        this.deleteButton.hide();
-        this.applyChangesButton.hide();
+        this.toolbar.setActionHidden(CommonActionKeys.Delete, true);
+        this.toolbar.setActionHidden(CommonActionKeys.ApplyChanges, true);
     }
 
     protected override onSaveSuccess(response: SaveResponse, initiator: SaveInitiator) {

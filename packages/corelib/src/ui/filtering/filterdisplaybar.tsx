@@ -1,5 +1,5 @@
 ﻿import { faIcon, FilterPanelTexts, nsSerenity } from "../../base";
-import { type ToolButton, type ToolButtonProps } from "../widgets/toolbar";
+import { CommonActionKeys, type ToolButton, type ToolButtonProps } from "../widgets/toolbar";
 import { FilterDialog } from "./filterdialog";
 import { FilterWidgetBase } from "./filterwidgetbase";
 import { Attributes } from "../../types/attributes";
@@ -68,7 +68,7 @@ export class FilterDisplayBar<P = {}> extends FilterWidgetBase<P> {
     public static createToolButton(opt: Partial<ToolButtonProps>): ToolButton {
         return {
             hint: FilterPanelTexts.EditFilter,
-            action: 'edit-filter',
+            action: CommonActionKeys.EditFilter,
             cssClass: "edit-filter-button",
             icon: faIcon("filter"),
             ...opt

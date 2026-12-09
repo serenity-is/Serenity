@@ -21,8 +21,10 @@ export class RoleDialog extends EntityDialog<RoleRow, any> {
 
         buttons.push({
             title: RolePermissionDialogTexts.EditButton,
+            action: editPermissions,
             cssClass: editPermissions,
             icon: 'fa-lock text-green',
+            disabled: () => this.isNewOrDeleted(),
             onClick: () => {
                 RolePermissionDialog({
                     roleID: this.entity.RoleId,
@@ -32,11 +34,5 @@ export class RoleDialog extends EntityDialog<RoleRow, any> {
         });
 
         return buttons;
-    }
-
-    protected override updateInterface() {
-        super.updateInterface();
-
-        this.toolbar.findButton(editPermissions).toggleClass("disabled", this.isNewOrDeleted());
     }
 }
