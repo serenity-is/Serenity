@@ -719,3 +719,40 @@ describe("BaseDialog.onAfterInit", () => {
         expect(own).not.toHaveBeenCalled();
     });
 });
+
+describe("BaseDialog side pane", () => {
+    afterEach(() => {
+        document.body.innerHTML = "";
+    });
+
+    it("has no side pane by default", () => {
+        const dialog = new BaseDialog({});
+        dialog.dialogOpen(true);
+        expect(dialog.domNode.querySelector(".s-dialog-side-pane")).toBeNull();
+        expect(dialog.domNode.classList.contains("s-has-side-pane")).toBe(false);
+        dialog.destroy();
+    });
+
+    it("puts what getSidePane returns into the body, after the form, once", () => {
+        let calls = 0;
+        class PaneDialog extends BaseDialog<any> {
+            protected override getSidePane() {
+                calls++;
+                return <div class="my-pane">Summary</div> as HTMLElement;
+            }
+        }
+
+        const dialog = new PaneDialog({});
+        expect(dialog.domNode.querySelector(".s-dialog-side-pane")).toBeNull();
+        dialog.dialogOpen(true);
+        dialog.dialogOpen(true);
+
+        const pane = dialog.domNode.querySelector(":scope > aside.s-dialog-side-pane");
+        expect(pane).toBe(dialog.domNode.lastElementChild);
+        expect(pane.querySelector(":scope > .s-dialog-side-pane-content > .my-pane").textContent).toBe("Summary");
+        expect(dialog.domNode.querySelectorAll(".s-dialog-side-pane").length).toBe(1);
+        expect(dialog.domNode.classList.contains("s-has-side-pane")).toBe(true);
+        expect(calls).toBe(1);
+        dialog.destroy();
+    });
+});

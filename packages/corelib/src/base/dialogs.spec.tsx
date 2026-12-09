@@ -280,7 +280,7 @@ describe("Dialog Bootstrap modal classes", () => {
         return dlg.getDialogNode().querySelector(".modal-dialog");
     }
 
-    it.each(["md", "lg", "full"] as const)("adds the fixed height classes for height %s", height => {
+    it.each(["md", "lg", "xl", "full"] as const)("adds the fixed height classes for height %s", height => {
         const modalDialog = modalDialogOf({ height });
         expect(modalDialog.classList.contains("s-modal-height")).toBe(true);
         expect(modalDialog.classList.contains("s-modal-height-" + height)).toBe(true);

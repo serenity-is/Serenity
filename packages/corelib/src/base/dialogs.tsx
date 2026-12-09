@@ -79,13 +79,13 @@ export interface DialogOptions {
     /** Enables fade animation for Bootstrap modals. @defaultValue `false` for message dialogs, `true` otherwise */
     fade?: boolean;
     /**
-     * Fixed height of a Bootstrap modal: `"md"` and `"lg"` take the `--s-modal-height-md` and `--s-modal-height-lg`
-     * theme tokens, `"full"` the height of the viewport. A modal with a fixed height keeps its size and position
+     * Fixed height of a Bootstrap modal: `"md"`, `"lg"` and `"xl"` take the `--s-modal-height-md`,
+     * `--s-modal-height-lg` and `--s-modal-height-xl` theme tokens, `"full"` the height of the viewport. A modal with a fixed height keeps its size and position
      * while its content changes, and its body scrolls. The height is capped to the viewport, and a fullscreen modal
      * keeps its full height. `"auto"`, or leaving it unset, sizes the modal to its content. Only effective for
      * Bootstrap modals. @defaultValue `undefined` (auto)
      */
-    height?: "auto" | "md" | "lg" | "full";
+    height?: "auto" | "md" | "lg" | "xl" | "full";
     /** Applies a `modal-fullscreen[-{breakpoint}-down]` class. Only effective for Bootstrap modals. */
     fullScreen?: boolean | "sm-down" | "md-down" | "lg-down" | "xl-down" | "xxl-down",
     /** jQuery UI `modal` flag. Retained for backward compatibility; does not affect Bootstrap modals. */

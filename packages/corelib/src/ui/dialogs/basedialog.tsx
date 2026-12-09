@@ -224,6 +224,7 @@ export class BaseDialog<P> extends Widget<P> {
             this.dialog = new Dialog(opt);
             this.initDialog();
             this.placeButtons();
+            this.placeSidePane();
         }
         this.dialog.open();
     }
@@ -330,6 +331,35 @@ export class BaseDialog<P> extends Widget<P> {
             node.classList.add("s-has-header-toolbar");
             this.toolbar.updateActionsMenu();
         }
+    }
+
+    /**
+     * Returns the content of a pane that is shown beside the form of the dialog, e.g. a summary of the record that
+     * stays in view while its tabs are switched; null, the default, for a dialog without one. It is called once, when
+     * the dialog is created, so a pane whose content changes returns an element and updates what is in it.
+     */
+    protected getSidePane(): Exclude<RenderableContent, string> | null {
+        return null;
+    }
+
+    /** The pane beside the form, `aside.s-dialog-side-pane`, if {@link getSidePane} returned one. */
+    declare protected sidePane: HTMLElement;
+
+    /**
+     * Puts the pane {@link getSidePane} returns into the body of the dialog, after its form, and marks the body with
+     * `s-has-side-pane`. Its content is in `div.s-dialog-side-pane-content`. The themes lay them out side by side.
+     */
+    protected placeSidePane(): void {
+        if (this.sidePane)
+            return;
+        const content = this.getSidePane();
+        if (content == null || (content as any) === false)
+            return;
+        this.sidePane = <aside class="s-dialog-side-pane">
+            <div class="s-dialog-side-pane-content">{content}</div>
+        </aside> as HTMLElement;
+        this.domNode.append(this.sidePane);
+        this.domNode.classList.add("s-has-side-pane");
     }
 
     /**

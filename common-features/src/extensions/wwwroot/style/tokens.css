@@ -141,6 +141,7 @@
   /* fixed heights of Bootstrap modals, for the height option of Dialog; capped to the viewport */
   --s-modal-height-md: 40rem;
   --s-modal-height-lg: 48rem;
+  --s-modal-height-xl: 66rem;
 
   /* tabs */
   --s-tabs-border: rgba(0, 0, 0, 0.1);

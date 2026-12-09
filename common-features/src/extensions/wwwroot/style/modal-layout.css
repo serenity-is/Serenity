@@ -49,6 +49,10 @@
   --s-modal-height: var(--s-modal-height-lg, 48rem);
 }
 
+.s-modal-height-xl {
+  --s-modal-height: var(--s-modal-height-xl, 66rem);
+}
+
 .s-modal-height-full {
   --s-modal-height: 100dvh;
 }

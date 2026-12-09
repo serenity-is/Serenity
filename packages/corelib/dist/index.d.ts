@@ -1218,13 +1218,13 @@ export interface DialogOptions {
     /** Enables fade animation for Bootstrap modals. @defaultValue `false` for message dialogs, `true` otherwise */
     fade?: boolean;
     /**
-     * Fixed height of a Bootstrap modal: `"md"` and `"lg"` take the `--s-modal-height-md` and `--s-modal-height-lg`
-     * theme tokens, `"full"` the height of the viewport. A modal with a fixed height keeps its size and position
+     * Fixed height of a Bootstrap modal: `"md"`, `"lg"` and `"xl"` take the `--s-modal-height-md`,
+     * `--s-modal-height-lg` and `--s-modal-height-xl` theme tokens, `"full"` the height of the viewport. A modal with a fixed height keeps its size and position
      * while its content changes, and its body scrolls. The height is capped to the viewport, and a fullscreen modal
      * keeps its full height. `"auto"`, or leaving it unset, sizes the modal to its content. Only effective for
      * Bootstrap modals. @defaultValue `undefined` (auto)
      */
-    height?: "auto" | "md" | "lg" | "full";
+    height?: "auto" | "md" | "lg" | "xl" | "full";
     /** Applies a `modal-fullscreen[-{breakpoint}-down]` class. Only effective for Bootstrap modals. */
     fullScreen?: boolean | "sm-down" | "md-down" | "lg-down" | "xl-down" | "xxl-down";
     /** jQuery UI `modal` flag. Retained for backward compatibility; does not affect Bootstrap modals. */
@@ -9704,6 +9704,19 @@ export declare class BaseDialog<P> extends Widget<P> {
      * bar if {@link useButtonPlacement} tells so. It is called once, when the dialog is created, as a modal or a panel.
      */
     protected placeButtons(): void;
+    /**
+     * Returns the content of a pane that is shown beside the form of the dialog, e.g. a summary of the record that
+     * stays in view while its tabs are switched; null, the default, for a dialog without one. It is called once, when
+     * the dialog is created, so a pane whose content changes returns an element and updates what is in it.
+     */
+    protected getSidePane(): Exclude<RenderableContent, string> | null;
+    /** The pane beside the form, `aside.s-dialog-side-pane`, if {@link getSidePane} returned one. */
+    protected sidePane: HTMLElement;
+    /**
+     * Puts the pane {@link getSidePane} returns into the body of the dialog, after its form, and marks the body with
+     * `s-has-side-pane`. Its content is in `div.s-dialog-side-pane-content`. The themes lay them out side by side.
+     */
+    protected placeSidePane(): void;
     /**
      * Returns the validator options for the form.
      * @returns Validator options.
