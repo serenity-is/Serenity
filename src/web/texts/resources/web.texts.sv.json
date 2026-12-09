@@ -24,7 +24,7 @@
   "Controls.DataGrid.NewButton": "Ny",
   "Controls.DateTimeEditor.SetToNow": "ställ in nu",
   "Controls.EntityDialog.ApplyChangesButton": "Spara och håll öppet",
-  "Controls.EntityDialog.CloneButton": "Klona",
+  "Controls.EntityDialog.CloneButton": "Duplicera",
   "Controls.EntityDialog.DeleteButton": "Ta bort",
   "Controls.EntityDialog.DeleteConfirmation": "Ta bort posten?",
   "Controls.EntityDialog.EditButton": "Redigera",

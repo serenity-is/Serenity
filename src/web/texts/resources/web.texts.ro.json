@@ -24,7 +24,7 @@
   "Controls.DataGrid.NewButton": "Nou",
   "Controls.DateTimeEditor.SetToNow": "setați acum",
   "Controls.EntityDialog.ApplyChangesButton": "Salvați și păstrați deschis",
-  "Controls.EntityDialog.CloneButton": "Clona",
+  "Controls.EntityDialog.CloneButton": "Duplică",
   "Controls.EntityDialog.DeleteButton": "Șterge",
   "Controls.EntityDialog.DeleteConfirmation": "Ștergeți înregistrarea?",
   "Controls.EntityDialog.EditButton": "Editați",

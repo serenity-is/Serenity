@@ -24,7 +24,7 @@
   "Controls.DataGrid.NewButton": "Yeni",
   "Controls.DateTimeEditor.SetToNow": "şimdiye ayarla",
   "Controls.EntityDialog.ApplyChangesButton": "Kaydet ve Açık Tut",
-  "Controls.EntityDialog.CloneButton": "Klonla",
+  "Controls.EntityDialog.CloneButton": "Çoğalt",
   "Controls.EntityDialog.DeleteButton": "Sil",
   "Controls.EntityDialog.DeleteConfirmation": "Kaydı silmek istiyor musunuz?",
   "Controls.EntityDialog.EditButton": "Düzenle",

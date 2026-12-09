@@ -24,7 +24,7 @@
   "Controls.DataGrid.NewButton": "جديد",
   "Controls.DateTimeEditor.SetToNow": "ضبط الآن",
   "Controls.EntityDialog.ApplyChangesButton": "حفظ وإبقاء مفتوحًا",
-  "Controls.EntityDialog.CloneButton": "استنساخ",
+  "Controls.EntityDialog.CloneButton": "تكرار",
   "Controls.EntityDialog.DeleteButton": "حذف",
   "Controls.EntityDialog.DeleteConfirmation": "حذف السجل؟",
   "Controls.EntityDialog.EditButton": "تعديل",

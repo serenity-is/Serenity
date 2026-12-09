@@ -24,7 +24,7 @@
   "Controls.DataGrid.NewButton": "Nieuw",
   "Controls.DateTimeEditor.SetToNow": "instellen op nu",
   "Controls.EntityDialog.ApplyChangesButton": "Opslaan en open houden",
-  "Controls.EntityDialog.CloneButton": "Klonen",
+  "Controls.EntityDialog.CloneButton": "Dupliceren",
   "Controls.EntityDialog.DeleteButton": "Verwijderen",
   "Controls.EntityDialog.DeleteConfirmation": "Record verwijderen?",
   "Controls.EntityDialog.EditButton": "Bewerken",

@@ -24,7 +24,7 @@
   "Controls.DataGrid.NewButton": "Novo",
   "Controls.DateTimeEditor.SetToNow": "definir agora",
   "Controls.EntityDialog.ApplyChangesButton": "Salvar e manter aberto",
-  "Controls.EntityDialog.CloneButton": "Clonar",
+  "Controls.EntityDialog.CloneButton": "Duplicar",
   "Controls.EntityDialog.DeleteButton": "Excluir",
   "Controls.EntityDialog.DeleteConfirmation": "Excluir registro?",
   "Controls.EntityDialog.EditButton": "Editar",

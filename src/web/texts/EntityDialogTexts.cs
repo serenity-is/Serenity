@@ -6,7 +6,7 @@ public static class EntityDialogTexts
     public static readonly LocalText DeleteConfirmation = "Delete record?";
     public static readonly LocalText UndeleteButton = "Undelete";
     public static readonly LocalText UndeleteConfirmation = "Undelete record?";
-    public static readonly LocalText CloneButton = "Clone";
+    public static readonly LocalText CloneButton = "Duplicate";
     public static readonly LocalText SaveSuccessMessage = "Save success";
     public static readonly LocalText SaveButton = "Save";
     public static readonly LocalText UpdateButton = "Update";

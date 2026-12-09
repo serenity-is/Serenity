@@ -24,7 +24,7 @@
   "Controls.DataGrid.NewButton": "Mới",
   "Controls.DateTimeEditor.SetToNow": "đặt lên bây giờ",
   "Controls.EntityDialog.ApplyChangesButton": "Lưu và tiếp tục mở",
-  "Controls.EntityDialog.CloneButton": "Sao chép",
+  "Controls.EntityDialog.CloneButton": "Nhân bản",
   "Controls.EntityDialog.DeleteButton": "Xóa",
   "Controls.EntityDialog.DeleteConfirmation": "Xóa bản ghi?",
   "Controls.EntityDialog.EditButton": "Chỉnh sửa",

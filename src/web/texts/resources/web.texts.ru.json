@@ -24,7 +24,7 @@
   "Controls.DataGrid.NewButton": "Новый",
   "Controls.DateTimeEditor.SetToNow": "установить на сейчас",
   "Controls.EntityDialog.ApplyChangesButton": "Сохранить и оставить открытым",
-  "Controls.EntityDialog.CloneButton": "Клонировать",
+  "Controls.EntityDialog.CloneButton": "Дублировать",
   "Controls.EntityDialog.DeleteButton": "Удалить",
   "Controls.EntityDialog.DeleteConfirmation": "Удалить запись?",
   "Controls.EntityDialog.EditButton": "Редактировать",

@@ -24,7 +24,7 @@
   "Controls.DataGrid.NewButton": "नया",
   "Controls.DateTimeEditor.SetToNow": "अब सेट करें",
   "Controls.EntityDialog.ApplyChangesButton": "सहेजें और खुला रखें",
-  "Controls.EntityDialog.CloneButton": "क्लोन करें",
+  "Controls.EntityDialog.CloneButton": "प्रतिलिपि बनाएं",
   "Controls.EntityDialog.DeleteButton": "हटाएँ",
   "Controls.EntityDialog.DeleteConfirmation": "रिकॉर्ड हटाएं?",
   "Controls.EntityDialog.EditButton": "संपादित करें",

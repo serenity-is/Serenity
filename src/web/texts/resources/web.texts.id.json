@@ -24,7 +24,7 @@
   "Controls.DataGrid.NewButton": "Baru",
   "Controls.DateTimeEditor.SetToNow": "atur sekarang",
   "Controls.EntityDialog.ApplyChangesButton": "Simpan & tetap buka",
-  "Controls.EntityDialog.CloneButton": "Klon",
+  "Controls.EntityDialog.CloneButton": "Duplikat",
   "Controls.EntityDialog.DeleteButton": "Hapus",
   "Controls.EntityDialog.DeleteConfirmation": "Hapus catatan?",
   "Controls.EntityDialog.EditButton": "Edit",

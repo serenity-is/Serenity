@@ -24,7 +24,7 @@
   "Controls.DataGrid.NewButton": "新建",
   "Controls.DateTimeEditor.SetToNow": "设置为现在",
   "Controls.EntityDialog.ApplyChangesButton": "保存并保持打开",
-  "Controls.EntityDialog.CloneButton": "克隆",
+  "Controls.EntityDialog.CloneButton": "复制",
   "Controls.EntityDialog.DeleteButton": "删除",
   "Controls.EntityDialog.DeleteConfirmation": "删除记录？",
   "Controls.EntityDialog.EditButton": "编辑",

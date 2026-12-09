@@ -24,7 +24,7 @@
   "Controls.DataGrid.NewButton": "Nový",
   "Controls.DateTimeEditor.SetToNow": "Nastavit na teď",
   "Controls.EntityDialog.ApplyChangesButton": "Uložit a ponechat otevřené",
-  "Controls.EntityDialog.CloneButton": "Klonovat",
+  "Controls.EntityDialog.CloneButton": "Duplikovat",
   "Controls.EntityDialog.DeleteButton": "Smazat",
   "Controls.EntityDialog.DeleteConfirmation": "Smazat záznam?",
   "Controls.EntityDialog.EditButton": "Upravit",

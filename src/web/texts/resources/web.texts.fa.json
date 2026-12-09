@@ -24,7 +24,7 @@
   "Controls.DataGrid.NewButton": "جدید",
   "Controls.DateTimeEditor.SetToNow": "تنظیم به الان",
   "Controls.EntityDialog.ApplyChangesButton": "ذخیره و باز نگه‌داشتن",
-  "Controls.EntityDialog.CloneButton": "نسخه كردن",
+  "Controls.EntityDialog.CloneButton": "تكثیر",
   "Controls.EntityDialog.DeleteButton": "حذف کردن",
   "Controls.EntityDialog.DeleteConfirmation": "رکورد را حذف کنید؟",
   "Controls.EntityDialog.EditButton": "ویرایش",
