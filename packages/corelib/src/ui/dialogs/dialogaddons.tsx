@@ -1,6 +1,5 @@
-import { commonIcons, Dialog, Fluent, getWindowLocation, localText, resolveUrl } from "../../base";
+import { Dialog, Fluent, getWindowLocation, localText, resolveUrl } from "../../base";
 import { activePropertyTabKey, addPropertyTab } from "../widgets/propertygrid";
-import { ToolbarButton } from "../widgets/toolbar";
 import { BaseDialog, type DialogEvent } from "./basedialog";
 import { EntityDialog } from "./entitydialog";
 
@@ -112,6 +111,11 @@ function titleOf(addon: DialogAddon): string {
     return addon.Title ? localText(addon.Title, addon.Title) : addon.Key;
 }
 
+/** The action of the button or the menu item of an addon in the toolbar of its dialog, e.g. "addon:History". */
+function addonAction(addon: DialogAddon): string {
+    return "addon:" + addon.Key;
+}
+
 function placementOf(addon: DialogAddon): string {
     return (addon.Placement || "tab").toLowerCase();
 }
@@ -148,9 +152,7 @@ class DialogAddonHost {
     private readonly addons: DialogAddon[];
     private readonly created = new Map<string, DialogAddonComponent>();
     private readonly tabLinks = new Map<string, HTMLElement>();
-    private readonly buttons: { addon: DialogAddon, element: HTMLElement }[] = [];
-    private menu: HTMLElement | null = null;
-    private menuList: HTMLElement | null = null;
+    private readonly buttons: { addon: DialogAddon, action: string }[] = [];
 
     constructor(dialog: EntityDialog<any, any>, addons: DialogAddon[]) {
         this.dialog = dialog;
@@ -230,51 +232,36 @@ class DialogAddonHost {
         this.dialog.onClose(() => this.destroy());
     }
 
+    /**
+     * Adds an addon as a button of the toolbar of the dialog, or as an item of its actions menu: one whose placement
+     * is "menu", and the one of a tab in a dialog without tabs when the toolbar is in the header of the dialog, which
+     * has less room. The buttons go into the group of the actions menu if there is one, before it.
+     */
     private addButton(addon: DialogAddon) {
-        const onClick = (e: Event) => {
-            e.preventDefault();
-            this.open(addon);
-        };
-
-        if (placementOf(addon) === "menu") {
-            this.ensureMenu();
-            const item = <li><a class="dropdown-item" href="#" title={addon.Hint ?? undefined} onClick={onClick}>
-                {addon.Icon ? <i class={addon.Icon} /> : null} {titleOf(addon)}</a></li> as HTMLElement;
-            this.menuList.append(item);
-            this.buttons.push({ addon, element: item });
-            return;
-        }
-
         const toolbar = this.toolbar;
         if (!toolbar?.domNode)
             return;
 
-        const group = toolbar.domNode.querySelector(".s-dialog-addons") ??
+        const placement = placementOf(addon);
+        const inMenu = placement === "menu" || (placement === "tab" && !!(this.dialog as any).useButtonPlacement?.());
+        const container = toolbar.domNode.querySelector(".actions-menu-button")?.parentElement ??
+            toolbar.domNode.querySelector(".s-dialog-addons") ??
             toolbar.domNode.appendChild(<div class="tool-group s-dialog-addons" />);
-        const button = ToolbarButton({
+        const action = addonAction(addon);
+        const element = toolbar.createButton(container, {
+            action,
             title: titleOf(addon),
-            hint: addon.Hint ?? titleOf(addon),
+            hint: addon.Hint ?? (inMenu ? undefined : titleOf(addon)),
             icon: addon.Icon as any,
             cssClass: "s-dialog-addon-button",
-            onClick
+            inActionsMenu: inMenu || undefined,
+            onClick: (e: Event) => {
+                e.preventDefault();
+                this.open(addon);
+            }
         });
-        button.dataset.addon = addon.Key;
-        group.append(button);
-        this.buttons.push({ addon, element: button });
-    }
-
-    private ensureMenu() {
-        if (this.menu)
-            return;
-        this.menuList = <ul class="dropdown-menu dropdown-menu-end" /> as HTMLElement;
-        this.menu = <div class="tool-group s-dialog-addon-menu dropdown">
-            <button type="button" class="tool-button icon-tool-button no-text" data-bs-toggle="dropdown" aria-expanded="false"
-                aria-label={localText("Controls.DialogAddons.More", "More")}>
-                <i class={commonIcons.cardActions} />
-            </button>
-            {this.menuList}
-        </div> as HTMLElement;
-        this.toolbar?.domNode?.append(this.menu);
+        element.dataset.addon = addon.Key;
+        this.buttons.push({ addon, action });
     }
 
     /** Opens an addon of a button or a menu item: its address, or its component in a dialog. */
@@ -330,15 +317,12 @@ class DialogAddonHost {
         const isNew = this.isNew;
         const data = this.data();
         const tab = activePropertyTabKey(this.propertyGrid?.domNode ?? this.dialog.domNode);
-        for (const { addon, element } of this.buttons) {
+        for (const { addon, action } of this.buttons) {
             const visible = (!isNew || addon.ShowForNew) &&
                 (!addon.VisibleOnTab || addon.VisibleOnTab === tab) &&
                 (!addon.Url || DialogAddons.fillTemplate(addon.Url, data) != null);
-            element.hidden = !visible;
+            this.toolbar?.setActionHidden(action, !visible);
         }
-
-        if (this.menu)
-            this.menu.hidden = this.buttons.every(x => placementOf(x.addon) !== "menu" || x.element.hidden);
     }
 
     private destroy() {

@@ -85,6 +85,15 @@ async function ready(dialog: EntityDialog<any, any>, selector: string) {
     await vi.waitFor(() => expect(dialog.domNode.querySelector(selector)).toBeTruthy());
 }
 
+/** Whether an element or its item in a menu is hidden, by its attribute, class or style. */
+function isHidden(el: HTMLElement): boolean {
+    for (const x of [el, el.closest("li") as HTMLElement]) {
+        if (x && (x.hidden || x.classList.contains("hidden") || x.style.display === "none"))
+            return true;
+    }
+    return false;
+}
+
 describe("DialogAddons.fillTemplate", () => {
     it("fills the placeholders of the fields", () => {
         expect(DialogAddons.fillTemplate("~/Customer?id={CustomerID}&o={OrderID}", { CustomerID: "ALFKI", OrderID: 5 }))
@@ -221,7 +230,7 @@ describe("DialogAddons buttons and menus", () => {
         await ready(dialog, ".s-dialog-addon-button");
         const button = dialog.domNode.querySelector<HTMLElement>(".s-dialog-addon-button");
         expect(button.dataset.addon).toBe("History");
-        expect(button.hidden).toBe(false);
+        expect(isHidden(button)).toBe(false);
         dialog.destroy();
     });
 
@@ -234,12 +243,12 @@ describe("DialogAddons buttons and menus", () => {
         dialog["loadResponse"]({ Entity: { OrderID: 7 } });
         await ready(dialog, ".s-dialog-addon-button");
         const button = dialog.domNode.querySelector<HTMLElement>(".s-dialog-addon-button");
-        expect(button.hidden).toBe(true);
+        expect(isHidden(button)).toBe(true);
 
         const input = dialog.domNode.querySelector<HTMLInputElement>(`#${dialog.idPrefix}CustomerID`);
         input.value = "A B";
         Fluent.trigger(input, "change");
-        expect(button.hidden).toBe(false);
+        expect(isHidden(button)).toBe(false);
 
         button.click();
         expect(open).toHaveBeenCalledWith(expect.stringContaining("Customers?id=A%20B"), "_blank");
@@ -247,20 +256,36 @@ describe("DialogAddons buttons and menus", () => {
         dialog.destroy();
     });
 
-    it("puts menu items in a dropdown, shown on their tab", async () => {
+    it("puts menu items in the actions menu of the toolbar, shown on their tab", async () => {
         addons["Tabbed.Order"] = [
             { Key: "Print", Placement: "menu", Title: "Print", Url: "~/Print/{OrderID}", VisibleOnTab: "General" },
             { Key: "Other", Placement: "menu", Title: "Other", Url: "~/Other", VisibleOnTab: "Elsewhere" }
         ];
         const dialog = new TabbedDialog({});
         dialog["loadResponse"]({ Entity: { OrderID: 7 } });
-        await ready(dialog, ".s-dialog-addon-menu");
-        const menu = dialog.domNode.querySelector<HTMLElement>(".s-dialog-addon-menu");
-        const items = Array.from(menu.querySelectorAll<HTMLElement>("li"));
+        await ready(dialog, ".actions-menu-button .s-dialog-addon-button");
+        const menu = dialog.domNode.querySelector<HTMLElement>(".actions-menu-button");
+        const items = Array.from(menu.querySelectorAll<HTMLElement>(".s-dialog-addon-button"));
         expect(items.map(x => x.textContent.trim())).toEqual(["Print", "Other"]);
-        expect(items[0].hidden).toBe(false);
-        expect(items[1].hidden).toBe(true);
-        expect(menu.hidden).toBe(false);
+        expect(isHidden(items[0])).toBe(false);
+        expect(isHidden(items[1])).toBe(true);
+        expect(isHidden(menu)).toBe(false);
+        expect(dialog.domNode.querySelectorAll(".actions-menu-button").length).toBe(1);
+        dialog.destroy();
+    });
+
+    it("keeps the actions menu after the buttons of the addons", async () => {
+        addons["Plain.Order"] = [
+            { Key: "Print", Placement: "menu", Title: "Print", Url: "~/Print", ShowForNew: true },
+            { Key: "Link", Placement: "button", Title: "Link", Url: "~/Link", ShowForNew: true }
+        ];
+        const dialog = new PlainDialog({});
+        dialog["loadResponse"]({ Entity: { OrderID: 7 } });
+        await ready(dialog, ".tool-button.s-dialog-addon-button");
+        const button = dialog.domNode.querySelector<HTMLElement>(".tool-button.s-dialog-addon-button");
+        const menu = dialog.domNode.querySelector<HTMLElement>(".actions-menu-button");
+        expect(button.parentElement).toBe(menu.parentElement);
+        expect(menu.parentElement.lastElementChild).toBe(menu);
         dialog.destroy();
     });
 });

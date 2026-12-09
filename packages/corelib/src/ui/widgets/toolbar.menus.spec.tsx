@@ -112,7 +112,11 @@ describe("actions menu of a toolbar", () => {
             { title: "Delete", cssClass: "delete-button", action: "delete", kind: "danger", inActionsMenu: true, onClick: onDelete },
             { title: "Save", cssClass: "save-button" },
             { title: "Clone", cssClass: "clone-button", inActionsMenu: true, separator: true }]);
-        expect(texts(toolbar.domNode, ".tool-button")).toEqual(["Save", "DeleteClone"]);
+        // an item of the danger kind stays the last of the menu, after a divider, also when others are added after it
+        expect(texts(toolbar.domNode, ".tool-button")).toEqual(["Save", "CloneDelete"]);
+        expect(shownItems(toolbar.domNode.querySelector(".actions-menu-button"))).toEqual(["Clone", "-", "Delete"]);
+        toolbar.createButton(toolbar.domNode, { title: "History", inActionsMenu: true });
+        expect(shownItems(toolbar.domNode.querySelector(".actions-menu-button"))).toEqual(["Clone", "History", "-", "Delete"]);
         const menu = toolbar.domNode.querySelector<HTMLElement>(".tool-button:last-child");
         expect(menu.dataset.action).toBe(CommonActionKeys.ActionsMenu);
         expect(menu.classList.contains("actions-menu-button")).toBe(true);
@@ -125,7 +129,7 @@ describe("actions menu of a toolbar", () => {
         expect(onDelete).toHaveBeenCalledTimes(1);
 
         toolbar.setActionHidden("delete", true);
-        expect(shownItems(menu)).toEqual(["Clone"]);
+        expect(shownItems(menu)).toEqual(["Clone", "History"]);
     });
 
     it("hides the actions menu while none of its items is shown", () => {

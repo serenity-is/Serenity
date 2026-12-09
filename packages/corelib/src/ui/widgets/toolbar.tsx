@@ -915,6 +915,29 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
 
         const menu = this.actionsMenu.querySelector<HTMLElement>(":scope > .dropdown-menu");
         this.buttonDefs ??= new WeakMap();
+        if (tb.kind !== "danger") {
+            // the items of the danger kind at the end of the menu, e.g. Delete, stay its last items: an item added
+            // after them, e.g. by an addon of a dialog, goes before them
+            const danger: Element[] = [];
+            let last = menu.lastElementChild;
+            while (last?.querySelector(":scope > .tool-item.text-danger")) {
+                danger.unshift(last);
+                last = last.previousElementSibling;
+            }
+            if (danger.length) {
+                if (last?.classList.contains("tool-item-divider"))
+                    last.remove();
+                danger.forEach(x => x.remove());
+                try {
+                    return this.addActionsMenuItems(tb);
+                }
+                finally {
+                    menu.lastElementChild && menu.append(<li class="tool-item-divider"><hr class="dropdown-divider" /></li>);
+                    menu.append(...danger);
+                }
+            }
+        }
+
         if (tb.type === "segmented") {
             const group = "segmented" + (this.segmentedGroups = (this.segmentedGroups ?? 0) + 1);
             return (tb.items ?? []).filter(x => x).map((seg, index) => {

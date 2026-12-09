@@ -97,7 +97,7 @@ describe("dialog title content and subtitle", () => {
     class TitledDialog extends PlacedDialog {
         sub: any = null;
         protected override getEntityTitle() {
-            return <>Order <b>11063</b> <span class="badge">Shipped</span></> as DocumentFragment;
+            return <>Order <b>11063</b> <span class="badge">Shipped</span></> as unknown as DocumentFragment;
         }
         protected override getEntitySubtitle() { return this.sub; }
         update() { this.updateTitle(); }
