@@ -33,8 +33,15 @@
 /* as an editor: as wide as its items, not as the field, and without the margins of the radio buttons */
 .s-RadioButtonEditor.editor.s-segmented {
   width: auto;
-  flex: none;
+  max-width: 100%;
+  flex: 0 1 auto;
   align-self: flex-start;
+}
+
+/* in a narrow field the items share its width, and their texts wrap */
+.s-RadioButtonEditor.editor.s-segmented > .btn {
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 .s-RadioButtonEditor.editor.s-segmented > label {
