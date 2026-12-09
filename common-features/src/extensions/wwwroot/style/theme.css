@@ -1489,6 +1489,12 @@ a.category-link {
   overflow-y: auto;
 }
 
+/* the pane of a dialog addon that is a tab, e.g. the history of a record, scrolls like the categories of a form tab,
+   instead of growing out of its dialog */
+.tab-pane.s-dialog-addon-pane {
+  overflow-y: auto;
+}
+
 .category>.category-title {
   padding-left: 0.375rem;
 }
