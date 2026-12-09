@@ -1,5 +1,5 @@
 import { Column } from "@serenity-is/sleekgrid";
-import { Authorization, commonIcons, isPromiseLike, tryGetText, type PropertyItem } from "../../base";
+import { Authorization, commonIcons, iconWithColor, isPromiseLike, tryGetText, type PropertyItem } from "../../base";
 import { FormatterType } from "../../types/formattertype";
 import { FormatterTypeRegistry } from "../../types/formattertyperegistry";
 import { IInitializeColumn } from "../formatters/iinitializecolumn";
@@ -177,6 +177,6 @@ export namespace PropertyItemColumnConverter {
 
     function formatLoadError(error: string) {
         return <span class="s-FormatterLoadError" title={error}>
-            <i class={commonIcons.warning} /></span>;            
+            <i class={iconWithColor(commonIcons.warning, "warning")} /></span>;            
     }
 }

@@ -1,4 +1,4 @@
-import { DataGridTexts, EntityDialogTexts, faIcon, Formatter, formatterTypeInfo, registerType, type RemoteView } from "@serenity-is/corelib";
+import { DataGridTexts, EntityDialogTexts, faIcon, Formatter, formatterTypeInfo, registerType, type RemoteView, commonIcons, iconWithColor } from "@serenity-is/corelib";
 import { FormatterContext, FormatterResult } from "@serenity-is/sleekgrid";
 import { nsExtensions } from "../ServerTypes/Namespaces";
 
@@ -11,6 +11,6 @@ export class DeleteRowActionFormatter implements Formatter {
             ctx.item[(ctx.grid?.getData?.() as RemoteView)?.getIdPropertyName()] == null) 
             return "";
 
-        return <a class="inline-action" data-action="delete-row" title={EntityDialogTexts.DeleteButton}><i class={faIcon("trash", "danger")}></i></a>;
+        return <a class="inline-action" data-action="delete-row" title={EntityDialogTexts.DeleteButton}><i class={iconWithColor(commonIcons.delete, "danger")}></i></a>;
     }
 }

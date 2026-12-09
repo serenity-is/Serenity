@@ -1025,8 +1025,8 @@ export type faIconKey = "ad" | "address-book" | "address-card" | "adjust" | "air
  */
 export type fabIconKey = "500px" | "accessible-icon" | "accusoft" | "acquisitions-incorporated" | "adn" | "adobe" | "adversal" | "affiliatetheme" | "airbnb" | "algolia" | "alipay" | "amazon" | "amazon-pay" | "amilia" | "android" | "angellist" | "angrycreative" | "angular" | "app-store" | "app-store-ios" | "apper" | "apple" | "apple-pay" | "artstation" | "asymmetrik" | "atlassian" | "audible" | "autoprefixer" | "avianex" | "aviato" | "aws" | "bandcamp" | "battle-net" | "behance" | "behance-square" | "bimobject" | "bitbucket" | "bitcoin" | "bity" | "black-tie" | "blackberry" | "blogger" | "blogger-b" | "bluetooth" | "bluetooth-b" | "bootstrap" | "btc" | "buffer" | "buromobelexperte" | "buy-n-large" | "buysellads" | "canadian-maple-leaf" | "cc-amazon-pay" | "cc-amex" | "cc-apple-pay" | "cc-diners-club" | "cc-discover" | "cc-jcb" | "cc-mastercard" | "cc-paypal" | "cc-stripe" | "cc-visa" | "centercode" | "centos" | "chrome" | "chromecast" | "cloudscale" | "cloudsmith" | "cloudversify" | "codepen" | "codiepie" | "confluence" | "connectdevelop" | "contao" | "cotton-bureau" | "cpanel" | "creative-commons" | "creative-commons-by" | "creative-commons-nc" | "creative-commons-nc-eu" | "creative-commons-nc-jp" | "creative-commons-nd" | "creative-commons-pd" | "creative-commons-pd-alt" | "creative-commons-remix" | "creative-commons-sa" | "creative-commons-sampling" | "creative-commons-sampling-plus" | "creative-commons-share" | "creative-commons-zero" | "critical-role" | "css3" | "css3-alt" | "cuttlefish" | "d-and-d" | "d-and-d-beyond" | "dashcube" | "delicious" | "deploydog" | "deskpro" | "dev" | "deviantart" | "dhl" | "diaspora" | "digg" | "digital-ocean" | "discord" | "discourse" | "dochub" | "docker" | "draft2digital" | "dribbble" | "dribbble-square" | "dropbox" | "drupal" | "dyalog" | "earlybirds" | "ebay" | "edge" | "elementor" | "ello" | "ember" | "empire" | "envira" | "erlang" | "ethereum" | "etsy" | "evernote" | "expeditedssl" | "facebook" | "facebook-f" | "facebook-messenger" | "facebook-square" | "fantasy-flight-games" | "fedex" | "fedora" | "figma" | "firefox" | "first-order" | "first-order-alt" | "firstdraft" | "flickr" | "flipboard" | "fly" | "font-awesome" | "font-awesome-alt" | "font-awesome-flag" | "fonticons" | "fonticons-fi" | "fort-awesome" | "fort-awesome-alt" | "forumbee" | "foursquare" | "free-code-camp" | "freebsd" | "fulcrum" | "galactic-republic" | "galactic-senate" | "get-pocket" | "gg" | "gg-circle" | "git" | "git-alt" | "git-square" | "github" | "github-alt" | "github-square" | "gitkraken" | "gitlab" | "gitter" | "glide" | "glide-g" | "gofore" | "goodreads" | "goodreads-g" | "google" | "google-drive" | "google-play" | "google-plus" | "google-plus-g" | "google-plus-square" | "google-wallet" | "gratipay" | "grav" | "gripfire" | "grunt" | "gulp" | "hacker-news" | "hacker-news-square" | "hackerrank" | "hips" | "hire-a-helper" | "hooli" | "hornbill" | "hotjar" | "houzz" | "html5" | "hubspot" | "imdb" | "instagram" | "intercom" | "internet-explorer" | "invision" | "ioxhost" | "itch-io" | "itunes" | "itunes-note" | "java" | "jedi-order" | "jenkins" | "jira" | "joget" | "joomla" | "js" | "js-square" | "jsfiddle" | "kaggle" | "keybase" | "keycdn" | "kickstarter" | "kickstarter-k" | "korvue" | "laravel" | "lastfm" | "lastfm-square" | "leanpub" | "less" | "line" | "linkedin" | "linkedin-in" | "linode" | "linux" | "lyft" | "magento" | "mailchimp" | "mandalorian" | "markdown" | "mastodon" | "maxcdn" | "mdb" | "medapps" | "medium" | "medium-m" | "medrt" | "meetup" | "megaport" | "mendeley" | "microsoft" | "mix" | "mixcloud" | "mizuni" | "modx" | "monero" | "napster" | "neos" | "nimblr" | "node" | "node-js" | "npm" | "ns8" | "nutritionix" | "odnoklassniki" | "odnoklassniki-square" | "old-republic" | "opencart" | "openid" | "opera" | "optin-monster" | "orcid" | "osi" | "page4" | "pagelines" | "palfed" | "patreon" | "paypal" | "penny-arcade" | "periscope" | "phabricator" | "phoenix-framework" | "phoenix-squadron" | "php" | "pied-piper" | "pied-piper-alt" | "pied-piper-hat" | "pied-piper-pp" | "pinterest" | "pinterest-p" | "pinterest-square" | "playstation" | "product-hunt" | "pushed" | "python" | "qq" | "quinscape" | "quora" | "r-project" | "raspberry-pi" | "ravelry" | "react" | "reacteurope" | "readme" | "rebel" | "red-river" | "reddit" | "reddit-alien" | "reddit-square" | "redhat" | "renren" | "replyd" | "researchgate" | "resolving" | "rev" | "rocketchat" | "rockrms" | "safari" | "salesforce" | "sass" | "schlix" | "scribd" | "searchengin" | "sellcast" | "sellsy" | "servicestack" | "shirtsinbulk" | "shopware" | "simplybuilt" | "sistrix" | "sith" | "sketch" | "skyatlas" | "skype" | "slack" | "slack-hash" | "slideshare" | "snapchat" | "snapchat-ghost" | "snapchat-square" | "soundcloud" | "sourcetree" | "speakap" | "speaker-deck" | "spotify" | "squarespace" | "stack-exchange" | "stack-overflow" | "stackpath" | "staylinked" | "steam" | "steam-square" | "steam-symbol" | "sticker-mule" | "strava" | "stripe" | "stripe-s" | "studiovinari" | "stumbleupon" | "stumbleupon-circle" | "superpowers" | "supple" | "suse" | "swift" | "symfony" | "teamspeak" | "telegram" | "telegram-plane" | "tencent-weibo" | "the-red-yeti" | "themeco" | "themeisle" | "think-peaks" | "trade-federation" | "trello" | "tripadvisor" | "tumblr" | "tumblr-square" | "twitch" | "twitter" | "twitter-square" | "typo3" | "uber" | "ubuntu" | "uikit" | "umbraco" | "uniregistry" | "untappd" | "ups" | "usb" | "usps" | "ussunnah" | "vaadin" | "viacoin" | "viadeo" | "viadeo-square" | "viber" | "vimeo" | "vimeo-square" | "vimeo-v" | "vine" | "vk" | "vnv" | "vuejs" | "waze" | "weebly" | "weibo" | "weixin" | "whatsapp" | "whatsapp-square" | "whmcs" | "wikipedia-w" | "windows" | "wix" | "wizards-of-the-coast" | "wolf-pack-battalion" | "wordpress" | "wordpress-simple" | "wpbeginner" | "wpexplorer" | "wpforms" | "wpressr" | "xbox" | "xing" | "xing-square" | "y-combinator" | "yahoo" | "yammer" | "yandex" | "yandex-international" | "yarn" | "yelp" | "yoast" | "youtube" | "youtube-square" | "zhihu";
 /**
- * The icons the framework uses for the purposes shared between its widgets, e.g. the buttons of the grids and
- * dialogs, see {@link commonIcons}. A package can add the icons of its own purposes by declaration merging:
+ * The icons the framework uses for the purposes shared between its widgets and pages, e.g. the buttons of the grids
+ * and dialogs, see {@link commonIcons}. A package can add the icons of its own purposes by declaration merging:
  * ```ts
  * declare module "@serenity-is/corelib" {
  *     interface CommonIcons { pin: string; }
@@ -1035,58 +1035,96 @@ export type fabIconKey = "500px" | "accessible-icon" | "accusoft" | "acquisition
  * ```
  */
 export interface CommonIcons {
-    /** The new record button of a grid, see `CommonActionKeys.Add`. */
+    /** Adding a record or item, e.g. the new record button of a grid, see `CommonActionKeys.Add`. */
     add: string;
     /** The apply changes button of a dialog, see `CommonActionKeys.ApplyChanges`. */
     applyChanges: string;
+    /** Clearing a value or filters, e.g. a clear filters button. */
+    clear: string;
+    /** A button that opens the menu of the actions of a card, or of something else that is not a row, e.g. a dialog. */
+    cardActions: string;
     /** The clone button of a dialog, see `CommonActionKeys.Clone`. */
     clone: string;
-    /** The close button in the title bar of a dialog. */
+    /** Closing something, e.g. the close button in the title bar of a dialog, or of a details pane. */
     close: string;
     /** What collapses an expanded section, e.g. a category of a property grid. */
     collapse: string;
-    /** The column picker button of a grid, see `CommonActionKeys.ColumnPicker`. */
+    /** Opening the column picker of a grid, see `CommonActionKeys.ColumnPicker`. */
     columnPicker: string;
-    /** The delete button of a dialog, see `CommonActionKeys.Delete`. */
+    /** Copying something, e.g. a text to the clipboard. */
+    copy: string;
+    /** Deleting a record or item, e.g. the delete button of a dialog, see `CommonActionKeys.Delete`. */
     delete: string;
-    /** A link that downloads a file. */
+    /** Downloading or exporting, e.g. a link that downloads a file. */
     download: string;
     /** The handle an item is dragged by, e.g. a column in the column picker. */
     dragHandle: string;
-    /** The edit button of a dialog in view mode, see `CommonActionKeys.Edit`. */
+    /** Editing a record or item, e.g. the edit button of a row. */
     edit: string;
-    /** The edit filter button of a grid, see `CommonActionKeys.EditFilter`. */
+    /** Switching to edit mode, i.e. the edit button of a dialog in view mode, see `CommonActionKeys.Edit`. */
+    editMode: string;
+    /** Filtering, e.g. the edit filter button of a grid, see `CommonActionKeys.EditFilter`. */
     editFilter: string;
     /** What expands a collapsed section, e.g. a category of a property grid. */
     expand: string;
-    /** The translations of a localizable field, in the localization view of a dialog. */
+    /** A link that opens somewhere else, e.g. the record of an entry. */
+    externalLink: string;
+    /** A note that informs. */
+    info: string;
+    /** Translating, e.g. the translations of a localizable field. */
     localization: string;
     /** The maximize button in the title bar of a dialog. */
     maximize: string;
-    /** A button that opens a menu of more actions. */
-    moreActions: string;
-    /** The refresh button of a grid, see `CommonActionKeys.Refresh`. */
+    /** Going to the next page or step. */
+    next: string;
+    /** Going to the previous page or step, or back. */
+    previous: string;
+    /** Printing, or running a report. */
+    print: string;
+    /** Loading again, e.g. the refresh button of a grid, see `CommonActionKeys.Refresh`. */
     refresh: string;
-    /** A button that puts something back to its defaults, e.g. the columns in the column picker. */
+    /** A button that opens the menu of the actions of a row, or of a record. */
+    rowActions: string;
+    /** Putting something back to its defaults, e.g. the columns in the column picker. */
     restoreDefaults: string;
     /** The restore button in the title bar of a maximized dialog. */
     restoreWindow: string;
+    /** Saving, e.g. the save button of a page or of an edited row. */
+    save: string;
     /** The save button of a dialog, see `CommonActionKeys.SaveAndClose`. */
     saveAndClose: string;
+    /** Searching, e.g. in a search box, or when a search finds nothing. */
+    search: string;
+    /** Something that succeeded or is complete. */
+    success: string;
+    /** Undoing a change. */
+    undo: string;
+    /** Uploading or importing. */
+    upload: string;
     /** A warning, e.g. in a cell whose formatter could not be loaded. */
     warning: string;
 }
 /**
- * The CSS classes of the icons the framework uses for the purposes shared between its widgets, including the color
- * class if any. The framework reads them when it renders, so an application can replace an icon in all of them at
- * once in its script initialization, e.g. to use another icon set:
+ * The CSS classes of the icons the framework uses for the purposes shared between its widgets and pages. They are
+ * read when something renders, so an application can replace an icon everywhere at once in its script
+ * initialization, e.g. to use another icon set:
  * ```ts
  * commonIcons.refresh = "sv-refresh";
- * commonIcons.delete = faIcon("trash", "danger");
+ * commonIcons.delete = faIcon("trash-o", "danger");
  * ```
+ * The values have no color. A widget that colors an icon, e.g. the buttons of the grids and dialogs, adds its color
+ * with {@link iconWithColor}, unless the value here has a color class (`text-*`) of its own, which is used then.
  * A grid or dialog can still set the `icon` of one of its buttons itself.
  */
 export declare const commonIcons: CommonIcons;
+/**
+ * Adds a text color to an icon, unless the icon has a text color class (`text-*`) of its own. It is how the widgets
+ * color the icons of {@link commonIcons}, so that an icon set there with a color keeps it.
+ * @param icon - The classes of the icon, e.g. `commonIcons.add`.
+ * @param color - The color to add.
+ * @returns The classes with the color, e.g. `"fa fa-plus text-green"`.
+ */
+export declare function iconWithColor(icon: string, color: TextColor): string;
 /**
  * The CSS classes of the icons of the toolbar of the HTML content editor (`HtmlContentEditor` with Tiptap), which
  * are read when a toolbar is rendered, so an application can replace them in its script initialization.

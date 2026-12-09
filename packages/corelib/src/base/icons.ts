@@ -265,8 +265,8 @@ export type fabIconKey =
     | "yelp" | "yoast" | "youtube" | "youtube-square" | "zhihu";
 
 /**
- * The icons the framework uses for the purposes shared between its widgets, e.g. the buttons of the grids and
- * dialogs, see {@link commonIcons}. A package can add the icons of its own purposes by declaration merging:
+ * The icons the framework uses for the purposes shared between its widgets and pages, e.g. the buttons of the grids
+ * and dialogs, see {@link commonIcons}. A package can add the icons of its own purposes by declaration merging:
  * ```ts
  * declare module "@serenity-is/corelib" {
  *     interface CommonIcons { pin: string; }
@@ -275,80 +275,135 @@ export type fabIconKey =
  * ```
  */
 export interface CommonIcons {
-    /** The new record button of a grid, see `CommonActionKeys.Add`. */
+    /** Adding a record or item, e.g. the new record button of a grid, see `CommonActionKeys.Add`. */
     add: string;
     /** The apply changes button of a dialog, see `CommonActionKeys.ApplyChanges`. */
     applyChanges: string;
+    /** Clearing a value or filters, e.g. a clear filters button. */
+    clear: string;
+    /** A button that opens the menu of the actions of a card, or of something else that is not a row, e.g. a dialog. */
+    cardActions: string;
     /** The clone button of a dialog, see `CommonActionKeys.Clone`. */
     clone: string;
-    /** The close button in the title bar of a dialog. */
+    /** Closing something, e.g. the close button in the title bar of a dialog, or of a details pane. */
     close: string;
     /** What collapses an expanded section, e.g. a category of a property grid. */
     collapse: string;
-    /** The column picker button of a grid, see `CommonActionKeys.ColumnPicker`. */
+    /** Opening the column picker of a grid, see `CommonActionKeys.ColumnPicker`. */
     columnPicker: string;
-    /** The delete button of a dialog, see `CommonActionKeys.Delete`. */
+    /** Copying something, e.g. a text to the clipboard. */
+    copy: string;
+    /** Deleting a record or item, e.g. the delete button of a dialog, see `CommonActionKeys.Delete`. */
     delete: string;
-    /** A link that downloads a file. */
+    /** Downloading or exporting, e.g. a link that downloads a file. */
     download: string;
     /** The handle an item is dragged by, e.g. a column in the column picker. */
     dragHandle: string;
-    /** The edit button of a dialog in view mode, see `CommonActionKeys.Edit`. */
+    /** Editing a record or item, e.g. the edit button of a row. */
     edit: string;
-    /** The edit filter button of a grid, see `CommonActionKeys.EditFilter`. */
+    /** Switching to edit mode, i.e. the edit button of a dialog in view mode, see `CommonActionKeys.Edit`. */
+    editMode: string;
+    /** Filtering, e.g. the edit filter button of a grid, see `CommonActionKeys.EditFilter`. */
     editFilter: string;
     /** What expands a collapsed section, e.g. a category of a property grid. */
     expand: string;
-    /** The translations of a localizable field, in the localization view of a dialog. */
+    /** A link that opens somewhere else, e.g. the record of an entry. */
+    externalLink: string;
+    /** A note that informs. */
+    info: string;
+    /** Translating, e.g. the translations of a localizable field. */
     localization: string;
     /** The maximize button in the title bar of a dialog. */
     maximize: string;
-    /** A button that opens a menu of more actions. */
-    moreActions: string;
-    /** The refresh button of a grid, see `CommonActionKeys.Refresh`. */
+    /** Going to the next page or step. */
+    next: string;
+    /** Going to the previous page or step, or back. */
+    previous: string;
+    /** Printing, or running a report. */
+    print: string;
+    /** Loading again, e.g. the refresh button of a grid, see `CommonActionKeys.Refresh`. */
     refresh: string;
-    /** A button that puts something back to its defaults, e.g. the columns in the column picker. */
+    /** A button that opens the menu of the actions of a row, or of a record. */
+    rowActions: string;
+    /** Putting something back to its defaults, e.g. the columns in the column picker. */
     restoreDefaults: string;
     /** The restore button in the title bar of a maximized dialog. */
     restoreWindow: string;
+    /** Saving, e.g. the save button of a page or of an edited row. */
+    save: string;
     /** The save button of a dialog, see `CommonActionKeys.SaveAndClose`. */
     saveAndClose: string;
+    /** Searching, e.g. in a search box, or when a search finds nothing. */
+    search: string;
+    /** Something that succeeded or is complete. */
+    success: string;
+    /** Undoing a change. */
+    undo: string;
+    /** Uploading or importing. */
+    upload: string;
     /** A warning, e.g. in a cell whose formatter could not be loaded. */
     warning: string;
 }
 
 /**
- * The CSS classes of the icons the framework uses for the purposes shared between its widgets, including the color
- * class if any. The framework reads them when it renders, so an application can replace an icon in all of them at
- * once in its script initialization, e.g. to use another icon set:
+ * The CSS classes of the icons the framework uses for the purposes shared between its widgets and pages. They are
+ * read when something renders, so an application can replace an icon everywhere at once in its script
+ * initialization, e.g. to use another icon set:
  * ```ts
  * commonIcons.refresh = "sv-refresh";
- * commonIcons.delete = faIcon("trash", "danger");
+ * commonIcons.delete = faIcon("trash-o", "danger");
  * ```
+ * The values have no color. A widget that colors an icon, e.g. the buttons of the grids and dialogs, adds its color
+ * with {@link iconWithColor}, unless the value here has a color class (`text-*`) of its own, which is used then.
  * A grid or dialog can still set the `icon` of one of its buttons itself.
  */
 export const commonIcons: CommonIcons = {
-    add: faIcon("plus", "green"),
-    applyChanges: faIcon("clipboard-check", "purple"),
+    add: faIcon("plus"),
+    applyChanges: faIcon("clipboard-check"),
+    clear: faIcon("times"),
+    cardActions: faIcon("ellipsis-v"),
     clone: faIcon("clone"),
     close: faIcon("times"),
     collapse: faIcon("minus"),
-    columnPicker: faIcon("th-list", "blue"),
-    delete: faIcon("trash-o", "danger"),
+    columnPicker: faIcon("th-list"),
+    copy: faIcon("copy"),
+    delete: faIcon("trash"),
     download: faIcon("download"),
     dragHandle: faIcon("braille"),
-    edit: faIcon("edit"),
+    edit: "fa fa-pencil",
+    editMode: faIcon("edit"),
     editFilter: faIcon("filter"),
     expand: faIcon("plus"),
+    externalLink: "fa fa-external-link",
+    info: faIcon("info-circle"),
     localization: faIcon("language"),
     maximize: faIcon("window-maximize"),
-    moreActions: faIcon("ellipsis-v"),
-    refresh: faIcon("refresh", "blue"),
+    next: faIcon("chevron-right"),
+    previous: faIcon("chevron-left"),
+    print: faIcon("print"),
+    refresh: faIcon("refresh"),
     restoreDefaults: faIcon("redo"),
     restoreWindow: faIcon("window-restore"),
-    saveAndClose: faIcon("check-circle", "purple"),
-    warning: faIcon("exclamation-triangle", "warning")
+    rowActions: faIcon("ellipsis-h"),
+    save: faIcon("check"),
+    saveAndClose: faIcon("check-circle"),
+    search: faIcon("search"),
+    success: faIcon("check"),
+    undo: faIcon("undo"),
+    upload: faIcon("upload"),
+    warning: faIcon("exclamation-triangle")
 };
+
+/**
+ * Adds a text color to an icon, unless the icon has a text color class (`text-*`) of its own. It is how the widgets
+ * color the icons of {@link commonIcons}, so that an icon set there with a color keeps it.
+ * @param icon - The classes of the icon, e.g. `commonIcons.add`.
+ * @param color - The color to add.
+ * @returns The classes with the color, e.g. `"fa fa-plus text-green"`.
+ */
+export function iconWithColor(icon: string, color: TextColor): string {
+    return !icon || !color || /(^|\s)text-\S/.test(icon) ? icon : icon + " " + textColor(color);
+}
 
 /**
  * The CSS classes of the icons of the toolbar of the HTML content editor (`HtmlContentEditor` with Tiptap), which

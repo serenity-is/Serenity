@@ -1,4 +1,4 @@
-import { Attributes, BaseDialog, PropertyGrid, WidgetProps, faIcon, resolveUrl, serviceCall, nowOrThen } from "@serenity-is/corelib";
+import { Attributes, BaseDialog, PropertyGrid, WidgetProps, faIcon, resolveUrl, serviceCall, nowOrThen, commonIcons, iconWithColor } from "@serenity-is/corelib";
 import { nsExtensions } from "../ServerTypes/Namespaces";
 import { ReportRetrieveResult } from "../ServerTypes/Reporting";
 import { ReportHelper } from "./ReportHelper";
@@ -104,7 +104,7 @@ export class ReportDialog<P extends ReportDialogOptions = ReportDialogOptions> e
                 title: 'Run',
                 action: 'run',
                 cssClass: 'run-button',
-                icon: faIcon("print", "blue"),
+                icon: iconWithColor(commonIcons.print, "blue"),
                 onClick: () => this.executeReport('_blank', null, false)
             },
             {

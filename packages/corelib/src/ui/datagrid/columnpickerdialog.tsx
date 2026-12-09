@@ -1,7 +1,7 @@
 ﻿import { bindThis } from "@serenity-is/domwise";
 import { Column, type ISleekGrid } from "@serenity-is/sleekgrid";
 import { UtilityColumns } from "../helpers/utilitycolumns";
-import { ColumnPickerDialogTexts, confirmDialog, DialogButton, commonIcons, Fluent, localText, nsSerenity, tryGetText } from "../../base";
+import { ColumnPickerDialogTexts, confirmDialog, DialogButton, commonIcons, iconWithColor, Fluent, localText, nsSerenity, tryGetText } from "../../base";
 import { Router } from "../../compat/router";
 import type { IRemoteView } from "../../slick";
 import { BaseDialog } from "../dialogs/basedialog";
@@ -425,7 +425,7 @@ export class ColumnPickerDialog<P extends ColumnPickerDialogOptions = ColumnPick
             hint: ColumnPickerDialogTexts.Title,
             action: CommonActionKeys.ColumnPicker,
             cssClass: "column-picker-button",
-            icon: commonIcons.columnPicker,
+            icon: iconWithColor(commonIcons.columnPicker, "blue"),
             onClick: onClick
         }
     }

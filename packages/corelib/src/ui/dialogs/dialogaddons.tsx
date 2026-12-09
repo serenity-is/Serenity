@@ -270,7 +270,7 @@ class DialogAddonHost {
         this.menu = <div class="tool-group s-dialog-addon-menu dropdown">
             <button type="button" class="tool-button icon-tool-button no-text" data-bs-toggle="dropdown" aria-expanded="false"
                 aria-label={localText("Controls.DialogAddons.More", "More")}>
-                <i class={commonIcons.moreActions} />
+                <i class={commonIcons.cardActions} />
             </button>
             {this.menuList}
         </div> as HTMLElement;
