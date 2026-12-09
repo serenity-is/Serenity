@@ -13,7 +13,7 @@ import { CommonActionKeys, ToolButton } from "../widgets/toolbar";
 import { Widget, WidgetProps } from "../widgets/widget";
 import { BaseDialog } from "./basedialog";
 import { EntityLocalizer, EntityLocalizerOptions } from "./entitylocalizer";
-import { SaveInitiator, applyChangesToolButton, cloneToolButton, deleteToolButton, editToolButton, localizationToolButton, saveAndCloseToolButton, saveAndNewToolButton, saveSplitToolButton, undeleteToolButton } from "./entitytoolbuttons";
+import { SaveInitiator, applyChangesToolButton, cloneToolButton, deleteToolButton, editToolButton, cancelToolButton, localizationToolButton, saveAndCloseToolButton, saveAndNewToolButton, saveSplitToolButton, undeleteToolButton } from "./entitytoolbuttons";
 
 /**
  * Runs a callback that expects the entity to be loaded: at once, or for a dialog that defers its initialization and is
@@ -51,7 +51,14 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
          * closes, and its arrow opens "Save & Keep Open", which is the apply changes button, and "Save & New". A
          * dialog can tell it for itself by overriding `useSaveSplitButton`. Default is null, which is false.
          */
-        saveSplitButton: null as boolean
+        saveSplitButton: null as boolean,
+        /**
+         * Whether the dialogs place their buttons like a modal with a header and a footer, also as a panel: the save
+         * button, as a primary button, and a cancel button in the footer, the toolbar with the other buttons in the
+         * title bar, next to the title, and the delete button in the actions menu of the toolbar. A dialog can tell
+         * it for itself by overriding `useButtonPlacement`. Default is null, which is false.
+         */
+        buttonPlacement: null as boolean
     };
 
     declare protected saveAndCloseButton: Fluent;
@@ -752,7 +759,9 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
             getEntity: () => this.entity,
             getLanguages: () => this.getLanguages(),
             getPropertyGrid: () => this.byId("PropertyGrid"),
-            getToolButtons: () => this.toolbar.element.findAll(".tool-button"),
+            // with the ones in the footer
+            getToolButtons: () => this.toolbar.element.findAll(".tool-button").concat(
+                Array.from(this.footerTools?.querySelectorAll<HTMLElement>(".tool-button") ?? [])),
             isNew: () => this.isNew(),
             mapSourceItem: item => this.mapSourceItem(item),
             pgOptions: this.getPropertyGridOptions(),
@@ -1024,6 +1033,14 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
     }
 
     /**
+     * Whether the dialog places its buttons in its footer and title bar, see
+     * `EntityDialog.defaultOptions.buttonPlacement`, which a dialog can override for itself.
+     */
+    protected override useButtonPlacement(): boolean {
+        return EntityDialog.defaultOptions.buttonPlacement ?? false;
+    }
+
+    /**
      * Whether the dialog offers "Save & New" for a new record, in the split save button. Override to return false
      * for a dialog whose new records can't be started by the dialog alone, e.g. one that is opened with values
      * that change from one record to the next.
@@ -1047,11 +1064,23 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
     protected override getToolbarButtons(): ToolButton[] {
         // EntityGridDialog borrows this method, and has none of the others
         const buttons = EntityDialog.prototype.getEntityToolbarButtons.call(this) as ToolButton[];
+        const save = buttons.find(x => x.action === CommonActionKeys.SaveAndClose);
+        const apply = buttons.find(x => x.action === CommonActionKeys.ApplyChanges);
+        if (this.useButtonPlacement?.()) {
+            // save and apply changes are in the footer after a cancel button, save as the primary button, and
+            // delete is the last item of the actions menu
+            if (save) {
+                Object.assign(save, { placement: "footer", kind: "primary" } satisfies ToolButton);
+                buttons.splice(buttons.indexOf(save), 0, cancelToolButton({ onClick: () => this.dialogClose("cancel") }));
+            }
+            apply && Object.assign(apply, { placement: "footer", kind: "outline" } satisfies ToolButton);
+            const del = buttons.find(x => x.action === CommonActionKeys.Delete);
+            del && Object.assign(del, { inActionsMenu: true, kind: "danger" } satisfies ToolButton);
+        }
+
         if (!this.useSaveSplitButton?.())
             return buttons;
 
-        const save = buttons.find(x => x.action === CommonActionKeys.SaveAndClose);
-        const apply = buttons.find(x => x.action === CommonActionKeys.ApplyChanges);
         if (!save || !apply)
             return buttons;
 

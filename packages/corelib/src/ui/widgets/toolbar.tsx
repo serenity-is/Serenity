@@ -30,6 +30,8 @@ export const CommonActionKeys = {
     EditFilter: "edit-filter",
     /** The toggle of a grid that shows the deleted records. */
     IncludeDeleted: "include-deleted",
+    /** The cancel button of a dialog, which closes it without saving. */
+    Cancel: "cancel",
     /** The localization button of a dialog. */
     Localization: "localization",
     /** The refresh button of a grid. */
@@ -188,6 +190,11 @@ export interface ToolButton extends ToolButtonProps {
      * `segmented` control is an item for each of its segments, the one that is on with a check mark.
      */
     inActionsMenu?: ToolButtonInActionsMenu;
+    /**
+     * Where a dialog puts the button: in its `toolbar` by default, or in its `footer`, e.g. its save and cancel
+     * buttons. A toolbar that is not the one of a dialog ignores it.
+     */
+    placement?: "toolbar" | "footer";
 }
 
 /**

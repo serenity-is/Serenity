@@ -1,4 +1,4 @@
-import { EntityDialogTexts, commonIcons } from "../../base";
+import { DialogTexts, EntityDialogTexts, commonIcons } from "../../base";
 import { ToolButton, CommonActionKeys } from "../widgets/toolbar";
 
 /**
@@ -37,6 +37,22 @@ export function applyChangesToolButton(opt?: ToolButton): ToolButton {
         icon: commonIcons.applyChanges,
         iconColor: "purple",
         hotkey: 'alt+a',
+        ...opt
+    }
+}
+
+/**
+ * Creates the cancel button of a dialog that has its save button in its footer, which closes it without saving.
+ * @param opt - Optional overrides merged into the button definition.
+ * @returns Tool button definition.
+ */
+export function cancelToolButton(opt?: ToolButton): ToolButton {
+    return {
+        title: DialogTexts.CancelButton,
+        action: CommonActionKeys.Cancel,
+        cssClass: 'cancel-button',
+        kind: "outline",
+        placement: "footer",
         ...opt
     }
 }

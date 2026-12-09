@@ -9203,6 +9203,8 @@ export declare const CommonActionKeys: {
     readonly EditFilter: "edit-filter";
     /** The toggle of a grid that shows the deleted records. */
     readonly IncludeDeleted: "include-deleted";
+    /** The cancel button of a dialog, which closes it without saving. */
+    readonly Cancel: "cancel";
     /** The localization button of a dialog. */
     readonly Localization: "localization";
     /** The refresh button of a grid. */
@@ -9353,6 +9355,11 @@ export interface ToolButton extends ToolButtonProps {
      * `segmented` control is an item for each of its segments, the one that is on with a check mark.
      */
     inActionsMenu?: ToolButtonInActionsMenu;
+    /**
+     * Where a dialog puts the button: in its `toolbar` by default, or in its `footer`, e.g. its save and cancel
+     * buttons. A toolbar that is not the one of a dialog ignores it.
+     */
+    placement?: "toolbar" | "footer";
 }
 /**
  * Creates the item of a segment of a `segmented` control in the actions menu of a toolbar: an item with a check mark
@@ -9667,9 +9674,22 @@ export declare class BaseDialog<P> extends Widget<P> {
      */
     protected getToolbarButtons(): ToolButton[];
     /**
+     * Whether the dialog has its toolbar in its title bar, next to its title, instead of above its form, so that with
+     * the buttons whose `placement` is `footer` it looks like a modal with a header and a footer, also as a panel.
+     * It is false by default; an entity dialog tells it by `EntityDialog.defaultOptions.buttonPlacement`.
+     */
+    protected useButtonPlacement(): boolean;
+    /** The buttons of the toolbar whose `placement` is `footer`, which go into the footer of the dialog. */
+    protected footerTools: HTMLElement;
+    /**
      * Initializes the toolbar from the Toolbar element.
      */
     protected initToolbar(): void;
+    /**
+     * Puts the buttons whose `placement` is `footer` into the footer of the dialog, and the toolbar into its title
+     * bar if {@link useButtonPlacement} tells so. It is called once, when the dialog is created, as a modal or a panel.
+     */
+    protected placeButtons(): void;
     /**
      * Returns the validator options for the form.
      * @returns Validator options.
@@ -14811,6 +14831,12 @@ export declare function saveAndCloseToolButton(opt?: ToolButton): ToolButton;
  */
 export declare function applyChangesToolButton(opt?: ToolButton): ToolButton;
 /**
+ * Creates the cancel button of a dialog that has its save button in its footer, which closes it without saving.
+ * @param opt - Optional overrides merged into the button definition.
+ * @returns Tool button definition.
+ */
+export declare function cancelToolButton(opt?: ToolButton): ToolButton;
+/**
  * Creates the item of the save button that saves the entity and loads a new one, see `saveSplitToolButton`.
  * @param opt - Optional overrides merged into the button definition.
  * @returns Tool button definition.
@@ -14878,6 +14904,13 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
          * dialog can tell it for itself by overriding `useSaveSplitButton`. Default is null, which is false.
          */
         saveSplitButton: boolean;
+        /**
+         * Whether the dialogs place their buttons like a modal with a header and a footer, also as a panel: the save
+         * button, as a primary button, and a cancel button in the footer, the toolbar with the other buttons in the
+         * title bar, next to the title, and the delete button in the actions menu of the toolbar. A dialog can tell
+         * it for itself by overriding `useButtonPlacement`. Default is null, which is false.
+         */
+        buttonPlacement: boolean;
     };
     protected saveAndCloseButton: Fluent;
     protected applyChangesButton: Fluent;
@@ -15304,6 +15337,11 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
      * `EntityDialog.defaultOptions.saveSplitButton`, which a dialog can override for itself.
      */
     protected useSaveSplitButton(): boolean;
+    /**
+     * Whether the dialog places its buttons in its footer and title bar, see
+     * `EntityDialog.defaultOptions.buttonPlacement`, which a dialog can override for itself.
+     */
+    protected useButtonPlacement(): boolean;
     /**
      * Whether the dialog offers "Save & New" for a new record, in the split save button. Override to return false
      * for a dialog whose new records can't be started by the dialog alone, e.g. one that is opened with values

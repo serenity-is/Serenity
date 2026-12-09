@@ -222,6 +222,7 @@ export class BaseDialog<P> extends Widget<P> {
                 opt.preferPanel = asPanel;
             this.dialog = new Dialog(opt);
             this.initDialog();
+            this.placeButtons();
         }
         this.dialog.open();
     }
@@ -268,6 +269,18 @@ export class BaseDialog<P> extends Widget<P> {
     }
 
     /**
+     * Whether the dialog has its toolbar in its title bar, next to its title, instead of above its form, so that with
+     * the buttons whose `placement` is `footer` it looks like a modal with a header and a footer, also as a panel.
+     * It is false by default; an entity dialog tells it by `EntityDialog.defaultOptions.buttonPlacement`.
+     */
+    protected useButtonPlacement(): boolean {
+        return false;
+    }
+
+    /** The buttons of the toolbar whose `placement` is `footer`, which go into the footer of the dialog. */
+    declare protected footerTools: HTMLElement;
+
+    /**
      * Initializes the toolbar from the Toolbar element.
      */
     protected initToolbar(): void {
@@ -278,7 +291,44 @@ export class BaseDialog<P> extends Widget<P> {
         const hotkeyContext = this.domNode.closest('.ui-dialog') ??
             this.domNode.closest('.modal') ?? this.domNode;
 
-        this.toolbar = new Toolbar({ element: toolbarDiv, buttons: this.getToolbarButtons(), hotkeyContext }).init();
+        this.toolbar = new Toolbar({
+            element: toolbarDiv, buttons: this.getToolbarButtons(), hotkeyContext,
+            buttonElement: (button, tb) => {
+                if (tb.placement !== "footer")
+                    return;
+                // they wait under the form until the dialog, and so its footer, is created, see placeButtons
+                if (!this.footerTools)
+                    this.domNode.append(this.footerTools = <div class="s-dialog-footer-tools" /> as HTMLElement);
+                this.footerTools.append(button);
+            }
+        }).init();
+    }
+
+    /**
+     * Puts the buttons whose `placement` is `footer` into the footer of the dialog, and the toolbar into its title
+     * bar if {@link useButtonPlacement} tells so. It is called once, when the dialog is created, as a modal or a panel.
+     */
+    protected placeButtons(): void {
+        const node = this.domNode.closest<HTMLElement>(".modal-content, .s-Panel");
+        if (!node)
+            return;
+
+        if (this.footerTools) {
+            let footer = node.querySelector<HTMLElement>(":scope > .modal-footer, :scope > .panel-footer");
+            if (!footer)
+                node.append(footer = <div class="panel-footer" /> as HTMLElement);
+            footer.append(this.footerTools);
+            node.classList.add("s-has-footer-tools");
+        }
+
+        const header = node.querySelector<HTMLElement>(":scope > .modal-header, :scope > .panel-titlebar");
+        if (this.toolbar?.domNode && header && this.useButtonPlacement()) {
+            // after the title, before the close button
+            const close = header.querySelector(":scope > .btn-close, :scope > .close, :scope > .panel-titlebar-close");
+            header.insertBefore(this.toolbar.domNode, close);
+            node.classList.add("s-has-header-toolbar");
+            this.toolbar.updateActionsMenu();
+        }
     }
 
     /**

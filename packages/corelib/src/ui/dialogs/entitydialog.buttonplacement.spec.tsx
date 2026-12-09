@@ -1,0 +1,94 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { type PropertyItemsData } from "../../base";
+import { CommonActionKeys } from "../widgets/toolbar";
+import { unmockBSAndJQuery } from "../../test/mocks";
+import { EntityDialog } from "./entitydialog";
+
+function mockBS5Plus() {
+    const modal = vi.fn(function (div: HTMLElement, opt: any) {
+        return (div as any).modalInstance = { opt, dispose: vi.fn(), show: vi.fn(), hide: vi.fn() };
+    }) as any;
+    modal.VERSION = "5.3.2";
+    modal.getInstance = (el: HTMLElement) => (el as any).modalInstance;
+    (window as any)["bootstrap"] = { Modal: modal };
+}
+
+function mockPropertyItemsData(): PropertyItemsData {
+    return { items: [], additionalItems: [] };
+}
+
+class PlacedDialog extends EntityDialog<any, any> {
+    getPropertyItemsData() { return mockPropertyItemsData(); }
+    protected override getIdProperty() { return "ID"; }
+    get tb() { return this.toolbar; }
+    get footer() { return this.footerTools; }
+}
+
+const actions = (el: Element, selector = ":scope > .tool-button") =>
+    Array.from(el?.querySelectorAll<HTMLElement>(selector) ?? []).map(x => x.dataset.action);
+
+afterEach(() => {
+    EntityDialog.defaultOptions.saveSplitButton = null;
+    EntityDialog.defaultOptions.buttonPlacement = null;
+    unmockBSAndJQuery();
+    vi.restoreAllMocks();
+    document.body.replaceChildren();
+});
+
+describe("EntityDialog button placement", () => {
+    it("has all its buttons in the toolbar above the form by default", async () => {
+        const dialog = await new PlacedDialog({}).initAsync();
+        expect(dialog.footer).toBeUndefined();
+        expect(dialog.tb.domNode.querySelector(".cancel-button")).toBeNull();
+        expect(dialog.tb.domNode.querySelector("div.tool-button.delete-button")).not.toBeNull();
+        dialog.dialogOpen(true);
+        expect(dialog.tb.domNode.parentElement).toBe(dialog.domNode);
+        dialog.destroy();
+    });
+
+    it("puts cancel and save in the footer, the toolbar in the title bar, and delete in the actions menu of a panel", async () => {
+        EntityDialog.defaultOptions.buttonPlacement = true;
+        const dialog = await new PlacedDialog({}).initAsync();
+        expect(actions(dialog.footer)).toEqual([CommonActionKeys.Cancel, CommonActionKeys.SaveAndClose, CommonActionKeys.ApplyChanges]);
+        expect(dialog.footer.querySelector(".save-and-close-button").classList.contains("btn-primary")).toBe(true);
+        expect(dialog.tb.domNode.querySelector("div.tool-button.delete-button")).toBeNull();
+        expect(dialog.tb.domNode.querySelector(".actions-menu-button .tool-item.delete-button.text-danger")).not.toBeNull();
+
+        dialog.dialogOpen(true);
+        const panel = dialog.domNode.closest(".s-Panel");
+        expect(panel.classList.contains("s-has-footer-tools")).toBe(true);
+        expect(panel.classList.contains("s-has-header-toolbar")).toBe(true);
+        expect(dialog.footer.parentElement.classList.contains("panel-footer")).toBe(true);
+        const titlebar = panel.querySelector(".panel-titlebar");
+        expect(dialog.tb.domNode.parentElement).toBe(titlebar);
+        expect(dialog.tb.domNode.previousElementSibling.classList.contains("panel-titlebar-text")).toBe(true);
+        dialog.destroy();
+    });
+
+    it("places them in the header and footer of a modal as well", async () => {
+        EntityDialog.defaultOptions.buttonPlacement = true;
+        EntityDialog.defaultOptions.saveSplitButton = true;
+        mockBS5Plus();
+        const dialog = await new PlacedDialog({}).initAsync();
+        dialog.dialogOpen(false);
+        const content = dialog.domNode.closest(".modal-content");
+        expect(dialog.footer.parentElement).toBe(content.querySelector(".modal-footer"));
+        expect(dialog.tb.domNode.parentElement).toBe(content.querySelector(".modal-header"));
+        expect(actions(dialog.footer)).toEqual([CommonActionKeys.Cancel, CommonActionKeys.SaveAndClose]);
+        expect(dialog.footer.querySelector(".save-and-close-button.split-tool-button.btn-primary")).not.toBeNull();
+        dialog.destroy();
+    });
+
+    it("closes the dialog with cancel, and still updates the buttons in the footer", async () => {
+        EntityDialog.defaultOptions.buttonPlacement = true;
+        const dialog = await new PlacedDialog({}).initAsync();
+        dialog.dialogOpen(true);
+        const save = dialog.footer.querySelector<HTMLElement>(".save-and-close-button");
+        dialog.tb.setActionDisabled(CommonActionKeys.SaveAndClose, true);
+        expect(save.classList.contains("disabled")).toBe(true);
+        const close = vi.spyOn(dialog, "dialogClose").mockImplementation(() => { });
+        dialog.footer.querySelector<HTMLElement>(".cancel-button").click();
+        expect(close).toHaveBeenCalledWith("cancel");
+        dialog.destroy();
+    });
+});
