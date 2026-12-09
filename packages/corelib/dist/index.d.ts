@@ -1243,8 +1243,10 @@ export interface DialogOptions {
     scrollable?: boolean;
     /** Bootstrap modal size. @defaultValue `"lg"` for regular dialogs, `"md"` for message dialogs */
     size?: "sm" | "md" | "lg" | "xl";
-    /** Title text shown in the dialog header. */
-    title?: string;
+    /** Title shown in the dialog header: a text, or an element, e.g. a text with a badge after it. */
+    title?: RenderableContent;
+    /** A short subtitle shown under the title, see `Dialog.subtitle`. */
+    subtitle?: RenderableContent;
     /** Initial width in pixels; only used by the jQuery UI dialog provider. */
     width?: number;
 }
@@ -1365,7 +1367,14 @@ export declare class Dialog {
      * @param value - New title text to display in the header.
      * @returns The dialog instance for chaining.
      */
-    title(value: string): this;
+    title(value: RenderableContent): this;
+    /**
+     * Sets a short subtitle under the title of the dialog, e.g. whose record it is. It is a `div.subtitle-text` in
+     * the header, after its other contents, which the themes show on a line of its own under the title.
+     * @param value - The subtitle, or null or an empty string to remove it.
+     * @returns The dialog instance for chaining.
+     */
+    subtitle(value: RenderableContent): this;
     /**
      * Identifies the backing provider for this instance.
      * @returns `"bsmodal"`, `"uidialog"`, or `"panel"`, or `null` when the element is not attached or the dialog was disposed.
@@ -9732,8 +9741,18 @@ export declare class BaseDialog<P> extends Widget<P> {
      * @returns The dialog title.
      */
     get dialogTitle(): string;
-    /** Sets the dialog title. */
-    set dialogTitle(value: string);
+    /**
+     * Sets the dialog title: a text, or an element or fragment, e.g. a text with a badge after it, whose text is
+     * what the getter returns.
+     */
+    set dialogTitle(value: RenderableContent);
+    private titleContent;
+    private subtitleContent;
+    /**
+     * Sets a short subtitle under the title of the dialog, e.g. whose record it is, see `Dialog.subtitle`.
+     * @param value - The subtitle, or null or an empty string to remove it.
+     */
+    setSubtitle(value: RenderableContent): void;
     /**
      * Initializes the tabs from the Tabs element.
      */
@@ -14993,11 +15012,16 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
      * Returns the title for the dialog based on the current mode.
      * @returns The dialog title.
      */
-    protected getEntityTitle(): string;
+    protected getEntityTitle(): RenderableContent;
     /**
      * Updates the dialog title from the entity.
      */
     protected updateTitle(): void;
+    /**
+     * Returns the subtitle shown under the title of the dialog, e.g. whose record it is. None by default.
+     * @returns The subtitle, or null for none.
+     */
+    protected getEntitySubtitle(): RenderableContent;
     /**
      * Whether the dialog is in clone mode.
      * @returns True when cloning.

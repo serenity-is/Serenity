@@ -1,4 +1,4 @@
-import { Authorization, DeleteRequest, DeleteResponse, EntityDialogTexts, Fluent, LanguageList, RetrieveColumnSelection, RetrieveRequest, RetrieveResponse, SaveRequest, SaveResponse, ServiceOptions, TranslationConfig, UndeleteRequest, UndeleteResponse, confirmDialog, getInstanceType, getTypeFullName, localText, notifySuccess, nsSerenity, serviceCall, stringFormat, type PropertyItem, type PropertyItemsData, nowOrThen } from "../../base";
+import { Authorization, DeleteRequest, DeleteResponse, EntityDialogTexts, Fluent, LanguageList, RetrieveColumnSelection, RetrieveRequest, RetrieveResponse, SaveRequest, SaveResponse, ServiceOptions, TranslationConfig, UndeleteRequest, UndeleteResponse, confirmDialog, getInstanceType, getTypeFullName, localText, notifySuccess, nsSerenity, serviceCall, stringFormat, type PropertyItem, type PropertyItemsData, nowOrThen, type RenderableContent } from "../../base";
 import { PubSub } from "../../base/pubsub";
 import { ValidationHelper, canLoadScriptData, getFormData, getFormDataAsync, validatorAbortHandler } from "../../compat";
 import { IEditDialog, IReadOnly } from "../../interfaces";
@@ -220,7 +220,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
      * Returns the title for the dialog based on the current mode.
      * @returns The dialog title.
      */
-    protected getEntityTitle(): string {
+    protected getEntityTitle(): RenderableContent {
         if (!this.isEditMode())
             return stringFormat(EntityDialogTexts.NewRecordTitle, this.getEntitySingular());
         const titleFormat = (this.isViewMode() || this.readOnly || !this.hasSavePermission()) ?
@@ -234,6 +234,15 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
      */
     protected updateTitle(): void {
         this.dialogTitle = this.getEntityTitle();
+        this.setSubtitle(this.getEntitySubtitle());
+    }
+
+    /**
+     * Returns the subtitle shown under the title of the dialog, e.g. whose record it is. None by default.
+     * @returns The subtitle, or null for none.
+     */
+    protected getEntitySubtitle(): RenderableContent {
+        return null;
     }
 
     /**

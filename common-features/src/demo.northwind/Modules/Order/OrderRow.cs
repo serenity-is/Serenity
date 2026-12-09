@@ -17,10 +17,11 @@ public sealed class OrderRow : Row<OrderRow.RowFields>, IIdRow, INameRow
     const string jShipVia = nameof(jShipVia);
     const string jTotal = nameof(jTotal);
 
-    [DisplayText("Order ID"), NotNull, Identity, QuickSearch, IdProperty]
+    // an order is known by its number, e.g. in the title of its dialog and in the audit log, not by its customer
+    [DisplayText("Order ID"), NotNull, Identity, QuickSearch, IdProperty, NameProperty]
     public int? OrderID { get => fields.OrderID[this]; set => fields.OrderID[this] = value; }
 
-    [DisplayText("Customer"), Size(5), NotNull, NameProperty]
+    [DisplayText("Customer"), Size(5), NotNull]
     [ForeignKey(typeof(CustomerRow), nameof(CustomerRow.CustomerID)), LeftJoin(jCustomer)]
     public string? CustomerID { get => fields.CustomerID[this]; set => fields.CustomerID[this] = value; }
 

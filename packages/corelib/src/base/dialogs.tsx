@@ -104,8 +104,10 @@ export interface DialogOptions {
     scrollable?: boolean;
     /** Bootstrap modal size. @defaultValue `"lg"` for regular dialogs, `"md"` for message dialogs */
     size?: "sm" | "md" | "lg" | "xl";
-    /** Title text shown in the dialog header. */
-    title?: string;
+    /** Title shown in the dialog header: a text, or an element, e.g. a text with a badge after it. */
+    title?: RenderableContent;
+    /** A short subtitle shown under the title, see `Dialog.subtitle`. */
+    subtitle?: RenderableContent;
     /** Initial width in pixels; only used by the jQuery UI dialog provider. */
     width?: number;
 }
@@ -184,6 +186,9 @@ export class Dialog {
         if (opt.title !== void 0) {
             this.title(opt.title);
         }
+
+        if (opt.subtitle != null)
+            this.subtitle(opt.subtitle);
 
         if (opt.autoOpen)
             this.open();
@@ -418,13 +423,43 @@ export class Dialog {
      * @param value - New title text to display in the header.
      * @returns The dialog instance for chaining.
      */
-    title(value: string): this;
-    title(value?: string): string | this {
+    title(value: RenderableContent): this;
+    title(value?: RenderableContent): string | this {
         let title = this.getHeaderNode()?.querySelector(".modal-title, .panel-titlebar-text, .ui-dialog-title");
         if (value === void 0 && !arguments.length)
             return title?.textContent;
 
-        title && (title.textContent = value);
+        if (title) {
+            // an element or a fragment is the content of the title, e.g. a text with a badge after it
+            if (value instanceof Node)
+                title.replaceChildren(value);
+            else
+                title.textContent = value;
+        }
+        return this;
+    }
+
+    /**
+     * Sets a short subtitle under the title of the dialog, e.g. whose record it is. It is a `div.subtitle-text` in
+     * the header, after its other contents, which the themes show on a line of its own under the title.
+     * @param value - The subtitle, or null or an empty string to remove it.
+     * @returns The dialog instance for chaining.
+     */
+    subtitle(value: RenderableContent): this {
+        const header = this.getHeaderNode();
+        if (!header)
+            return this;
+
+        let subtitle = header.querySelector<HTMLElement>(":scope > .subtitle-text");
+        if (value == null || value === "") {
+            subtitle?.remove();
+            header.classList.remove("has-subtitle");
+            return this;
+        }
+
+        subtitle ??= header.appendChild(<div class="subtitle-text" /> as HTMLElement);
+        subtitle.replaceChildren(value);
+        header.classList.add("has-subtitle");
         return this;
     }
 
@@ -608,7 +643,7 @@ export class Dialog {
         let uiOpt: any = {
             autoOpen: opt.autoOpen,
             dialogClass: opt.dialogClass,
-            title: opt.title,
+            title: opt.title instanceof Node ? opt.title.textContent : opt.title,
             modal: opt.modal,
             width: opt.width,
             resizable: false

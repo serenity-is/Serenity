@@ -36,7 +36,7 @@ export interface OrderRow {
 
 export abstract class OrderRow {
     static readonly idProperty = 'OrderID';
-    static readonly nameProperty = 'CustomerID';
+    static readonly nameProperty = 'OrderID';
     static readonly localTextPrefix = 'Northwind.Order';
     static readonly deletePermission = 'Northwind:General';
     static readonly insertPermission = 'Northwind:General';

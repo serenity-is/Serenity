@@ -1,6 +1,6 @@
 import { bindThis } from "@serenity-is/domwise";
 import { PubSub } from "../../base/pubsub";
-import { Dialog, DialogButton, DialogOptions, Fluent, Validator, defaultNotifyOptions, getjQuery, nsSerenity, positionToastContainer, nowOrThen } from "../../base";
+import { Dialog, DialogButton, DialogOptions, Fluent, Validator, type RenderableContent, defaultNotifyOptions, getjQuery, nsSerenity, positionToastContainer, nowOrThen } from "../../base";
 import { isMobileView, validateOptions } from "../../compat";
 import { IDialog } from "../../interfaces";
 import { CloseButtonAttribute, MaximizableAttribute, PanelAttribute, ResizableAttribute, StaticPanelAttribute } from "../../types/attributes";
@@ -169,7 +169,8 @@ export class BaseDialog<P> extends Widget<P> {
                     return opt;
                 }
             },
-            title: this.dialogTitle ?? this.getInitialDialogTitle() ?? ''
+            title: this.titleContent ?? this.dialogTitle ?? this.getInitialDialogTitle() ?? '',
+            subtitle: this.subtitleContent
         }
     }
 
@@ -415,10 +416,27 @@ export class BaseDialog<P> extends Widget<P> {
         return this.dialog?.title() ?? this.domNode.dataset.dialogtitle;
     }
 
-    /** Sets the dialog title. */
-    public set dialogTitle(value: string) {
-        this.domNode.dataset.dialogtitle = value;
+    /**
+     * Sets the dialog title: a text, or an element or fragment, e.g. a text with a badge after it, whose text is
+     * what the getter returns.
+     */
+    public set dialogTitle(value: RenderableContent) {
+        // kept for a dialog that is not opened yet
+        this.titleContent = value instanceof Node ? value : null;
+        this.domNode.dataset.dialogtitle = value instanceof Node ? value.textContent : value;
         this.dialog?.title(value ?? '');
+    }
+
+    declare private titleContent: Exclude<RenderableContent, string>;
+    declare private subtitleContent: RenderableContent;
+
+    /**
+     * Sets a short subtitle under the title of the dialog, e.g. whose record it is, see `Dialog.subtitle`.
+     * @param value - The subtitle, or null or an empty string to remove it.
+     */
+    public setSubtitle(value: RenderableContent): void {
+        this.subtitleContent = value;
+        this.dialog?.subtitle(value);
     }
 
     /**

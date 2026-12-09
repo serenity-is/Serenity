@@ -92,3 +92,42 @@ describe("EntityDialog button placement", () => {
         dialog.destroy();
     });
 });
+
+describe("dialog title content and subtitle", () => {
+    class TitledDialog extends PlacedDialog {
+        sub: any = null;
+        protected override getEntityTitle() {
+            return <>Order <b>11063</b> <span class="badge">Shipped</span></> as DocumentFragment;
+        }
+        protected override getEntitySubtitle() { return this.sub; }
+        update() { this.updateTitle(); }
+    }
+
+    it("shows an element title and a subtitle, also when they are set before the dialog opens", async () => {
+        const dialog = await new TitledDialog({}).initAsync();
+        dialog.sub = "Bottom-Dollar Markets";
+        dialog.update();
+        expect(dialog.dialogTitle).toBe("Order 11063 Shipped");
+        dialog.dialogOpen(true);
+        const titlebar = dialog.domNode.closest(".s-Panel").querySelector(".panel-titlebar");
+        expect(titlebar.querySelector(".panel-titlebar-text .badge").textContent).toBe("Shipped");
+        expect(titlebar.querySelector(":scope > .subtitle-text").textContent).toBe("Bottom-Dollar Markets");
+        expect(titlebar.classList.contains("has-subtitle")).toBe(true);
+
+        dialog.sub = <span class="x">Other</span>;
+        dialog.update();
+        expect(titlebar.querySelectorAll(".subtitle-text").length).toBe(1);
+        expect(titlebar.querySelector(".subtitle-text .x")).not.toBeNull();
+        expect(titlebar.querySelector(".panel-titlebar-text .badge")).not.toBeNull();
+
+        dialog.sub = null;
+        dialog.update();
+        expect(titlebar.querySelector(".subtitle-text")).toBeNull();
+        expect(titlebar.classList.contains("has-subtitle")).toBe(false);
+
+        dialog.dialogTitle = "Plain";
+        expect(titlebar.querySelector(".panel-titlebar-text").textContent).toBe("Plain");
+        expect(dialog.dialogTitle).toBe("Plain");
+        dialog.destroy();
+    });
+});

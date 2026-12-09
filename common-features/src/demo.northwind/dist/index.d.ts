@@ -724,7 +724,7 @@ export interface OrderRow {
 }
 export declare abstract class OrderRow {
     static readonly idProperty = "OrderID";
-    static readonly nameProperty = "CustomerID";
+    static readonly nameProperty = "OrderID";
     static readonly localTextPrefix = "Northwind.Order";
     static readonly deletePermission = "Northwind:General";
     static readonly insertPermission = "Northwind:General";
@@ -1326,7 +1326,6 @@ export declare class OrderDialog<P = {}> extends EntityDialog<OrderRow, P> imple
     protected getService(): string;
     protected form: OrderForm;
     protected getToolbarButtons(): ToolButton[];
-    protected updateInterface(): void;
     protected afterLoadEntity(): void;
 }
 export declare class CustomerOrderDialog extends OrderDialog {
