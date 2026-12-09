@@ -1,4 +1,4 @@
-import { EntityDialogTexts, commonIcons, iconWithColor } from "../../base";
+import { EntityDialogTexts, commonIcons } from "../../base";
 import { ToolButton, CommonActionKeys } from "../widgets/toolbar";
 
 /**
@@ -16,7 +16,8 @@ export function saveAndCloseToolButton(opt?: ToolButton): ToolButton {
         title: EntityDialogTexts.SaveButton,
         action: CommonActionKeys.SaveAndClose,
         cssClass: 'save-and-close-button',
-        icon: iconWithColor(commonIcons.saveAndClose, "purple"),
+        icon: commonIcons.saveAndClose,
+        iconColor: "purple",
         hotkey: 'alt+s',
         ...opt
     }
@@ -33,7 +34,8 @@ export function applyChangesToolButton(opt?: ToolButton): ToolButton {
         hint: EntityDialogTexts.ApplyChangesButton,
         action: CommonActionKeys.ApplyChanges,
         cssClass: 'apply-changes-button',
-        icon: iconWithColor(commonIcons.applyChanges, "purple"),
+        icon: commonIcons.applyChanges,
+        iconColor: "purple",
         hotkey: 'alt+a',
         ...opt
     }
@@ -49,7 +51,8 @@ export function deleteToolButton(opt?: ToolButton): ToolButton {
         title: EntityDialogTexts.DeleteButton,
         action: CommonActionKeys.Delete,
         cssClass: 'delete-button',
-        icon: iconWithColor(commonIcons.delete, "danger"),
+        icon: commonIcons.delete,
+        iconColor: "danger",
         hotkey: 'alt+x',
         ...opt
     }

@@ -1,4 +1,4 @@
-import { Fluent, IconClassName, iconClassName, isArrayLike, nsSerenity } from "../../base";
+import { Fluent, IconClassName, iconClassName, iconWithColor, isArrayLike, nsSerenity, type TextColor, type UtilityColor } from "../../base";
 import { Widget } from "./widget";
 import { Attributes } from "../../types/attributes";
 
@@ -44,6 +44,25 @@ export const CommonActionKeys = {
 export type ActionKey = typeof CommonActionKeys[keyof typeof CommonActionKeys] | (string & {});
 
 /**
+ * The look of a toolbar button that is a Bootstrap button, see `ToolButton.kind`: one of the theme colors, e.g.
+ * `primary` for the main action or `danger`, one of them with an `outline-` prefix, `outline` for a button with a
+ * border that takes the color of whatever it is on, or `link`.
+ */
+export type ToolButtonKind = ToolButtonKindColor | `outline-${ToolButtonKindColor}` | "outline" | "link";
+
+/** The theme colors of {@link ToolButtonKind}. */
+export type ToolButtonKindColor = Exclude<UtilityColor, "muted" | "white">;
+
+/**
+ * Returns the Bootstrap button classes of the kind of a toolbar button.
+ * @param kind - The kind of the button.
+ * @returns The css classes, e.g. `btn btn-primary`, or null without a kind.
+ */
+export function toolButtonKindClass(kind: ToolButtonKind): string {
+    return !kind ? null : "btn " + (kind === "outline" ? "btn-outline-secondary" : "btn-" + kind);
+}
+
+/**
  * Props describing a single toolbar button.
  */
 export interface ToolButtonProps {
@@ -57,6 +76,18 @@ export interface ToolButtonProps {
     cssClass?: string;
     /** Optional icon class name to display before the title. */
     icon?: IconClassName;
+    /**
+     * The color of the icon of a plain button, e.g. `green` for the new record button of a grid. It is not used
+     * when the button has a {@link kind}, as its icon has the color of its text then, or when the icon has a color
+     * class (`text-*`) of its own.
+     */
+    iconColor?: TextColor;
+    /**
+     * Makes the button a Bootstrap button of a kind, e.g. `primary` for the main action of a dialog, `danger`, or
+     * `outline-secondary`, instead of the plain tool button it is by default. Its icon has the color of its text
+     * then, so {@link iconColor} and a color class in the icon are left out.
+     */
+    kind?: ToolButtonKind;
     /** Handler invoked when the button is clicked. */
     onClick?: (e: MouseEvent & { currentTarget: EventTarget & HTMLElement }) => void;
     /** Callback invoked with the created button element. */
@@ -83,6 +114,18 @@ export interface ToolButton extends ToolButtonProps {
 }
 
 /**
+ * Returns the classes of the icon of a toolbar button: with its `iconColor` for a plain button, and without any
+ * text color for a button with a `kind`, whose icon has the color of its text.
+ */
+function toolButtonIconClass(tb: ToolButtonProps): string {
+    const icon = iconClassName(tb.icon);
+    if (!tb.kind)
+        return iconWithColor(icon, tb.iconColor);
+
+    return icon.split(/\s+/).filter(x => !/^text-\S/.test(x)).join(" ");
+}
+
+/**
  * Creates a toolbar button element from the given props.
  * @param tb - The button props.
  * @returns The created button element.
@@ -90,14 +133,14 @@ export interface ToolButton extends ToolButtonProps {
 export function ToolbarButton(tb: ToolButtonProps): HTMLElement {
 
     const btn = Fluent(
-        <div class={["tool-button", tb.cssClass, tb.icon && "icon-tool-button", !tb.title && "no-text"]}
+        <div class={["tool-button", toolButtonKindClass(tb.kind), tb.cssClass, tb.icon && "icon-tool-button", !tb.title && "no-text"]}
             title={!!tb.hint && tb.hint} onClick={e => {
                 if (tb.onClick && !e.currentTarget?.classList.contains("disabled")) {
                     tb.onClick(e);
                 }
             }}>
             <span class="button-inner">
-                {tb.icon && <><i class={iconClassName(tb.icon)} />{" "}</>}{tb.title}
+                {tb.icon && <><i class={toolButtonIconClass(tb)} />{" "}</>}{tb.title}
             </span>
         </div>
     );

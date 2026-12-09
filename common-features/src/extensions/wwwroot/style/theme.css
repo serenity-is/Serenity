@@ -4617,6 +4617,21 @@ button.toast-close-button {
   opacity: 0.5;
 }
 
+/* a tool button with a kind, see ToolButton.kind, is a Bootstrap button: its border, background and the color of its
+   icon are the ones of the kind */
+.tool-button.btn {
+  border-color: var(--bs-btn-border-color);
+}
+
+.tool-button.btn:not(.disabled):hover {
+  border-color: var(--bs-btn-hover-border-color);
+  background-color: var(--bs-btn-hover-bg);
+}
+
+.tool-button.btn .button-inner > i {
+  color: inherit;
+}
+
 .button-inner {
   line-height: 1.5rem;
   display: flex;

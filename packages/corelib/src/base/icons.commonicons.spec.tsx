@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { commonIcons, htmlEditorIcons, iconWithColor } from "./icons";
 import { deleteToolButton, saveAndCloseToolButton } from "../ui/dialogs/entitytoolbuttons";
-import { Toolbar } from "../ui/widgets/toolbar";
+import { Toolbar, type ToolButton } from "../ui/widgets/toolbar";
 import { ColumnPickerDialog } from "../ui/datagrid/columnpickerdialog";
 import { FilterDisplayBar } from "../ui/filtering/filterdisplaybar";
 
@@ -20,11 +20,17 @@ describe("commonIcons", () => {
         expect(htmlEditorIcons.bold).toBe("fa fa-bold");
     });
 
-    it("the buttons of the grids and dialogs have the colors they had", () => {
-        expect(deleteToolButton().icon).toBe("fa fa-trash text-danger");
-        expect(saveAndCloseToolButton().icon).toBe("fa fa-check-circle text-purple");
-        expect(ColumnPickerDialog.createToolButton({} as any).icon).toBe("fa fa-th-list text-blue");
-        expect(FilterDisplayBar.createToolButton({}).icon).toBe("fa fa-filter");
+    function rendered(tb: ToolButton): string {
+        return new Toolbar({ buttons: [tb] }).init().domNode.querySelector(".tool-button i").className;
+    }
+
+    it("the buttons of the grids and dialogs have the colors they had, as their iconColor", () => {
+        expect(deleteToolButton().icon).toBe("fa fa-trash");
+        expect(deleteToolButton().iconColor).toBe("danger");
+        expect(rendered(deleteToolButton())).toBe("fa fa-trash text-danger");
+        expect(rendered(saveAndCloseToolButton())).toBe("fa fa-check-circle text-purple");
+        expect(rendered(ColumnPickerDialog.createToolButton({} as any))).toBe("fa fa-th-list text-blue");
+        expect(rendered(FilterDisplayBar.createToolButton({}))).toBe("fa fa-filter");
     });
 
     it("iconWithColor adds a color unless the icon has one", () => {
@@ -41,14 +47,12 @@ describe("commonIcons", () => {
         commonIcons.saveAndClose = "my-icon my-save text-success";
         commonIcons.columnPicker = "my-icon my-columns";
         commonIcons.editFilter = "my-icon my-filter";
-        // the default color is added, unless the icon has one
-        expect(deleteToolButton().icon).toBe("my-icon my-trash text-danger");
-        expect(saveAndCloseToolButton().icon).toBe("my-icon my-save text-success");
-        expect(ColumnPickerDialog.createToolButton({} as any).icon).toBe("my-icon my-columns text-blue");
-        expect(FilterDisplayBar.createToolButton({}).icon).toBe("my-icon my-filter");
-
-        const toolbar = new Toolbar({ buttons: [deleteToolButton()] }).init();
-        expect(toolbar.domNode.querySelector(".delete-button i").className).toBe("my-icon my-trash text-danger");
+        expect(deleteToolButton().icon).toBe("my-icon my-trash");
+        // the color of the button is added, unless the icon has one
+        expect(rendered(deleteToolButton())).toBe("my-icon my-trash text-danger");
+        expect(rendered(saveAndCloseToolButton())).toBe("my-icon my-save text-success");
+        expect(rendered(ColumnPickerDialog.createToolButton({} as any))).toBe("my-icon my-columns text-blue");
+        expect(rendered(FilterDisplayBar.createToolButton({}))).toBe("my-icon my-filter");
     });
 
     it("leaves the icon a button sets itself", () => {

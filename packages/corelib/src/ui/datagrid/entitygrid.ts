@@ -1,6 +1,6 @@
 
 import { bindThis } from "@serenity-is/domwise";
-import { Authorization, EntityGridTexts, Fluent, getWindowLocation, RenderableContent, commonIcons, iconWithColor, getActiveRequests, getInstanceType, getTypeFullName, isPromiseLike, localText, nsSerenity, resolveUrl, stringFormat } from "../../base";
+import { Authorization, EntityGridTexts, Fluent, getWindowLocation, RenderableContent, commonIcons, getActiveRequests, getInstanceType, getTypeFullName, isPromiseLike, localText, nsSerenity, resolveUrl, stringFormat } from "../../base";
 import { HandleRouteEvent, Router, safeCast } from "../../compat";
 import { IEditDialog } from "../../interfaces";
 import type { CellKeyboardEvent } from "@serenity-is/sleekgrid";
@@ -209,7 +209,8 @@ export class EntityGrid<TItem, P = DataGridOptions> extends DataGrid<TItem, P> {
             title: this.getAddButtonCaption(),
             action: CommonActionKeys.Add,
             cssClass: 'add-button',
-            icon: iconWithColor(commonIcons.add, "green"),
+            icon: commonIcons.add,
+            iconColor: "green",
             hotkey: 'alt+n',
             onClick: () => {
                 this.addButtonClick();
@@ -273,7 +274,8 @@ export class EntityGrid<TItem, P = DataGridOptions> extends DataGrid<TItem, P> {
         return {
             title: (noText ? null : EntityGridTexts.RefreshButton),
             hint: (noText ? EntityGridTexts.RefreshButton : null),
-            icon: iconWithColor(commonIcons.refresh, "blue"),
+            icon: commonIcons.refresh,
+            iconColor: "blue",
             action: CommonActionKeys.Refresh,
             cssClass: 'refresh-button',
             onClick: () => {
