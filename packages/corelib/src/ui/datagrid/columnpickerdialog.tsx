@@ -1,7 +1,7 @@
 ﻿import { bindThis } from "@serenity-is/domwise";
 import { Column, type ISleekGrid } from "@serenity-is/sleekgrid";
 import { UtilityColumns } from "../helpers/utilitycolumns";
-import { ColumnPickerDialogTexts, confirmDialog, DialogButton, faIcon, Fluent, localText, nsSerenity, tryGetText } from "../../base";
+import { ColumnPickerDialogTexts, confirmDialog, DialogButton, commonIcons, Fluent, localText, nsSerenity, tryGetText } from "../../base";
 import { Router } from "../../compat/router";
 import type { IRemoteView } from "../../slick";
 import { BaseDialog } from "../dialogs/basedialog";
@@ -235,7 +235,7 @@ export class ColumnPickerDialog<P extends ColumnPickerDialogOptions = ColumnPick
                     <div class="btn-group restore-defaults">
                         <button id={this.uniqueName + "_RestoreDefaults"} class="btn btn-sm btn-outline-danger"
                             type="button" title={ColumnPickerDialogTexts.RestoreDefaults} onClick={bindThis(this).handleRestoreDefaults}>
-                            <i class={faIcon("redo")} />
+                            <i class={commonIcons.restoreDefaults} />
                         </button>
                         {this.canResetAllSettings() && <>
                             <button type="button" class="btn btn-sm btn-outline-danger dropdown-toggle dropdown-toggle-split"
@@ -425,7 +425,7 @@ export class ColumnPickerDialog<P extends ColumnPickerDialogOptions = ColumnPick
             hint: ColumnPickerDialogTexts.Title,
             action: CommonActionKeys.ColumnPicker,
             cssClass: "column-picker-button",
-            icon: faIcon("th-list", "blue"),
+            icon: commonIcons.columnPicker,
             onClick: onClick
         }
     }
@@ -488,7 +488,7 @@ export class ColumnPickerDialog<P extends ColumnPickerDialogOptions = ColumnPick
             <li class={[!togglable && "cant-hide", !movable && "not-movable"]} data-key={col.id} hidden={this.isAlwaysHidden(col)}>
                 <div class="form-check">
                     <input type="checkbox" id={this.uniqueName + "_col_" + col.id} class="form-check-input toggle-visibility" disabled={!togglable} checked={col.visible !== false} />
-                    <span class="drag-handle" style={{ visibility: !movable && "hidden" }}><i class={faIcon("braille")} /></span>
+                    <span class="drag-handle" style={{ visibility: !movable && "hidden" }}><i class={commonIcons.dragHandle} /></span>
                     <span class="form-check-label">
                         {this.getTitle(col)}
                         {pinned ? <span class="ms-2 opacity-25" title={pinHint}>{PinImage({ right: pinnedRight })}</span> : null}

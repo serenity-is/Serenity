@@ -1,4 +1,4 @@
-import { cssEscape, EntityDialogTexts, faIcon, Fluent, LanguageList, localText, PropertyItem, SaveRequest, TranslationConfig } from "../../base";
+import { cssEscape, EntityDialogTexts, commonIcons, Fluent, LanguageList, localText, PropertyItem, SaveRequest, TranslationConfig } from "../../base";
 import { PropertyGrid, PropertyGridMode, PropertyGridOptions } from "../widgets/propertygrid";
 
 /**
@@ -132,7 +132,7 @@ export class EntityLocalizer {
                             }
                         });
                     }}>
-                        <span class={faIcon("language")} />
+                        <span class={commonIcons.localization} />
                     </button>);
             });
         }

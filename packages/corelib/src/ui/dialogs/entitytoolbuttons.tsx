@@ -1,4 +1,4 @@
-import { EntityDialogTexts, faIcon } from "../../base";
+import { EntityDialogTexts, commonIcons } from "../../base";
 import { ToolButton, CommonActionKeys } from "../widgets/toolbar";
 
 /**
@@ -16,7 +16,7 @@ export function saveAndCloseToolButton(opt?: ToolButton): ToolButton {
         title: EntityDialogTexts.SaveButton,
         action: CommonActionKeys.SaveAndClose,
         cssClass: 'save-and-close-button',
-        icon: faIcon("check-circle", "purple"),
+        icon: commonIcons.saveAndClose,
         hotkey: 'alt+s',
         ...opt
     }
@@ -33,7 +33,7 @@ export function applyChangesToolButton(opt?: ToolButton): ToolButton {
         hint: EntityDialogTexts.ApplyChangesButton,
         action: CommonActionKeys.ApplyChanges,
         cssClass: 'apply-changes-button',
-        icon: faIcon("clipboard-check", "purple"),
+        icon: commonIcons.applyChanges,
         hotkey: 'alt+a',
         ...opt
     }
@@ -49,7 +49,7 @@ export function deleteToolButton(opt?: ToolButton): ToolButton {
         title: EntityDialogTexts.DeleteButton,
         action: CommonActionKeys.Delete,
         cssClass: 'delete-button',
-        icon: faIcon("trash-o", "danger"),
+        icon: commonIcons.delete,
         hotkey: 'alt+x',
         ...opt
     }
@@ -79,7 +79,7 @@ export function editToolButton(opt?: ToolButton): ToolButton {
         title: EntityDialogTexts.EditButton,
         action: CommonActionKeys.Edit,
         cssClass: 'edit-button',
-        icon: faIcon("edit"),
+        icon: commonIcons.edit,
         ...opt
     }
 }
@@ -108,7 +108,7 @@ export function cloneToolButton(opt?: ToolButton): ToolButton {
         title: EntityDialogTexts.CloneButton,
         action: CommonActionKeys.Clone,
         cssClass: 'clone-button',
-        icon: faIcon("clone"),
+        icon: commonIcons.clone,
         ...opt
     }
 }

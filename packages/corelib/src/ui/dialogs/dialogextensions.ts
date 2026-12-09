@@ -1,4 +1,4 @@
-﻿import { DialogTexts, faIcon, getjQuery, nsSerenity } from "../../base";
+﻿import { DialogTexts, commonIcons, getjQuery, nsSerenity } from "../../base";
 import { Widget, WidgetProps } from "../widgets/widget";
 
 /**
@@ -85,8 +85,8 @@ export class UIDialogMaximizer extends Widget<UIDialogMaximizerProps> {
         const $ = getjQuery();
         if (!$)
             throw new Error("DialogMaximizer requires jQuery!");
-        this.addButton("maximize", this.options.showButton, DialogTexts.MaximizeHint, faIcon("window-maximize"), () => this.maximize());
-        this.addButton("restore", false, DialogTexts.RestoreHint, faIcon("window-restore"), () => this.restore());
+        this.addButton("maximize", this.options.showButton, DialogTexts.MaximizeHint, commonIcons.maximize, () => this.maximize());
+        this.addButton("restore", false, DialogTexts.RestoreHint, commonIcons.restoreWindow, () => this.restore());
         const titlebar = $(this.domNode).closest('.ui-dialog').children('.ui-dialog-titlebar');
         titlebar.dblclick(() => {
             if (this.options.dblclick) {

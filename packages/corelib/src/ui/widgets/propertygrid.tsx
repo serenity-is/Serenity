@@ -1,4 +1,4 @@
-import { Authorization, Fluent, PropertyGridTexts, Validator, addClass, appendToNode, faIcon, getType, isBS3, isPromiseLike, nsSerenity, tryGetText, type PropertyCondition, type PropertyItem } from "../../base";
+import { Authorization, Fluent, PropertyGridTexts, Validator, addClass, appendToNode, commonIcons, getType, isBS3, isPromiseLike, nsSerenity, tryGetText, type PropertyCondition, type PropertyItem } from "../../base";
 import { EditorType } from "../../types/editortype";
 import { EditorTypeRegistry } from "../../types/editortyperegistry";
 import { EditorUtils } from "../editors/editorutils";
@@ -264,12 +264,10 @@ export function PropertyCategory(props: { category?: string, children?: any, col
             categoryDiv.classList.add("collapsible");
             collapsed && categoryDiv.classList.add("collapsed");
 
-            const icon = title.appendChild(<i class={faIcon(collapsed ? "plus" : "minus")} />) as HTMLElement;
+            const icon = title.appendChild(<i class={collapsed ? commonIcons.expand : commonIcons.collapse} />) as HTMLElement;
 
             title.addEventListener("click", function () {
-                categoryDiv.classList.toggle('collapsed');
-                icon.classList.toggle('fa-plus');
-                icon.classList.toggle('fa-minus');
+                icon.className = categoryDiv.classList.toggle('collapsed') ? commonIcons.expand : commonIcons.collapse;
             });
         }
     }

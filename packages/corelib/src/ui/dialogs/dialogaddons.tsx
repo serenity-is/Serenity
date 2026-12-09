@@ -1,4 +1,4 @@
-import { Dialog, Fluent, getWindowLocation, localText, resolveUrl } from "../../base";
+import { commonIcons, Dialog, Fluent, getWindowLocation, localText, resolveUrl } from "../../base";
 import { activePropertyTabKey, addPropertyTab } from "../widgets/propertygrid";
 import { ToolbarButton } from "../widgets/toolbar";
 import { BaseDialog, type DialogEvent } from "./basedialog";
@@ -270,7 +270,7 @@ class DialogAddonHost {
         this.menu = <div class="tool-group s-dialog-addon-menu dropdown">
             <button type="button" class="tool-button icon-tool-button no-text" data-bs-toggle="dropdown" aria-expanded="false"
                 aria-label={localText("Controls.DialogAddons.More", "More")}>
-                <i class="fa fa-ellipsis-v" />
+                <i class={commonIcons.moreActions} />
             </button>
             {this.menuList}
         </div> as HTMLElement;

@@ -1,5 +1,5 @@
 import { type Computed, type PropValue, useUpdatableComputed } from "@serenity-is/domwise";
-import { faIcon, HtmlContentEditorTexts } from "../../base";
+import { faIcon, HtmlContentEditorTexts, htmlEditorIcons } from "../../base";
 
 /* To avoid importing tiptap dependencies in corelib, we define minimal interfaces here. */
 export interface TiptapModule {
@@ -157,7 +157,7 @@ export function TiptapToolbar(props: {
         <div role="toolbar" title="toolbar" data-variant="fixed" class="btn-toolbar">
             <div class="btn-group" hidden={hiddenUndoRedo}>
                 {(["undo", "redo"] as UndoRedoAction[]).map(key =>
-                    <TiptapButton title={undoRedoTexts[key]} icon={undoRedoIcons[key]}
+                    <TiptapButton title={undoRedoTexts[key]} icon={undoRedoIcons(key)}
                         disabled={computed(() => !canUndoRedo(editor, key))}
                         hidden={hiddenUndoRedo}
                         onClick={() => execUndoRedo(editor, key)} />
@@ -166,7 +166,7 @@ export function TiptapToolbar(props: {
 
             <div class="btn-group" hidden={hiddenBoldItalicUnderlineStrike}>
                 {boldItalicUnderlineStrike.map(key =>
-                    <TiptapButton title={markTexts[key]} icon={markIcons[key]}
+                    <TiptapButton title={markTexts[key]} icon={markIcons(key)}
                         active={computed(() => isMarkActive(editor, key))}
                         disabled={computed(() => !canToggleMark(editor, key))}
                         hidden={hiddenMark[key]}
@@ -176,7 +176,7 @@ export function TiptapToolbar(props: {
 
             <div class="btn-group" hidden={hiddenSuperSubScriptCode}>
                 {superSubScriptCode.map(key =>
-                    <TiptapButton title={markTexts[key]} icon={markIcons[key]}
+                    <TiptapButton title={markTexts[key]} icon={markIcons(key)}
                         active={computed(() => isMarkActive(editor, key))}
                         disabled={computed(() => !canToggleMark(editor, key))}
                         hidden={hiddenMark[key]}
@@ -186,7 +186,7 @@ export function TiptapToolbar(props: {
 
             <div class="btn-group" hidden={hiddenAlignmentAll}>
                 {alignment.map(key =>
-                    <TiptapButton title={textAlignTexts[key]} icon={textAlignIcons[key]}
+                    <TiptapButton title={textAlignTexts[key]} icon={textAlignIcons(key)}
                         active={computed(() => isTextAlignActive(editor, key))}
                         disabled={computed(() => !canSetTextAlign(editor, key))}
                         hidden={key === "justify" ? hiddenJustify : hiddenLeftCenterRight}
@@ -258,10 +258,7 @@ const undoRedoTexts: Record<UndoRedoAction, string> = {
     redo: HtmlContentEditorTexts.Redo
 };
 
-const undoRedoIcons: Record<UndoRedoAction, string> = {
-    undo: faIcon("undo"),
-    redo: faIcon("redo")
-};
+const undoRedoIcons = (key: UndoRedoAction): string => htmlEditorIcons[key];
 
 function isEditable(editor: Editor): boolean {
     return !!(editor && editor.isEditable);
@@ -290,15 +287,7 @@ const markTexts: Record<Mark, string> = {
     subscript: HtmlContentEditorTexts.Subscript
 };
 
-const markIcons: Record<Mark, string> = {
-    bold: faIcon("bold"),
-    italic: faIcon("italic"),
-    strike: faIcon("strikethrough"),
-    code: faIcon("code"),
-    underline: faIcon("underline"),
-    superscript: faIcon("superscript"),
-    subscript: faIcon("subscript")
-};
+const markIcons = (key: Mark): string => htmlEditorIcons[key];
 
 function canToggleMark(editor: Editor, type: Mark): boolean {
     if (!isEditable(editor) || !isMarkInSchema(type, editor) || isNodeTypeSelected(editor, ["image"])) return false;
@@ -328,12 +317,9 @@ const textAlignTexts: Record<TextAlign, string> = {
     justify: HtmlContentEditorTexts.AlignJustify
 };
 
-const textAlignIcons: Record<TextAlign, string> = {
-    left: faIcon("align-left"),
-    center: faIcon("align-center"),
-    right: faIcon("align-right"),
-    justify: faIcon("align-justify")
-};
+const textAlignIcons = (key: TextAlign): string => htmlEditorIcons[({
+    left: "alignLeft", center: "alignCenter", right: "alignRight", justify: "alignJustify"
+} as const)[key]];
 
 function canSetTextAlign(editor: TiptapEditor, align: TextAlign): boolean {
     if (!isEditable(editor)) return false;

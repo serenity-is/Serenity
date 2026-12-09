@@ -1,6 +1,6 @@
 ﻿import { invokeDisposingListeners } from "@serenity-is/domwise";
 import { isMobileView } from ".";
-import { Fluent, faIcon, getCookie, getjQuery } from "../base";
+import { Fluent, commonIcons, getCookie, getjQuery } from "../base";
 
 function applyJQueryUIFixes($: any): boolean {
     if (!$ || !$.ui || !$.ui.dialog || !$.ui.dialog.prototype)
@@ -26,7 +26,7 @@ function applyJQueryUIFixes($: any): boolean {
     (function (orig) {
         $.ui.dialog.prototype._createTitlebar = function () {
             orig.call(this);
-            this.uiDialogTitlebar.find('.ui-dialog-titlebar-close').html(`<i class="${faIcon("times")}" />`);
+            this.uiDialogTitlebar.find('.ui-dialog-titlebar-close').html(`<i class="${commonIcons.close}" />`);
         }
     })($.ui.dialog.prototype._createTitlebar);
 }

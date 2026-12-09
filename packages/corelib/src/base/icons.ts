@@ -263,3 +263,109 @@ export type fabIconKey =
     | "wikipedia-w" | "windows" | "wix" | "wizards-of-the-coast" | "wolf-pack-battalion" | "wordpress" | "wordpress-simple" | "wpbeginner" | "wpexplorer"
     | "wpforms" | "wpressr" | "xbox" | "xing" | "xing-square" | "y-combinator" | "yahoo" | "yammer" | "yandex" | "yandex-international" | "yarn"
     | "yelp" | "yoast" | "youtube" | "youtube-square" | "zhihu";
+
+/**
+ * The icons the framework uses for the purposes shared between its widgets, e.g. the buttons of the grids and
+ * dialogs, see {@link commonIcons}. A package can add the icons of its own purposes by declaration merging:
+ * ```ts
+ * declare module "@serenity-is/corelib" {
+ *     interface CommonIcons { pin: string; }
+ * }
+ * commonIcons.pin ??= faIcon("thumb-tack");
+ * ```
+ */
+export interface CommonIcons {
+    /** The new record button of a grid, see `CommonActionKeys.Add`. */
+    add: string;
+    /** The apply changes button of a dialog, see `CommonActionKeys.ApplyChanges`. */
+    applyChanges: string;
+    /** The clone button of a dialog, see `CommonActionKeys.Clone`. */
+    clone: string;
+    /** The close button in the title bar of a dialog. */
+    close: string;
+    /** What collapses an expanded section, e.g. a category of a property grid. */
+    collapse: string;
+    /** The column picker button of a grid, see `CommonActionKeys.ColumnPicker`. */
+    columnPicker: string;
+    /** The delete button of a dialog, see `CommonActionKeys.Delete`. */
+    delete: string;
+    /** A link that downloads a file. */
+    download: string;
+    /** The handle an item is dragged by, e.g. a column in the column picker. */
+    dragHandle: string;
+    /** The edit button of a dialog in view mode, see `CommonActionKeys.Edit`. */
+    edit: string;
+    /** The edit filter button of a grid, see `CommonActionKeys.EditFilter`. */
+    editFilter: string;
+    /** What expands a collapsed section, e.g. a category of a property grid. */
+    expand: string;
+    /** The translations of a localizable field, in the localization view of a dialog. */
+    localization: string;
+    /** The maximize button in the title bar of a dialog. */
+    maximize: string;
+    /** A button that opens a menu of more actions. */
+    moreActions: string;
+    /** The refresh button of a grid, see `CommonActionKeys.Refresh`. */
+    refresh: string;
+    /** A button that puts something back to its defaults, e.g. the columns in the column picker. */
+    restoreDefaults: string;
+    /** The restore button in the title bar of a maximized dialog. */
+    restoreWindow: string;
+    /** The save button of a dialog, see `CommonActionKeys.SaveAndClose`. */
+    saveAndClose: string;
+    /** A warning, e.g. in a cell whose formatter could not be loaded. */
+    warning: string;
+}
+
+/**
+ * The CSS classes of the icons the framework uses for the purposes shared between its widgets, including the color
+ * class if any. The framework reads them when it renders, so an application can replace an icon in all of them at
+ * once in its script initialization, e.g. to use another icon set:
+ * ```ts
+ * commonIcons.refresh = "sv-refresh";
+ * commonIcons.delete = faIcon("trash", "danger");
+ * ```
+ * A grid or dialog can still set the `icon` of one of its buttons itself.
+ */
+export const commonIcons: CommonIcons = {
+    add: faIcon("plus", "green"),
+    applyChanges: faIcon("clipboard-check", "purple"),
+    clone: faIcon("clone"),
+    close: faIcon("times"),
+    collapse: faIcon("minus"),
+    columnPicker: faIcon("th-list", "blue"),
+    delete: faIcon("trash-o", "danger"),
+    download: faIcon("download"),
+    dragHandle: faIcon("braille"),
+    edit: faIcon("edit"),
+    editFilter: faIcon("filter"),
+    expand: faIcon("plus"),
+    localization: faIcon("language"),
+    maximize: faIcon("window-maximize"),
+    moreActions: faIcon("ellipsis-v"),
+    refresh: faIcon("refresh", "blue"),
+    restoreDefaults: faIcon("redo"),
+    restoreWindow: faIcon("window-restore"),
+    saveAndClose: faIcon("check-circle", "purple"),
+    warning: faIcon("exclamation-triangle", "warning")
+};
+
+/**
+ * The CSS classes of the icons of the toolbar of the HTML content editor (`HtmlContentEditor` with Tiptap), which
+ * are read when a toolbar is rendered, so an application can replace them in its script initialization.
+ */
+export const htmlEditorIcons = {
+    undo: faIcon("undo") as string,
+    redo: faIcon("redo") as string,
+    bold: faIcon("bold") as string,
+    italic: faIcon("italic") as string,
+    strike: faIcon("strikethrough") as string,
+    code: faIcon("code") as string,
+    underline: faIcon("underline") as string,
+    superscript: faIcon("superscript") as string,
+    subscript: faIcon("subscript") as string,
+    alignLeft: faIcon("align-left") as string,
+    alignCenter: faIcon("align-center") as string,
+    alignRight: faIcon("align-right") as string,
+    alignJustify: faIcon("align-justify") as string
+};

@@ -1,4 +1,4 @@
-﻿import { faIcon, FilterPanelTexts, nsSerenity } from "../../base";
+﻿import { commonIcons, FilterPanelTexts, nsSerenity } from "../../base";
 import { CommonActionKeys, type ToolButton, type ToolButtonProps } from "../widgets/toolbar";
 import { FilterDialog } from "./filterdialog";
 import { FilterWidgetBase } from "./filterwidgetbase";
@@ -70,7 +70,7 @@ export class FilterDisplayBar<P = {}> extends FilterWidgetBase<P> {
             hint: FilterPanelTexts.EditFilter,
             action: CommonActionKeys.EditFilter,
             cssClass: "edit-filter-button",
-            icon: faIcon("filter"),
+            icon: commonIcons.editFilter,
             ...opt
         };
     }

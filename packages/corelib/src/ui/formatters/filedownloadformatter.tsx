@@ -1,5 +1,5 @@
 import { Column, FormatterContext, FormatterResult } from "@serenity-is/sleekgrid";
-import { faIcon, formatterTypeInfo, iconClassName, nsSerenity, registerType, resolveUrl, stringFormat } from "../../base";
+import { commonIcons, formatterTypeInfo, iconClassName, nsSerenity, registerType, resolveUrl, stringFormat } from "../../base";
 import { Formatter } from "../../slick";
 import { IInitializeColumn } from "./iinitializecolumn";
 
@@ -36,7 +36,7 @@ export class FileDownloadFormatter implements Formatter, IInitializeColumn {
         const text = stringFormat((this.displayFormat ?? '{0}'),
             originalName, dbFile, downloadUrl);
 
-        const iconClass = iconClassName(this.iconClass ?? faIcon("download"));
+        const iconClass = iconClassName(this.iconClass ?? commonIcons.download);
 
         return <a class="file-download-link" target="_blank" href={downloadUrl}><i class={iconClass}></i> {text}</a>;
     }
