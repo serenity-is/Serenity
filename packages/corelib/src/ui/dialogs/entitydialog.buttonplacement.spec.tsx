@@ -131,3 +131,17 @@ describe("dialog title content and subtitle", () => {
         dialog.destroy();
     });
 });
+
+describe("label placement of the form", () => {
+    it("is passed to the property grid by entity and property dialogs", async () => {
+        const { EntityDialog } = await import("./entitydialog");
+        const { PropertyDialog } = await import("./propertydialog");
+        for (const base of [EntityDialog, PropertyDialog] as any[]) {
+            class D extends base {
+                declare propertyItemsData: any;
+                opt() { this.propertyItemsData = { items: [], labelPlacement: "top" }; return (this as any).getPropertyGridOptions(); }
+            }
+            expect(D.prototype.opt.call(Object.create(D.prototype)).labelPlacement).toBe("top");
+        }
+    });
+});

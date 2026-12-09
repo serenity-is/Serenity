@@ -75,6 +75,11 @@ export namespace PropertyItemColumnConverter {
             result.frozen = item.pin === "end" ? "end" : "start";
         }
 
+        // the column of the edit actions of the rows, see the RowEditActionsColumn attribute, has a symbol as its name
+        // for what lists the columns, e.g. the column picker, and nothing in its header
+        if (item.name === "RowEditActions" && item.unbound)
+            result.nameFormat = () => "";
+
         // the column of the checkboxes that select the rows is not a data column, so its cell, its header
         // and its group cell are set by the mixin, e.g. its select all checkbox, and the server only tells
         // that it is there, with the RowSelectionColumn attribute of the columns class

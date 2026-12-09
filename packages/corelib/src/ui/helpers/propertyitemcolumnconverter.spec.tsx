@@ -378,3 +378,13 @@ describe('PropertyItemColumnConverter', () => {
         });
     });
 });
+
+describe("PropertyItemColumnConverter row edit actions column", () => {
+    it("keeps its name and has an empty header", async () => {
+        const { PropertyItemColumnConverter } = await import("./propertyitemcolumnconverter");
+        const column = PropertyItemColumnConverter.toColumn({ name: "RowEditActions", title: "⚙", unbound: true });
+        expect(column.name).toBe("⚙");
+        expect(column.nameFormat(null)).toBe("");
+        expect(PropertyItemColumnConverter.toColumn({ name: "Other", title: "x" }).nameFormat).toBeUndefined();
+    });
+});
