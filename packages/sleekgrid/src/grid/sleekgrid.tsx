@@ -1537,7 +1537,9 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
 
     private fitColumns(opt?: { fit?: boolean, pinned?: number, colsOnly?: boolean }): void {
         const vpi = this._viewportInfo,
-            availWidth = vpi.hasVScroll ? vpi.width - this._scrollDims.width : vpi.width,
+            // whole pixels: the width of the grid may have a fraction, e.g. as a share of a flex row, and columns
+            // fitted to it rounded up would be wider than it, by less than a pixel, which shows a horizontal scrollbar
+            availWidth = Math.floor(vpi.hasVScroll ? vpi.width - this._scrollDims.width : vpi.width),
             limits = resolveForceFitLimits(this._options.forceFitLimits);
 
         const reRender = limits ?
