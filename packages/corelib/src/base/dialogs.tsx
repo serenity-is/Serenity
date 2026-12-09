@@ -1380,6 +1380,29 @@ const modalShow = (e: Event) => {
         if (Fluent.isDefaultPrevented(evt))
             e.preventDefault();
     }
+
+    // Bootstrap adds the backdrop right after this event
+    if (!e.defaultPrevented && typeof queueMicrotask === "function")
+        queueMicrotask(() => stackModal(e.target as HTMLElement));
+}
+
+/**
+ * Raises a modal that opens over other modals, and its backdrop if it has one, above them: Bootstrap gives all the
+ * modals one z-index and all the backdrops another, so the backdrop of the second would be under the first modal.
+ */
+function stackModal(modal: HTMLElement) {
+    if (!modal?.classList?.contains("modal") || typeof document === "undefined")
+        return;
+
+    const others = Array.from(document.querySelectorAll<HTMLElement>(".modal.show")).filter(x => x !== modal);
+    if (!others.length)
+        return;
+
+    const top = Math.max(...others.map(x => parseInt(getComputedStyle(x).zIndex, 10) || 1055));
+    modal.style.zIndex = String(top + 10);
+    const backdrop = (globalThis as any).bootstrap?.Modal?.getInstance?.(modal)?._backdrop?._element as HTMLElement;
+    if (backdrop?.style)
+        backdrop.style.zIndex = String(top + 5);
 }
 
 const modalShown = (e: Event) => {

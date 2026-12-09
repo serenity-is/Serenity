@@ -13,6 +13,13 @@ export class OrderDialog<P = {}> extends EntityDialog<OrderRow, P> implements La
 
     protected form = new OrderForm(this);
 
+    protected override getDialogOptions() {
+        const opt = super.getDialogOptions();
+        // an extra large modal, 1140px wide instead of 800px, so that the columns of the order details fit
+        opt.size = "xl";
+        return opt;
+    }
+
     protected override getToolbarButtons() {
         const buttons = super.getToolbarButtons();
 

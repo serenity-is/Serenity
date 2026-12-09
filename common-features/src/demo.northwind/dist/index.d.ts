@@ -1,4 +1,4 @@
-import { BaseDialog, BooleanEditor, CaptureOperationType, ClassTypeInfo, ColumnsBase, DateEditor, DecimalEditor, DeleteRequest, DeleteResponse, DialogButton, EditorProps, EditorTypeInfo, EditorWidget, EmailAddressEditor, EntityDialog, EntityGrid, EnumEditor, Formatter, FormatterTypeInfo, IGetEditValue, ImageUploadEditor, IntegerEditor, ISetEditValue, LazyLoadInclude, ListRequest, ListResponse, Lookup, LookupEditor, LookupEditorBase, LookupEditorOptions, PrefixedContext, PropertyItem, QuickFilter, RetrieveRequest, RetrieveResponse, SaveInitiator, SaveRequest, SaveResponse, ServiceLookupEditor, ServiceOptions, StringEditor, ToolButton, Widget, WidgetProps } from '@serenity-is/corelib';
+import { BaseDialog, BooleanEditor, CaptureOperationType, ClassTypeInfo, ColumnsBase, DateEditor, DecimalEditor, DeleteRequest, DeleteResponse, DialogButton, DialogOptions, EditorProps, EditorTypeInfo, EditorWidget, EmailAddressEditor, EntityDialog, EntityGrid, EnumEditor, Formatter, FormatterTypeInfo, IGetEditValue, ImageUploadEditor, IntegerEditor, ISetEditValue, LazyLoadInclude, ListRequest, ListResponse, Lookup, LookupEditor, LookupEditorBase, LookupEditorOptions, PrefixedContext, PropertyItem, QuickFilter, RetrieveRequest, RetrieveResponse, SaveInitiator, SaveRequest, SaveResponse, ServiceLookupEditor, ServiceOptions, StringEditor, ToolButton, Widget, WidgetProps } from '@serenity-is/corelib';
 import { GetNextNumberRequest, GetNextNumberResponse, GridEditorBase, GridEditorDialog } from '@serenity-is/extensions';
 import { Column, FormatterContext, FormatterResult } from '@serenity-is/sleekgrid';
 
@@ -1325,6 +1325,7 @@ export declare class OrderDialog<P = {}> extends EntityDialog<OrderRow, P> imple
     protected getRowDefinition(): typeof OrderRow;
     protected getService(): string;
     protected form: OrderForm;
+    protected getDialogOptions(): DialogOptions;
     protected getToolbarButtons(): ToolButton[];
     protected afterLoadEntity(): void;
 }
