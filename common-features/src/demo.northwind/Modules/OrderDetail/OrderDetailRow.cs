@@ -4,7 +4,7 @@ namespace Serenity.Demo.Northwind;
 [DisplayText("Order Details"), InstanceName("Order Detail")]
 [ReadPermission(PermissionKeys.General)]
 [ModifyPermission(PermissionKeys.General)]
-[DataAuditLog]
+[DataAuditLog, AuditLabel(nameof(ProductID))]
 public sealed class OrderDetailRow : Row<OrderDetailRow.RowFields>, IIdRow
 {
     const string jOrder = nameof(jOrder);
