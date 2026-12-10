@@ -38,6 +38,7 @@
     <PackageReference Include="FluentMigrator.Runner.Postgres" />
     <PackageReference Include="FluentMigrator.Runner.SQLite" />
     <PackageReference Include="FluentMigrator.Runner.SqlServer" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <PackageReference Include="Microsoft.Data.Sqlite" />
     <PackageReference Include="Microsoft.Data.SqlClient" />
     <PackageReference Include="Microsoft.TypeScript.MSBuild" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers" />
