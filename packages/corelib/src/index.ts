@@ -125,6 +125,7 @@ export * from "./ui/helpers/propertyitemcolumnconverter";
 export * from "./ui/helpers/slickformatting";
 export * from "./ui/helpers/slickhelper";
 export * from "./ui/helpers/slicktreehelper";
+export * from "./ui/helpers/recordnavigationsource";
 export * from "./ui/helpers/subdialoghelper";
 export * from "./ui/helpers/tabsextensions";
 export * from "./ui/helpers/uploadhelper";

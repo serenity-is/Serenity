@@ -15,6 +15,7 @@ import { GridRowSelectionMixin } from "../helpers/gridrowselectionmixin";
 import { GridUtils } from "../helpers/gridutils";
 import { LazyLoadHelper } from "../helpers/lazyloadhelper";
 import { PropertyItemColumnConverter } from "../helpers/propertyitemcolumnconverter";
+import type { RecordNavigationSource, RecordPosition } from "../helpers/recordnavigationsource";
 import { SlickFormatting } from "../helpers/slickformatting";
 import { SlickHelper } from "../helpers/slickhelper";
 import { ToolButton, CommonActionKeys, Toolbar } from "../widgets/toolbar";
@@ -57,7 +58,7 @@ const quietEditLink = Symbol("quietEditLink");
  * @typeParam TItem - Row type displayed in the grid.
  * @typeParam P - Widget props type.
  */
-export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements IDataGrid, IReadOnly {
+export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements IDataGrid, IReadOnly, RecordNavigationSource {
     static override[Symbol.typeInfo] = this.registerClass(nsSerenity, [IReadOnly, Attributes.deferInit("optional")]);
 
     declare private _grid: ISleekGrid<TItem>;
@@ -916,6 +917,116 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
      */
     protected getButtons(): ToolButton[] {
         return [];
+    }
+
+    /**
+     * Returns what the dialogs the grid opens for its records step through with their previous and next record
+     * buttons, see `EntityDialog.navigationSource`: the grid itself by default. A grid that returns null has dialogs
+     * without these buttons.
+     */
+    protected getRecordNavigationSource(): RecordNavigationSource | null {
+        return this;
+    }
+
+    /** The IDs of the records in the rows of the grid, without the rows of the groups and their totals. */
+    private getRecordIds(): any[] {
+        const ids: any[] = [];
+        const view = this.view;
+        const idField = this.getIdProperty();
+        if (!view || !idField)
+            return ids;
+
+        for (let i = 0, n = view.getLength(); i < n; i++) {
+            const item = view.getItem(i) as any;
+            if (item && !item.__nonDataRow && !item.__group && !item.__groupTotals && item[idField] != null)
+                ids.push(item[idField]);
+        }
+        return ids;
+    }
+
+    /** How many records come before the ones of the page the grid shows, and how many there are in all, if known. */
+    private getRecordPaging(count: number) {
+        const info = this.view.getPagingInfo();
+        const perPage = info.actualRowsPerPage || info.rowsPerPage || 0;
+        const paged = perPage > 0;
+        const offset = paged ? (Math.max(info.page || 1, 1) - 1) * perPage : 0;
+        const known = !paged || (info.totalCount != null && !info.indeterminate);
+        const total = !paged ? count : known ? Math.max(info.totalCount, offset + count) : null;
+        return {
+            paged, offset, total, page: Math.max(info.page || 1, 1),
+            more: paged && (known ? offset + count < total : !!info.hasMore)
+        };
+    }
+
+    /** @inheritdoc */
+    public getRecordPosition(entityId: any): RecordPosition | null {
+        if (!this.view || entityId == null)
+            return null;
+
+        const ids = this.getRecordIds();
+        const local = ids.findIndex(x => x === entityId || String(x) === String(entityId));
+        if (local < 0)
+            return null;
+
+        const paging = this.getRecordPaging(ids.length);
+        return {
+            index: paging.offset + local,
+            total: paging.total,
+            hasPrevious: local > 0 || paging.offset > 0,
+            hasNext: local < ids.length - 1 || paging.more
+        };
+    }
+
+    /** @inheritdoc */
+    public getAdjacentRecordId(entityId: any, direction: -1 | 1, lastIndex?: number): any | PromiseLike<any> {
+        if (!this.view || entityId == null)
+            return null;
+
+        const ids = this.getRecordIds();
+        const paging = this.getRecordPaging(ids.length);
+        const local = ids.findIndex(x => x === entityId || String(x) === String(entityId));
+        let target: number;
+        if (local >= 0)
+            target = local + direction;
+        else if (lastIndex != null) {
+            // it is not in the list any more, and the one after it has taken its place
+            const was = Math.min(Math.max(lastIndex - paging.offset, 0), ids.length);
+            target = direction > 0 ? was : was - 1;
+        }
+        else
+            return null;
+
+        if (target >= 0 && target < ids.length)
+            return ids[target];
+
+        // the record is in the page before or after the one the grid shows, which loads that page
+        if (!paging.paged || (target < 0 ? paging.page <= 1 : !paging.more))
+            return null;
+
+        const view = this.view;
+        return new Promise<any>(resolve => {
+            const done = () => {
+                view.onDataLoaded.unsubscribe(done);
+                if (!this.view)
+                    return resolve(null);
+                const loaded = this.getRecordIds();
+                resolve(loaded.length ? (direction > 0 ? loaded[0] : loaded[loaded.length - 1]) : null);
+            };
+            view.onDataLoaded.subscribe(done);
+            view.setPagingOptions({ page: paging.page + (target < 0 ? -1 : 1) });
+            // nothing is loading when the view could not ask for the page
+            !view.getPagingInfo().loading && done();
+        });
+    }
+
+    /** @inheritdoc */
+    public subscribeRecordsChanged(handler: () => void): () => void {
+        const view = this.view;
+        if (!view)
+            return () => { };
+        const loaded = () => handler();
+        view.onDataLoaded.subscribe(loaded);
+        return () => view.onDataLoaded.unsubscribe(loaded);
     }
 
     /**

@@ -1543,7 +1543,7 @@ describe("EntityDialog.getToolbarButtons", () => {
         const dialog = await new DefaultDialog({}).initAsync();
         const buttons = getToolbarButtons(dialog);
         expect(Array.isArray(buttons)).toBe(true);
-        expect(buttons.length).toBe(7); // save, apply, delete, undelete, edit, localization, clone
+        expect(buttons.length).toBe(8); // save, apply, delete, undelete, edit, localization, clone, record navigation
         dialog.destroy();
     });
 });

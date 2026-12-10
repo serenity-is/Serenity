@@ -4570,6 +4570,9 @@ declare namespace webTexts {
             const KeepEditingButton: string;
             const UnsavedChangesMessage: string;
             const DiscardConfirmation: string;
+            const PreviousRecordButton: string;
+            const NextRecordButton: string;
+            const RecordPosition: string;
             const NewRecordTitle: string;
             const SaveAndNewButton: string;
             const SaveButton: string;
@@ -9228,6 +9231,12 @@ export declare const CommonActionKeys: {
     readonly KeepEditing: "keep-editing";
     /** The localization button of a dialog. */
     readonly Localization: "localization";
+    /** The button of a dialog that loads the next record of the list it was opened from, see `EntityDialog.navigationSource`. */
+    readonly NextRecord: "next-record";
+    /** The button of a dialog that loads the previous record of the list it was opened from. */
+    readonly PreviousRecord: "previous-record";
+    /** The stepper of a dialog with its previous and next record buttons. */
+    readonly RecordNavigation: "record-navigation";
     /** The refresh button of a grid. */
     readonly Refresh: "refresh";
     /** The save and new item of the save button of a dialog, which saves and loads a new record. */
@@ -9262,9 +9271,9 @@ export declare function toolButtonKindClass(kind: ToolButtonKind): string;
  * The type of a toolbar button, see `ToolButton.type`: a `button`, a `menu` that opens a dropdown of its items, a
  * `split` button, whose main part is a button and whose arrow opens a dropdown of its items, a `toggle` button that
  * stays pressed until it is clicked again, a `switch`, or a `segmented` control, which is a row of joined buttons one
- * of which is on.
+ * of which is on, or a `stepper`, which is a previous and a next button joined with a text between them, e.g. "3 of 120".
  */
-export type ToolButtonType = "button" | "menu" | "split" | "toggle" | "switch" | "segmented";
+export type ToolButtonType = "button" | "menu" | "split" | "toggle" | "switch" | "segmented" | "stepper";
 /**
  * Whether a toolbar button goes into the actions menu of its toolbar, see `ToolButton.inActionsMenu`: true for
  * always, or the width of the toolbar it goes into the menu below, as one of the Bootstrap breakpoints (`sm` 576,
@@ -9314,8 +9323,16 @@ export interface ToolButtonProps {
      *
      * For a `segmented` control they are its segments: each has a {@link value}, and a title, an icon or both, and
      * can have a {@link count}, a hint, `visible` and `disabled`.
+     *
+     * For a `stepper` they are its two buttons, the previous and the next one: each has an action, an icon, a hint,
+     * which is also its title in the actions menu, an `onClick`, and can have `disabled` and a hotkey.
      */
     items?: ToolButton[];
+    /**
+     * The text between the two buttons of a `stepper`, e.g. "3 of 120". A function is called for it again when the
+     * toolbar updates its interface. A stepper without a text is only its two buttons.
+     */
+    text?: string | (() => string);
     /**
      * The value of the segment that is on for a `segmented` control, and the value of the segment for one of its
      * items. With a value, the control keeps what is chosen itself, starting with the value. With a function, it is
@@ -12255,6 +12272,47 @@ export declare class GridRowSelectionMixin {
     static createSelectColumn(columnOptions?: Partial<Column>): Column;
     static createSelectColumn(getMixin?: () => GridRowSelectionMixin, columnOptions?: Partial<Column>): Column;
 }
+/** Where a record is in a list that can be stepped through, see {@link RecordNavigationSource}. */
+export interface RecordPosition {
+    /** The index of the record among all the records of the list, the first one being 0, also when the list has pages. */
+    index: number;
+    /** The number of records in the list, in all its pages; null when it is not known. */
+    total: number | null;
+    /** Whether there is a record before it. */
+    hasPrevious: boolean;
+    /** Whether there is a record after it. */
+    hasNext: boolean;
+}
+/**
+ * A list of records that a dialog can step through with its previous and next record buttons, e.g. the grid or the
+ * view the dialog was opened from, see `EntityDialog.navigationSource`. `DataGrid` is one.
+ */
+export interface RecordNavigationSource {
+    /**
+     * Returns where the record with the ID is in the list, or null when it is not in the list, or the list can't be
+     * stepped through now.
+     * @param entityId - The ID of the record.
+     */
+    getRecordPosition(entityId: any): RecordPosition | null;
+    /**
+     * Returns the ID of the record before or after the one with the ID; null when there is none. It can be a promise,
+     * e.g. when the record is in another page of the list that has to be loaded first.
+     * @param entityId - The ID of the record.
+     * @param direction - -1 for the record before it, 1 for the one after it.
+     * @param lastIndex - The index the record had when it was last in the list, see `RecordPosition.index`, to step
+     * from when it is not in the list any more, e.g. as it was deleted, or does not match the filters after a save.
+     */
+    getAdjacentRecordId(entityId: any, direction: -1 | 1, lastIndex?: number): any | PromiseLike<any>;
+    /**
+     * Calls the handler whenever the records of the list change, e.g. when it is loaded again, so that the dialog
+     * shows where its record is now. Optional.
+     * @param handler - The handler.
+     * @returns A function that stops calling it.
+     */
+    subscribeRecordsChanged?(handler: () => void): () => void;
+}
+/** Whether an object is a {@link RecordNavigationSource}. */
+export declare function isRecordNavigationSource(obj: any): obj is RecordNavigationSource;
 /**
  * Options of a {@link DataGrid} that place its title and toolbar buttons outside the grid, e.g. in the header of
  * its page. Without them the grid renders its title and all of its buttons inside its own element.
@@ -12988,7 +13046,7 @@ export declare class QuickFilterBar<P extends QuickFilterBarOptions = QuickFilte
  * @typeParam TItem - Row type displayed in the grid.
  * @typeParam P - Widget props type.
  */
-export declare class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements IDataGrid, IReadOnly {
+export declare class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements IDataGrid, IReadOnly, RecordNavigationSource {
     #private;
     static [Symbol.typeInfo]: ClassTypeInfo<"Serenity.">;
     private _grid;
@@ -13390,6 +13448,22 @@ export declare class DataGrid<TItem, P = DataGridOptions> extends Widget<P> impl
      * @returns Tool button definitions.
      */
     protected getButtons(): ToolButton[];
+    /**
+     * Returns what the dialogs the grid opens for its records step through with their previous and next record
+     * buttons, see `EntityDialog.navigationSource`: the grid itself by default. A grid that returns null has dialogs
+     * without these buttons.
+     */
+    protected getRecordNavigationSource(): RecordNavigationSource | null;
+    /** The IDs of the records in the rows of the grid, without the rows of the groups and their totals. */
+    private getRecordIds;
+    /** How many records come before the ones of the page the grid shows, and how many there are in all, if known. */
+    private getRecordPaging;
+    /** @inheritdoc */
+    getRecordPosition(entityId: any): RecordPosition | null;
+    /** @inheritdoc */
+    getAdjacentRecordId(entityId: any, direction: -1 | 1, lastIndex?: number): any | PromiseLike<any>;
+    /** @inheritdoc */
+    subscribeRecordsChanged(handler: () => void): () => void;
     /**
      * Opens an edit dialog for the given entity or id.
      * @param entityOrId - Entity instance or identifier to edit.
@@ -14987,6 +15061,12 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
          * it on with a handler that can leave some dialogs out.
          */
         unsavedChangesGuard: boolean;
+        /**
+         * Whether the dialogs that have a `navigationSource`, e.g. the grid they were opened from, have previous and
+         * next record buttons that load the record before or after theirs in it. A dialog can tell it for itself by
+         * overriding `useRecordNavigation`. Default is null, which is true.
+         */
+        recordNavigation: boolean;
     };
     private static unsavedChangesGuardHandler;
     /**
@@ -15006,6 +15086,44 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
     private unsavedGuardLeave;
     private unsavedGuardMessage;
     private unsavedGuardUnload;
+    private navSource;
+    private navUnsubscribe;
+    /** The index the record last had in the navigation source, to step from when it is not there any more. */
+    private navLastIndex;
+    private navBusy;
+    /**
+     * The list of records the dialog steps through with its previous and next record buttons, e.g. the grid or the
+     * view it was opened from. An entity grid sets itself for the dialogs it opens, unless one is set already; null
+     * for a dialog without these buttons. See also `useRecordNavigation`.
+     */
+    get navigationSource(): RecordNavigationSource;
+    set navigationSource(value: RecordNavigationSource);
+    /**
+     * Whether the dialog has previous and next record buttons while it has a `navigationSource`, which is by
+     * `EntityDialog.defaultOptions.recordNavigation`, true by default; a dialog can override it for itself.
+     */
+    protected useRecordNavigation(): boolean;
+    /**
+     * Returns where the record of the dialog is in its `navigationSource`; null when it has none, does not use it,
+     * or has no record that is in it, e.g. a new one. A record that was in it and is not any more, e.g. as it does not
+     * match the filters of the grid after a save, has an index of -1, and can still be stepped from.
+     */
+    protected getRecordPosition(): RecordPosition | null;
+    /**
+     * Loads the record before or after the one of the dialog in its `navigationSource`, after its unsaved changes
+     * are discarded, if it has any, see `leaveGuarded`.
+     * @param direction - -1 for the record before it, 1 for the one after it.
+     */
+    navigateRecord(direction: -1 | 1): void;
+    /** Puts the ID of the record that was stepped to into the route of the dialog, in place of the one before. */
+    private updateRecordRoute;
+    /**
+     * Returns the button with the previous and next record buttons of the dialog, a `stepper` with where its record
+     * is in its `navigationSource` between them, e.g. "3 of 120". It is shown while the record is in a list of more
+     * than one. Like the other buttons of a dialog with its toolbar in its title bar, it is in the actions menu in a
+     * narrow one; a dialog can return it with `inActionsMenu: false` to keep it there, or return null to have none.
+     */
+    protected getRecordNavigationButton(): ToolButton | null;
     protected saveAndCloseButton: Fluent;
     protected applyChangesButton: Fluent;
     protected saveAndNewButton: Fluent;

@@ -20,6 +20,9 @@ public static class EntityDialogTexts
     public static readonly LocalText KeepEditingButton = "Keep editing";
     public static readonly LocalText UnsavedChangesMessage = "You have unsaved changes.";
     public static readonly LocalText DiscardConfirmation = "You have unsaved changes. Discard them?";
+    public static readonly LocalText PreviousRecordButton = "Previous record";
+    public static readonly LocalText NextRecordButton = "Next record";
+    public static readonly LocalText RecordPosition = "{0} of {1}";
     public static readonly LocalText NewRecordTitle = "New {0}";
     public static readonly LocalText EditRecordTitle = "Edit {0}{1}";
     public static readonly LocalText ViewRecordTitle = "View {0}{1}";

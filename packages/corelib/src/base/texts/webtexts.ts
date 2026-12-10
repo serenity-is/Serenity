@@ -63,6 +63,9 @@ namespace webTexts {
             export const KeepEditingButton: string;
             export const UnsavedChangesMessage: string;
             export const DiscardConfirmation: string;
+            export const PreviousRecordButton: string;
+            export const NextRecordButton: string;
+            export const RecordPosition: string;
             export const NewRecordTitle: string;
             export const SaveAndNewButton: string;
             export const SaveButton: string;

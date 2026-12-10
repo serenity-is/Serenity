@@ -1,0 +1,57 @@
+/* A stepper of a toolbar: one control with a border, which is a previous and a next button with a text between them,
+   e.g. "3 of 120", see the stepper type of the tool buttons and the record navigation of the entity dialogs. Its two
+   buttons are what is hovered and clicked, not the control. Shared by the Serenity and the Pro themes. */
+
+.tool-button.stepper-tool-button {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--s-button-border-color, var(--bs-border-color));
+  border-radius: var(--bs-border-radius);
+  overflow: hidden;
+  cursor: default;
+}
+
+.tool-button.stepper-tool-button:not(.disabled):hover {
+  background-color: transparent;
+}
+
+.tool-step {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(1.5rem + 2 * var(--s-input-padding-v, 0.25rem));
+  height: calc(1.5rem + 2 * var(--s-input-padding-v, 0.25rem));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tool-step:not(.disabled):hover {
+  background-color: var(--s-menu-item-hover-bg, var(--bs-tertiary-bg));
+}
+
+.tool-step:focus-visible {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: -2px;
+}
+
+.tool-step.disabled,
+.stepper-tool-button.disabled > .tool-step {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tool-step-text {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.25rem;
+  color: var(--bs-secondary-color);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

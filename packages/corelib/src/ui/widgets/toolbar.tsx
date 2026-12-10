@@ -38,6 +38,12 @@ export const CommonActionKeys = {
     KeepEditing: "keep-editing",
     /** The localization button of a dialog. */
     Localization: "localization",
+    /** The button of a dialog that loads the next record of the list it was opened from, see `EntityDialog.navigationSource`. */
+    NextRecord: "next-record",
+    /** The button of a dialog that loads the previous record of the list it was opened from. */
+    PreviousRecord: "previous-record",
+    /** The stepper of a dialog with its previous and next record buttons. */
+    RecordNavigation: "record-navigation",
     /** The refresh button of a grid. */
     Refresh: "refresh",
     /** The save and new item of the save button of a dialog, which saves and loads a new record. */
@@ -79,9 +85,9 @@ export function toolButtonKindClass(kind: ToolButtonKind): string {
  * The type of a toolbar button, see `ToolButton.type`: a `button`, a `menu` that opens a dropdown of its items, a
  * `split` button, whose main part is a button and whose arrow opens a dropdown of its items, a `toggle` button that
  * stays pressed until it is clicked again, a `switch`, or a `segmented` control, which is a row of joined buttons one
- * of which is on.
+ * of which is on, or a `stepper`, which is a previous and a next button joined with a text between them, e.g. "3 of 120".
  */
-export type ToolButtonType = "button" | "menu" | "split" | "toggle" | "switch" | "segmented";
+export type ToolButtonType = "button" | "menu" | "split" | "toggle" | "switch" | "segmented" | "stepper";
 
 /**
  * Whether a toolbar button goes into the actions menu of its toolbar, see `ToolButton.inActionsMenu`: true for
@@ -135,8 +141,16 @@ export interface ToolButtonProps {
      *
      * For a `segmented` control they are its segments: each has a {@link value}, and a title, an icon or both, and
      * can have a {@link count}, a hint, `visible` and `disabled`.
+     *
+     * For a `stepper` they are its two buttons, the previous and the next one: each has an action, an icon, a hint,
+     * which is also its title in the actions menu, an `onClick`, and can have `disabled` and a hotkey.
      */
     items?: ToolButton[];
+    /**
+     * The text between the two buttons of a `stepper`, e.g. "3 of 120". A function is called for it again when the
+     * toolbar updates its interface. A stepper without a text is only its two buttons.
+     */
+    text?: string | (() => string);
     /**
      * The value of the segment that is on for a `segmented` control, and the value of the segment for one of its
      * items. With a value, the control keeps what is chosen itself, starting with the value. With a function, it is
@@ -248,6 +262,11 @@ function toolButtonType(tb: ToolButtonProps): ToolButtonType {
 function hasToolButtonMenu(tb: ToolButtonProps): boolean {
     const type = toolButtonType(tb);
     return type === "menu" || type === "split";
+}
+
+/** The two buttons of a `stepper`. */
+function stepperItems(tb: ToolButtonProps): ToolButton[] {
+    return (tb.items ?? []).filter(x => x).slice(0, 2);
 }
 
 /** Whether a button is a toggle or a switch, which has a state. */
@@ -489,6 +508,52 @@ function ToolbarSegmented(tb: ToolButtonProps): HTMLElement {
 }
 
 /**
+ * Creates a `stepper` of a toolbar: a previous and a next button, which are `button.tool-step` elements with the
+ * actions of its two items, joined with its text between them.
+ */
+function ToolbarStepper(tb: ToolButtonProps): HTMLElement {
+    const steps = (tb.items ?? []).filter(x => x).slice(0, 2);
+    const text = <span class="tool-step-text" aria-live="polite" /> as HTMLElement;
+    const node = <div class={["tool-button stepper-tool-button", toolButtonKindClass(tb.kind), tb.cssClass]} /> as HTMLElement;
+    node.setAttribute("role", "group");
+    const label = tb.hint || (typeof tb.title === "string" ? tb.title : null);
+    label && node.setAttribute("aria-label", label);
+
+    steps.forEach((step, index) => {
+        const label = step.hint || (typeof step.title === "string" ? step.title : null);
+        const button = <button type="button" class={["tool-step", step.cssClass]} title={label} onClick={e => {
+            if (node.classList.contains("disabled") || e.currentTarget?.classList.contains("disabled")) {
+                e.preventDefault();
+                e.stopPropagation();
+                return;
+            }
+            step.onClick?.(e);
+        }}>
+            {step.icon ? <i class={toolButtonIconClass({ ...step, kind: tb.kind ?? step.kind })} /> : step.title}
+        </button> as HTMLElement;
+        label && button.setAttribute("aria-label", label);
+        bindButtonState(button, step);
+        node.append(button);
+        index === 0 && node.append(text);
+    });
+
+    const showText = () => {
+        const value = typeof tb.text === "function" ? tb.text() : tb.text;
+        text.textContent = value ?? "";
+        text.hidden = !value;
+    };
+    showText();
+    Fluent.on(node, "updateInterface", showText);
+
+    bindButtonState(node, tb);
+    if (tb.ref) {
+        tb.ref(node);
+        delete tb.ref;
+    }
+    return node;
+}
+
+/**
  * Creates the item of a button in the menu of a `menu` or `split` button, or in the actions menu of a toolbar.
  * @param tb - The button the item is of.
  * @returns The created item, a `button.dropdown-item.tool-item`.
@@ -557,6 +622,8 @@ export function ToolbarButton(tb: ToolButtonProps): HTMLElement {
     const type = toolButtonType(tb);
     if (type === "segmented")
         return ToolbarSegmented(tb);
+    if (type === "stepper")
+        return ToolbarStepper(tb);
 
     const hasMenu = type === "menu" || type === "split";
     const isSwitch = type === "switch";
@@ -756,7 +823,7 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
      */
     protected getActionElements(): HTMLElement[] {
         const result = this.getButtonElements('.tool-button');
-        result.slice().forEach(button => button.querySelectorAll<HTMLElement>(".tool-item").forEach(item => result.push(item)));
+        result.slice().forEach(button => button.querySelectorAll<HTMLElement>(".tool-item, .tool-step").forEach(item => result.push(item)));
         return result;
     }
 
@@ -825,6 +892,8 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
             const items = this.addActionsMenuItems(tb);
             if (tb.type === "segmented")
                 (this.segmentedInMenu ??= []).push(tb);
+            else if (tb.type === "stepper")
+                stepperItems(tb).forEach((step, index) => items[index] && this.bindHotkey(step, [items[index]]));
             else
                 this.bindHotkey(tb, items);
             this.syncMenus();
@@ -837,6 +906,12 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
         this.applyActionStates(button);
 
         const elements = [button];
+        // the two buttons of a stepper are found, hidden and disabled by their own actions
+        const steps = tb.type === "stepper" ? Array.from(button.querySelectorAll<HTMLElement>(":scope > .tool-step")) : [];
+        steps.forEach((el, index) => {
+            this.buttonDefs.set(el, stepperItems(tb)[index]);
+            this.applyActionStates(el);
+        });
         if (tb.items && hasToolButtonMenu(tb)) {
             const items = Array.from(button.querySelectorAll<HTMLElement>(":scope > .dropdown-menu .tool-item"));
             tb.items.filter(x => x).forEach((def, index) => {
@@ -894,7 +969,13 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
         else
             this.syncMenus();
 
-        tb.type !== "segmented" && this.bindHotkey(tb, elements);
+        if (tb.type === "stepper") {
+            // each of the two has its hotkey, for its button, or its item in the actions menu while that is shown
+            const items = elements.slice(1);
+            stepperItems(tb).forEach((step, index) => this.bindHotkey(step, [steps[index], items[index]].filter(x => x)));
+        }
+        else if (tb.type !== "segmented")
+            this.bindHotkey(tb, elements);
         return button;
     }
 
@@ -951,6 +1032,17 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
                     menu.append(...danger);
                 }
             }
+        }
+
+        if (tb.type === "stepper") {
+            // an item for each of its two buttons
+            return stepperItems(tb).map(step => {
+                const def = { ...segmentItemDef(tb, step), action: step.action, title: step.title || step.hint, hint: null as string, ref: null as any };
+                const item = appendToolbarMenuItem(menu, def);
+                this.buttonDefs.set(item, def);
+                this.applyActionStates(item);
+                return item;
+            });
         }
 
         if (tb.type === "segmented") {
@@ -1075,7 +1167,8 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
         const shown = (el: HTMLElement) => getComputedStyle(el).display !== "none" && !el.classList.contains("in-actions-menu") &&
             !(el.classList.contains("no-items") && el.classList.contains("menu-tool-button"));
         this.mouseTrap.bind(tb.hotkey, function () {
-            const target = elements.find(el => !el.classList.contains("tool-item") ? shown(el) :
+            const target = elements.find(el => el.classList.contains("tool-step") ? shown(el) && shown(el.parentElement) :
+                !el.classList.contains("tool-item") ? shown(el) :
                 shown(el) && !(el.parentElement as HTMLElement)?.hidden && shown(el.closest<HTMLElement>(".tool-button") ?? el));
             if (target) {
                 Fluent.trigger(target, "click");

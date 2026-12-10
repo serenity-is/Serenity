@@ -5,7 +5,7 @@ import { isMobileView, validateOptions } from "../../compat";
 import { IDialog } from "../../interfaces";
 import { CloseButtonAttribute, MaximizableAttribute, PanelAttribute, ResizableAttribute, StaticPanelAttribute } from "../../types/attributes";
 import { TabsExtensions } from "../helpers/tabsextensions";
-import { ToolButton, Toolbar } from "../widgets/toolbar";
+import { CommonActionKeys, ToolButton, Toolbar } from "../widgets/toolbar";
 import { Widget, WidgetProps } from "../widgets/widget";
 import { applyCssSizes, handleUIDialogResponsive } from "./basedialog-internal";
 import { DialogExtensions } from "./dialogextensions";
@@ -293,8 +293,14 @@ export class BaseDialog<P> extends Widget<P> {
         const hotkeyContext = this.domNode.closest('.ui-dialog') ??
             this.domNode.closest('.modal') ?? this.domNode;
 
+        // the previous and next record buttons stay the last ones, after the buttons a subclass added to the others
+        const buttons = this.getToolbarButtons() ?? [];
+        const navigation = buttons.findIndex(x => x?.action === CommonActionKeys.RecordNavigation);
+        if (navigation >= 0 && navigation < buttons.length - 1)
+            buttons.push(...buttons.splice(navigation, 1));
+
         this.toolbar = new Toolbar({
-            element: toolbarDiv, buttons: this.getToolbarButtons(), hotkeyContext,
+            element: toolbarDiv, buttons, hotkeyContext,
             // the buttons of a toolbar that is in the title bar are also items of its actions menu, and the style
             // sheet shows the items instead of the buttons in a narrow title bar, e.g. on a phone, where the title
             // has little room; a button with `inActionsMenu: false` stays

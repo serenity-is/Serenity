@@ -535,6 +535,12 @@ export class EntityGrid<TItem, P = DataGridOptions> extends DataGrid<TItem, P> {
 
         this.transferDialogReadOnly(dialog);
         this.routeDialog(this.getItemType(), dialog);
+
+        // the dialog steps through the records of the grid with its previous and next record buttons
+        if ("navigationSource" in dialog && (dialog as any).navigationSource == null) {
+            const source = this.getRecordNavigationSource();
+            source && ((dialog as any).navigationSource = source);
+        }
     }
 
     /**

@@ -1,11 +1,12 @@
-import { Authorization, ButtonTexts, DeleteRequest, DeleteResponse, EntityDialogTexts, Fluent, LanguageList, RetrieveColumnSelection, RetrieveRequest, RetrieveResponse, SaveRequest, SaveResponse, ServiceOptions, TranslationConfig, UndeleteRequest, UndeleteResponse, confirmDialog, getInstanceType, getTypeFullName, localText, notifySuccess, nsSerenity, serviceCall, stringFormat, type PropertyItem, type PropertyItemsData, nowOrThen, type RenderableContent } from "../../base";
+import { Authorization, ButtonTexts, commonIcons, DeleteRequest, DeleteResponse, EntityDialogTexts, Fluent, LanguageList, RetrieveColumnSelection, RetrieveRequest, RetrieveResponse, SaveRequest, SaveResponse, ServiceOptions, TranslationConfig, UndeleteRequest, UndeleteResponse, confirmDialog, getInstanceType, getTypeFullName, localText, notifySuccess, nsSerenity, serviceCall, stringFormat, type PropertyItem, type PropertyItemsData, nowOrThen, type RenderableContent } from "../../base";
 import { PubSub } from "../../base/pubsub";
-import { ValidationHelper, canLoadScriptData, getFormData, getFormDataAsync, validatorAbortHandler } from "../../compat";
+import { Router, ValidationHelper, canLoadScriptData, getFormData, getFormDataAsync, validatorAbortHandler } from "../../compat";
 import { IEditDialog, IReadOnly } from "../../interfaces";
 import { DataChangeInfo } from "../../types";
 import { Attributes } from "../../types/attributes";
 import { IRowDefinition } from "../datagrid/irowdefinition";
 import { EditorUtils } from "../editors/editorutils";
+import type { RecordNavigationSource, RecordPosition } from "../helpers/recordnavigationsource";
 import { SubDialogHelper } from "../helpers/subdialoghelper";
 import { TabsExtensions } from "../helpers/tabsextensions";
 import { PropertyGrid, PropertyGridMode, PropertyGridOptions } from "../widgets/propertygrid";
@@ -74,7 +75,13 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
          * `useUnsavedChangesGuard`. Default is null, which is false. `EntityDialog.enableUnsavedChangesGuard` turns
          * it on with a handler that can leave some dialogs out.
          */
-        unsavedChangesGuard: null as boolean
+        unsavedChangesGuard: null as boolean,
+        /**
+         * Whether the dialogs that have a `navigationSource`, e.g. the grid they were opened from, have previous and
+         * next record buttons that load the record before or after theirs in it. A dialog can tell it for itself by
+         * overriding `useRecordNavigation`. Default is null, which is true.
+         */
+        recordNavigation: null as boolean
     };
 
     private static unsavedChangesGuardHandler: (args: UnsavedChangesGuardArgs) => void;
@@ -104,6 +111,143 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
     declare private unsavedGuardLeave: () => void;
     declare private unsavedGuardMessage: HTMLElement;
     declare private unsavedGuardUnload: (e: BeforeUnloadEvent) => void;
+
+    declare private navSource: RecordNavigationSource;
+    declare private navUnsubscribe: () => void;
+    /** The index the record last had in the navigation source, to step from when it is not there any more. */
+    declare private navLastIndex: number;
+    declare private navBusy: boolean;
+
+    /**
+     * The list of records the dialog steps through with its previous and next record buttons, e.g. the grid or the
+     * view it was opened from. An entity grid sets itself for the dialogs it opens, unless one is set already; null
+     * for a dialog without these buttons. See also `useRecordNavigation`.
+     */
+    public get navigationSource(): RecordNavigationSource {
+        return this.navSource ?? null;
+    }
+
+    public set navigationSource(value: RecordNavigationSource) {
+        if (this.navSource === value)
+            return;
+        this.navUnsubscribe?.();
+        this.navUnsubscribe = null;
+        this.navSource = value;
+        this.navLastIndex = null;
+        if (value?.subscribeRecordsChanged)
+            this.navUnsubscribe = value.subscribeRecordsChanged(() => this.domNode && this.toolbar?.updateInterface());
+        this.domNode && this.toolbar?.updateInterface();
+    }
+
+    /**
+     * Whether the dialog has previous and next record buttons while it has a `navigationSource`, which is by
+     * `EntityDialog.defaultOptions.recordNavigation`, true by default; a dialog can override it for itself.
+     */
+    protected useRecordNavigation(): boolean {
+        return EntityDialog.defaultOptions.recordNavigation ?? true;
+    }
+
+    /**
+     * Returns where the record of the dialog is in its `navigationSource`; null when it has none, does not use it,
+     * or has no record that is in it, e.g. a new one. A record that was in it and is not any more, e.g. as it does not
+     * match the filters of the grid after a save, has an index of -1, and can still be stepped from.
+     */
+    protected getRecordPosition(): RecordPosition | null {
+        if (!this.navSource || !this.isEditMode() || !this.useRecordNavigation())
+            return null;
+
+        const position = this.navSource.getRecordPosition(this.entityId);
+        if (position) {
+            this.navLastIndex = position.index;
+            return position.total != null && position.total <= 1 ? null : position;
+        }
+
+        return this.navLastIndex == null ? null : { index: -1, total: null, hasPrevious: true, hasNext: true };
+    }
+
+    /**
+     * Loads the record before or after the one of the dialog in its `navigationSource`, after its unsaved changes
+     * are discarded, if it has any, see `leaveGuarded`.
+     * @param direction - -1 for the record before it, 1 for the one after it.
+     */
+    public navigateRecord(direction: -1 | 1): void {
+        const source = this.navSource;
+        if (!source || this.navBusy || !this.isEditMode() || !this.useRecordNavigation())
+            return;
+
+        this.leaveGuarded(() => {
+            if (this.navBusy || !this.domNode)
+                return;
+            this.navBusy = true;
+            const done = () => { this.navBusy = false; };
+            const previousId = this.entityId;
+            Promise.resolve(source.getAdjacentRecordId(previousId, direction, this.navLastIndex)).then((id): any => {
+                if (id == null || !this.domNode)
+                    return done();
+                if (this.navLastIndex != null && source.getRecordPosition(id) == null)
+                    this.navLastIndex = Math.max(this.navLastIndex + direction, 0);
+                return this.loadById(id, () => {
+                    done();
+                    this.updateRecordRoute();
+                }, done);
+            }).then(null, done);
+        });
+    }
+
+    /** Puts the ID of the record that was stepped to into the route of the dialog, in place of the one before. */
+    private updateRecordRoute(): void {
+        const node = this.domNode?.dataset.qroute != null ? this.domNode : this.domNode?.closest<HTMLElement>("[data-qroute]");
+        const route = node?.dataset.qroute;
+        if (!route || this.entityId == null)
+            return;
+
+        // the route of an edit dialog, which may come after the ID of its grid, or an item type, e.g. "Grid@edit/5"
+        const updated = route.replace(/(^|[@\/])edit\/[^@]*$/, (_, before) => before + "edit/" + this.entityId);
+        if (updated === route)
+            return;
+
+        node.dataset.qroute = updated;
+        Router?.replaceLast?.(updated);
+    }
+
+    /**
+     * Returns the button with the previous and next record buttons of the dialog, a `stepper` with where its record
+     * is in its `navigationSource` between them, e.g. "3 of 120". It is shown while the record is in a list of more
+     * than one. Like the other buttons of a dialog with its toolbar in its title bar, it is in the actions menu in a
+     * narrow one; a dialog can return it with `inActionsMenu: false` to keep it there, or return null to have none.
+     */
+    protected getRecordNavigationButton(): ToolButton | null {
+        return {
+            type: "stepper",
+            action: CommonActionKeys.RecordNavigation,
+            cssClass: "record-navigation-button",
+            visible: () => this.getRecordPosition() != null,
+            text: () => {
+                const position = this.getRecordPosition();
+                if (!position || position.index < 0)
+                    return null;
+                return position.total == null ? "" + (position.index + 1) :
+                    stringFormat(EntityDialogTexts.RecordPosition, position.index + 1, position.total);
+            },
+            items: [{
+                action: CommonActionKeys.PreviousRecord,
+                cssClass: "previous-record-button",
+                icon: commonIcons.previous,
+                hint: EntityDialogTexts.PreviousRecordButton,
+                hotkey: "alt+pageup",
+                disabled: () => !this.getRecordPosition()?.hasPrevious,
+                onClick: () => this.navigateRecord(-1)
+            }, {
+                action: CommonActionKeys.NextRecord,
+                cssClass: "next-record-button",
+                icon: commonIcons.next,
+                hint: EntityDialogTexts.NextRecordButton,
+                hotkey: "alt+pagedown",
+                disabled: () => !this.getRecordPosition()?.hasNext,
+                onClick: () => this.navigateRecord(1)
+            }]
+        };
+    }
 
     declare protected saveAndCloseButton: Fluent;
     declare protected applyChangesButton: Fluent;
@@ -217,6 +361,9 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         }
         delete this.unsavedGuardLeave;
         delete this.unsavedGuardMessage;
+        this.navUnsubscribe?.();
+        delete this.navUnsubscribe;
+        delete this.navSource;
         this.onAfterLoadEntity?.clear();
         this.propertyGrid?.destroy();
         delete this.propertyGrid;
@@ -1283,6 +1430,12 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         const buttons = EntityDialog.prototype.getEntityToolbarButtons.call(this) as ToolButton[];
         const save = buttons.find(x => x.action === CommonActionKeys.SaveAndClose);
         const apply = buttons.find(x => x.action === CommonActionKeys.ApplyChanges);
+        // the previous and next record buttons are the last ones, before the actions menu
+        const navigation = this.getRecordNavigationButton?.();
+        if (navigation) {
+            !this.useButtonPlacement?.() && (navigation.separator ??= true);
+            buttons.push(navigation);
+        }
         if (this.useButtonPlacement?.()) {
             // save and apply changes are in the footer after a cancel button, save as the primary button, and
             // delete is the last item of the actions menu
