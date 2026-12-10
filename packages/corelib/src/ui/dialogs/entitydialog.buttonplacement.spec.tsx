@@ -93,6 +93,64 @@ describe("EntityDialog button placement", () => {
     });
 });
 
+describe("EntityDialog toolbar in a narrow title bar", () => {
+    class StayingDialog extends PlacedDialog {
+        protected override getToolbarButtons() {
+            return [...super.getToolbarButtons(),
+                { title: "Ship", action: "ship", inActionsMenu: false as const },
+                { title: "Invoice", action: "invoice" }];
+        }
+    }
+
+    function mockWidth(width: number) {
+        return vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (this: HTMLElement) {
+            return this.matches(".panel-titlebar, .modal-header") ? width : 0;
+        });
+    }
+
+    const inToolbar = (dialog: PlacedDialog, action: string) =>
+        dialog.tb.domNode.querySelector<HTMLElement>(`div.tool-button[data-action='${action}']`);
+
+    it("keeps the buttons in a wide title bar", async () => {
+        EntityDialog.defaultOptions.buttonPlacement = true;
+        mockWidth(900);
+        const dialog = await new StayingDialog({}).initAsync();
+        dialog.dialogOpen(true);
+        const titlebar = dialog.domNode.closest(".s-Panel").querySelector(".panel-titlebar");
+        expect(titlebar.classList.contains("s-narrow-header")).toBe(false);
+        expect(inToolbar(dialog, "invoice").classList.contains("in-actions-menu")).toBe(false);
+        expect(inToolbar(dialog, "ship").classList.contains("in-actions-menu")).toBe(false);
+        dialog.destroy();
+    });
+
+    it("moves them into the actions menu in a narrow one, except those with inActionsMenu false", async () => {
+        EntityDialog.defaultOptions.buttonPlacement = true;
+        mockWidth(400);
+        const dialog = await new StayingDialog({}).initAsync();
+        dialog.dialogOpen(true);
+        const titlebar = dialog.domNode.closest(".s-Panel").querySelector(".panel-titlebar");
+        expect(titlebar.classList.contains("s-narrow-header")).toBe(true);
+        expect(inToolbar(dialog, "invoice").classList.contains("in-actions-menu")).toBe(true);
+        expect(inToolbar(dialog, "ship").classList.contains("in-actions-menu")).toBe(false);
+        const item = dialog.tb.domNode.querySelector<HTMLElement>(".actions-menu-button .tool-item[data-action='invoice']");
+        expect(item).not.toBeNull();
+        expect((item.parentElement as HTMLElement).hidden).toBe(false);
+        expect(dialog.tb.domNode.querySelector(".actions-menu-button .tool-item[data-action='ship']")).toBeNull();
+        // the buttons of the footer stay where they are
+        expect(dialog.footer.querySelector(".save-and-close-button").classList.contains("in-actions-menu")).toBe(false);
+        dialog.destroy();
+    });
+
+    it("leaves the toolbar above the form as it is", async () => {
+        mockWidth(400);
+        const dialog = await new StayingDialog({}).initAsync();
+        dialog.dialogOpen(true);
+        expect(inToolbar(dialog, "invoice").classList.contains("in-actions-menu")).toBe(false);
+        expect(dialog.tb.domNode.querySelector(".actions-menu-button")).toBeNull();
+        dialog.destroy();
+    });
+});
+
 describe("dialog title content and subtitle", () => {
     class TitledDialog extends PlacedDialog {
         sub: any = null;

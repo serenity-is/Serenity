@@ -673,6 +673,12 @@ export interface ToolbarOptions {
      */
     inActionsMenu?: (tb: ToolButton) => ToolButtonInActionsMenu | null | undefined;
     /**
+     * The width the buttons that are `inActionsMenu` below a width are compared with, instead of the width of the
+     * toolbar, e.g. the width of the title bar of a dialog for a toolbar that is in it, which is only as wide as its
+     * buttons there. Call `updateActionsMenu` when that width changes.
+     */
+    availableWidth?: () => number;
+    /**
      * Changes the button of the actions menu, e.g. its `icon`, which is `commonIcons.moreActions`, its `hint` or
      * `title`, or its `kind`.
      */
@@ -966,6 +972,8 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
 
     /** The width the buttons that are `inActionsMenu` below a width are compared with, which is the one of the toolbar. */
     protected getAvailableWidth(): number {
+        if (this.options.availableWidth)
+            return this.options.availableWidth() ?? 0;
         return this.domNode?.offsetWidth ?? 0;
     }
 

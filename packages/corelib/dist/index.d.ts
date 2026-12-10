@@ -9433,6 +9433,12 @@ export interface ToolbarOptions {
      */
     inActionsMenu?: (tb: ToolButton) => ToolButtonInActionsMenu | null | undefined;
     /**
+     * The width the buttons that are `inActionsMenu` below a width are compared with, instead of the width of the
+     * toolbar, e.g. the width of the title bar of a dialog for a toolbar that is in it, which is only as wide as its
+     * buttons there. Call `updateActionsMenu` when that width changes.
+     */
+    availableWidth?: () => number;
+    /**
      * Changes the button of the actions menu, e.g. its `icon`, which is `commonIcons.moreActions`, its `hint` or
      * `title`, or its `kind`.
      */
@@ -9706,6 +9712,13 @@ export declare class BaseDialog<P> extends Widget<P> {
      * Initializes the toolbar from the Toolbar element.
      */
     protected initToolbar(): void;
+    /**
+     * The width of the title bar of a dialog below which it is narrow: it gets the `s-narrow-header` class, and the
+     * buttons of the toolbar in it go into its actions menu, except the ones with `inActionsMenu: false`, which the
+     * Pro theme shows on a line of their own under the title then.
+     */
+    static narrowHeaderWidth: number;
+    private headerObserver;
     /**
      * Puts the buttons whose `placement` is `footer` into the footer of the dialog, and the toolbar into its title
      * bar if {@link useButtonPlacement} tells so. It is called once, when the dialog is created, as a modal or a panel.
