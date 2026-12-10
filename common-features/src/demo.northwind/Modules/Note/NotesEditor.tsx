@@ -96,7 +96,7 @@ export class NotesEditor<P = {}> extends EditorWidget<P>
             this.updateContent();
             this.set_isDirty(true);
             this.onChange && this.onChange();
-        });
+        }, { defaultButton: "no" });
     }
 
     public get value() {

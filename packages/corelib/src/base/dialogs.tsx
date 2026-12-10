@@ -36,6 +36,13 @@ export interface DialogButton {
      * If set and the click handler does not call `preventDefault()` / return `false`, the dialog closes automatically.
      */
     result?: string;
+    /**
+     * Whether this is the default button of the dialog, which has the focus when the dialog opens, so that Enter or
+     * Space presses it. The first button that has it set is the one. The message dialogs, e.g. `alertDialog` and
+     * `confirmDialog`, make their first button the default when none of their buttons has it set; for a confirmation
+     * of something that can't be undone, see {@link ConfirmDialogOptions.defaultButton}.
+     */
+    default?: boolean;
 }
 
 /**
@@ -663,7 +670,11 @@ export class Dialog {
         if (opt.providerOptions)
             uiOpt = Object.assign(uiOpt, opt.providerOptions("uidialog", omitUndefined(opt)));
 
-        getjQuery()?.(this.el).dialog(uiOpt);
+        const $ = getjQuery();
+        // jQuery UI focuses the first button itself, which may not be the default one
+        if (opt.buttons?.some(x => x.default))
+            $?.(this.el).on("dialogopen", () => focusDefaultButton(this.el.closest<HTMLElement>(".ui-dialog")));
+        $?.(this.el).dialog(uiOpt);
     }
 
 
@@ -753,6 +764,8 @@ function dialogButtonToBS(x: DialogButton): HTMLButtonElement {
     if (x.hint)
         button.setAttribute("title", x.hint);
     button.innerHTML = html;
+    if (x.default)
+        button.dataset.dialogDefault = "true";
     return button;
 }
 
@@ -767,6 +780,8 @@ function dialogButtonToUI(x: DialogButton): any {
     } as any;
     if (x.cssClass)
         button.cssClass = x.cssClass;
+    if (x.default)
+        button["data-dialog-default"] = "true";
     return button;
 }
 
@@ -785,7 +800,8 @@ export function okDialogButton(opt?: DialogButton): DialogButton {
         text: opt?.text != void 0 ? opt.text : DialogTexts.OkButton,
         cssClass: opt?.cssClass != void 0 ? opt.cssClass : 'btn-info',
         result: opt?.result != void 0 ? opt.result : 'ok',
-        click: opt?.click
+        click: opt?.click,
+        default: opt?.default
     }
 }
 
@@ -799,7 +815,8 @@ export function yesDialogButton(opt?: DialogButton): DialogButton {
         text: opt?.text != void 0 ? opt.text : DialogTexts.YesButton,
         cssClass: opt?.cssClass != void 0 ? opt.cssClass : 'btn-primary',
         result: opt?.result != void 0 ? opt.result : 'yes',
-        click: opt?.click
+        click: opt?.click,
+        default: opt?.default
     }
 }
 
@@ -813,7 +830,8 @@ export function noDialogButton(opt?: DialogButton): DialogButton {
         text: opt?.text != void 0 ? opt.text : DialogTexts.NoButton,
         cssClass: opt?.cssClass != void 0 ? opt.cssClass : isBS5Plus() ? 'btn-danger' : 'btn-default',
         result: opt?.result != void 0 ? opt.result : 'no',
-        click: opt?.click
+        click: opt?.click,
+        default: opt?.default
     }
 }
 
@@ -827,7 +845,8 @@ export function cancelDialogButton(opt?: DialogButton): DialogButton {
         text: opt?.text != void 0 ? opt.text : DialogTexts.CancelButton,
         cssClass: opt?.cssClass != void 0 ? opt.cssClass : isBS5Plus() ? 'btn-secondary' : 'btn-default',
         result: opt?.result != void 0 ? opt.result : 'cancel',
-        click: opt?.click
+        click: opt?.click,
+        default: opt?.default
     }
 }
 
@@ -1133,6 +1152,10 @@ function createMessageDialog(opt: {
         options.buttons = opt.getButtons();
     }
 
+    // Enter presses the first button of a message, unless its buttons tell which one, or that none does
+    if (options.buttons.length && !options.buttons.some(x => x.default != null))
+        options.buttons[0] = { ...options.buttons[0], default: true };
+
     if (options.providerOptions === void 0) {
         options.providerOptions = (type) => {
             if (type === "uidialog") {
@@ -1189,6 +1212,12 @@ export interface ConfirmDialogOptions extends MessageDialogOptions {
     onCancel?: () => void;
     /** Callback invoked when the No button is clicked. */
     onNo?: () => void;
+    /**
+     * The button that has the focus when the dialog opens, so that Enter or Space presses it: `"yes"` by default.
+     * Pass `"no"`, or `"cancel"` with `cancelButton`, for a confirmation of something that can't be undone, e.g. a
+     * delete, so that a key pressed by habit does not do it.
+     */
+    defaultButton?: "yes" | "no" | "cancel";
 }
 
 /**
@@ -1212,9 +1241,11 @@ export function confirmDialog(message: RenderableContent, onYes: () => void, opt
         cssClass: "s-ConfirmDialog",
         title: DialogTexts.ConfirmationTitle,
         getButtons: () => {
-            let buttons = [yesDialogButton({ click: onYes }), noDialogButton({ click: options?.onNo })];
+            const def = options?.defaultButton === "cancel" && !options.cancelButton ? "no" : (options?.defaultButton ?? "yes");
+            let buttons = [yesDialogButton({ click: onYes, default: def === "yes" }),
+                noDialogButton({ click: options?.onNo, default: def === "no" })];
             if (options?.cancelButton)
-                buttons.push(cancelDialogButton({ click: options?.onCancel }));
+                buttons.push(cancelDialogButton({ click: options?.onCancel, default: def === "cancel" }));
             return buttons;
         },
         native: (msg) => {
@@ -1224,7 +1255,7 @@ export function confirmDialog(message: RenderableContent, onYes: () => void, opt
                 return 'yes';
             }
             else {
-                options?.onNo();
+                options?.onNo?.();
                 return result === false ? "no" : "";
             }
         }
@@ -1405,11 +1436,30 @@ function stackModal(modal: HTMLElement) {
         backdrop.style.zIndex = String(top + 5);
 }
 
+/**
+ * Gives the focus to the default button of a dialog that was opened, see `DialogButton.default`, unless something
+ * in the dialog that is typed in has it, e.g. an input the dialog focused itself.
+ */
+function focusDefaultButton(dialog: HTMLElement): void {
+    const button = dialog?.querySelector<HTMLElement>(
+        ".modal-footer [data-dialog-default], .ui-dialog-buttonpane [data-dialog-default]");
+    if (!button || (button as HTMLButtonElement).disabled)
+        return;
+    const active = document.activeElement as HTMLElement;
+    if (active && active !== dialog && dialog.contains(active) &&
+        (active.matches("input, select, textarea") || active.isContentEditable))
+        return;
+    try {
+        button.focus();
+    } catch { }
+}
+
 const modalShown = (e: Event) => {
     const body = Dialog.getInstance(e.target as HTMLElement)?.getContentNode();
     if (body) {
         Fluent.trigger(body, "modalopen");
     }
+    focusDefaultButton(e.target as HTMLElement);
 }
 
 const modalHide = (e: Event) => {

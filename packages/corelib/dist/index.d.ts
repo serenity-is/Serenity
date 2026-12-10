@@ -1177,6 +1177,13 @@ export interface DialogButton {
      * If set and the click handler does not call `preventDefault()` / return `false`, the dialog closes automatically.
      */
     result?: string;
+    /**
+     * Whether this is the default button of the dialog, which has the focus when the dialog opens, so that Enter or
+     * Space presses it. The first button that has it set is the one. The message dialogs, e.g. `alertDialog` and
+     * `confirmDialog`, make their first button the default when none of their buttons has it set; for a confirmation
+     * of something that can't be undone, see {@link ConfirmDialogOptions.defaultButton}.
+     */
+    default?: boolean;
 }
 /**
  * Identifies the underlying UI provider that backs a {@link Dialog} instance.
@@ -1559,6 +1566,12 @@ export interface ConfirmDialogOptions extends MessageDialogOptions {
     onCancel?: () => void;
     /** Callback invoked when the No button is clicked. */
     onNo?: () => void;
+    /**
+     * The button that has the focus when the dialog opens, so that Enter or Space presses it: `"yes"` by default.
+     * Pass `"no"`, or `"cancel"` with `cancelButton`, for a confirmation of something that can't be undone, e.g. a
+     * delete, so that a key pressed by habit does not do it.
+     */
+    defaultButton?: "yes" | "no" | "cancel";
 }
 /**
  * Displays a confirmation dialog with Yes / No (and optional Cancel) buttons.
@@ -4575,7 +4588,9 @@ declare namespace webTexts {
             const RecordPosition: string;
             const NewRecordTitle: string;
             const SaveAndNewButton: string;
+            const SaveAndNextButton: string;
             const SaveButton: string;
+            const SaveHotkeyHint: string;
             const SaveSuccessMessage: string;
             const UndeleteButton: string;
             const UndeleteConfirmation: string;
@@ -9241,6 +9256,8 @@ export declare const CommonActionKeys: {
     readonly Refresh: "refresh";
     /** The save and new item of the save button of a dialog, which saves and loads a new record. */
     readonly SaveAndNew: "save-and-new";
+    /** The save and next item of the save button of a dialog, which saves and loads the next record of the list it was opened from. */
+    readonly SaveAndNext: "save-and-next";
     /** The save button of a dialog, which saves and closes the dialog. */
     readonly SaveAndClose: "save-and-close";
     /** The select all button of a grid with row selection. */
@@ -9380,9 +9397,15 @@ export interface ToolButtonProps {
  * and separator support.
  */
 export interface ToolButton extends ToolButtonProps {
-    /** Optional hotkey binding (e.g. "ctrl+s"). */
-    hotkey?: string;
-    /** Whether the browser's default hotkey behavior should be allowed. */
+    /**
+     * Optional hotkey binding, e.g. "alt+n", or several for the same button, e.g. ["mod+s", "alt+a"], of which the
+     * first is the one to tell users. "mod" is Ctrl, or Command on a Mac.
+     */
+    hotkey?: string | string[];
+    /**
+     * Whether what the browser does for the hotkey is allowed when the button is clicked by it, e.g. its save dialog
+     * for Ctrl+S, which is prevented otherwise.
+     */
     hotkeyAllowDefault?: boolean;
     /** Optional context element to which the hotkey is bound. */
     hotkeyContext?: any;
@@ -14977,7 +15000,7 @@ export declare class EntityLocalizer {
 /**
  * Identifies how a save operation was initiated.
  */
-export type SaveInitiator = "save-and-close" | "apply-changes" | "save-and-new";
+export type SaveInitiator = "save-and-close" | "apply-changes" | "save-and-new" | "save-and-next";
 /**
  * Creates a toolbar button that saves the entity and closes the dialog.
  * @param opt - Optional overrides merged into the button definition.
@@ -15002,6 +15025,13 @@ export declare function cancelToolButton(opt?: ToolButton): ToolButton;
  * @returns Tool button definition.
  */
 export declare function saveAndNewToolButton(opt?: ToolButton): ToolButton;
+/**
+ * Creates the item of the save button that saves the entity and loads the next one of the list the dialog was
+ * opened from, see `saveSplitToolButton` and `EntityDialog.navigationSource`.
+ * @param opt - Optional overrides merged into the button definition.
+ * @returns Tool button definition.
+ */
+export declare function saveAndNextToolButton(opt?: ToolButton): ToolButton;
 /**
  * Makes a save button a split button, whose arrow opens the other ways of saving, e.g. the apply changes button as
  * its "Save & Keep Open" item. An item that has a hint and no title, like the apply changes button, has its hint
@@ -15105,6 +15135,8 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
     private unsavedGuardUsed;
     /** What the dialog would save, as it was when its record was loaded, see `hasUnsavedChanges`. */
     private unsavedGuardState;
+    private unsavedGuardChecks;
+    private unsavedGuardLeaving;
     /** Whether the guard of the unsaved changes is shown in the footer. */
     private unsavedGuardShown;
     /** What "Discard changes" does instead of closing the dialog, see `leaveGuarded`. */
@@ -15140,6 +15172,8 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
      * @param direction - -1 for the record before it, 1 for the one after it.
      */
     navigateRecord(direction: -1 | 1): void;
+    /** Steps to a record like {@link navigateRecord}, and calls `stayed` when the dialog is left with its record. */
+    private navigateRecordOr;
     /** Puts the ID of the record that was stepped to into the route of the dialog, in place of the one before. */
     private updateRecordRoute;
     /**
@@ -15152,6 +15186,9 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
     protected saveAndCloseButton: Fluent;
     protected applyChangesButton: Fluent;
     protected saveAndNewButton: Fluent;
+    protected saveAndNextButton: Fluent;
+    /** The hint of the hotkey of the save button in the footer; null when the dialog has none. */
+    private saveHotkeyHint;
     /** A copy of the entity the dialog was opened with for a new record, which "Save & New" loads again. */
     private newEntityTemplate;
     /** Set by a dialog that opens this one to clone its record, whose values are not those of a new record. */
@@ -15405,6 +15442,15 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
      */
     hasUnsavedChanges(): boolean;
     /**
+     * Adds a check of something that is edited in the dialog outside its form and saved on its own, e.g. a note that
+     * is being written in a tab: while it returns true, the dialog has unsaved changes, see `hasUnsavedChanges`, also
+     * right after its record is saved, and in view mode. It is only asked in a dialog that uses the guard, see
+     * `useUnsavedChangesGuard`.
+     * @param check - Returns whether there is something that would be lost.
+     */
+    addUnsavedChangesCheck(check: () => boolean): void;
+    private hasOtherUnsavedChanges;
+    /**
      * Runs an action that leaves the record of the dialog, e.g. one that loads another record into it: at once when
      * there are no unsaved changes, and otherwise when "Discard changes" of the guard is clicked.
      * @param leave - The action; null closes the dialog.
@@ -15631,6 +15677,23 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
      * @returns Tool button definitions.
      */
     protected getToolbarButtons(): ToolButton[];
+    /**
+     * Whether the dialog offers "Save & Next" in the split save button, which saves its record and loads the next
+     * one of its `navigationSource`: while it edits a record that has one after it there. Override to return false
+     * for a dialog that should not have it.
+     */
+    protected canSaveAndNext(): boolean;
+    /**
+     * Returns the hint that tells the hotkey of the save button beside the buttons in the footer, e.g. "Ctrl Enter
+     * to save", for a dialog that has its save button there, see `useButtonPlacement`. It is asked once, when the
+     * interface of the dialog is first updated, and is hidden while the record can't be saved. Override to return
+     * null for a dialog without the hint, or something else to tell.
+     * @param hotkey - The hotkey of the save button, e.g. "mod+enter"; the first one when it has several, and null
+     * when it has none.
+     */
+    protected getSaveHotkeyHint(hotkey: string): RenderableContent;
+    /** Creates the hint of the hotkey of the save button when it is first needed, and shows or hides it. */
+    private updateSaveHotkeyHint;
     private getEntityToolbarButtons;
     /**
      * Returns a clone of the current entity with identity and state fields removed.
@@ -15818,16 +15881,36 @@ export interface DialogAddonContext {
     entity: any;
     /** The options of the addon, with the placeholders of the fields of the record filled. */
     options: Record<string, any>;
+    /**
+     * Shows a count beside the title of the tab of the addon, e.g. how many notes the record has, or removes it with
+     * null or zero. It does nothing for an addon that is not a tab.
+     */
+    setCount(count: number | null): void;
 }
 /** A component that an addon shows in a tab or a dialog. */
 export interface DialogAddonComponent {
     /** Called when the dialog loads another record, e.g. the next one, to show it. */
     update?(context: DialogAddonContext): void;
+    /**
+     * Whether it has something that is written but not saved, e.g. a note that is not added yet. The dialog then asks
+     * before it is closed or another record is loaded, as it does for the unsaved changes of its form, when it uses
+     * the unsaved changes guard.
+     */
+    hasUnsavedChanges?(): boolean;
     /** Called when the dialog is closed. */
     destroy?(): void;
 }
 /** Creates a component in its host element, e.g. the pane of a tab. */
 export type DialogAddonFactory = (host: HTMLElement, context: DialogAddonContext) => DialogAddonComponent | void;
+/** More about a component of an addon, see {@link DialogAddons.registerComponent}. */
+export interface DialogAddonComponentOptions {
+    /**
+     * Gives the count that is shown beside the title of the tab of the addon before the tab is opened, e.g. how many
+     * notes the record has. It is asked for every record that the dialog loads, until the tab is opened and its
+     * component is created, which then sets the count itself, see {@link DialogAddonContext.setCount}.
+     */
+    count?: (context: DialogAddonContext) => number | null | PromiseLike<number | null>;
+}
 /** Gives the addons of the dialogs of an entity type, e.g. by asking the server. */
 export type DialogAddonSource = (entityType: string) => DialogAddon[] | PromiseLike<DialogAddon[]>;
 /** The arguments of the handler of {@link DialogAddons.enableAutoRegister}, which can change or cancel an addon. */
@@ -15849,8 +15932,9 @@ export declare namespace DialogAddons {
      * Registers a component that an addon shows, by the key that the addon gives in `Component`.
      * @param key - The key, e.g. "Serenity.Pro.Extensions.AuditHistory".
      * @param factory - Creates the component in its host element.
+     * @param options - More about the component, e.g. the count that its tab shows before it is opened.
      */
-    function registerComponent(key: string, factory: DialogAddonFactory): void;
+    function registerComponent(key: string, factory: DialogAddonFactory, options?: DialogAddonComponentOptions): void;
     /**
      * Adds a source of the addons of the dialogs, e.g. one that asks the server. A key that two sources give is taken
      * from the first one.

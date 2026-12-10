@@ -14,7 +14,7 @@ import { CommonActionKeys, ToolButton } from "../widgets/toolbar";
 import { Widget, WidgetProps } from "../widgets/widget";
 import { BaseDialog } from "./basedialog";
 import { EntityLocalizer, EntityLocalizerOptions } from "./entitylocalizer";
-import { SaveInitiator, applyChangesToolButton, cloneToolButton, deleteToolButton, editToolButton, cancelToolButton, localizationToolButton, saveAndCloseToolButton, saveAndNewToolButton, saveSplitToolButton, undeleteToolButton } from "./entitytoolbuttons";
+import { SaveInitiator, applyChangesToolButton, cloneToolButton, deleteToolButton, editToolButton, cancelToolButton, localizationToolButton, saveAndCloseToolButton, saveAndNewToolButton, saveAndNextToolButton, saveSplitToolButton, undeleteToolButton } from "./entitytoolbuttons";
 
 /**
  * Runs a callback that expects the entity to be loaded: at once, or for a dialog that defers its initialization and is
@@ -105,6 +105,8 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
 
     /** What the dialog would save, as it was when its record was loaded, see `hasUnsavedChanges`. */
     declare private unsavedGuardState: string;
+    declare private unsavedGuardChecks: (() => boolean)[];
+    declare private unsavedGuardLeaving: boolean;
     /** Whether the guard of the unsaved changes is shown in the footer. */
     declare private unsavedGuardShown: boolean;
     /** What "Discard changes" does instead of closing the dialog, see `leaveGuarded`. */
@@ -171,15 +173,25 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
      * @param direction - -1 for the record before it, 1 for the one after it.
      */
     public navigateRecord(direction: -1 | 1): void {
+        this.navigateRecordOr(direction, null);
+    }
+
+    /** Steps to a record like {@link navigateRecord}, and calls `stayed` when the dialog is left with its record. */
+    private navigateRecordOr(direction: -1 | 1, stayed: () => void): void {
         const source = this.navSource;
-        if (!source || this.navBusy || !this.isEditMode() || !this.useRecordNavigation())
+        if (!source || this.navBusy || !this.isEditMode() || !this.useRecordNavigation()) {
+            stayed?.();
             return;
+        }
 
         this.leaveGuarded(() => {
             if (this.navBusy || !this.domNode)
                 return;
             this.navBusy = true;
-            const done = () => { this.navBusy = false; };
+            const done = () => {
+                this.navBusy = false;
+                this.domNode && stayed?.();
+            };
             const previousId = this.entityId;
             Promise.resolve(source.getAdjacentRecordId(previousId, direction, this.navLastIndex)).then((id): any => {
                 if (id == null || !this.domNode)
@@ -187,7 +199,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
                 if (this.navLastIndex != null && source.getRecordPosition(id) == null)
                     this.navLastIndex = Math.max(this.navLastIndex + direction, 0);
                 return this.loadById(id, () => {
-                    done();
+                    this.navBusy = false;
                     this.updateRecordRoute();
                 }, done);
             }).then(null, done);
@@ -252,6 +264,9 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
     declare protected saveAndCloseButton: Fluent;
     declare protected applyChangesButton: Fluent;
     declare protected saveAndNewButton: Fluent;
+    declare protected saveAndNextButton: Fluent;
+    /** The hint of the hotkey of the save button in the footer; null when the dialog has none. */
+    declare private saveHotkeyHint: HTMLElement;
     /** A copy of the entity the dialog was opened with for a new record, which "Save & New" loads again. */
     declare private newEntityTemplate: TItem;
     /** Set by a dialog that opens this one to clone its record, whose values are not those of a new record. */
@@ -850,9 +865,36 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
      * `useUnsavedChangesGuard`, and after a save or a delete until a record is loaded again.
      */
     public hasUnsavedChanges(): boolean {
-        if (this.unsavedGuardState == null || !this.domNode || this.readOnly || this.isViewMode())
+        if (!this.domNode || this.unsavedGuardLeaving)
             return false;
-        return this.getUnsavedChangesState() !== this.unsavedGuardState;
+        if (this.unsavedGuardState != null && !this.readOnly && !this.isViewMode() &&
+            this.getUnsavedChangesState() !== this.unsavedGuardState)
+            return true;
+        return this.hasOtherUnsavedChanges();
+    }
+
+    /**
+     * Adds a check of something that is edited in the dialog outside its form and saved on its own, e.g. a note that
+     * is being written in a tab: while it returns true, the dialog has unsaved changes, see `hasUnsavedChanges`, also
+     * right after its record is saved, and in view mode. It is only asked in a dialog that uses the guard, see
+     * `useUnsavedChangesGuard`.
+     * @param check - Returns whether there is something that would be lost.
+     */
+    public addUnsavedChangesCheck(check: () => boolean): void {
+        check && (this.unsavedGuardChecks ??= []).push(check);
+    }
+
+    private hasOtherUnsavedChanges(): boolean {
+        if (!this.unsavedGuardChecks?.length || !this.domNode || this.unsavedGuardLeaving || !this.useUnsavedChangesGuard?.())
+            return false;
+        return this.unsavedGuardChecks.some(check => {
+            try {
+                return !!check();
+            }
+            catch {
+                return false;
+            }
+        });
     }
 
     /**
@@ -871,11 +913,18 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         const discard = () => {
             this.unsavedGuardState = null;
             this.hideUnsavedChangesGuard?.();
-            leave();
+            // what the checks tell about is discarded too, and they are not asked again while leaving
+            this.unsavedGuardLeaving = true;
+            try {
+                leave();
+            }
+            finally {
+                this.unsavedGuardLeaving = false;
+            }
         };
 
         if (!this.footerTools?.querySelector(".tool-button[data-action='" + CommonActionKeys.DiscardChanges + "']")) {
-            confirmDialog(EntityDialogTexts.DiscardConfirmation, discard);
+            confirmDialog(EntityDialogTexts.DiscardConfirmation, discard, { defaultButton: "no" });
             return;
         }
 
@@ -933,9 +982,10 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
             return;
 
         this.onClose((result, e) => {
-            // a dialog that is closed by its save or delete, e.g. one of a grid editor that saves into its grid
-            if (result === "save-and-close" || result === "save" || result === "delete" || result === "done" ||
-                !this.hasUnsavedChanges())
+            // a dialog that is closed by its save or delete, e.g. one of a grid editor that saves into its grid, is
+            // only kept open by what is edited outside its form, e.g. a note that is written but not added
+            if (result === "delete" || !((result === "save-and-close" || result === "save" || result === "done") ?
+                this.hasOtherUnsavedChanges() : this.hasUnsavedChanges()))
                 return;
             e.preventDefault();
             e.stopImmediatePropagation();
@@ -1487,8 +1537,76 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
             visible: () => this.isNew() && !this.isViewMode() && this.canSaveAndNew(),
             disabled: () => !this.hasSavePermission() || this.readOnly,
             ref: el => this.saveAndNewButton = Fluent(el)
+        }), saveAndNextToolButton({
+            onClick: async () => {
+                if (!(await this.commitEdits()))
+                    return;
+                // nothing is unsaved after the save, so the next record is loaded at once. If there is none any more, or
+                // it can't be loaded, the saved one is read again, as after Apply Changes, so that what is edited
+                // next is compared with it
+                this.save(() => this.navigateRecordOr(1, () => this.entityId != null && this.loadById(this.entityId)),
+                    "save-and-next");
+            },
+            visible: () => this.canSaveAndNext(),
+            disabled: () => !this.hasSavePermission() || this.readOnly,
+            ref: el => this.saveAndNextButton = Fluent(el)
         })]);
         return buttons;
+    }
+
+    /**
+     * Whether the dialog offers "Save & Next" in the split save button, which saves its record and loads the next
+     * one of its `navigationSource`: while it edits a record that has one after it there. Override to return false
+     * for a dialog that should not have it.
+     */
+    protected canSaveAndNext(): boolean {
+        return this.isEditMode() && !this.isDeleted() && !this.isViewMode() && !!this.getRecordPosition()?.hasNext;
+    }
+
+    /**
+     * Returns the hint that tells the hotkey of the save button beside the buttons in the footer, e.g. "Ctrl Enter
+     * to save", for a dialog that has its save button there, see `useButtonPlacement`. It is asked once, when the
+     * interface of the dialog is first updated, and is hidden while the record can't be saved. Override to return
+     * null for a dialog without the hint, or something else to tell.
+     * @param hotkey - The hotkey of the save button, e.g. "mod+enter"; the first one when it has several, and null
+     * when it has none.
+     */
+    protected getSaveHotkeyHint(hotkey: string): RenderableContent {
+        // the hotkeys of the buttons are bound with Mousetrap, and there are none without it
+        if (!hotkey || (window as any)["Mousetrap"] == null)
+            return null;
+
+        const mac = /Mac|iPod|iPhone|iPad/.test(navigator.platform ?? "");
+        const keys = hotkey.split("+").map(x => x.trim()).filter(x => x)
+            .map(x => <kbd>{x === "mod" ? (mac ? "\u2318" : "Ctrl") : x.charAt(0).toUpperCase() + x.substring(1)}</kbd>);
+        const [before, after] = EntityDialogTexts.SaveHotkeyHint.split("{0}");
+        return <>{before}{keys}{after ?? ""}</>;
+    }
+
+    /** Creates the hint of the hotkey of the save button when it is first needed, and shows or hides it. */
+    private updateSaveHotkeyHint(): void {
+        if (!this.footerTools || !this.useButtonPlacement())
+            return;
+
+        if (this.saveHotkeyHint === undefined) {
+            // the hotkey the save button has in the end, which a dialog may have changed
+            const save = (this.toolbar as unknown as { options: { buttons?: ToolButton[] } })?.options?.buttons
+                ?.find(x => x?.action === CommonActionKeys.SaveAndClose && x.placement === "footer");
+            const hotkey = (Array.isArray(save?.hotkey) ? save.hotkey[0] : save?.hotkey) || null;
+            const content = this.getSaveHotkeyHint(hotkey);
+            this.saveHotkeyHint = content == null ? null :
+                <span class="s-dialog-keys" aria-hidden="true">{content}</span> as HTMLElement;
+            this.saveHotkeyHint && this.footerTools.prepend(this.saveHotkeyHint);
+        }
+
+        if (!this.saveHotkeyHint)
+            return;
+
+        // the message of the unsaved changes takes its place
+        const hidden = !!this.unsavedGuardShown || this.isDeleted() || this.isViewMode() ||
+            !this.hasSavePermission() || !!this.readOnly;
+        this.saveHotkeyHint.hidden = hidden;
+        this.footerTools.classList.toggle("s-has-keys", !hidden);
     }
 
     private getEntityToolbarButtons(): ToolButton[] {
@@ -1515,7 +1633,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
             }),
             deleteToolButton({
                 onClick: () => confirmDialog(EntityDialogTexts.DeleteConfirmation,
-                    () => this.doDelete(() => this.dialogClose("delete"))),
+                    () => this.doDelete(() => this.dialogClose("delete")), { defaultButton: "no" }),
                 visible: () => this.isEditMode() && !this.isDeleted() && !this.isViewMode(),
                 disabled: () => !this.hasDeletePermission() || this.readOnly,
                 ref: el => this.deleteButton = Fluent(el)
@@ -1593,6 +1711,8 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
     protected updateInterface(): void {
         EditorUtils.setContainerReadOnly(this.byId('Form'), false);
         this.toolbar.updateInterface();
+        // EntityGridDialog borrows this method, and has no footer
+        this.updateSaveHotkeyHint?.();
         TabsExtensions.setDisabled(this.tabs, 'Log', this.isNewOrDeleted());
         this.localizer?.updateInterface();
         if (!this.hasSavePermission() || this.isViewMode() || this.readOnly)

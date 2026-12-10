@@ -9,7 +9,7 @@ namespace Serenity.Demo.Northwind;
 [DisplayText("Orders"), InstanceName("Order")]
 [ReadPermission(PermissionKeys.General)]
 [ModifyPermission(PermissionKeys.General)]
-[DataAuditLog]
+[DataAuditLog, EntityNotes]
 public sealed class OrderRow : Row<OrderRow.RowFields>, IIdRow, INameRow
 {
     const string jCustomer = nameof(jCustomer);

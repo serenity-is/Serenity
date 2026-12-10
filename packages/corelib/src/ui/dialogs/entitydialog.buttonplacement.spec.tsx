@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { type PropertyItemsData } from "../../base";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { addLocalText, type PropertyItemsData } from "../../base";
 import { CommonActionKeys } from "../widgets/toolbar";
 import { unmockBSAndJQuery } from "../../test/mocks";
 import { EntityDialog } from "./entitydialog";
@@ -209,5 +209,104 @@ describe("label placement of the form", () => {
             }
             expect(D.prototype.opt.call(Object.create(D.prototype)).labelPlacement).toBe("top");
         }
+    });
+
+    describe("save hotkey hint", () => {
+        const hintOf = (dialog: PlacedDialog) => dialog.footer?.querySelector<HTMLElement>(":scope > .s-dialog-keys");
+
+        beforeEach(() => {
+            addLocalText({ "Controls.EntityDialog.SaveHotkeyHint": "{0} to save" });
+            (window as any)["Mousetrap"] = () => ({ bind: vi.fn(), unbind: vi.fn(), reset: vi.fn() });
+        });
+
+        afterEach(() => {
+            delete (window as any)["Mousetrap"];
+        });
+
+        it("tells the hotkey of the save button beside the buttons of the footer", async () => {
+            EntityDialog.defaultOptions.buttonPlacement = true;
+            const dialog = await new PlacedDialog({}).initAsync();
+            dialog.load({ ID: 5 }, () => { });
+            const hint = hintOf(dialog);
+            expect(hint).not.toBeNull();
+            // the first of its hotkeys
+            expect(hint.textContent).toBe("CtrlEnter to save");
+            expect(Array.from(hint.querySelectorAll("kbd")).map(x => x.textContent)).toEqual(["Ctrl", "Enter"]);
+            expect(hint.getAttribute("aria-hidden")).toBe("true");
+            expect(hint.hidden).toBe(false);
+            expect(dialog.footer.firstElementChild).toBe(hint);
+            expect(dialog.footer.classList.contains("s-has-keys")).toBe(true);
+            // it is created once
+            dialog.load({ ID: 6 }, () => { });
+            expect(dialog.footer.querySelectorAll(".s-dialog-keys").length).toBe(1);
+            dialog.destroy();
+        });
+
+        it("follows the hotkey that the dialog gives its save button", async () => {
+            EntityDialog.defaultOptions.buttonPlacement = true;
+            class OtherKeyDialog extends PlacedDialog {
+                protected override getToolbarButtons() {
+                    const buttons = super.getToolbarButtons();
+                    buttons.find(x => x.action === CommonActionKeys.SaveAndClose).hotkey = "ctrl+shift+enter";
+                    return buttons;
+                }
+            }
+            const dialog = await new OtherKeyDialog({}).initAsync();
+            dialog.load({ ID: 5 }, () => { });
+            expect(Array.from(hintOf(dialog).querySelectorAll("kbd")).map(x => x.textContent)).toEqual(["Ctrl", "Shift", "Enter"]);
+            dialog.destroy();
+
+            // the save button of a split button
+            EntityDialog.defaultOptions.saveSplitButton = true;
+            const split = await new PlacedDialog({}).initAsync();
+            split.load({ ID: 5 }, () => { });
+            expect(hintOf(split).textContent).toBe("CtrlEnter to save");
+            split.destroy();
+            EntityDialog.defaultOptions.saveSplitButton = null;
+
+            class OwnHintDialog extends PlacedDialog {
+                protected override getSaveHotkeyHint() { return <>Press <kbd>F9</kbd></>; }
+            }
+            const own = await new OwnHintDialog({}).initAsync();
+            own.load({ ID: 5 }, () => { });
+            expect(hintOf(own).textContent).toBe("Press F9");
+            own.destroy();
+        });
+
+        it("is hidden while the record can't be saved", async () => {
+            EntityDialog.defaultOptions.buttonPlacement = true;
+            const dialog = await new PlacedDialog({}).initAsync();
+            dialog.load({ ID: 5 }, () => { });
+            expect(hintOf(dialog).hidden).toBe(false);
+            dialog.readOnly = true;
+            expect(hintOf(dialog).hidden).toBe(true);
+            expect(dialog.footer.classList.contains("s-has-keys")).toBe(false);
+            dialog.readOnly = false;
+            expect(hintOf(dialog).hidden).toBe(false);
+            dialog.destroy();
+        });
+
+        it("is not there without the hotkeys, the footer buttons, or when the dialog tells so", async () => {
+            const plain = await new PlacedDialog({}).initAsync();
+            plain.load({ ID: 5 }, () => { });
+            expect(plain.domNode.querySelector(".s-dialog-keys")).toBeNull();
+            plain.destroy();
+
+            EntityDialog.defaultOptions.buttonPlacement = true;
+            class NoHintDialog extends PlacedDialog {
+                protected override getSaveHotkeyHint(): any { return null; }
+            }
+            const none = await new NoHintDialog({}).initAsync();
+            none.load({ ID: 5 }, () => { });
+            expect(hintOf(none)).toBeNull();
+            expect(none.footer.classList.contains("s-has-keys")).toBe(false);
+            none.destroy();
+
+            delete (window as any)["Mousetrap"];
+            const noKeys = await new PlacedDialog({}).initAsync();
+            noKeys.load({ ID: 5 }, () => { });
+            expect(hintOf(noKeys)).toBeNull();
+            noKeys.destroy();
+        });
     });
 });

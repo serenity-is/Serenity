@@ -72,6 +72,6 @@ export class OrderDetailsEditor<P = {}> extends GridEditorBase<OrderDetailRow, P
                 },
                 onSuccess: () => this.connectedMode && this.view.populate()
             });
-        });
+        }, { defaultButton: "no" });
     }
 }

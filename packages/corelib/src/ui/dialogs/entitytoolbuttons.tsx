@@ -4,7 +4,7 @@ import { ToolButton, CommonActionKeys } from "../widgets/toolbar";
 /**
  * Identifies how a save operation was initiated.
  */
-export type SaveInitiator = "save-and-close" | "apply-changes" | "save-and-new";
+export type SaveInitiator = "save-and-close" | "apply-changes" | "save-and-new" | "save-and-next";
 
 /**
  * Creates a toolbar button that saves the entity and closes the dialog.
@@ -18,7 +18,7 @@ export function saveAndCloseToolButton(opt?: ToolButton): ToolButton {
         cssClass: 'save-and-close-button',
         icon: commonIcons.saveAndClose,
         iconColor: "purple",
-        hotkey: 'alt+s',
+        hotkey: ['mod+enter', 'alt+s'],
         ...opt
     }
 }
@@ -36,7 +36,7 @@ export function applyChangesToolButton(opt?: ToolButton): ToolButton {
         cssClass: 'apply-changes-button',
         icon: commonIcons.applyChanges,
         iconColor: "purple",
-        hotkey: 'alt+a',
+        hotkey: ['mod+s', 'alt+a'],
         ...opt
     }
 }
@@ -67,6 +67,21 @@ export function saveAndNewToolButton(opt?: ToolButton): ToolButton {
         title: EntityDialogTexts.SaveAndNewButton,
         action: CommonActionKeys.SaveAndNew,
         cssClass: 'save-and-new-button',
+        ...opt
+    }
+}
+
+/**
+ * Creates the item of the save button that saves the entity and loads the next one of the list the dialog was
+ * opened from, see `saveSplitToolButton` and `EntityDialog.navigationSource`.
+ * @param opt - Optional overrides merged into the button definition.
+ * @returns Tool button definition.
+ */
+export function saveAndNextToolButton(opt?: ToolButton): ToolButton {
+    return {
+        title: EntityDialogTexts.SaveAndNextButton,
+        action: CommonActionKeys.SaveAndNext,
+        cssClass: 'save-and-next-button',
         ...opt
     }
 }

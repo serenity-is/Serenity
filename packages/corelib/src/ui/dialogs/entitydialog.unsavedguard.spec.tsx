@@ -180,4 +180,57 @@ describe("EntityDialog unsaved changes guard", () => {
         window.dispatchEvent(after);
         expect(after.defaultPrevented).toBe(false);
     });
+
+    it("has unsaved changes while a check of something edited outside the form says so", async () => {
+        const dialog = await open();
+        let draft = false;
+        const check = vi.fn(() => draft);
+        dialog.addUnsavedChangesCheck(check);
+        dialog.addUnsavedChangesCheck(() => { throw new Error("broken"); });
+        expect(dialog.hasUnsavedChanges()).toBe(false);
+
+        draft = true;
+        expect(dialog.hasUnsavedChanges()).toBe(true);
+        // also when the form can't be edited, and right after a save
+        dialog.readOnly = true;
+        expect(dialog.hasUnsavedChanges()).toBe(true);
+        dialog.readOnly = false;
+
+        // a save closes the dialog only after asking, as the draft is not saved by it
+        dialog.dialogClose("save-and-close");
+        expect(panelHidden(dialog)).toBe(false);
+        expect(shown(button(dialog, CommonActionKeys.DiscardChanges))).toBe(true);
+        button(dialog, CommonActionKeys.KeepEditing).click();
+
+        // a delete does
+        const leave = vi.fn();
+        dialog.leaveGuarded(leave);
+        expect(leave).not.toHaveBeenCalled();
+        // discarding leaves though the check still says so, and does not ask it while leaving
+        check.mockClear();
+        button(dialog, CommonActionKeys.DiscardChanges).click();
+        expect(leave).toHaveBeenCalledTimes(1);
+
+        dialog.dialogClose();
+        expect(panelHidden(dialog)).toBe(false);
+        button(dialog, CommonActionKeys.DiscardChanges).click();
+        expect(panelHidden(dialog)).toBe(true);
+        dialog.destroy();
+    });
+
+    it("does not ask the checks in a dialog without the guard, or one closed by a delete", async () => {
+        const plain = await open(false);
+        const check = vi.fn(() => true);
+        plain.addUnsavedChangesCheck(check);
+        expect(plain.hasUnsavedChanges()).toBe(false);
+        plain.dialogClose();
+        expect(panelHidden(plain)).toBe(true);
+        plain.destroy();
+
+        const dialog = await open();
+        dialog.addUnsavedChangesCheck(() => true);
+        dialog.dialogClose("delete");
+        expect(panelHidden(dialog)).toBe(true);
+        dialog.destroy();
+    });
 });

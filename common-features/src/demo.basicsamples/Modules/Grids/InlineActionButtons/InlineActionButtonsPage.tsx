@@ -50,7 +50,7 @@ export class InlineActionGrid extends CustomerGrid {
                         }, _ => {
                             this.refresh();
                         });
-                    });
+                    }, { defaultButton: "no" });
                     break;
                 }
 

@@ -289,3 +289,112 @@ describe("DialogAddons buttons and menus", () => {
         dialog.destroy();
     });
 });
+
+describe("DialogAddons tab counts", () => {
+    const counted: DialogAddon = { Key: "Notes", Placement: "tab", Title: "Notes", Component: "Test.Counted" };
+    const count = vi.fn();
+
+    function countOf(dialog: EntityDialog<any, any>) {
+        return tabLink(dialog, "Notes")?.querySelector(".s-tab-count")?.textContent ?? null;
+    }
+
+    beforeAll(() => {
+        DialogAddons.registerComponent("Test.Counted", (_host, context) => {
+            context.setCount(42);
+            return { update: ctx => ctx.setCount(ctx.entityId === 9 ? 0 : 5) };
+        }, { count });
+    });
+
+    beforeEach(() => { count.mockReset(); });
+
+    it("shows the count of a tab before it is opened, for each record", async () => {
+        addons["Tabbed.Order"] = [counted];
+        count.mockImplementation(context => Promise.resolve(context.entityId === 7 ? 3 : 0));
+        const dialog = new TabbedDialog({});
+        dialog["loadResponse"]({ Entity: { OrderID: 7 } });
+        await vi.waitFor(() => expect(countOf(dialog)).toBe("3"));
+
+        // no count element for a record without any
+        dialog["loadResponse"]({ Entity: { OrderID: 8 } });
+        await vi.waitFor(() => expect(countOf(dialog)).toBeNull());
+        expect(count).toHaveBeenCalledTimes(2);
+        dialog.destroy();
+    });
+
+    it("leaves the count to the component once the tab is opened", async () => {
+        addons["Tabbed.Order"] = [counted];
+        count.mockResolvedValue(3);
+        const dialog = new TabbedDialog({});
+        dialog["loadResponse"]({ Entity: { OrderID: 7 } });
+        await vi.waitFor(() => expect(countOf(dialog)).toBe("3"));
+
+        Fluent.trigger(tabLink(dialog, "Notes"), "shown.bs.tab");
+        expect(countOf(dialog)).toBe("42");
+
+        count.mockClear();
+        dialog["loadResponse"]({ Entity: { OrderID: 8 } });
+        expect(countOf(dialog)).toBe("5");
+        dialog["loadResponse"]({ Entity: { OrderID: 9 } });
+        expect(countOf(dialog)).toBeNull();
+        expect(count).not.toHaveBeenCalled();
+        dialog.destroy();
+    });
+
+    it("does not show a count that arrives after the tab is opened", async () => {
+        addons["Tabbed.Order"] = [counted];
+        let resolve: (value: number) => void;
+        count.mockReturnValue(new Promise<number>(r => resolve = r));
+        const dialog = new TabbedDialog({});
+        dialog["loadResponse"]({ Entity: { OrderID: 7 } });
+        await vi.waitFor(() => expect(count).toHaveBeenCalled());
+
+        Fluent.trigger(tabLink(dialog, "Notes"), "shown.bs.tab");
+        resolve(3);
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(countOf(dialog)).toBe("42");
+        dialog.destroy();
+    });
+
+    it("does not keep the count of the record before when the one of the next can't be had", async () => {
+        addons["Tabbed.Order"] = [counted];
+        count.mockImplementation(context => context.entityId === 7 ? Promise.resolve(3) : Promise.reject(new Error("failed")));
+        const dialog = new TabbedDialog({});
+        dialog["loadResponse"]({ Entity: { OrderID: 7 } });
+        await vi.waitFor(() => expect(countOf(dialog)).toBe("3"));
+
+        // the same record again keeps it while it is asked again
+        dialog["loadResponse"]({ Entity: { OrderID: 7 } });
+        expect(countOf(dialog)).toBe("3");
+
+        dialog["loadResponse"]({ Entity: { OrderID: 8 } });
+        expect(countOf(dialog)).toBeNull();
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(countOf(dialog)).toBeNull();
+        dialog.destroy();
+    });
+
+    it("tells the dialog about the unsaved work of an opened component", async () => {
+        let draft = false;
+        DialogAddons.registerComponent("Test.Draft", () => ({ hasUnsavedChanges: () => draft }));
+        addons["Tabbed.Order"] = [{ Key: "Notes", Placement: "tab", Title: "Notes", Component: "Test.Draft" }];
+        EntityDialog.defaultOptions.unsavedChangesGuard = true;
+        try {
+            const dialog = new TabbedDialog({});
+            dialog["loadResponse"]({ Entity: { OrderID: 7 } });
+            await vi.waitFor(() => expect(tabLink(dialog, "Notes")).toBeTruthy());
+            draft = true;
+            // not created yet
+            expect(dialog.hasUnsavedChanges()).toBe(false);
+            Fluent.trigger(tabLink(dialog, "Notes"), "shown.bs.tab");
+            expect(dialog.hasUnsavedChanges()).toBe(true);
+            draft = false;
+            expect(dialog.hasUnsavedChanges()).toBe(false);
+            dialog.destroy();
+        }
+        finally {
+            EntityDialog.defaultOptions.unsavedChangesGuard = null;
+        }
+    });
+});

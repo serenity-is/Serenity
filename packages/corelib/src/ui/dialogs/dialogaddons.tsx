@@ -64,18 +64,39 @@ export interface DialogAddonContext {
     entity: any;
     /** The options of the addon, with the placeholders of the fields of the record filled. */
     options: Record<string, any>;
+    /**
+     * Shows a count beside the title of the tab of the addon, e.g. how many notes the record has, or removes it with
+     * null or zero. It does nothing for an addon that is not a tab.
+     */
+    setCount(count: number | null): void;
 }
 
 /** A component that an addon shows in a tab or a dialog. */
 export interface DialogAddonComponent {
     /** Called when the dialog loads another record, e.g. the next one, to show it. */
     update?(context: DialogAddonContext): void;
+    /**
+     * Whether it has something that is written but not saved, e.g. a note that is not added yet. The dialog then asks
+     * before it is closed or another record is loaded, as it does for the unsaved changes of its form, when it uses
+     * the unsaved changes guard.
+     */
+    hasUnsavedChanges?(): boolean;
     /** Called when the dialog is closed. */
     destroy?(): void;
 }
 
 /** Creates a component in its host element, e.g. the pane of a tab. */
 export type DialogAddonFactory = (host: HTMLElement, context: DialogAddonContext) => DialogAddonComponent | void;
+
+/** More about a component of an addon, see {@link DialogAddons.registerComponent}. */
+export interface DialogAddonComponentOptions {
+    /**
+     * Gives the count that is shown beside the title of the tab of the addon before the tab is opened, e.g. how many
+     * notes the record has. It is asked for every record that the dialog loads, until the tab is opened and its
+     * component is created, which then sets the count itself, see {@link DialogAddonContext.setCount}.
+     */
+    count?: (context: DialogAddonContext) => number | null | PromiseLike<number | null>;
+}
 
 /** Gives the addons of the dialogs of an entity type, e.g. by asking the server. */
 export type DialogAddonSource = (entityType: string) => DialogAddon[] | PromiseLike<DialogAddon[]>;
@@ -90,6 +111,7 @@ export interface DialogAddonRegisterArgs {
 }
 
 const components = new Map<string, DialogAddonFactory>();
+const componentOptions = new Map<string, DialogAddonComponentOptions>();
 const sources: DialogAddonSource[] = [];
 const requests = new Map<string, Promise<DialogAddon[]>>();
 let handler: ((args: DialogAddonRegisterArgs) => void) | null = null;
@@ -153,12 +175,15 @@ class DialogAddonHost {
     private readonly created = new Map<string, DialogAddonComponent>();
     private readonly tabLinks = new Map<string, HTMLElement>();
     private readonly buttons: { addon: DialogAddon, action: string }[] = [];
+    private readonly countRequests = new Map<string, number>();
+    private readonly countRecords = new Map<string, string>();
 
     constructor(dialog: EntityDialog<any, any>, addons: DialogAddon[]) {
         this.dialog = dialog;
         this.addons = addons;
         this.render();
         dialog.onAfterLoadEntity.subscribe(() => this.update());
+        dialog.addUnsavedChangesCheck?.(() => Array.from(this.created.values()).some(x => !!x.hasUnsavedChanges?.()));
         this.propertyGrid?.change?.(() => this.updateLinks());
         Fluent.on(this.dialog.domNode, "shown.bs.tab", () => this.updateLinks());
         this.update();
@@ -188,8 +213,41 @@ class DialogAddonHost {
             entityType: entityTypeOf(this.dialog),
             entityId: this.dialog.entityId,
             entity: data,
-            options: fillOptions(addon.Options, data)
+            options: fillOptions(addon.Options, data),
+            setCount: count => this.setCount(addon, count)
         };
+    }
+
+    /** Shows a count beside the title of the tab of an addon, or removes it. */
+    private setCount(addon: DialogAddon, count: number | null) {
+        // a count that was asked for before, e.g. of the record before this one, is not shown after it
+        this.countRequests.set(addon.Key, (this.countRequests.get(addon.Key) ?? 0) + 1);
+        const link = this.tabLinks.get(addon.Key);
+        if (!link)
+            return;
+        let element = link.querySelector<HTMLElement>(":scope > .s-tab-count");
+        if (!count || count < 0) {
+            element?.remove();
+            return;
+        }
+        if (!element)
+            element = link.appendChild(<span class="s-tab-count" /> as HTMLElement);
+        element.textContent = String(count);
+    }
+
+    /** Asks the count of a tab whose component is not created yet, see {@link DialogAddonComponentOptions.count}. */
+    private requestCount(addon: DialogAddon) {
+        const count = componentOptions.get(addon.Component ?? "")?.count;
+        if (!count)
+            return;
+        const request = (this.countRequests.get(addon.Key) ?? 0) + 1;
+        this.countRequests.set(addon.Key, request);
+        Promise.resolve()
+            .then(() => count(this.context(addon)))
+            .then(value => {
+                if (this.dialog.domNode && this.countRequests.get(addon.Key) === request && !this.created.has(addon.Key))
+                    this.setCount(addon, value);
+            }, () => { /* a tab without a count */ });
     }
 
     private create(addon: DialogAddon, host: HTMLElement): DialogAddonComponent | null {
@@ -305,9 +363,20 @@ class DialogAddonHost {
             if (disabled && link.classList.contains("active"))
                 (this.propertyGrid?.domNode?.querySelector("ul.property-tabs li:not([hidden]) a.nav-link") as HTMLElement)?.click();
 
+            // the count of the record before is not the one of this record, also when its own can't be had
+            const record = this.isNew ? null : String(this.dialog.entityId);
+            if (this.countRecords.get(addon.Key) !== record) {
+                this.countRecords.set(addon.Key, record);
+                this.setCount(addon, null);
+            }
+
             const component = this.created.get(addon.Key);
-            if (component?.update && !disabled)
-                component.update(this.context(addon));
+            if (disabled)
+                this.setCount(addon, null);
+            else if (component)
+                component.update?.(this.context(addon));
+            else
+                this.requestCount(addon);
         }
         this.updateLinks();
     }
@@ -344,9 +413,14 @@ export namespace DialogAddons {
      * Registers a component that an addon shows, by the key that the addon gives in `Component`.
      * @param key - The key, e.g. "Serenity.Pro.Extensions.AuditHistory".
      * @param factory - Creates the component in its host element.
+     * @param options - More about the component, e.g. the count that its tab shows before it is opened.
      */
-    export function registerComponent(key: string, factory: DialogAddonFactory) {
+    export function registerComponent(key: string, factory: DialogAddonFactory, options?: DialogAddonComponentOptions) {
         components.set(key, factory);
+        if (options)
+            componentOptions.set(key, options);
+        else
+            componentOptions.delete(key);
     }
 
     /**

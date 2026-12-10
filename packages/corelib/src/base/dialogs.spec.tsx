@@ -1886,3 +1886,89 @@ describe("cancelDialogButton", () => {
         expect(button.click).toBe(click);
     });
 });
+
+describe("default button of a dialog", () => {
+    const footerButtons = (dialog: Partial<Dialog>) =>
+        Array.from(dialog.getFooterNode().querySelectorAll<HTMLButtonElement>("button"));
+    const defaults = (dialog: Partial<Dialog>) => footerButtons(dialog).filter(x => x.dataset.dialogDefault === "true").map(x => x.textContent);
+    const shown = (dialog: Partial<Dialog>) =>
+        dialog.getEventsNode().dispatchEvent(new Event("shown.bs.modal", { bubbles: true }));
+
+    beforeEach(() => {
+        mockBS5Plus();
+    });
+
+    it("is the only button of a message, which has the focus when it is shown", () => {
+        for (const show of [alertDialog, informationDialog, successDialog, warningDialog]) {
+            const dialog = (show as any)("hello");
+            const [ok] = footerButtons(dialog);
+            expect(ok.dataset.dialogDefault).toBe("true");
+            expect(document.activeElement).not.toBe(ok);
+            shown(dialog);
+            expect(document.activeElement).toBe(ok);
+            dialog.dispose();
+        }
+    });
+
+    it("is Yes for a confirmation, so that Enter confirms", () => {
+        const dialog = confirmDialog("Continue?", vi.fn(), { cancelButton: true });
+        expect(footerButtons(dialog).length).toBe(3);
+        expect(defaults(dialog).length).toBe(1);
+        shown(dialog);
+        expect(document.activeElement).toBe(footerButtons(dialog)[0]);
+        expect((document.activeElement as HTMLElement).classList.contains("btn-primary")).toBe(true);
+    });
+
+    it("is the one a confirmation of something that can't be undone asks for", () => {
+        const no = confirmDialog("Delete?", vi.fn(), { defaultButton: "no" });
+        shown(no);
+        expect(document.activeElement).toBe(footerButtons(no)[1]);
+        expect(defaults(no).length).toBe(1);
+        no.dispose();
+
+        const cancel = confirmDialog("Delete?", vi.fn(), { defaultButton: "cancel", cancelButton: true });
+        shown(cancel);
+        expect(document.activeElement).toBe(footerButtons(cancel)[2]);
+        cancel.dispose();
+
+        // there is no cancel button to have it
+        const fallback = confirmDialog("Delete?", vi.fn(), { defaultButton: "cancel" });
+        shown(fallback);
+        expect(document.activeElement).toBe(footerButtons(fallback)[1]);
+    });
+
+    it("is the one the buttons of a message tell, or none when they tell so", () => {
+        const second = alertDialog("hello", { buttons: [okDialogButton(), cancelDialogButton({ default: true })] });
+        shown(second);
+        expect(document.activeElement).toBe(footerButtons(second)[1]);
+        second.dispose();
+
+        const none = alertDialog("hello", { buttons: [okDialogButton({ default: false }), cancelDialogButton()] });
+        expect(defaults(none)).toEqual([]);
+        const before = document.activeElement;
+        shown(none);
+        expect(document.activeElement).toBe(before);
+    });
+
+    it("is not set for the buttons of other dialogs unless they tell it", () => {
+        const plain = new Dialog({ buttons: [okDialogButton(), cancelDialogButton()] });
+        expect(defaults(plain)).toEqual([]);
+        plain.dispose();
+
+        const told = new Dialog({ buttons: [okDialogButton({ default: true }), cancelDialogButton()] });
+        shown(told);
+        expect(document.activeElement).toBe(footerButtons(told)[0]);
+    });
+
+    it("leaves the focus in something of the dialog that is typed in", () => {
+        const input = document.createElement("input");
+        const dialog = new Dialog({
+            buttons: [okDialogButton({ default: true })],
+            element: el => el.append(input)
+        });
+        input.focus();
+        expect(document.activeElement).toBe(input);
+        shown(dialog);
+        expect(document.activeElement).toBe(input);
+    });
+});

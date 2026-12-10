@@ -48,6 +48,8 @@ export const CommonActionKeys = {
     Refresh: "refresh",
     /** The save and new item of the save button of a dialog, which saves and loads a new record. */
     SaveAndNew: "save-and-new",
+    /** The save and next item of the save button of a dialog, which saves and loads the next record of the list it was opened from. */
+    SaveAndNext: "save-and-next",
     /** The save button of a dialog, which saves and closes the dialog. */
     SaveAndClose: "save-and-close",
     /** The select all button of a grid with row selection. */
@@ -195,9 +197,15 @@ export interface ToolButtonProps {
  * and separator support.
  */
 export interface ToolButton extends ToolButtonProps {
-    /** Optional hotkey binding (e.g. "ctrl+s"). */
-    hotkey?: string;
-    /** Whether the browser's default hotkey behavior should be allowed. */
+    /**
+     * Optional hotkey binding, e.g. "alt+n", or several for the same button, e.g. ["mod+s", "alt+a"], of which the
+     * first is the one to tell users. "mod" is Ctrl, or Command on a Mac.
+     */
+    hotkey?: string | string[];
+    /**
+     * Whether what the browser does for the hotkey is allowed when the button is clicked by it, e.g. its save dialog
+     * for Ctrl+S, which is prevented otherwise.
+     */
     hotkeyAllowDefault?: boolean;
     /** Optional context element to which the hotkey is bound. */
     hotkeyContext?: any;
@@ -1144,7 +1152,7 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
 
     /** Binds the hotkey of a button to the first of its elements that is shown: the button, or its item in a menu. */
     private bindHotkey(tb: ToolButton, elements: HTMLElement[]): void {
-        if (!tb.hotkey || window['Mousetrap' as any] == null)
+        if (!tb.hotkey?.length || window['Mousetrap' as any] == null)
             return;
 
         if (!this.mouseTrap) {
@@ -1166,14 +1174,19 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
 
         const shown = (el: HTMLElement) => getComputedStyle(el).display !== "none" && !el.classList.contains("in-actions-menu") &&
             !(el.classList.contains("no-items") && el.classList.contains("menu-tool-button"));
-        this.mouseTrap.bind(tb.hotkey, function () {
+        this.mouseTrap.bind(tb.hotkey, function (e?: Event) {
+            // a key that an editor has used for itself is not a hotkey, e.g. Ctrl+Enter in a rich text editor
+            if (e?.defaultPrevented)
+                return undefined;
             const target = elements.find(el => el.classList.contains("tool-step") ? shown(el) && shown(el.parentElement) :
                 !el.classList.contains("tool-item") ? shown(el) :
                 shown(el) && !(el.parentElement as HTMLElement)?.hidden && shown(el.closest<HTMLElement>(".tool-button") ?? el));
             if (target) {
                 Fluent.trigger(target, "click");
+                // false prevents what the browser does for the key, e.g. its save dialog for Ctrl+S
+                return tb.hotkeyAllowDefault ? undefined : false;
             }
-            return tb.hotkeyAllowDefault;
+            return undefined;
         });
     }
 

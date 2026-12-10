@@ -295,7 +295,7 @@ export class ColumnPickerDialog<P extends ColumnPickerDialogOptions = ColumnPick
             const dataGrid = this.options.dataGrid as DataGrid<any>;
             this.dialogClose();
             dataGrid?.resetSettings();
-        });
+        }, { defaultButton: "no" });
     }
 
     /**

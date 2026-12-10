@@ -281,6 +281,46 @@ describe("Toolbar", () => {
         delete (window as any).Mousetrap;
     });
 
+    it('binds each hotkey of a button, prevents what the browser does for it, and leaves a key an editor used', () => {
+        const mousetrapBind = vi.fn();
+        (window as any).Mousetrap = vi.fn(() => ({ bind: mousetrapBind, reset: vi.fn(), __listeners: null }));
+        const onClick = vi.fn();
+        const toolbar = new Toolbar({
+            buttons: [
+                { title: "Save", action: "save", hotkey: ["mod+s", "alt+a"], onClick },
+                { title: "Find", action: "find", hotkey: "mod+f", hotkeyAllowDefault: true, onClick },
+                { title: "None", action: "none", hotkey: [], onClick }
+            ]
+        }).init();
+        document.body.append(toolbar.domNode);
+        try {
+            expect(mousetrapBind).toHaveBeenCalledTimes(2);
+            expect(mousetrapBind.mock.calls[0][0]).toEqual(["mod+s", "alt+a"]);
+
+            const save = mousetrapBind.mock.calls[0][1];
+            expect(save(new KeyboardEvent("keydown"))).toBe(false);
+            expect(onClick).toHaveBeenCalledTimes(1);
+
+            const used = new KeyboardEvent("keydown", { cancelable: true });
+            used.preventDefault();
+            expect(save(used)).toBeUndefined();
+            expect(onClick).toHaveBeenCalledTimes(1);
+
+            // a hidden button is not clicked, and the browser does what it does
+            toolbar.setActionHidden("save", true);
+            expect(save(new KeyboardEvent("keydown"))).toBeUndefined();
+            expect(onClick).toHaveBeenCalledTimes(1);
+
+            const find = mousetrapBind.mock.calls[1][1];
+            expect(find(new KeyboardEvent("keydown"))).toBeUndefined();
+            expect(onClick).toHaveBeenCalledTimes(2);
+        }
+        finally {
+            toolbar.destroy();
+            delete (window as any).Mousetrap;
+        }
+    });
+
     it('createButton with both separators creates separator before button', () => {
         const toolbar = new Toolbar({}).init();
         const container = document.createElement("div");

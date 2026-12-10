@@ -224,4 +224,163 @@ describe("EntityDialog record navigation", () => {
         expect(items.map(x => x.textContent.trim())).toEqual(["Previous record", "Next record"]);
         dialog.destroy();
     });
+
+    describe("save and next", () => {
+        const itemOf = (dialog: NavDialog) => dialog.tb.domNode.querySelector<HTMLElement>(".save-and-close-button .tool-item.save-and-next-button");
+        const mockSave = (dialog: NavDialog) => vi.spyOn(dialog as any, "save")
+            .mockImplementation((cb: any) => { cb({ EntityId: dialog.entityId }); return Promise.resolve({}); });
+
+        afterEach(() => {
+            EntityDialog.defaultOptions.saveSplitButton = null;
+        });
+
+        it("is an item of the split save button while the record has one after it in the source", async () => {
+            EntityDialog.defaultOptions.saveSplitButton = true;
+            const dialog = await new NavDialog({}).initAsync();
+            // without a source
+            dialog.open(1);
+            expect(itemOf(dialog)).not.toBeNull();
+            expect(isHidden(itemOf(dialog))).toBe(true);
+
+            const source = listSource([1, 2, 3]);
+            dialog.navigationSource = source;
+            expect(isHidden(itemOf(dialog))).toBe(false);
+            expect(itemOf(dialog).dataset.action).toBe(CommonActionKeys.SaveAndNext);
+
+            // the last record, and a new one
+            dialog.open(3);
+            expect(isHidden(itemOf(dialog))).toBe(true);
+            dialog.open(null);
+            expect(isHidden(itemOf(dialog))).toBe(true);
+
+            // the list changes
+            dialog.open(3);
+            source.ids = [1, 2, 3, 4];
+            source.handlers.forEach(x => x());
+            expect(isHidden(itemOf(dialog))).toBe(false);
+            dialog.destroy();
+        });
+
+        it("is not there without the split save button, or when the dialog tells so", async () => {
+            const plain = await new NavDialog({}).initAsync();
+            plain.navigationSource = listSource([1, 2, 3]);
+            plain.open(1);
+            expect(plain.tb.domNode.querySelector(".save-and-next-button")).toBeNull();
+            plain.destroy();
+
+            EntityDialog.defaultOptions.saveSplitButton = true;
+            class NoNextDialog extends NavDialog {
+                protected override canSaveAndNext() { return false; }
+            }
+            const dialog = await new NoNextDialog({}).initAsync();
+            dialog.navigationSource = listSource([1, 2, 3]);
+            dialog.open(1);
+            expect(isHidden(itemOf(dialog))).toBe(true);
+            // the stepper is still there
+            expect(isHidden(stepperOf(dialog))).toBe(false);
+            dialog.destroy();
+        });
+
+        it("saves the record and then loads the next one", async () => {
+            EntityDialog.defaultOptions.saveSplitButton = true;
+            const dialog = await new NavDialog({}).initAsync();
+            dialog.navigationSource = listSource([1, 2, 3]);
+            dialog.open(1);
+            const save = mockSave(dialog);
+
+            itemOf(dialog).click();
+            await flush();
+            await flush();
+            expect(save).toHaveBeenCalledTimes(1);
+            expect(save.mock.calls[0][1]).toBe("save-and-next");
+            expect(dialog.loaded).toEqual([2]);
+            expect(dialog.entityId).toBe(2);
+            dialog.destroy();
+        });
+
+        it("stays on the record when it is not saved", async () => {
+            EntityDialog.defaultOptions.saveSplitButton = true;
+            const dialog = await new NavDialog({}).initAsync();
+            dialog.navigationSource = listSource([1, 2, 3]);
+            dialog.open(1);
+            // e.g. the form is not valid
+            const save = vi.spyOn(dialog as any, "save").mockImplementation(() => false);
+
+            itemOf(dialog).click();
+            await flush();
+            await flush();
+            expect(save).toHaveBeenCalledTimes(1);
+            expect(dialog.loaded).toEqual([]);
+            expect(dialog.entityId).toBe(1);
+            dialog.destroy();
+        });
+
+        it("goes to the one that took its place when the saved record left the list", async () => {
+            EntityDialog.defaultOptions.saveSplitButton = true;
+            const dialog = await new NavDialog({}).initAsync();
+            const source = listSource([1, 2, 3]);
+            dialog.navigationSource = source;
+            dialog.open(2);
+            // the save takes it out of the list, e.g. as it does not match the filter of the grid any more
+            vi.spyOn(dialog as any, "save").mockImplementation((cb: any) => {
+                source.ids = [1, 3];
+                cb({ EntityId: 2 });
+                return Promise.resolve({});
+            });
+
+            itemOf(dialog).click();
+            await flush();
+            await flush();
+            expect(dialog.loaded).toEqual([3]);
+            dialog.destroy();
+        });
+
+        it("reads the saved record again when there is no next one any more, or it can't be loaded", async () => {
+            EntityDialog.defaultOptions.saveSplitButton = true;
+            const dialog = await new NavDialog({}).initAsync();
+            const source = listSource([1, 2, 3]);
+            dialog.navigationSource = source;
+            dialog.open(2);
+            // the next one is deleted by someone else in the meantime
+            vi.spyOn(dialog as any, "save").mockImplementation((cb: any) => {
+                source.ids = [1, 2];
+                cb({ EntityId: 2 });
+                return Promise.resolve({});
+            });
+
+            itemOf(dialog).click();
+            await flush();
+            await flush();
+            // so that what is edited next is compared with what is saved
+            expect(dialog.loaded).toEqual([2]);
+            expect(dialog.entityId).toBe(2);
+
+            // the next one fails to load
+            class FailingDialog extends NavDialog {
+                override loadById(id: any, callback?: (response: any) => void, fail?: () => void): PromiseLike<any> {
+                    if (id === 2) {
+                        this.loaded.push("failed " + id);
+                        fail?.();
+                        return Promise.resolve(null);
+                    }
+                    return super.loadById(id, callback);
+                }
+            }
+            const failing = await new FailingDialog({}).initAsync();
+            failing.navigationSource = listSource([1, 2, 3]);
+            failing.open(1);
+            mockSave(failing);
+            itemOf(failing).click();
+            await flush();
+            await flush();
+            expect(failing.loaded).toEqual(["failed 2", 1]);
+            expect(failing.entityId).toBe(1);
+            // and the stepper works again
+            failing.navigateRecord(1);
+            await flush();
+            expect(failing.loaded).toEqual(["failed 2", 1, "failed 2"]);
+            dialog.destroy();
+            failing.destroy();
+        });
+    });
 });
