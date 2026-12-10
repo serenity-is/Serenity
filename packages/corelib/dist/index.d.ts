@@ -12205,6 +12205,31 @@ export declare class GridRowSelectionMixin {
     private isSelected;
     private handleHeaderClick;
     /**
+     * Does what a click on the select all button in the header of the checkboxes does: unchecks all the rows when
+     * some are checked, and otherwise checks the rows of the page that can be checked. It is for another view of
+     * the rows that has a select all of its own, e.g. the cards of a card view.
+     */
+    toggleSelectAll(): void;
+    /**
+     * Whether the row of an item is checked.
+     * @param item - The item of the row.
+     */
+    isItemSelected(item: any): boolean;
+    /**
+     * Whether the row of an item can be checked: a data row that the `selectable` option of the mixin allows.
+     * @param item - The item of the row.
+     */
+    canSelectItem(item: any): boolean;
+    /**
+     * Checks or unchecks the row of an item, repaints the rows and tells the subscribers of the checked rows, as a
+     * click on its checkbox does. It is for another view of the rows that has checkboxes of its own, e.g. the cards
+     * of a card view.
+     * @param item - The item of the row.
+     * @param selected - Whether it is checked.
+     * @returns Whether the checked rows changed.
+     */
+    setItemSelected(item: any, selected: boolean): boolean;
+    /**
      * Returns the state of the checked rows, including the ones the page the grid shows does not have.
      */
     getSelectionState(): GridRowSelectionState;

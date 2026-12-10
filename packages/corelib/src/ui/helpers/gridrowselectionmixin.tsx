@@ -353,8 +353,19 @@ export class GridRowSelectionMixin {
             return;
 
         e.preventDefault();
+        this.toggleSelectAll();
+    }
 
+    /**
+     * Does what a click on the select all button in the header of the checkboxes does: unchecks all the rows when
+     * some are checked, and otherwise checks the rows of the page that can be checked. It is for another view of
+     * the rows that has a select all of its own, e.g. the cards of a card view.
+     */
+    toggleSelectAll(): void {
         const grid = this.grid;
+        if (!grid)
+            return;
+
         if (Object.keys(this.include).length > 0) {
             clearKeys(this.include);
         }
@@ -368,6 +379,45 @@ export class GridRowSelectionMixin {
         this.updateSelectAll();
         grid.getView().setItems(grid.getView().getItems(), true);
         setTimeout(bindThis(this).updateSelectAll, 0);
+    }
+
+    /**
+     * Whether the row of an item is checked.
+     * @param item - The item of the row.
+     */
+    isItemSelected(item: any): boolean {
+        return this.isSelected(item);
+    }
+
+    /**
+     * Whether the row of an item can be checked: a data row that the `selectable` option of the mixin allows.
+     * @param item - The item of the row.
+     */
+    canSelectItem(item: any): boolean {
+        // a mixin that is destroyed, e.g. replaced by another one, has no rows to check
+        return !!this.grid && !!this.options && !!this.isSelectable(item) && item[this.idField] != null;
+    }
+
+    /**
+     * Checks or unchecks the row of an item, repaints the rows and tells the subscribers of the checked rows, as a
+     * click on its checkbox does. It is for another view of the rows that has checkboxes of its own, e.g. the cards
+     * of a card view.
+     * @param item - The item of the row.
+     * @param selected - Whether it is checked.
+     * @returns Whether the checked rows changed.
+     */
+    setItemSelected(item: any, selected: boolean): boolean {
+        if (!this.grid || !this.canSelectItem(item) || this.isSelected(item) === !!selected)
+            return false;
+
+        const id = String(item[this.idField]);
+        if (selected)
+            this.include[id] = true;
+        else
+            delete this.include[id];
+
+        this.refreshSelection();
+        return true;
     }
 
     /**
