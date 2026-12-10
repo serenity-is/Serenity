@@ -102,50 +102,58 @@ describe("EntityDialog toolbar in a narrow title bar", () => {
         }
     }
 
-    function mockWidth(width: number) {
-        return vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (this: HTMLElement) {
-            return this.matches(".panel-titlebar, .modal-header") ? width : 0;
-        });
-    }
-
     const inToolbar = (dialog: PlacedDialog, action: string) =>
         dialog.tb.domNode.querySelector<HTMLElement>(`div.tool-button[data-action='${action}']`);
+    const inMenu = (dialog: PlacedDialog, action: string) =>
+        dialog.tb.domNode.querySelector<HTMLElement>(`.actions-menu-button .tool-item[data-action='${action}']`);
 
-    it("keeps the buttons in a wide title bar", async () => {
+    it("has the buttons also as items of the actions menu, for the style sheet to show in a narrow title bar", async () => {
         EntityDialog.defaultOptions.buttonPlacement = true;
-        mockWidth(900);
         const dialog = await new StayingDialog({}).initAsync();
         dialog.dialogOpen(true);
-        const titlebar = dialog.domNode.closest(".s-Panel").querySelector(".panel-titlebar");
-        expect(titlebar.classList.contains("s-narrow-header")).toBe(false);
-        expect(inToolbar(dialog, "invoice").classList.contains("in-actions-menu")).toBe(false);
-        expect(inToolbar(dialog, "ship").classList.contains("in-actions-menu")).toBe(false);
+        const button = inToolbar(dialog, "invoice");
+        expect(button.classList.contains("in-menu-when-narrow")).toBe(true);
+        expect(button.classList.contains("in-actions-menu")).toBe(false);
+        const item = inMenu(dialog, "invoice");
+        expect(item).not.toBeNull();
+        expect(item.parentElement.classList.contains("tool-item-when-narrow")).toBe(true);
+        expect((item.parentElement as HTMLElement).hidden).toBe(false);
         dialog.destroy();
     });
 
-    it("moves them into the actions menu in a narrow one, except those with inActionsMenu false", async () => {
+    it("leaves out a button with inActionsMenu false, and the buttons of the footer", async () => {
         EntityDialog.defaultOptions.buttonPlacement = true;
-        mockWidth(400);
         const dialog = await new StayingDialog({}).initAsync();
         dialog.dialogOpen(true);
-        const titlebar = dialog.domNode.closest(".s-Panel").querySelector(".panel-titlebar");
-        expect(titlebar.classList.contains("s-narrow-header")).toBe(true);
-        expect(inToolbar(dialog, "invoice").classList.contains("in-actions-menu")).toBe(true);
-        expect(inToolbar(dialog, "ship").classList.contains("in-actions-menu")).toBe(false);
-        const item = dialog.tb.domNode.querySelector<HTMLElement>(".actions-menu-button .tool-item[data-action='invoice']");
-        expect(item).not.toBeNull();
-        expect((item.parentElement as HTMLElement).hidden).toBe(false);
-        expect(dialog.tb.domNode.querySelector(".actions-menu-button .tool-item[data-action='ship']")).toBeNull();
-        // the buttons of the footer stay where they are
-        expect(dialog.footer.querySelector(".save-and-close-button").classList.contains("in-actions-menu")).toBe(false);
+        expect(inToolbar(dialog, "ship").classList.contains("in-menu-when-narrow")).toBe(false);
+        expect(inMenu(dialog, "ship")).toBeNull();
+        expect(dialog.footer.querySelector(".save-and-close-button").classList.contains("in-menu-when-narrow")).toBe(false);
+        expect(inMenu(dialog, "save-and-close")).toBeNull();
+        dialog.destroy();
+    });
+
+    it("marks a divider that is only needed with those items", async () => {
+        EntityDialog.defaultOptions.buttonPlacement = true;
+        const dialog = await new StayingDialog({}).initAsync();
+        dialog.dialogOpen(true);
+        const menu = dialog.tb.domNode.querySelector(".actions-menu-button > .dropdown-menu");
+        const lis = Array.from(menu.children) as HTMLElement[];
+        const shownWide = lis.filter(x => !x.hidden && !x.classList.contains("tool-item-when-narrow"));
+        // what is shown in a wide title bar neither starts nor ends with a divider, nor has two in a row
+        expect(shownWide[0]?.classList.contains("tool-item-divider") ?? false).toBe(false);
+        expect(shownWide[shownWide.length - 1]?.classList.contains("tool-item-divider") ?? false).toBe(false);
+        expect(shownWide.some((x, i) => i > 0 && x.classList.contains("tool-item-divider") &&
+            shownWide[i - 1].classList.contains("tool-item-divider"))).toBe(false);
+        const button = dialog.tb.domNode.querySelector(".actions-menu-button");
+        expect(button.classList.contains("no-items")).toBe(false);
+        expect(button.classList.contains("no-items-when-wide")).toBe(shownWide.length === 0);
         dialog.destroy();
     });
 
     it("leaves the toolbar above the form as it is", async () => {
-        mockWidth(400);
         const dialog = await new StayingDialog({}).initAsync();
         dialog.dialogOpen(true);
-        expect(inToolbar(dialog, "invoice").classList.contains("in-actions-menu")).toBe(false);
+        expect(inToolbar(dialog, "invoice").classList.contains("in-menu-when-narrow")).toBe(false);
         expect(dialog.tb.domNode.querySelector(".actions-menu-button")).toBeNull();
         dialog.destroy();
     });

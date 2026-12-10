@@ -4761,6 +4761,14 @@ button.toast-close-button {
   display: none !important;
 }
 
+/* a button that is also an item of the actions menu for a narrow place, see the "narrow" of ToolButtonInActionsMenu: its
+   item, and a divider or a menu button that is only there for such items, are not shown unless a rule for that place
+   shows them, e.g. the one for the title bar of a dialog */
+.tool-item-when-narrow,
+.menu-tool-button.no-items-when-wide {
+  display: none;
+}
+
 /* a split button none of whose items is shown has no arrow, so it is a button */
 .split-tool-button.no-items > .tool-button-caret {
   display: none;

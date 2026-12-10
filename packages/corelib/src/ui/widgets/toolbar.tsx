@@ -86,9 +86,12 @@ export type ToolButtonType = "button" | "menu" | "split" | "toggle" | "switch" |
 /**
  * Whether a toolbar button goes into the actions menu of its toolbar, see `ToolButton.inActionsMenu`: true for
  * always, or the width of the toolbar it goes into the menu below, as one of the Bootstrap breakpoints (`sm` 576,
- * `md` 768, `lg` 992, `xl` 1200, `xxl` 1400) or in pixels.
+ * `md` 768, `lg` 992, `xl` 1200, `xxl` 1400) or in pixels. `narrow` leaves it to the style sheet: the button has the
+ * `in-menu-when-narrow` class and its item `tool-item-when-narrow`, and the theme shows the one or the other, e.g. by
+ * a container query on the title bar of a dialog, which is what the toolbars of the dialogs with their buttons in the
+ * title bar use.
  */
-export type ToolButtonInActionsMenu = boolean | "sm" | "md" | "lg" | "xl" | "xxl" | number;
+export type ToolButtonInActionsMenu = boolean | "sm" | "md" | "lg" | "xl" | "xxl" | number | "narrow";
 
 const actionsMenuWidths = { sm: 576, md: 768, lg: 992, xl: 1200, xxl: 1400 };
 
@@ -673,12 +676,6 @@ export interface ToolbarOptions {
      */
     inActionsMenu?: (tb: ToolButton) => ToolButtonInActionsMenu | null | undefined;
     /**
-     * The width the buttons that are `inActionsMenu` below a width are compared with, instead of the width of the
-     * toolbar, e.g. the width of the title bar of a dialog for a toolbar that is in it, which is only as wide as its
-     * buttons there. Call `updateActionsMenu` when that width changes.
-     */
-    availableWidth?: () => number;
-    /**
      * Changes the button of the actions menu, e.g. its `icon`, which is `commonIcons.moreActions`, its `hint` or
      * `title`, or its `kind`.
      */
@@ -868,7 +865,15 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
                 container.append(this.actionsMenu);
         }
 
-        if (inMenu) {
+        if (inMenu === "narrow") {
+            // both are there, and the style sheet shows the one or the other by the width of the title bar
+            const items = this.addActionsMenuItems(tb);
+            elements.push(...items);
+            button.classList.add("in-menu-when-narrow");
+            items.forEach(item => item.parentElement.classList.add("tool-item-when-narrow"));
+            this.syncMenus();
+        }
+        else if (inMenu) {
             const items = this.addActionsMenuItems(tb);
             elements.push(...items);
             (this.collapsibles ??= []).push({ button, items, width: typeof inMenu === "number" ? inMenu : actionsMenuWidths[inMenu] });
@@ -900,7 +905,7 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
 
         const value = this.options.inActionsMenu?.(tb);
         const result = value !== undefined ? value : tb.inActionsMenu;
-        if (result === true || typeof result === "number")
+        if (result === true || typeof result === "number" || result === "narrow")
             return result;
 
         return result && actionsMenuWidths[result] ? result : false;
@@ -972,8 +977,6 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
 
     /** The width the buttons that are `inActionsMenu` below a width are compared with, which is the one of the toolbar. */
     protected getAvailableWidth(): number {
-        if (this.options.availableWidth)
-            return this.options.availableWidth() ?? 0;
         return this.domNode?.offsetWidth ?? 0;
     }
 
@@ -1009,26 +1012,41 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
             if (!menu)
                 continue;
 
-            let shown = 0, sinceDivider = 0, pending: HTMLElement = null;
-            for (const li of Array.from(menu.children) as HTMLElement[]) {
-                if (li.classList.contains("tool-item-divider")) {
-                    li.hidden = true;
-                    pending = shown > 0 ? li : null;
-                    sinceDivider = 0;
-                    continue;
+            // the items that are only shown in a narrow title bar, see the "narrow" of `ToolButtonInActionsMenu`, are
+            // shown or not by the style sheet, so what is shown is told for both: a divider or a menu button that
+            // is only needed with them gets a class the style sheet hides it by otherwise
+            const tell = (narrow: boolean) => {
+                const dividers = new Set<HTMLElement>();
+                let shown = 0, sinceDivider = 0, pending: HTMLElement = null;
+                for (const li of Array.from(menu.children) as HTMLElement[]) {
+                    if (li.classList.contains("tool-item-divider")) {
+                        pending = shown > 0 ? li : null;
+                        sinceDivider = 0;
+                        continue;
+                    }
+
+                    const item = li.firstElementChild as HTMLElement;
+                    if (li.hidden || !item || isHidden(item) || (!narrow && li.classList.contains("tool-item-when-narrow")))
+                        continue;
+
+                    if (pending && sinceDivider === 0)
+                        dividers.add(pending);
+                    shown++;
+                    sinceDivider++;
                 }
+                return { dividers, shown };
+            };
 
-                const item = li.firstElementChild as HTMLElement;
-                if (li.hidden || !item || isHidden(item))
+            const narrow = tell(true), wide = tell(false);
+            for (const li of Array.from(menu.children) as HTMLElement[]) {
+                if (!li.classList.contains("tool-item-divider"))
                     continue;
-
-                if (pending && sinceDivider === 0)
-                    pending.hidden = false;
-                shown++;
-                sinceDivider++;
+                li.hidden = !narrow.dividers.has(li);
+                li.classList.toggle("tool-item-when-narrow", narrow.dividers.has(li) && !wide.dividers.has(li));
             }
 
-            button.classList.toggle("no-items", shown === 0);
+            button.classList.toggle("no-items", narrow.shown === 0);
+            button.classList.toggle("no-items-when-wide", narrow.shown > 0 && wide.shown === 0);
         }
     }
 

@@ -9268,9 +9268,12 @@ export type ToolButtonType = "button" | "menu" | "split" | "toggle" | "switch" |
 /**
  * Whether a toolbar button goes into the actions menu of its toolbar, see `ToolButton.inActionsMenu`: true for
  * always, or the width of the toolbar it goes into the menu below, as one of the Bootstrap breakpoints (`sm` 576,
- * `md` 768, `lg` 992, `xl` 1200, `xxl` 1400) or in pixels.
+ * `md` 768, `lg` 992, `xl` 1200, `xxl` 1400) or in pixels. `narrow` leaves it to the style sheet: the button has the
+ * `in-menu-when-narrow` class and its item `tool-item-when-narrow`, and the theme shows the one or the other, e.g. by
+ * a container query on the title bar of a dialog, which is what the toolbars of the dialogs with their buttons in the
+ * title bar use.
  */
-export type ToolButtonInActionsMenu = boolean | "sm" | "md" | "lg" | "xl" | "xxl" | number;
+export type ToolButtonInActionsMenu = boolean | "sm" | "md" | "lg" | "xl" | "xxl" | number | "narrow";
 /**
  * Props describing a single toolbar button.
  */
@@ -9432,12 +9435,6 @@ export interface ToolbarOptions {
      * returns is used unless it is undefined, which leaves it to the button.
      */
     inActionsMenu?: (tb: ToolButton) => ToolButtonInActionsMenu | null | undefined;
-    /**
-     * The width the buttons that are `inActionsMenu` below a width are compared with, instead of the width of the
-     * toolbar, e.g. the width of the title bar of a dialog for a toolbar that is in it, which is only as wide as its
-     * buttons there. Call `updateActionsMenu` when that width changes.
-     */
-    availableWidth?: () => number;
     /**
      * Changes the button of the actions menu, e.g. its `icon`, which is `commonIcons.moreActions`, its `hint` or
      * `title`, or its `kind`.
@@ -9712,13 +9709,6 @@ export declare class BaseDialog<P> extends Widget<P> {
      * Initializes the toolbar from the Toolbar element.
      */
     protected initToolbar(): void;
-    /**
-     * The width of the title bar of a dialog below which it is narrow: it gets the `s-narrow-header` class, and the
-     * buttons of the toolbar in it go into its actions menu, except the ones with `inActionsMenu: false`, which the
-     * Pro theme shows on a line of their own under the title then.
-     */
-    static narrowHeaderWidth: number;
-    private headerObserver;
     /**
      * Puts the buttons whose `placement` is `footer` into the footer of the dialog, and the toolbar into its title
      * bar if {@link useButtonPlacement} tells so. It is called once, when the dialog is created, as a modal or a panel.

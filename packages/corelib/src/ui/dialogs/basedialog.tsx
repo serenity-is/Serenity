@@ -95,9 +95,6 @@ export class BaseDialog<P> extends Widget<P> {
         TabsExtensions.destroy(this.tabs);
         this.tabs = null;
 
-        this.headerObserver?.disconnect();
-        this.headerObserver = null;
-
         if (this.toolbar) {
             this.toolbar.destroy();
             this.toolbar = null;
@@ -298,15 +295,11 @@ export class BaseDialog<P> extends Widget<P> {
 
         this.toolbar = new Toolbar({
             element: toolbarDiv, buttons: this.getToolbarButtons(), hotkeyContext,
-            // the buttons of a toolbar that is in the title bar go into its actions menu in a narrow one, e.g. on a
-            // phone, where the title has little room; a button with `inActionsMenu: false` stays
+            // the buttons of a toolbar that is in the title bar are also items of its actions menu, and the style
+            // sheet shows the items instead of the buttons in a narrow title bar, e.g. on a phone, where the title
+            // has little room; a button with `inActionsMenu: false` stays
             inActionsMenu: tb => this.useButtonPlacement() && tb.placement !== "footer" && tb.inActionsMenu == null ?
-                BaseDialog.narrowHeaderWidth : undefined,
-            availableWidth: () => {
-                const node = this.toolbar?.domNode;
-                const header = node?.parentElement;
-                return (header?.matches(".modal-header, .panel-titlebar") ? header : node)?.offsetWidth ?? 0;
-            },
+                "narrow" : undefined,
             buttonElement: (button, tb) => {
                 if (tb.placement !== "footer")
                     return;
@@ -317,15 +310,6 @@ export class BaseDialog<P> extends Widget<P> {
             }
         }).init();
     }
-
-    /**
-     * The width of the title bar of a dialog below which it is narrow: it gets the `s-narrow-header` class, and the
-     * buttons of the toolbar in it go into its actions menu, except the ones with `inActionsMenu: false`, which the
-     * Pro theme shows on a line of their own under the title then.
-     */
-    public static narrowHeaderWidth = 576;
-
-    declare private headerObserver: ResizeObserver;
 
     /**
      * Puts the buttons whose `placement` is `footer` into the footer of the dialog, and the toolbar into its title
@@ -350,26 +334,7 @@ export class BaseDialog<P> extends Widget<P> {
             const close = header.querySelector(":scope > .btn-close, :scope > .close, :scope > .panel-titlebar-close");
             header.insertBefore(this.toolbar.domNode, close);
             node.classList.add("s-has-header-toolbar");
-
-            // the title bar tells when it is narrow, see narrowHeaderWidth, and the toolbar follows its width
-            const update = () => {
-                if (!this.toolbar?.domNode)
-                    return;
-                const width = header.offsetWidth;
-                header.classList.toggle("s-narrow-header", width > 0 && width < BaseDialog.narrowHeaderWidth);
-                this.toolbar.updateActionsMenu();
-            };
-            if (typeof ResizeObserver !== "undefined") {
-                let frame = 0;
-                this.headerObserver = new ResizeObserver(() => {
-                    frame ||= requestAnimationFrame(() => {
-                        frame = 0;
-                        update();
-                    });
-                });
-                this.headerObserver.observe(header);
-            }
-            update();
+            this.toolbar.updateActionsMenu();
         }
     }
 
