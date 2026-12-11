@@ -5,6 +5,9 @@
 - Row details work with paged grids and the infinite and virtual scroll views. `+` expands, `-` collapses and Space toggles the active row, as for group rows (Pro.Extensions).
 - A handler of `RemoteView.onRecalcRows` can add rows of its own to a view by marking them with the new `ICustomViewRow` interface. They have their own metadata, and no id or stripe (@serenity-is/corelib).
 - `VirtualScrollView` can show rows after some of its records: `rowInsertsProvider` returns them, and `updateRowInserts()` applies a change, and `getRowOfCustomRow()` tells where one of them is (Pro.Extensions).
+- Any List service can now return its records as an Excel or CSV file: a request with the `X-Serenity-Export` header runs the List call as it is, with its filters, handler and permissions, and returns a file of the columns it asks for. Turn it on with `services.AddListExport()`. A request with `format=info` in the header runs the List call without its records and returns the count and the export limits. The paging limits of the handler do not cut an export short, and the columns type must be of the table the List returns (Serenity.Extensions).
+- The new `GridExportDialog` exports a grid as CSV, Excel or PDF: its selected rows, the ones the filters match or all of them, with the columns the user checks and reorders. Add it with `GridExportDialog.createToolButton({ grid: this })`. Excel is chosen first; set `defaultFormat` for a grid, or in `GridExportDialog.defaults` for the app. Grids without a server export, e.g. local ones, get real `.xlsx` files written in the browser. The dialog shows exact counts and the export limit, and refuses more rows than it (Pro.Extensions).
+- `PdfExportHelper.exportToPdf` takes the `columns` and the `request` to export, and CSV files write decimals without the trailing zeros of their scale (Serenity.Extensions).
 - `SleekGrid.getRowTop(row)` is public, to place elements over the rows where the grid places them (@serenity-is/sleekgrid).
 
 ### Bugfixes
@@ -12,6 +15,7 @@
 - Selecting all rows with the check boxes of a grid with a `VirtualScrollView` no longer reduces it to the rows that are loaded (Pro.Extensions).
 - Selecting a card of a card view selects the row of its record, also when the grid has other rows, e.g. of groups (Pro.Extensions).
 - The sort menu of a card view closes when the last column of the sort is removed (Pro.Extensions).
+- The build removes the `./node_modules/.dotnet/` links from package.json whose package is no longer referenced, e.g. `@serenity-is/pro.dashboards` in a project created without Dashboards. It never removed one before (Serenity.Net.Web).
 
 ## 10.14.0 (2026-12-11)
 

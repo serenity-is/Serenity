@@ -1,6 +1,15 @@
 ﻿import { proxyTexts } from "@serenity-is/corelib";
 
 export const ExtensionsTexts: {
+    Controls: {
+        asKey(): typeof ExtensionsTexts.Controls;
+        asTry(): typeof ExtensionsTexts.Controls;
+        PdfExport: {
+            asKey(): typeof ExtensionsTexts.Controls.PdfExport;
+            asTry(): typeof ExtensionsTexts.Controls.PdfExport;
+            readonly PartialList: string;
+        };
+    };
     Db: {
         asKey(): typeof ExtensionsTexts.Db;
         asTry(): typeof ExtensionsTexts.Db;
@@ -139,6 +148,18 @@ export const ExtensionsTexts: {
         asKey(): typeof ExtensionsTexts.Validation;
         asTry(): typeof ExtensionsTexts.Validation;
         readonly InvalidResetToken: string;
+        ListExport: {
+            asKey(): typeof ExtensionsTexts.Validation.ListExport;
+            asTry(): typeof ExtensionsTexts.Validation.ListExport;
+            readonly ColumnsOfAnotherList: string;
+            readonly NoColumns: string;
+            readonly NotAList: string;
+            readonly NotAllowed: string;
+            readonly TooManyRows: string;
+            readonly UnknownColumn: string;
+            readonly UnknownColumns: string;
+            readonly UnknownFormat: string;
+        };
         readonly MinRequiredPasswordLength: string;
         readonly PasswordConfirmMismatch: string;
         readonly PasswordStrengthRequireDigit: string;
@@ -157,6 +178,9 @@ export const ExtensionsTexts: {
         readonly TooManyRequests: string;
     };
 } = /*#__PURE__*/ proxyTexts({}, '', {
+    Controls: {
+        PdfExport: {}
+    },
     Db: {
         Common: {
             UserPreference: {}
@@ -180,6 +204,7 @@ export const ExtensionsTexts: {
         Translation: {}
     },
     Validation: {
+        ListExport: {},
         PermissionGrant: {}
     }
 }) as any;

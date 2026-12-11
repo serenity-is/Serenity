@@ -1,5 +1,5 @@
 import { BaseDialog, ClassTypeInfo, DataGrid, DeleteResponse, DialogAddonSource, DialogButton, DialogOptions, DialogType, EditorProps, EditorTypeInfo, EmailAddressEditor, EntityDialog, EntityGrid, Formatter, FormatterTypeInfo, IconClassName, IGetEditValue, ISetEditValue, ListRequest, ListResponse, PasswordEditor, PrefixedContext, PropertyDialog, PropertyItem, RenderableContent, SaveInitiator, SaveResponse, ServiceError, ServiceOptions, ServiceRequest, ServiceResponse, SettingStorage, ToolButton, Widget, WidgetProps } from '@serenity-is/corelib';
-import { FormatterContext, FormatterResult, GridOptions } from '@serenity-is/sleekgrid';
+import { Column, FormatterContext, FormatterResult, GridOptions } from '@serenity-is/sleekgrid';
 
 export declare class BasicProgressDialog<P = {}> extends BaseDialog<P> {
     static [Symbol.typeInfo]: ClassTypeInfo<"Serenity.Extensions.">;
@@ -204,6 +204,13 @@ export interface PdfExportOptions {
     output?: string;
     autoPrint?: boolean;
     printDateTimeHeader?: boolean;
+    /** The columns to export, in their order, instead of the visible columns of the grid. */
+    columns?: Column[];
+    /**
+     * The list request to export the records of, instead of the one of the grid, e.g. of its selected records.
+     * The grid is then not asked to submit, and its paging is replaced to export all the records.
+     */
+    request?: ListRequest;
 }
 export declare namespace PdfExportHelper {
     function exportToPdf(options: PdfExportOptions): void;
@@ -445,6 +452,15 @@ export declare const AccountRateLimitTexts: {
     asKey(): typeof AccountRateLimitTexts;
     asTry(): typeof AccountRateLimitTexts;
     readonly InvalidResetToken: string;
+    ListExport: {
+        asKey(): typeof AccountRateLimitTexts.ListExport;
+        asTry(): typeof AccountRateLimitTexts.ListExport;
+        readonly NotAList: string;
+        readonly NotAllowed: string;
+        readonly TooManyRows: string;
+        readonly UnknownColumns: string;
+        readonly UnknownFormat: string;
+    };
     readonly MinRequiredPasswordLength: string;
     readonly PasswordConfirmMismatch: string;
     readonly PasswordStrengthRequireDigit: string;
@@ -512,6 +528,15 @@ export declare const ChangePasswordValidationTexts: {
     asKey(): typeof ChangePasswordValidationTexts;
     asTry(): typeof ChangePasswordValidationTexts;
     readonly InvalidResetToken: string;
+    ListExport: {
+        asKey(): typeof ChangePasswordValidationTexts.ListExport;
+        asTry(): typeof ChangePasswordValidationTexts.ListExport;
+        readonly NotAList: string;
+        readonly NotAllowed: string;
+        readonly TooManyRows: string;
+        readonly UnknownColumns: string;
+        readonly UnknownFormat: string;
+    };
     readonly MinRequiredPasswordLength: string;
     readonly PasswordConfirmMismatch: string;
     readonly PasswordStrengthRequireDigit: string;
@@ -711,6 +736,15 @@ export declare const ExtensionsTexts: {
         asKey(): typeof ExtensionsTexts.Validation;
         asTry(): typeof ExtensionsTexts.Validation;
         readonly InvalidResetToken: string;
+        ListExport: {
+            asKey(): typeof ExtensionsTexts.Validation.ListExport;
+            asTry(): typeof ExtensionsTexts.Validation.ListExport;
+            readonly NotAList: string;
+            readonly NotAllowed: string;
+            readonly TooManyRows: string;
+            readonly UnknownColumns: string;
+            readonly UnknownFormat: string;
+        };
         readonly MinRequiredPasswordLength: string;
         readonly PasswordConfirmMismatch: string;
         readonly PasswordStrengthRequireDigit: string;
@@ -773,6 +807,15 @@ export declare const PasswordStrengthValidationTexts: {
     asKey(): typeof PasswordStrengthValidationTexts;
     asTry(): typeof PasswordStrengthValidationTexts;
     readonly InvalidResetToken: string;
+    ListExport: {
+        asKey(): typeof PasswordStrengthValidationTexts.ListExport;
+        asTry(): typeof PasswordStrengthValidationTexts.ListExport;
+        readonly NotAList: string;
+        readonly NotAllowed: string;
+        readonly TooManyRows: string;
+        readonly UnknownColumns: string;
+        readonly UnknownFormat: string;
+    };
     readonly MinRequiredPasswordLength: string;
     readonly PasswordConfirmMismatch: string;
     readonly PasswordStrengthRequireDigit: string;
@@ -962,6 +1005,15 @@ export declare namespace UserPreferenceService {
         readonly Retrieve: "Extensions/UserPreference/Retrieve";
     };
 }
+export declare const ListExportTexts: {
+    asKey(): typeof ListExportTexts;
+    asTry(): typeof ListExportTexts;
+    readonly NotAList: string;
+    readonly NotAllowed: string;
+    readonly TooManyRows: string;
+    readonly UnknownColumns: string;
+    readonly UnknownFormat: string;
+};
 export interface ReportRetrieveResult extends ServiceResponse {
     ReportKey?: string;
     Title?: string;

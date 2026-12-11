@@ -81,6 +81,30 @@ public class RequestHandlerSettingsTests
     }
 
     [Fact]
+    public void Take_Is_The_Requested_One_When_The_Limits_Do_Not_Change_It()
+    {
+        using var conn = Connection();
+        var settings = Settings(maxPageSize: 5);
+
+        var response = new ListRequestHandler<ListRow>(Context(settings)).List(conn,
+            new ListRequest { Take = 3, ExcludeTotalCount = true });
+
+        Assert.Equal(3, response.Take);
+    }
+
+    [Fact]
+    public void Take_Is_The_Requested_One_When_The_Limits_Are_Suppressed()
+    {
+        using var conn = Connection();
+        var settings = Settings(maxPageSize: 5);
+
+        var response = new ListRequestHandler<ListRow>(Context(settings)).List(conn,
+            new ListRequest { Take = 100, ExcludeTotalCount = true }.SuppressPagingLimits());
+
+        Assert.Equal(100, response.Take);
+    }
+
+    [Fact]
     public void MaxPageSize_Limits_Unspecified_Take()
     {
         using var conn = Connection();

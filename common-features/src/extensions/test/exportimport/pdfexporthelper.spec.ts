@@ -5,7 +5,8 @@ import { PdfExportHelper } from "../../Modules/ExportImport/PdfExportHelper";
 function makeSleekGrid(columns: any[], formatter?: any) {
     return {
         getFormatter: () => formatter,
-        getFormatterContext: () => ({ purpose: undefined, item: undefined, value: undefined })
+        getColumns: () => columns,
+        getOptions: () => ({})
     } as any;
 }
 
@@ -124,6 +125,33 @@ describe("PdfExportHelper", () => {
         expect(doc.save).toHaveBeenCalledWith(expect.stringContaining("report_My Report_"));
         const opts = doc.autoTable.mock.calls[0][0];
         expect(opts.head[0]).toEqual(["Id", "The Name", "Other"]);
+    });
+
+    it("gives each formatter the context of its own column, also for columns that are not visible", () => {
+        const grid = makeDataGrid();
+        const seen: string[] = [];
+        grid.sleekGrid = makeSleekGrid(grid.columns, (ctx: any) => {
+            seen.push(`${ctx.column.id}:${ctx.cell}:${ctx.value}:${ctx.purpose}`);
+            return String(ctx.value);
+        });
+        const hidden = { id: "hidden", field: "Other", name: "Hidden" };
+        PdfExportHelper.exportToPdf({ grid, columns: [grid.columns[2], hidden, grid.columns[0]] });
+        expect(seen).toEqual(["other:2:X:pdf-export", "hidden:-1:X:pdf-export", "id:0:1:pdf-export"]);
+    });
+
+    it("asks for the total, and refuses a PDF that the paging limits of the list service cut short", () => {
+        let request: any;
+        vi.mocked(corelib.serviceCall).mockImplementation((opt: any) => {
+            request = opt.request;
+            opt.onSuccess?.({ Entities: [{ Id: 1 }], TotalCount: 5, Take: 1 });
+            return { then: () => { } } as any;
+        });
+        const notify = vi.spyOn(corelib, "notifyError").mockImplementation(() => undefined as any);
+        FakeJsPDF.last = undefined;
+        PdfExportHelper.exportToPdf({ grid: makeDataGrid() });
+        expect(request.ExcludeTotalCount).toBe(false);
+        expect(notify).toHaveBeenCalledWith(expect.stringContaining("at most 1 rows"));
+        expect(FakeJsPDF.last).toBeUndefined();
     });
 
     it("filters out select columns", () => {

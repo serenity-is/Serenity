@@ -137,26 +137,19 @@ public class RestoreNodeTypesTask : Microsoft.Build.Utilities.Task
                 if (newJson != null && newJson.Contains("dependencies"))
                 {
                     var oldDeps = (IDictionary)newJson["dependencies"];
-                    bool changed = false;
                     foreach (DictionaryEntry kvp in oldDeps)
                     {
                         var name = kvp.Key.ToString();
                         var value = kvp.Value?.ToString();
 
-                        if (value == null || !newDeps.ContainsKey(name) ||
-                            !value.StartsWith("file:./node_modules/.dotnet/") ||
-                            !value.StartsWith("./node_modules/.dotnet/"))
-                        {
-                            newDeps[name] = value;
+                        // a link to a .dotnet folder that no package or project reference provides anymore is stale,
+                        // e.g. a module that was left out or removed; when nothing was resolved at all, keep everything
+                        if (value != null && !newDeps.ContainsKey(name) && newDeps.Count > 0 &&
+                            (value.StartsWith("./node_modules/.dotnet/", StringComparison.Ordinal) ||
+                             value.StartsWith("file:./node_modules/.dotnet/", StringComparison.Ordinal)))
                             continue;
-                        }
-                    }
-                    if (changed)
-                    {
-                        var jb = new JsonBuilder(true);
-                        jb.AppendDictionary(newJson);
-                        var updatedContent = jb.ToString().TrimEnd();
-                        File.WriteAllText(pkgProj, updatedContent);
+
+                        newDeps[name] = value;
                     }
 
                     newJson["dependencies"] = newDeps;

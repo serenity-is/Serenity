@@ -24,6 +24,7 @@ export * from "./Extensions/ImpersonationTexts";
 export * from "./Extensions/MyAccountTexts";
 export * from "./Extensions/PasswordStrengthRules";
 export * from "./Extensions/PasswordStrengthValidationTexts";
+export * from "./Extensions/PdfExportTexts";
 export * from "./Extensions/PermissionGrantListRequest";
 export * from "./Extensions/PermissionGrantListResponse";
 export * from "./Extensions/PermissionGrantService";

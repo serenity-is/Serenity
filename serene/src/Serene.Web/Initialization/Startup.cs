@@ -103,6 +103,7 @@ public partial class Startup
         services.AddLocalTextInitializer();
         services.AddPasswordStrengthValidator();
         services.AddReporting();
+        services.AddListExport();
         services.AddServiceHandlers();
     }
 

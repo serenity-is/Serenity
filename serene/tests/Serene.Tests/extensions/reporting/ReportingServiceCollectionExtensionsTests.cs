@@ -56,5 +56,22 @@ public class ReportingServiceCollectionExtensionsTests
         Assert.Contains(services, x => x.ServiceType == typeof(IExcelExporter));
         Assert.Contains(services, x => x.ServiceType == typeof(IHtmlReportPdfRenderer));
     }
-}
 
+    [Fact]
+    public void AddListExport_Registers_The_Exporters_And_Adds_The_Filter_Once()
+    {
+        var services = new ServiceCollection();
+        services.AddListExport();
+        services.AddListExport();
+
+        Assert.Contains(services, x => x.ServiceType == typeof(IExcelExporter));
+        Assert.Contains(services, x => x.ServiceType == typeof(ICsvExporter));
+        Assert.Contains(services, x => x.ServiceType == typeof(ListExportColumnsTypes));
+        Assert.Contains(services, x => x.ServiceType == typeof(ListExportFilter));
+
+        var options = services.BuildServiceProvider().GetRequiredService<IOptions<MvcOptions>>().Value;
+        var filter = Assert.Single(options.Filters.OfType<ServiceFilterAttribute>(), x => x.ServiceType == typeof(ListExportFilter));
+        // after [JsonRequest], which reads the request of a service endpoint
+        Assert.Equal(ListExportFilter.FilterOrder, filter.Order);
+    }
+}

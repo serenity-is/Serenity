@@ -4,6 +4,18 @@ export const AccountRateLimitTexts: {
     asKey(): typeof AccountRateLimitTexts;
     asTry(): typeof AccountRateLimitTexts;
     readonly InvalidResetToken: string;
+    ListExport: {
+        asKey(): typeof AccountRateLimitTexts.ListExport;
+        asTry(): typeof AccountRateLimitTexts.ListExport;
+        readonly ColumnsOfAnotherList: string;
+        readonly NoColumns: string;
+        readonly NotAList: string;
+        readonly NotAllowed: string;
+        readonly TooManyRows: string;
+        readonly UnknownColumn: string;
+        readonly UnknownColumns: string;
+        readonly UnknownFormat: string;
+    };
     readonly MinRequiredPasswordLength: string;
     readonly PasswordConfirmMismatch: string;
     readonly PasswordStrengthRequireDigit: string;
@@ -21,5 +33,6 @@ export const AccountRateLimitTexts: {
     };
     readonly TooManyRequests: string;
 } = /*#__PURE__*/ proxyTexts({}, 'Validation.', {
+    ListExport: {},
     PermissionGrant: {}
 }) as any;

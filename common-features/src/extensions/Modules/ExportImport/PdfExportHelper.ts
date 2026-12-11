@@ -1,5 +1,5 @@
-import { DataGrid, deepClone, Fluent, formatDate, getGlobalObject, ListRequest, ListResponse, notifyError, resolveUrl, serviceCall, stringFormat, ToolButton, UtilityColumns } from "@serenity-is/corelib";
-import { applyFormatterResultToCellNode, Column, FormatterResult, ISleekGrid } from "@serenity-is/sleekgrid";
+import { DataGrid, deepClone, Fluent, formatDate, getGlobalObject, ListRequest, ListResponse, localText, notifyError, resolveUrl, serviceCall, stringFormat, ToolButton, UtilityColumns } from "@serenity-is/corelib";
+import { applyFormatterResultToCellNode, Column, FormatterResult, formatterContext, ISleekGrid } from "@serenity-is/sleekgrid";
 import { type jsPDF } from "./JsPdfAutoTable";
 
 export interface PdfExportOptions {
@@ -18,6 +18,13 @@ export interface PdfExportOptions {
     output?: string;
     autoPrint?: boolean;
     printDateTimeHeader?: boolean;
+    /** The columns to export, in their order, instead of the visible columns of the grid. */
+    columns?: Column[];
+    /**
+     * The list request to export the records of, instead of the one of the grid, e.g. of its selected records.
+     * The grid is then not asked to submit, and its paging is replaced to export all the records.
+     */
+    request?: ListRequest;
 }
 
 const contentOnly = {
@@ -49,6 +56,17 @@ export namespace PdfExportHelper {
         });
     }
 
+    /** Shows an error, and returns true, when the paging limits of the list service cut the records short. */
+    function isPartial(response: ListResponse<any>) {
+        const count = response?.Entities?.length ?? 0;
+        if (!(response?.Take > 0) || !(response.TotalCount > count))
+            return false;
+        notifyError(stringFormat(localText("Controls.PdfExport.PartialList",
+            "The list returns at most {0} rows at once, so the {1} rows can't be exported. Narrow the filter and try again."),
+            response.Take, response.TotalCount));
+        return true;
+    }
+
     function toAutoTableData(sleekGrid: ISleekGrid, entities: any[], keys: string[], srcColumns: Column[]) {
         const el = document.createElement('span');
         let row = 0;
@@ -57,10 +75,17 @@ export namespace PdfExportHelper {
             for (let cell = 0; cell < srcColumns.length; cell++) {
                 const col = srcColumns[cell];
                 const format = sleekGrid.getFormatter(row, col);
-                const ctx = sleekGrid.getFormatterContext(row, cell);
-                ctx.purpose = "pdf-export";
-                ctx.item = item;
-                ctx.value = item[col.field];
+                // the context of the column itself, as the exported columns may not be the visible ones, nor in
+                // their order
+                const ctx = formatterContext({
+                    cell: sleekGrid.getColumns().indexOf(col),
+                    column: col,
+                    grid: sleekGrid,
+                    item,
+                    row,
+                    value: item[col.field],
+                    purpose: "pdf-export"
+                } as any);
                 const fmtResult: FormatterResult = format ? (format(ctx) ?? "") : '';
                 if (typeof fmtResult === "string" && (!fmtResult.length && (fmtResult.indexOf('<') < 0 || fmtResult.indexOf('&') < 0))) {
                     dst.push(fmtResult);
@@ -95,20 +120,22 @@ export namespace PdfExportHelper {
 
         const dataGrid = options.grid;
 
-        if ((options.onViewSubmit && !options.onViewSubmit()) ||
-            (!options.onViewSubmit && !dataGrid.prepareSubmit())) {
+        if (!options.request && ((options.onViewSubmit && !options.onViewSubmit()) ||
+            (!options.onViewSubmit && !dataGrid.prepareSubmit()))) {
             return;
         }
 
-        const request = deepClone(dataGrid.view.params) as ListRequest;
+        const request = deepClone(options.request ?? dataGrid.view.params) as ListRequest;
         request.Take = 0;
         request.Skip = 0;
+        // the total tells when the paging limits of the list service returned only the first records
+        request.ExcludeTotalCount = false;
 
         const sortBy = dataGrid.view.sortBy;
-        if (sortBy != null)
+        if (!options.request && sortBy != null)
             request.Sort = sortBy;
 
-        let gridColumns = dataGrid.columns;
+        let gridColumns = options.columns ?? dataGrid.columns;
         // the column that selects the rows is not a data column, so it is left out of the export
         gridColumns = gridColumns.filter(UtilityColumns.isExportable);
 
@@ -119,7 +146,7 @@ export namespace PdfExportHelper {
         serviceCall({
             url: dataGrid.view.url,
             request: request,
-            onSuccess: response => autoTableImport(({ jsPDF }) => {
+            onSuccess: response => isPartial(response) || autoTableImport(({ jsPDF }) => {
                 const doc = new jsPDF('l', 'pt');
                 const srcColumns = gridColumns;
                 const columnStyles: { [dataKey: string]: jsPDF.AutoTableStyles; } = {};

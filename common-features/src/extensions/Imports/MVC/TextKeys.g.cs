@@ -311,6 +311,21 @@ public static partial class TextKeys
     /// <summary>The text keys under "Validation".</summary>
     public static partial class Validation
     {
+        /// <summary>The text keys under "Validation.ListExport".</summary>
+        public static partial class ListExport
+        {
+            /// <summary>Only a list can be exported.</summary>
+            public const string NotAList = "Validation.ListExport.NotAList";
+            /// <summary>This list can't be exported.</summary>
+            public const string NotAllowed = "Validation.ListExport.NotAllowed";
+            /// <summary>The export has more than {0} rows. Narrow the filter and try again.</summary>
+            public const string TooManyRows = "Validation.ListExport.TooManyRows";
+            /// <summary>"{0}" is not a list that can be exported.</summary>
+            public const string UnknownColumns = "Validation.ListExport.UnknownColumns";
+            /// <summary>A list can't be exported as "{0}".</summary>
+            public const string UnknownFormat = "Validation.ListExport.UnknownFormat";
+        }
+
         /// <summary>The text keys under "Validation.PermissionGrant".</summary>
         public static partial class PermissionGrant
         {

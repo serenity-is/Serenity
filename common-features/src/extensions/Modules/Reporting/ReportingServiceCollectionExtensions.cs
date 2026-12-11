@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Serenity.Reporting;
@@ -19,6 +20,38 @@ public static class ReportingServiceCollectionExtensions
 
         services.TryAddSingleton<IDataReportExcelRenderer, DataReportExcelRenderer>();
         services.TryAddSingleton<IExcelExporter, ExcelExporter>();
+    }
+
+    /// <summary>
+    /// Adds the CSV exporter.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    public static void AddCsvExporter(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddSingleton<ICsvExporter, CsvExporter>();
+    }
+
+    /// <summary>
+    /// Adds <see cref="ListExportFilter"/> to all the actions, which turns a List call into an Excel or CSV file
+    /// when its request asks for it, see the filter. Also adds the Excel and CSV exporters.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    public static void AddListExport(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.AddExcelExporter();
+        services.AddCsvExporter();
+        services.AddOptions<ListExportOptions>();
+        services.TryAddSingleton<ListExportColumnsTypes>();
+        services.TryAddScoped<ListExportFilter>();
+        services.Configure<MvcOptions>(options =>
+        {
+            if (!options.Filters.OfType<ServiceFilterAttribute>().Any(x => x.ServiceType == typeof(ListExportFilter)))
+                options.Filters.AddService<ListExportFilter>(ListExportFilter.FilterOrder);
+        });
     }
 
     /// <summary>
