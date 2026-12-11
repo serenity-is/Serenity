@@ -38,6 +38,26 @@ describe("SleekGrid viewport and scrolling", () => {
             grids.pop()?.destroy();
     });
 
+    it("keeps at least the minimum buffer in the direction of the scroll, e.g. for a row that is taller than the viewport", () => {
+        const { grid } = createGrid({ minBuffer: 8 });
+        grids.push(grid);
+        const visible = grid.getVisibleRange(300);
+
+        (grid as any)._vScrollDir = -1;
+        expect(grid.getRenderedRange(300).top).toBe(Math.max(0, visible.top - 8));
+
+        (grid as any)._vScrollDir = 1;
+        expect(grid.getRenderedRange(300).bottom).toBe(Math.min(19, visible.bottom + 8));
+    });
+
+    it("tells the top of a row where it places it", () => {
+        const { grid } = createGrid();
+        grids.push(grid);
+        const rowHeight = grid.getOptions().rowHeight;
+
+        expect(grid.getRowTop(3)).toBe(3 * rowHeight);
+    });
+
     it("exposes the main scroll containers and updates paging state", () => {
         const { grid, viewport } = createGrid();
         grids.push(grid);

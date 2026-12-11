@@ -321,6 +321,12 @@ export interface ISleekGrid<TItem = any> extends CellNavigation, EditorHost, Gri
      */
     getRenderedRange(viewportTop?: number, viewportLeft?: number): ViewRange;
     /**
+     * Returns the top of a row in pixels, where the grid places it in its canvas, which is not the row times the row height
+     * when the grid has frozen rows, or is taller than a browser lets an element be and shows a part of its rows at a time.
+     * @param row - The index of the row.
+     */
+    getRowTop(row: number): number;
+    /**
      * Resolves the view row index from a row DOM node.
      * @param rowNode - Row element.
      */

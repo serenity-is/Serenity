@@ -1,3 +1,18 @@
+## Unreleased
+
+### Features
+- Grid rows can be expanded to show details under them, e.g. the lines of an order, with the new `RowDetailsMixin`. A grid gives a `render` function, which may load the details with a promise. See the Expandable Row Details page of the docs (StartSharp, Pro.Extensions).
+- Row details work with paged grids and the infinite and virtual scroll views. `+` expands, `-` collapses and Space toggles the active row, as for group rows (Pro.Extensions).
+- A handler of `RemoteView.onRecalcRows` can add rows of its own to a view by marking them with the new `ICustomViewRow` interface. They have their own metadata, and no id or stripe (@serenity-is/corelib).
+- `VirtualScrollView` can show rows after some of its records: `rowInsertsProvider` returns them, and `updateRowInserts()` applies a change, and `getRowOfCustomRow()` tells where one of them is (Pro.Extensions).
+- `SleekGrid.getRowTop(row)` is public, to place elements over the rows where the grid places them (@serenity-is/sleekgrid).
+
+### Bugfixes
+- SleekGrid keeps at least `minBuffer` rows rendered in the direction of a scroll, not only the height of the viewport (@serenity-is/sleekgrid).
+- Selecting all rows with the check boxes of a grid with a `VirtualScrollView` no longer reduces it to the rows that are loaded (Pro.Extensions).
+- Selecting a card of a card view selects the row of its record, also when the grid has other rows, e.g. of groups (Pro.Extensions).
+- The sort menu of a card view closes when the last column of the sort is removed (Pro.Extensions).
+
 ## 10.14.0 (2026-12-11)
 
 ### Features

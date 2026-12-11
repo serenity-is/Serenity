@@ -2185,7 +2185,12 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     //////////////////////////////////////////////////////////////////////////////////////////////
     // Rendering / Scrolling
 
-    private getRowTop(row: number): number {
+    /**
+     * Returns the top of a row in pixels, where the grid places it in its canvas, which is not the row times the row height
+     * when the grid has frozen rows, or is taller than a browser lets an element be and shows a part of its rows at a time.
+     * @param row - The index of the row.
+     */
+    getRowTop(row: number): number {
         const { frozenTopLast, frozenBottomFirst } = this._refs;
         const rowHeight = this._options.rowHeight;
         if (row <= frozenTopLast)
@@ -2805,12 +2810,15 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         else {
             const buffer = Math.round(this._viewportInfo.height / this._options.rowHeight);
             const minBuffer = this._options.minBuffer || 3;
+            // at least the minimum buffer also in the direction of the scroll, e.g. for a tall row that takes more rows
+            // than the viewport, see the minBuffer option
+            const scrollBuffer = Math.max(buffer, minBuffer);
             if (this._vScrollDir == -1) {
-                range.top -= buffer;
+                range.top -= scrollBuffer;
                 range.bottom += minBuffer;
             } else if (this._vScrollDir == 1) {
                 range.top -= minBuffer;
-                range.bottom += buffer;
+                range.bottom += scrollBuffer;
             } else {
                 range.top -= minBuffer;
                 range.bottom += minBuffer;
