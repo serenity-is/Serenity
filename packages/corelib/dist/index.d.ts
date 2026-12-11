@@ -7749,6 +7749,22 @@ export interface ArgsRecalcRows extends ArgsRemoteView {
     newRows: any[];
 }
 /**
+ * A row that a handler of {@link RemoteView.onRecalcRows} adds to the rows of a view, e.g. the details of an
+ * expanded record under its row. It is not a record: it has no id, no stripe, and is left out of the items.
+ * The view compares such rows by reference, so a handler that returns the same object for a row that did
+ * not change keeps the grid from rendering it again.
+ */
+export interface ICustomViewRow {
+    /** Marks the row as one that is not a record, like the group and totals rows. */
+    __nonDataRow: true;
+    /** Marks the row as a custom one, which is not a group or a totals row either. */
+    __customViewRow: true;
+    /** Returns the metadata of the row, e.g. its css classes, column spans and format, instead of the one of the view. */
+    getItemMetadata?(row: number): ItemMetadata;
+}
+/** Whether a row of a view is a custom row, see {@link ICustomViewRow}. */
+export declare function isCustomViewRow(row: any): row is ICustomViewRow;
+/**
  * A data view that supports remote data loading, sorting, filtering, grouping, and paging.
  * Extends the functionality of SleekGrid's DataView with server-side data operations.
  */

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { serviceCall } from "../base";
 import { Aggregators } from "./aggregators";
-import { RemoteView } from "./remoteview";
+import { RemoteView, type ICustomViewRow } from "./remoteview";
 
 vi.mock("../base", async (importActual) => ({
     ...await importActual(),
@@ -2644,5 +2644,70 @@ describe("RemoteView", () => {
             // Should skip filtering
             expect(view.getFilteredItems().length).toBe(3);
         });
+    });
+});
+
+describe("RemoteView custom rows", () => {
+    const customRow = (cssClasses?: string): ICustomViewRow => ({
+        __nonDataRow: true,
+        __customViewRow: true,
+        getItemMetadata: cssClasses ? () => ({ cssClasses }) : undefined
+    });
+
+    function createView(custom: ICustomViewRow) {
+        const view = new RemoteView<any>({ idField: "id" });
+        // the event emitter of this spec is a mock that passes the arguments first
+        view.onRecalcRows.subscribe(((e: any) => {
+            const rows = e.newRows.slice();
+            rows.splice(1, 0, custom as any);
+            e.newRows = rows;
+        }) as any);
+        view.setItems([{ id: 1 }, { id: 2 }, { id: 3 }]);
+        return view;
+    }
+
+    it("uses the metadata of a custom row instead of the callback of the view", () => {
+        const view = createView(customRow("my-row"));
+        const callback = vi.fn();
+        (view as any).itemMetadataCallback = callback;
+
+        expect(view.getItemMetadata(1)).toEqual({ cssClasses: "my-row" });
+        expect(callback).not.toHaveBeenCalled();
+        expect(createView(customRow()).getItemMetadata(1)).toBeNull();
+    });
+
+    it("gives a custom row no stripe, and the rows after it the stripes they would have without it", () => {
+        const view = createView(customRow());
+
+        expect([0, 1, 2, 3].map(x => view.getRowStripe(x))).toEqual(["even", null, "odd", "even"]);
+    });
+
+    it("leaves a custom row out of the rows of the ids", () => {
+        const view = createView(customRow());
+
+        expect(view.getRowById(2)).toBe(2);
+        expect(view.getRowById(undefined)).toBeUndefined();
+        expect(view.mapRowsToIds([0, 1, 2])).toEqual([1, 2]);
+    });
+
+    it("tells a custom row as changed only when it is another object", () => {
+        let custom = customRow();
+        const view = new RemoteView<any>({ idField: "id" });
+        // the event emitter of this spec is a mock that passes the arguments first
+        view.onRecalcRows.subscribe(((e: any) => {
+            const rows = e.newRows.slice();
+            rows.splice(1, 0, custom as any);
+            e.newRows = rows;
+        }) as any);
+        view.setItems([{ id: 1 }, { id: 2 }]);
+        const changed: number[][] = [];
+        view.onRowsChanged.subscribe(((e: any) => changed.push(e.rows)) as any);
+
+        view.refresh();
+        expect(changed).toEqual([]);
+
+        custom = customRow();
+        view.refresh();
+        expect(changed).toEqual([[1]]);
     });
 });

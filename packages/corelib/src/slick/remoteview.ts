@@ -89,17 +89,42 @@ function stripeName(stripe: number): "odd" | "even" | null {
     return stripe === stripeOdd ? "odd" : stripe === stripeEven ? "even" : null;
 }
 
-/** Counts data rows from the last group header or totals row, so every group starts with an odd row. */
+/**
+ * Counts data rows from the last group header or totals row, so every group starts with an odd row. A custom
+ * row, see {@link ICustomViewRow}, has no stripe and does not restart the count, so the rows after it keep
+ * the stripes they would have without it.
+ */
 function getGroupedRowStripes(rows: any[]): Uint8Array {
     const stripes = new Uint8Array(rows.length);
     for (let i = 0, n = 0, l = rows.length; i < l; i++) {
         if ((rows[i] as NonDataRow)?.__nonDataRow) {
-            n = 0;
+            if (!isCustomViewRow(rows[i]))
+                n = 0;
             continue;
         }
         stripes[i] = n++ % 2 == 1 ? stripeOdd : stripeEven;
     }
     return stripes;
+}
+
+/**
+ * A row that a handler of {@link RemoteView.onRecalcRows} adds to the rows of a view, e.g. the details of an
+ * expanded record under its row. It is not a record: it has no id, no stripe, and is left out of the items.
+ * The view compares such rows by reference, so a handler that returns the same object for a row that did
+ * not change keeps the grid from rendering it again.
+ */
+export interface ICustomViewRow {
+    /** Marks the row as one that is not a record, like the group and totals rows. */
+    __nonDataRow: true;
+    /** Marks the row as a custom one, which is not a group or a totals row either. */
+    __customViewRow: true;
+    /** Returns the metadata of the row, e.g. its css classes, column spans and format, instead of the one of the view. */
+    getItemMetadata?(row: number): ItemMetadata;
+}
+
+/** Whether a row of a view is a custom row, see {@link ICustomViewRow}. */
+export function isCustomViewRow(row: any): row is ICustomViewRow {
+    return row != null && (row as ICustomViewRow).__customViewRow === true;
 }
 
 /**
@@ -856,7 +881,8 @@ export class RemoteView<TItem = any> implements IRemoteView<TItem> {
         if (!this.rowsById) {
             this.rowsById = Object.create(null);
             for (let i = 0, l = this.rows.length; i < l; i++) {
-                this.rowsById[(this.rows[i] as any)[this.idProperty]] = i;
+                if (!isCustomViewRow(this.rows[i]))
+                    this.rowsById[(this.rows[i] as any)[this.idProperty]] = i;
             }
         }
     }
@@ -932,7 +958,7 @@ export class RemoteView<TItem = any> implements IRemoteView<TItem> {
     public mapRowsToIds(rowArray: any[]) {
         const ids: any[] = [];
         for (let i = 0, l = rowArray.length; i < l; i++) {
-            if (rowArray[i] < this.rows.length) {
+            if (rowArray[i] < this.rows.length && !isCustomViewRow(this.rows[rowArray[i]])) {
                 ids[ids.length] = (this.rows[rowArray[i]] as any)[this.idProperty];
             }
         }
@@ -1130,6 +1156,11 @@ export class RemoteView<TItem = any> implements IRemoteView<TItem> {
         // overrides for totals rows
         if ((item as IGroupTotals).__groupTotals) {
             return this.groupItemMetadataProvider.getTotalsRowMetadata(item);
+        }
+
+        // a row that a handler of onRecalcRows added has its own metadata
+        if (isCustomViewRow(item)) {
+            return item.getItemMetadata?.(row) ?? null;
         }
 
         const metadata = (this.itemMetadataCallback && this.itemMetadataCallback(item as TItem, row)) || null;
@@ -1481,6 +1512,8 @@ export class RemoteView<TItem = any> implements IRemoteView<TItem> {
                         // deep object comparison is pretty expensive
                         // always considering them 'dirty' seems easier for the time being
                         ((item as GroupTotals).__groupTotals || (r as GroupTotals).__groupTotals))
+                    // custom rows have no id, so they are the same only when they are the same object
+                    || ((isCustomViewRow(item) || isCustomViewRow(r)) && item !== r)
                     || (item as any)[this.idProperty] != (r as any)[this.idProperty]
                     || (this.updated && this.updated[(item as any)[this.idProperty]])
                     // a row keeps its item but changes its stripe when rows before it move between groups
@@ -1521,7 +1554,8 @@ export class RemoteView<TItem = any> implements IRemoteView<TItem> {
         oldRows = e.oldRows || oldRows;
         newRows = e.newRows || newRows;
 
-        const newStripes = this.groupingInfos.length ? getGroupedRowStripes(newRows) : null;
+        // rows that a handler added are not striped, and the others keep the stripes they would have without them
+        const newStripes = this.groupingInfos.length || newRows.some(isCustomViewRow) ? getGroupedRowStripes(newRows) : null;
         const diff = this.getRowDiffs(oldRows, newRows, this.rowStripes, newStripes);
 
         this.rows = newRows;
