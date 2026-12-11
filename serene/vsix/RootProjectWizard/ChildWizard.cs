@@ -31,6 +31,14 @@ namespace RootProjectWizard
             {
             }
 
+            // UpgradeInfo:Features of sergen.json, the switches of the dotnet new template (only DemoModules for Serene)
+            // that the project was created with, so the upgrader does not have to guess them from packages. The demo
+            // modules count as selected when any of them is: one that was left out is then a removal of the user's.
+            var demoModules = RootWizard.SelectedFeatures.Contains("Northwind") ||
+                RootWizard.SelectedFeatures.Contains("BasicSamples");
+            replacementsDictionary["\"Features\": \"DemoModules\""] =
+                "\"Features\": \"" + (demoModules ? "DemoModules" : "") + "\"";
+
             if (!replacementsDictionary.TryGetValue("$wizarddata$", out wizardData))
                 wizardData = null;
         }

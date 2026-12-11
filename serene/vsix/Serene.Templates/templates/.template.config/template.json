@@ -70,6 +70,25 @@
     "UseProjectRefs": {
       "type": "computed",
       "value": "false"
+    },
+    "UpgradeFeatures": {
+      "type": "generated",
+      "generator": "switch",
+      "replaces": "\"Features\": \"DemoModules\"",
+      "parameters": {
+        "evaluator": "C++",
+        "datatype": "string",
+        "cases": [
+          {
+            "condition": "(DemoModules)",
+            "value": "\"Features\": \"DemoModules\""
+          },
+          {
+            "condition": "",
+            "value": "\"Features\": \"\""
+          }
+        ]
+      }
     }
   }
 }
