@@ -5,6 +5,7 @@
 - The Save button of a dialog has a tooltip with its shortcut, "Save and close the dialog (Ctrl+Shift+Enter)". Change its text with `Controls.EntityDialog.SaveAndCloseHint`, or set your own `hint` (@serenity-is/corelib).
 - Ctrl+Shift+Enter saves the dialog also from rich text editors, notes and long text cells, which keep Ctrl+Enter for themselves (@serenity-is/corelib, @serenity-is/sleekgrid, Pro.Extensions).
 - Toolbar buttons can share a hotkey: it clicks the one that is shown, and the one that has it earlier in its `hotkey` array when several are (@serenity-is/corelib).
+- The save button of a dialog shows a spinner while the save is in progress, and its shortcuts don't save again meanwhile. Set `aria-busy="true"` on any other toolbar button to show the same spinner (@serenity-is/corelib, Serenity.Extensions, Pro.Extensions).
 
 ### Bugfixes
 - After a message or confirmation is closed, the focus returns to the field you were in, or to its dialog, so the next shortcut or Tab goes on from there. It went to the page before, e.g. after a failed save (@serenity-is/corelib).

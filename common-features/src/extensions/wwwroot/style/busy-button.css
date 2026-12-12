@@ -1,0 +1,36 @@
+/* A button that is busy, e.g. the save button of a dialog while it saves, see EntityDialog.saveHandler: it has a spinner in
+   place of what it shows, unless it takes so short that it would only flash. Shared by the Serenity and the Pro themes. */
+
+.tool-button[aria-busy="true"] {
+  position: relative;
+  pointer-events: none;
+}
+
+.tool-button[aria-busy="true"] > .button-inner,
+.tool-button[aria-busy="true"] > .tool-button-caret {
+  opacity: 0;
+  transition: opacity 0s .15s;
+}
+
+.tool-button[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid currentcolor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: spinner-border .75s linear infinite, s-busy-button 0s .15s both;
+}
+
+@keyframes s-busy-button {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tool-button[aria-busy="true"]::after {
+    animation-duration: 1.5s, 0s;
+    }
+}

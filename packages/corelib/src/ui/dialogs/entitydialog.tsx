@@ -35,6 +35,16 @@ export interface UnsavedChangesGuardArgs {
     cancel: boolean;
 }
 
+/** The button that shows that a dialog saves: the one that was clicked, or the split button that has it in its menu. */
+function saveButtonOf(dialog: Record<string, Fluent>, initiator: SaveInitiator): HTMLElement {
+    const clicked = ({
+        "apply-changes": dialog.applyChangesButton,
+        "save-and-new": dialog.saveAndNewButton,
+        "save-and-next": dialog.saveAndNextButton
+    } as Record<string, Fluent>)[initiator]?.getNode()?.closest<HTMLElement>(".tool-button");
+    return clicked && !clicked.matches(".menu-tool-button") ? clicked : dialog.saveAndCloseButton?.getNode();
+}
+
 /**
  * Base dialog for editing entities, integrating property grids, save/delete
  * operations, localization, and toolbar buttons.
@@ -261,6 +271,8 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         };
     }
 
+    /** The number of the save calls that did not end yet, which is set only after the first one. */
+    declare private savesInProgress: number;
     declare protected saveAndCloseButton: Fluent;
     declare protected applyChangesButton: Fluent;
     declare protected saveAndNewButton: Fluent;
@@ -1419,14 +1431,30 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
     }
 
     /**
-     * Executes the save service call.
+     * Executes the save service call. The button that saves is busy until the call ends, and the save buttons do nothing.
      * @param options - Service options.
      * @param callback - Callback invoked on success.
      * @param initiator - How the save was initiated.
      * @returns A promise resolving to the save response.
      */
     protected saveHandler(options: ServiceOptions<SaveResponse>, callback: (response: SaveResponse) => void, initiator: SaveInitiator): PromiseLike<SaveResponse> {
-        return serviceCall(options);
+        const promise = serviceCall(options);
+        const button = saveButtonOf(this as any, initiator);
+        const saving = (count: number) => {
+            this.savesInProgress = (this.savesInProgress ?? 0) + count;
+            if (this.savesInProgress)
+                button?.setAttribute("aria-busy", "true");
+            else
+                button?.removeAttribute("aria-busy");
+        };
+        saving(1);
+        return promise.then(response => {
+            saving(-1);
+            return response;
+        }, reason => {
+            saving(-1);
+            throw reason;
+        });
     }
 
     /**
@@ -1529,7 +1557,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         buttons.splice(buttons.indexOf(apply), 1);
         buttons[buttons.indexOf(save)] = saveSplitToolButton(save, [apply, saveAndNewToolButton({
             onClick: async () => {
-                if (!(await this.commitEdits()))
+                if (!(await this.commitEdits()) || this.savesInProgress)
                     return;
                 const entity = this.getSaveAndNewEntity();
                 this.save(() => this.loadResponse({ Entity: entity }), "save-and-new");
@@ -1539,7 +1567,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
             ref: el => this.saveAndNewButton = Fluent(el)
         }), saveAndNextToolButton({
             onClick: async () => {
-                if (!(await this.commitEdits()))
+                if (!(await this.commitEdits()) || this.savesInProgress)
                     return;
                 // nothing is unsaved after the save, so the next record is loaded at once. If there is none any more, or
                 // it can't be loaded, the saved one is read again, as after Apply Changes, so that what is edited
@@ -1623,7 +1651,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         return [
             saveAndCloseToolButton({
                 onClick: async () => {
-                    if (!(await this.commitEdits()))
+                    if (!(await this.commitEdits()) || this.savesInProgress)
                         return;
                     this.save(() => this.dialogClose("save-and-close"), "save-and-close")
                 },
@@ -1633,7 +1661,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
             }),
             applyChangesToolButton({
                 onClick: async () => {
-                    if (!(await this.commitEdits()))
+                    if (!(await this.commitEdits()) || this.savesInProgress)
                         return;
                     this.save(response => this.loadById(this.isEditMode() ? (response?.EntityId ?? this.entityId) : response?.EntityId), "apply-changes")
                 },
