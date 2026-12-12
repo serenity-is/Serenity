@@ -425,6 +425,7 @@
           </Folder>
         </Folder>
       </Folder>
+      <ProjectItem ReplaceParameters="false" TargetFileName="pnpm-workspace.yaml">pnpm-workspace.yaml</ProjectItem>
     </Project>
   </TemplateContent>
   <WizardExtension>
