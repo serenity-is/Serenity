@@ -35,6 +35,11 @@
       <Link>templates\Serene.Web\%(Filename)%(Extension)</Link>
       <PackagePath>content\templates\Serene.Web\%(Filename)%(Extension)</PackagePath>
     </Content>
+    <!-- approves install scripts like esbuild's for pnpm; written by the package.json patch step when needed -->
+    <Content Include="..\..\.vs\package-json-patch\pnpm-workspace.yaml" Condition="Exists('..\..\.vs\package-json-patch\pnpm-workspace.yaml')">
+      <Link>templates\Serene.Web\%(Filename)%(Extension)</Link>
+      <PackagePath>content\templates\Serene.Web\%(Filename)%(Extension)</PackagePath>
+    </Content>
     <Compile Remove="**\*" />
   </ItemGroup>
   <Target Name="BeforeNugetPack">

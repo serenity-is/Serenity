@@ -158,6 +158,66 @@ public static partial class Shared
                 Console.Error.WriteLine("Error while npm install at " + PackagePatchFolder);
                 Environment.Exit(1);
             }
+
+            WriteInstallScriptApprovals(workspaceFileSerenity, workspaceFile);
+        }
+
+        /// <summary>
+        /// Approves, in the template's project, the install scripts of the packages that the repos approve with
+        /// allowBuilds (e.g. esbuild), as recent npm warns about scripts it was not told to run and pnpm refuses to
+        /// install: allowScripts in package.json for npm, allowBuilds in a pnpm-workspace.yaml for pnpm. Only the
+        /// packages the project installs are listed, and the entries of the later workspace file win.
+        /// </summary>
+        private static void WriteInstallScriptApprovals(params string[] workspaceFiles)
+        {
+            var deserializer = new DeserializerBuilder()
+                .WithNamingConvention(YamlDotNet.Serialization.NamingConventions.NullNamingConvention.Instance)
+                .IgnoreUnmatchedProperties()
+                .Build();
+
+            var approved = new SortedDictionary<string, bool>(StringComparer.Ordinal);
+            foreach (var file in workspaceFiles.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                if (!File.Exists(file))
+                    continue;
+
+                var yaml = deserializer.Deserialize<PnpmWorkspaceYaml>(File.ReadAllText(file));
+                if (yaml?.allowBuilds == null)
+                    continue;
+
+                foreach (var pair in yaml.allowBuilds)
+                    approved[pair.Key] = string.Equals(pair.Value, "true", StringComparison.OrdinalIgnoreCase);
+            }
+
+            // package-lock.json lists every installed package, hoisted or nested, as "node_modules/<name>" paths
+            var lockPackages = File.Exists(PackageJsonCopyLock) ?
+                JObject.Parse(File.ReadAllText(PackageJsonCopyLock))["packages"] as JObject : null;
+            var installed = approved
+                .Where(x => x.Value && lockPackages != null && lockPackages.Properties().Any(p =>
+                    p.Name == "node_modules/" + x.Key ||
+                    p.Name.EndsWith("/node_modules/" + x.Key, StringComparison.Ordinal)))
+                .Select(x => x.Key)
+                .ToList();
+
+            var root = JObject.Parse(File.ReadAllText(PackageJsonCopy));
+            root.Remove("allowScripts");
+
+            var workspaceCopy = Path.Combine(PackagePatchFolder, "pnpm-workspace.yaml");
+            if (installed.Count == 0)
+            {
+                if (File.Exists(workspaceCopy))
+                    File.Delete(workspaceCopy);
+            }
+            else
+            {
+                root["allowScripts"] = new JObject(installed.Select(x => new JProperty(x, true)));
+                File.WriteAllText(workspaceCopy,
+                    "# pnpm runs install scripts only for the packages approved here; npm reads allowScripts in package.json\n" +
+                    "allowBuilds:\n" +
+                    string.Concat(installed.Select(x => "  " + (x.StartsWith('@') ? "\"" + x + "\"" : x) + ": true\n")));
+            }
+
+            File.WriteAllText(PackageJsonCopy, root.ToString().Replace("\r", ""));
         }
 
         private static readonly char[] packageIdSplitChars = ['-', '.', '/'];
@@ -188,6 +248,7 @@ public static partial class Shared
         {
             public Dictionary<string, string> catalog { get; set; } = new(StringComparer.Ordinal);
             public Dictionary<string, Dictionary<string, string>> catalogs { get; set; } = new(StringComparer.Ordinal);
+            public Dictionary<string, string> allowBuilds { get; set; }
         }
     }
 }
