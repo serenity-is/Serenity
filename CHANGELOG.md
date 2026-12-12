@@ -6,6 +6,7 @@
 - Ctrl+Shift+Enter saves the dialog also from rich text editors, notes and long text cells, which keep Ctrl+Enter for themselves (@serenity-is/corelib, @serenity-is/sleekgrid, Pro.Extensions).
 - Toolbar buttons can share a hotkey: it clicks the one that is shown, and the one that has it earlier in its `hotkey` array when several are (@serenity-is/corelib).
 - The save button of a dialog shows a spinner while the save is in progress, and its shortcuts don't save again meanwhile. Set `aria-busy="true"` on any other toolbar button to show the same spinner (@serenity-is/corelib, Serenity.Extensions, Pro.Extensions).
+- **[Breaking Change]** The style source files are no longer in the packages, e.g. `~/Serenity.Pro.Extensions/style/sidebar.css`. Use the built `common-theme.css` and `pro-theme.css`, or copy the files you need to your project (Serenity.Extensions, Pro.Extensions).
 
 ### Bugfixes
 - Dialogs with the unsaved changes guard also ask before a grid line that is still being edited is lost. Other editors can take part with a `hasPendingEdits` method (@serenity-is/corelib, Pro.Extensions).

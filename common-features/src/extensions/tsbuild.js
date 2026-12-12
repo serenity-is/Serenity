@@ -47,7 +47,7 @@ await esbuild({
     assetNames: 'assets/[name]-[hash]',
     bundle: true,
     entryPoints: [
-        { in: "wwwroot/style/bundle.css", out: "common-theme" }
+        { in: "style/bundle.css", out: "common-theme" }
     ],
     legalComments: "inline",
     loader: {
