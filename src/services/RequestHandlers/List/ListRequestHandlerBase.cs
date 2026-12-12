@@ -754,6 +754,16 @@ public abstract class ListRequestHandlerBase<TRow, TListRequest, TListResponse>(
 
             if (!AllowSortField(field))
                 return;
+
+            // SELECT DISTINCT requires the ORDER BY items to be in the select list, where a mapped field has its mapped
+            // expression, e.g. its translation. It is sorted by its alias there, as SQL Server does not accept the
+            // expression itself when it has a subquery.
+            if (!Request.DistinctFields.IsEmptyOrNull() &&
+                MapFieldExpression(field, query) is not null)
+            {
+                query.OrderByFirst(Connection.GetDialect().QuoteColumnAlias(field.ColumnAlias), sortBy.Descending);
+                return;
+            }
         }
 
         query.ApplySort(sortBy.Field, sortBy.Descending);

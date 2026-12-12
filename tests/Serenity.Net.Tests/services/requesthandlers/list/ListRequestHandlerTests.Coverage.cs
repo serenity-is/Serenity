@@ -199,6 +199,17 @@ public partial class ListRequestHandlerTests
         protected override IEnumerable<IListBehavior> GetBehaviors() => [new MapNotMappedFieldBehavior()];
     }
 
+    private sealed class MapNormalFieldBehavior : BaseListBehavior, IListMapFieldExpressionBehavior
+    {
+        public string? MapFieldExpression(IListRequestHandler handler, SqlQuery query, IField field)
+            => field.Name == CovRow.Fields.NormalF.Name ? "COALESCE(T0.[Translated], T0.[NormalF])" : null;
+    }
+
+    private sealed class MapNormalFieldListHandler(IRequestContext context) : CovListHandler(context)
+    {
+        protected override IEnumerable<IListBehavior> GetBehaviors() => [new MapNormalFieldBehavior()];
+    }
+
     private sealed class DenyAllSortListHandler(IRequestContext context) : CovListHandler(context)
     {
         protected override bool AllowSortField(Field field) => false;
@@ -1014,6 +1025,24 @@ public partial class ListRequestHandlerTests
         Assert.Equal(CovRow.Fields.Unsortable.Name, Assert.Single(fields!).Name);
         Assert.True(((ISqlQuery)handler.Query).Distinct);
         Assert.Empty(((ISqlQuery)handler.Query).OrderBy);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Distinct_Orders_A_Mapped_Field_By_Its_Alias_In_The_Select_List(bool descending)
+    {
+        using var conn = CovConnection();
+        var handler = new MapNormalFieldListHandler(CovContext());
+
+        handler.List(conn, new ListRequest
+        {
+            DistinctFields = [new SortBy(CovRow.Fields.NormalF.Name, descending)]
+        });
+
+        var alias = conn.GetDialect().QuoteColumnAlias(CovRow.Fields.NormalF.ColumnAlias);
+        Assert.Equal([alias + (descending ? " DESC" : "")], ((ISqlQuery)handler.Query).OrderBy);
+        Assert.Contains("COALESCE(T0.[Translated], T0.[NormalF]) AS " + alias, handler.Query.ToString());
     }
 
     [Fact]
