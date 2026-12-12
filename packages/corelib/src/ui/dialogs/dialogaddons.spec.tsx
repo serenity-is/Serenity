@@ -397,4 +397,31 @@ describe("DialogAddons tab counts", () => {
             EntityDialog.defaultOptions.unsavedChangesGuard = null;
         }
     });
+
+    it("gives the addons and their components to a page without a dialog", async () => {
+        DialogAddons.registerComponent("Test.Page", (host, context) => {
+            host.append(context.options.name);
+            context.setCount(5);
+        }, { count: context => context.entityId === 3 ? 2 : Promise.reject(new Error("failed")) });
+        addons["Page.User"] = [{ Key: "Tab", Component: "Test.Page", Options: { name: "{Name}" } }, { Key: "Other", Component: "Test.None" }];
+
+        const [tab, other] = await DialogAddons.getAddons("Page.User");
+        expect(tab).not.toBe(addons["Page.User"][0]);
+        expect(DialogAddons.hasComponent(tab)).toBe(true);
+        expect(DialogAddons.hasComponent(other)).toBe(false);
+        expect(DialogAddons.getTitle(tab)).toBe("Tab");
+
+        const setCount = vi.fn();
+        const context = DialogAddons.createContext(tab, { entityType: "Page.User", entityId: 3, entity: { Name: "Nancy" } }, setCount);
+        expect(context).toMatchObject({ dialog: null, entityType: "Page.User", entityId: 3, options: { name: "Nancy" } });
+        expect(await DialogAddons.getCount(context)).toBe(2);
+        expect(await DialogAddons.getCount({ ...context, entityId: 4 })).toBeNull();
+
+        const host = document.createElement("div");
+        expect(DialogAddons.createComponent(host, context)).toEqual({});
+        expect(host.textContent).toBe("Nancy");
+        expect(setCount).toHaveBeenCalledWith(5);
+        expect(DialogAddons.createComponent(host, { ...context, addon: other })).toBeNull();
+        expect(await DialogAddons.getAddons("")).toEqual([]);
+    });
 });

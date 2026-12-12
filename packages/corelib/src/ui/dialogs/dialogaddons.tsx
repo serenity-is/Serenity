@@ -52,8 +52,8 @@ export interface DialogAddon {
 
 /** What a component of an addon gets: the dialog, the addon, and the record of the dialog. */
 export interface DialogAddonContext {
-    /** The entity dialog. */
-    dialog: EntityDialog<any, any>;
+    /** The entity dialog, or null when a page shows the addon, see {@link DialogAddons.createContext}. */
+    dialog: EntityDialog<any, any> | null;
     /** The addon, as its source gave it. */
     addon: DialogAddon;
     /** The entity type of the dialog, e.g. "Northwind.Order". */
@@ -69,6 +69,18 @@ export interface DialogAddonContext {
      * null or zero. It does nothing for an addon that is not a tab.
      */
     setCount(count: number | null): void;
+}
+
+/** The record that addons are for, see {@link DialogAddons.createContext}. */
+export interface DialogAddonRecord {
+    /** The entity type, e.g. "Northwind.Order". */
+    entityType: string;
+    /** The ID of the record, or null for a new one. */
+    entityId: any;
+    /** The values of the record, which the placeholders of the texts of the addons are filled from. */
+    entity: any;
+    /** The entity dialog of the record, if it is in one. */
+    dialog?: EntityDialog<any, any> | null;
 }
 
 /** A component that an addon shows in a tab or a dialog. */
@@ -127,10 +139,6 @@ function fillOptions(options: Record<string, any> | null | undefined, data: any)
         result[key] = typeof value === "string" ? (DialogAddons.fillTemplate(value, data) ?? value) : value;
     }
     return result;
-}
-
-function titleOf(addon: DialogAddon): string {
-    return addon.Title ? localText(addon.Title, addon.Title) : addon.Key;
 }
 
 /** The action of the button or the menu item of an addon in the toolbar of its dialog, e.g. "addon:History". */
@@ -206,16 +214,12 @@ class DialogAddonHost {
     }
 
     private context(addon: DialogAddon): DialogAddonContext {
-        const data = this.data();
-        return {
+        return DialogAddons.createContext(addon, {
             dialog: this.dialog,
-            addon,
             entityType: entityTypeOf(this.dialog),
             entityId: this.dialog.entityId,
-            entity: data,
-            options: fillOptions(addon.Options, data),
-            setCount: count => this.setCount(addon, count)
-        };
+            entity: this.data()
+        }, count => this.setCount(addon, count));
     }
 
     /** Shows a count beside the title of the tab of an addon, or removes it. */
@@ -237,24 +241,14 @@ class DialogAddonHost {
 
     /** Asks the count of a tab whose component is not created yet, see {@link DialogAddonComponentOptions.count}. */
     private requestCount(addon: DialogAddon) {
-        const count = componentOptions.get(addon.Component ?? "")?.count;
-        if (!count)
+        if (!componentOptions.get(addon.Component ?? "")?.count)
             return;
         const request = (this.countRequests.get(addon.Key) ?? 0) + 1;
         this.countRequests.set(addon.Key, request);
-        Promise.resolve()
-            .then(() => count(this.context(addon)))
-            .then(value => {
-                if (this.dialog.domNode && this.countRequests.get(addon.Key) === request && !this.created.has(addon.Key))
-                    this.setCount(addon, value);
-            }, () => { /* a tab without a count */ });
-    }
-
-    private create(addon: DialogAddon, host: HTMLElement): DialogAddonComponent | null {
-        const factory = components.get(addon.Component ?? "");
-        if (!factory)
-            return null;
-        return factory(host, this.context(addon)) || {};
+        DialogAddons.getCount(this.context(addon)).then(value => {
+            if (this.dialog.domNode && this.countRequests.get(addon.Key) === request && !this.created.has(addon.Key))
+                this.setCount(addon, value);
+        });
     }
 
     private render() {
@@ -263,7 +257,7 @@ class DialogAddonHost {
             if (placementOf(addon) === "tab") {
                 const pane = addPropertyTab(grid, {
                     key: addon.Key,
-                    title: titleOf(addon),
+                    title: DialogAddons.getTitle(addon),
                     paneId: this.dialog.idPrefix + "Addon_" + addon.Key
                 });
 
@@ -274,7 +268,7 @@ class DialogAddonHost {
                     this.tabLinks.set(addon.Key, link);
                     Fluent.on(link, "shown.bs.tab", () => {
                         if (!this.created.has(addon.Key)) {
-                            const component = this.create(addon, pane);
+                            const component = DialogAddons.createComponent(pane, this.context(addon));
                             if (component)
                                 this.created.set(addon.Key, component);
                         }
@@ -308,44 +302,18 @@ class DialogAddonHost {
         const action = addonAction(addon);
         const element = toolbar.createButton(container, {
             action,
-            title: titleOf(addon),
-            hint: addon.Hint ?? (inMenu ? undefined : titleOf(addon)),
+            title: DialogAddons.getTitle(addon),
+            hint: addon.Hint ?? (inMenu ? undefined : DialogAddons.getTitle(addon)),
             icon: addon.Icon as any,
             cssClass: "s-dialog-addon-button",
             inActionsMenu: inMenu || undefined,
             onClick: (e: Event) => {
                 e.preventDefault();
-                this.open(addon);
+                DialogAddons.open(this.context(addon));
             }
         });
         element.dataset.addon = addon.Key;
         this.buttons.push({ addon, action });
-    }
-
-    /** Opens an addon of a button or a menu item: its address, or its component in a dialog. */
-    private open(addon: DialogAddon) {
-        if (addon.Url) {
-            const url = DialogAddons.fillTemplate(addon.Url, this.data(), true);
-            if (!url)
-                return;
-            const href = resolveUrl(url);
-            if (addon.Target)
-                window.open(href, addon.Target);
-            else
-                getWindowLocation().href = href;
-            return;
-        }
-
-        let component: DialogAddonComponent | null = null;
-        new Dialog({
-            title: titleOf(addon),
-            size: "lg",
-            element: el => {
-                el.classList.add("s-dialog-addon-pane");
-                component = this.create(addon, el);
-            },
-            onClose: () => component?.destroy?.()
-        });
     }
 
     /** Shows the addons for the record, e.g. after it is loaded. */
@@ -469,6 +437,93 @@ export namespace DialogAddons {
 
             if (addons.length)
                 new DialogAddonHost(dialog, addons);
+        });
+    }
+
+    /**
+     * Gets the addons of an entity type from the sources, in their order, for a page that shows a record without an
+     * entity dialog and places the addons itself. The entity dialogs take theirs by {@link enableAutoRegister}.
+     * @param entityType - The entity type, e.g. "Administration.User".
+     * @returns Copies of the addons, which the caller may change; none when they can't be read.
+     */
+    export async function getAddons(entityType: string): Promise<DialogAddon[]> {
+        return !entityType || !sources.length ? [] : (await addonsOf(entityType)).map(addon => ({ ...addon }));
+    }
+
+    /**
+     * Creates the context of an addon for a record, which {@link createComponent}, {@link getCount} and {@link open} take.
+     * @param addon - The addon.
+     * @param record - The record that it is for.
+     * @param setCount - Shows the count of the addon, e.g. beside the title of its tab.
+     */
+    export function createContext(addon: DialogAddon, record: DialogAddonRecord, setCount?: (count: number | null) => void): DialogAddonContext {
+        return {
+            dialog: record.dialog ?? null,
+            addon,
+            entityType: record.entityType,
+            entityId: record.entityId,
+            entity: record.entity,
+            options: fillOptions(addon.Options, record.entity),
+            setCount: setCount ?? (() => { })
+        };
+    }
+
+    /** Gets the title of an addon in the current language, or its key if it has none. */
+    export function getTitle(addon: DialogAddon): string {
+        return addon.Title ? localText(addon.Title, addon.Title) : addon.Key;
+    }
+
+    /** Whether the component that an addon shows is registered, see {@link registerComponent}. */
+    export function hasComponent(addon: DialogAddon): boolean {
+        return components.has(addon.Component ?? "");
+    }
+
+    /**
+     * Creates the component of an addon in a host element.
+     * @returns The component, or null when it is not registered.
+     */
+    export function createComponent(host: HTMLElement, context: DialogAddonContext): DialogAddonComponent | null {
+        const factory = components.get(context.addon.Component ?? "");
+        return factory ? (factory(host, context) || {}) : null;
+    }
+
+    /**
+     * Gets the count of an addon whose component is not created yet, see {@link DialogAddonComponentOptions.count}.
+     * @returns The count, or null when it has none or it can't be read.
+     */
+    export async function getCount(context: DialogAddonContext): Promise<number | null> {
+        try {
+            return (await componentOptions.get(context.addon.Component ?? "")?.count?.(context)) ?? null;
+        }
+        catch {
+            return null;
+        }
+    }
+
+    /** Opens an addon of a button or a menu item: its address, or its component in a dialog. */
+    export function open(context: DialogAddonContext) {
+        const addon = context.addon;
+        if (addon.Url) {
+            const url = fillTemplate(addon.Url, context.entity, true);
+            if (!url)
+                return;
+            const href = resolveUrl(url);
+            if (addon.Target)
+                window.open(href, addon.Target);
+            else
+                getWindowLocation().href = href;
+            return;
+        }
+
+        let component: DialogAddonComponent | null = null;
+        new Dialog({
+            title: getTitle(addon),
+            size: "lg",
+            element: el => {
+                el.classList.add("s-dialog-addon-pane");
+                component = createComponent(el, context);
+            },
+            onClose: () => component?.destroy?.()
         });
     }
 
