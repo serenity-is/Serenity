@@ -68,7 +68,7 @@ export class ProductGrid<P = {}> extends EntityGrid<ProductRow, P> {
     }
 
     private numericInputFormatter(ctx: FormatterContext): FormatterResult {
-        if ((ctx.item as NonDataRow).__nonDataRow)
+        if ((ctx.item as NonDataRow).__nonDataRow || ctx.purpose === "header-filter")
             return ctx.escape(formatNumber(ctx.value, '#0.##'));
 
         let klass = 'edit numeric';
@@ -79,7 +79,7 @@ export class ProductGrid<P = {}> extends EntityGrid<ProductRow, P> {
     }
 
     private stringInputFormatter(ctx: FormatterContext<ProductRow>): FormatterResult {
-        if ((ctx.item as NonDataRow).__nonDataRow)
+        if ((ctx.item as NonDataRow).__nonDataRow || ctx.purpose === "header-filter")
             return ctx.escape();
 
         let klass = 'edit string';
@@ -94,7 +94,7 @@ export class ProductGrid<P = {}> extends EntityGrid<ProductRow, P> {
     }
 
     private selectFormatter(ctx: FormatterContext, idField: string, lookup: Lookup<any>) {
-        if ((ctx.item as NonDataRow).__nonDataRow)
+        if ((ctx.item as NonDataRow).__nonDataRow || ctx.purpose === "header-filter")
             return ctx.escape();
 
         let klass = 'edit';

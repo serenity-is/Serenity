@@ -114,6 +114,17 @@ describe("ProductGrid", () => {
         grid.destroy();
     });
 
+    it("renders the values of a header filter as texts, not as inputs", async () => {
+        const grid = await setupGrid();
+        const columns = grid["createColumns"]();
+        const format = (field: string, value: any) => columns.find((x: any) => x.field === field)
+            .format(formatterContext({ item: { [field]: value } as any, value, column: { field }, purpose: "header-filter" }));
+        expect(format(ProductRow.Fields.UnitPrice, 18)).toBe("18");
+        expect(format(ProductRow.Fields.QuantityPerUnit, "10 boxes")).toBe("10 boxes");
+        expect(format(ProductRow.Fields.CategoryName, "Beverages")).toBe("Beverages");
+        grid.destroy();
+    });
+
     it("renders non data rows for string and lookup columns", async () => {
         const grid = await setupGrid();
         const columns = grid["createColumns"]();
