@@ -14846,6 +14846,12 @@ export declare class PropertyGrid<P extends PropertyGridOptions = PropertyGridOp
      */
     commitEdits(): Promise<boolean>;
     /**
+     * Whether an editor has edits that would be lost when the form is left, as the value of the form does not have them
+     * yet, e.g. a grid with a cell that is still edited. It asks the editors that have a `hasPendingEdits` method, which is
+     * for the ones that also have `commitEdits`.
+     */
+    hasPendingEdits(): boolean;
+    /**
      * Gets the current values of all editors as an object.
      */
     get value(): any;
@@ -15234,6 +15240,8 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
      * narrow one; a dialog can return it with `inActionsMenu: false` to keep it there, or return null to have none.
      */
     protected getRecordNavigationButton(): ToolButton | null;
+    /** The number of the save calls that did not end yet, which is set only after the first one. */
+    private savesInProgress;
     protected saveAndCloseButton: Fluent;
     protected applyChangesButton: Fluent;
     protected saveAndNewButton: Fluent;
@@ -15689,7 +15697,7 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
      */
     protected save(callback?: (response: SaveResponse) => void, initiator?: SaveInitiator): PromiseLike<SaveResponse> | false;
     /**
-     * Executes the save service call.
+     * Executes the save service call. The button that saves is busy until the call ends, and the save buttons do nothing.
      * @param options - Service options.
      * @param callback - Callback invoked on success.
      * @param initiator - How the save was initiated.

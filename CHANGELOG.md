@@ -8,6 +8,8 @@
 - The save button of a dialog shows a spinner while the save is in progress, and its shortcuts don't save again meanwhile. Set `aria-busy="true"` on any other toolbar button to show the same spinner (@serenity-is/corelib, Serenity.Extensions, Pro.Extensions).
 
 ### Bugfixes
+- Dialogs with the unsaved changes guard also ask before a grid line that is still being edited is lost. Other editors can take part with a `hasPendingEdits` method (@serenity-is/corelib, Pro.Extensions).
+- `GridEditController` shows the old values of a row again when its automatic save fails. It kept showing the new ones, which were not saved (Pro.Extensions).
 - After a message or confirmation is closed, the focus returns to the field you were in, or to its dialog, so the next shortcut or Tab goes on from there. It went to the page before, e.g. after a failed save (@serenity-is/corelib).
 - You can now type notes and comments in applications without the rich text editor (tiptap). The plain text editor blocked the keys there (Pro.Extensions).
 - Users no longer lose the permissions of a role after it is renamed, or get the ones of another role that takes its old name. In existing projects, add `Cache.InvalidateOnCommit(UnitOfWork, UserRoleRow.Fields);` to `InvalidateCacheOnCommit` of `RoleSaveHandler` (Serene, StartSharp).

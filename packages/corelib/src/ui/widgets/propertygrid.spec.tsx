@@ -764,6 +764,19 @@ describe("PropertyGrid commitEdits", () => {
         expect(result).toBe(true);
         pg.destroy();
     });
+
+    it("has pending edits when an editor tells so", () => {
+        const pg = new PropertyGrid({
+            items: [{ name: "F1", editorType: TestEditor }, { name: "F2", editorType: TestEditor }]
+        }).init();
+        expect(pg.hasPendingEdits()).toBe(false);
+        let pending = false;
+        (pg as any).fieldElements[1].editorWidget.hasPendingEdits = () => pending;
+        expect(pg.hasPendingEdits()).toBe(false);
+        pending = true;
+        expect(pg.hasPendingEdits()).toBe(true);
+        pg.destroy();
+    });
 });
 
 describe("PropertyFieldCaption hints", () => {

@@ -897,9 +897,11 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
     }
 
     private hasOtherUnsavedChanges(): boolean {
-        if (!this.unsavedGuardChecks?.length || !this.domNode || this.unsavedGuardLeaving || !this.useUnsavedChangesGuard?.())
+        if (!this.domNode || this.unsavedGuardLeaving || !this.useUnsavedChangesGuard?.())
             return false;
-        return this.unsavedGuardChecks.some(check => {
+        // also what is being edited in the editors of the form, e.g. a line of a grid
+        const checks = [() => this.propertyGrid?.hasPendingEdits?.(), ...(this.unsavedGuardChecks ?? [])];
+        return checks.some(check => {
             try {
                 return !!check();
             }

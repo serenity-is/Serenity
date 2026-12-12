@@ -218,6 +218,23 @@ describe("EntityDialog unsaved changes guard", () => {
         dialog.destroy();
     });
 
+    it("asks for what is still edited in an editor of the form, e.g. a line of a grid", async () => {
+        const dialog = await open();
+        let pending = true;
+        vi.spyOn((dialog as any).propertyGrid, "hasPendingEdits").mockImplementation(() => pending);
+        expect(dialog.hasUnsavedChanges()).toBe(true);
+        dialog.dialogClose();
+        expect(panelHidden(dialog)).toBe(false);
+        expect(shown(button(dialog, CommonActionKeys.DiscardChanges))).toBe(true);
+        button(dialog, CommonActionKeys.KeepEditing).click();
+
+        pending = false;
+        expect(dialog.hasUnsavedChanges()).toBe(false);
+        dialog.dialogClose();
+        expect(panelHidden(dialog)).toBe(true);
+        dialog.destroy();
+    });
+
     it("does not ask the checks in a dialog without the guard, or one closed by a delete", async () => {
         const plain = await open(false);
         const check = vi.fn(() => true);

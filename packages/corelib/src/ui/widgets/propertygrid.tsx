@@ -939,6 +939,15 @@ export class PropertyGrid<P extends PropertyGridOptions = PropertyGridOptions> e
     }
 
     /**
+     * Whether an editor has edits that would be lost when the form is left, as the value of the form does not have them
+     * yet, e.g. a grid with a cell that is still edited. It asks the editors that have a `hasPendingEdits` method, which is
+     * for the ones that also have `commitEdits`.
+     */
+    hasPendingEdits(): boolean {
+        return this.fieldElements.some(x => !!(x.editorWidget as any)?.hasPendingEdits?.());
+    }
+
+    /**
      * Gets the current values of all editors as an object.
      */
     public get value(): any {
