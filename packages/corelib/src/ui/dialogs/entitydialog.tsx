@@ -10,7 +10,7 @@ import type { RecordNavigationSource, RecordPosition } from "../helpers/recordna
 import { SubDialogHelper } from "../helpers/subdialoghelper";
 import { TabsExtensions } from "../helpers/tabsextensions";
 import { PropertyGrid, PropertyGridMode, PropertyGridOptions } from "../widgets/propertygrid";
-import { CommonActionKeys, ToolButton } from "../widgets/toolbar";
+import { CommonActionKeys, hotkeyNamesOf, ToolButton } from "../widgets/toolbar";
 import { Widget, WidgetProps } from "../widgets/widget";
 import { BaseDialog } from "./basedialog";
 import { EntityLocalizer, EntityLocalizerOptions } from "./entitylocalizer";
@@ -1564,11 +1564,11 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
     }
 
     /**
-     * Returns the hint that tells the hotkey of the save button beside the buttons in the footer, e.g. "Ctrl Enter
+     * Returns the hint that tells the hotkey of the save button beside the buttons in the footer, e.g. "Ctrl S
      * to save", for a dialog that has its save button there, see `useButtonPlacement`. It is asked once, when the
      * interface of the dialog is first updated, and is hidden while the record can't be saved. Override to return
      * null for a dialog without the hint, or something else to tell.
-     * @param hotkey - The hotkey of the save button, e.g. "mod+enter"; the first one when it has several, and null
+     * @param hotkey - The hotkey of the save button, e.g. "mod+s"; the first one when it has several, and null
      * when it has none.
      */
     protected getSaveHotkeyHint(hotkey: string): RenderableContent {
@@ -1576,9 +1576,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         if (!hotkey || (window as any)["Mousetrap"] == null)
             return null;
 
-        const mac = /Mac|iPod|iPhone|iPad/.test(navigator.platform ?? "");
-        const keys = hotkey.split("+").map(x => x.trim()).filter(x => x)
-            .map(x => <kbd>{x === "mod" ? (mac ? "\u2318" : "Ctrl") : x.charAt(0).toUpperCase() + x.substring(1)}</kbd>);
+        const keys = hotkeyNamesOf(hotkey).map(x => <kbd>{x}</kbd>);
         const [before, after] = EntityDialogTexts.SaveHotkeyHint.split("{0}");
         return <>{before}{keys}{after ?? ""}</>;
     }

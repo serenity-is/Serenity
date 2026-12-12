@@ -18,6 +18,34 @@ public interface IAuditLog
     long? Write(AuditEvent auditEvent, IDbConnection? connection = null);
 
     /// <summary>
+    /// Writes an event of a unit of work, only if it commits: in its transaction when the log is in the database of the
+    /// record, else after it commits, which is what it does by default. An error of an event that is written after the
+    /// commit doesn't reach the caller, as the change is done.
+    /// </summary>
+    /// <param name="auditEvent">The event.</param>
+    /// <param name="unitOfWork">The unit of work that changes the record.</param>
+    /// <param name="rowType">The type of the row that the unit of work changes, whose connection tells the database.</param>
+    void Write(AuditEvent auditEvent, IUnitOfWork unitOfWork, Type rowType)
+    {
+        ArgumentNullException.ThrowIfNull(auditEvent);
+        ArgumentNullException.ThrowIfNull(unitOfWork);
+        ArgumentNullException.ThrowIfNull(rowType);
+
+        unitOfWork.OnCommit += () =>
+        {
+            try
+            {
+                Write(auditEvent);
+            }
+            catch (Exception ex)
+            {
+                // the change is committed, so it doesn't fail for its event; an implementation can log it instead
+                System.Diagnostics.Trace.TraceError("Error writing an audit log event: " + ex);
+            }
+        };
+    }
+
+    /// <summary>
     /// Sets the texts of the values of the changes of an event that is written, e.g. the names of the records that the IDs
     /// of foreign keys refer to, which are found after the transaction of a save commits, so that finding them doesn't
     /// hold its locks. The changes are the ones of the event, in their order; the ones without texts are left as they are.

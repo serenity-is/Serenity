@@ -116,13 +116,17 @@ export namespace PdfExportHelper {
         });
     }
 
-    export function exportToPdf(options: PdfExportOptions): void {
+    /**
+     * Exports the records of a grid to a PDF file. It shows its own errors.
+     * @returns Whether the file is written, once it is, or it failed.
+     */
+    export function exportToPdf(options: PdfExportOptions): Promise<boolean> {
 
         const dataGrid = options.grid;
 
         if (!options.request && ((options.onViewSubmit && !options.onViewSubmit()) ||
             (!options.onViewSubmit && !dataGrid.prepareSubmit()))) {
-            return;
+            return Promise.resolve(false);
         }
 
         const request = deepClone(options.request ?? dataGrid.view.params) as ListRequest;
@@ -141,107 +145,125 @@ export namespace PdfExportHelper {
 
         request.IncludeColumns = [];
         for (const column of gridColumns)
-            request.IncludeColumns.push(column.id || column.field);
+            request.IncludeColumns.push(column.field || column.id);
 
-        serviceCall({
-            url: dataGrid.view.url,
-            request: request,
-            onSuccess: response => isPartial(response) || autoTableImport(({ jsPDF }) => {
-                const doc = new jsPDF('l', 'pt');
-                const srcColumns = gridColumns;
-                const columnStyles: { [dataKey: string]: jsPDF.AutoTableStyles; } = {};
-                const columns = toAutoTableColumns(srcColumns, columnStyles, options.columnTitles);
-                const keys = columns.map(x => x.dataKey);
-                const entities = (<ListResponse<any>>response).Entities || [];
-                const data = toAutoTableData(dataGrid.sleekGrid, entities, keys, srcColumns);
+        const write = (jsPDF: jsPDF, response: ListResponse<any>) => {
+            const doc = new jsPDF('l', 'pt');
+            const srcColumns = gridColumns;
+            const columnStyles: { [dataKey: string]: jsPDF.AutoTableStyles; } = {};
+            const columns = toAutoTableColumns(srcColumns, columnStyles, options.columnTitles);
+            const keys = columns.map(x => x.dataKey);
+            const entities = response.Entities || [];
+            const data = toAutoTableData(dataGrid.sleekGrid, entities, keys, srcColumns);
 
-                doc.setFontSize(options.titleFontSize || 10);
-                doc.setFont('helvetica', 'bold');
-                const reportTitle = options.reportTitle || dataGrid.getTitle() || "Report";
+            doc.setFontSize(options.titleFontSize || 10);
+            doc.setFont('helvetica', 'bold');
+            const reportTitle = options.reportTitle || dataGrid.getTitle() || "Report";
 
-                doc.autoTableText(reportTitle, doc.internal.pageSize.width / 2,
-                    options.titleTop || 25, { halign: 'center' });
+            doc.autoTableText(reportTitle, doc.internal.pageSize.width / 2,
+                options.titleTop || 25, { halign: 'center' });
 
-                const totalPagesExp = "{{T}}";
+            const totalPagesExp = "{{T}}";
 
-                const pageNumbers = options.pageNumbers == null || options.pageNumbers;
-                const autoOptions = Object.assign({
-                    margin: { top: 25, left: 25, right: 25, bottom: pageNumbers ? 25 : 30 },
-                    startY: 60,
-                    styles: {
-                        fontSize: 8,
-                        overflow: 'linebreak',
-                        cellPadding: 2,
-                        valign: 'middle'
-                    },
-                    columnStyles: columnStyles
-                }, options.tableOptions);
+            const pageNumbers = options.pageNumbers == null || options.pageNumbers;
+            const autoOptions = Object.assign({
+                margin: { top: 25, left: 25, right: 25, bottom: pageNumbers ? 25 : 30 },
+                startY: 60,
+                styles: {
+                    fontSize: 8,
+                    overflow: 'linebreak',
+                    cellPadding: 2,
+                    valign: 'middle'
+                },
+                columnStyles: columnStyles
+            }, options.tableOptions);
 
-                let footer: (data: any) => void;
-                let header: (data: any) => void;
-                if (pageNumbers) {
-                    footer = function (data) {
-                        let str = (data.pageNumber ?? data.pageCount)?.toString() ?? "?";
-                        // Total page number plugin only available in jspdf v1.0+
-                        if (typeof doc.putTotalPages === 'function') {
-                            str = str + " / " + totalPagesExp;
-                        }
-                        doc.autoTableText(str, doc.internal.pageSize.width / 2,
-                            doc.internal.pageSize.height - autoOptions.margin.bottom, {
-                            halign: 'center'
-                        });
-                    };
-                }
-
-                // Print header of page
-                if (options.printDateTimeHeader == null || options.printDateTimeHeader) {
-                    header = function (data) {
-                        doc.setFont('helvetica', 'normal');
-                        doc.setFontSize(8);
-
-                        // Date and time of the report
-                        doc.autoTableText(formatDate(new Date(), "dd-MM-yyyy HH:mm"),
-                            doc.internal.pageSize.width - autoOptions.margin.right, 13,
-                            {
-                                halign: 'right'
-                            });
-                    };
-                }
-
-                autoOptions.didDrawPage = (data) => {
-                    if (!!header) header(data);
-                    if (!!footer) footer(data);
+            let footer: (data: any) => void;
+            let header: (data: any) => void;
+            if (pageNumbers) {
+                footer = function (data) {
+                    let str = (data.pageNumber ?? data.pageCount)?.toString() ?? "?";
+                    // Total page number plugin only available in jspdf v1.0+
+                    if (typeof doc.putTotalPages === 'function') {
+                        str = str + " / " + totalPagesExp;
+                    }
+                    doc.autoTableText(str, doc.internal.pageSize.width / 2,
+                        doc.internal.pageSize.height - autoOptions.margin.bottom, {
+                        halign: 'center'
+                    });
                 };
+            }
 
-                autoOptions.head = [columns.map(x => x.title)];
-                autoOptions.body = data;
+            // Print header of page
+            if (options.printDateTimeHeader == null || options.printDateTimeHeader) {
+                header = function (data) {
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(8);
 
-                doc.autoTable(autoOptions);
+                    // Date and time of the report
+                    doc.autoTableText(formatDate(new Date(), "dd-MM-yyyy HH:mm"),
+                        doc.internal.pageSize.width - autoOptions.margin.right, 13,
+                        {
+                            halign: 'right'
+                        });
+                };
+            }
 
-                if (typeof doc.putTotalPages === 'function') {
-                    doc.putTotalPages(totalPagesExp);
+            autoOptions.didDrawPage = (data) => {
+                if (!!header) header(data);
+                if (!!footer) footer(data);
+            };
+
+            autoOptions.head = [columns.map(x => x.title)];
+            autoOptions.body = data;
+
+            doc.autoTable(autoOptions);
+
+            if (typeof doc.putTotalPages === 'function') {
+                doc.putTotalPages(totalPagesExp);
+            }
+
+
+            if (!options.output || options.output == "file") {
+                let fileName = options.fileName || options.reportTitle || "{0}_{1}.pdf";
+                fileName = stringFormat(fileName, dataGrid.getTitle() || "report",
+                    formatDate(new Date(), "yyyyMMdd_HHmm"));
+                doc.save(fileName);
+                return;
+            }
+
+            if (options.autoPrint)
+                doc.autoPrint();
+
+            let output = options.output;
+            if (output == 'newwindow' || '_blank')
+                output = 'dataurlnewwindow';
+            else if (output == 'window')
+                output = 'datauri';
+
+            doc.output(output);
+        };
+
+        return new Promise<boolean>(resolve => {
+            const failed = () => resolve(false);
+            Promise.resolve(serviceCall({
+                url: dataGrid.view.url,
+                request: request,
+                onSuccess: response => {
+                    if (isPartial(response))
+                        return failed();
+                    autoTableImport(({ jsPDF }) => {
+                        try {
+                            write(jsPDF, response);
+                        }
+                        catch (e) {
+                            notifyError((e as Error)?.message || String(e));
+                            return failed();
+                        }
+                        resolve(true);
+                    }, failed);
                 }
-
-
-                if (!options.output || options.output == "file") {
-                    let fileName = options.fileName || options.reportTitle || "{0}_{1}.pdf";
-                    fileName = stringFormat(fileName, dataGrid.getTitle() || "report",
-                        formatDate(new Date(), "yyyyMMdd_HHmm"));
-                    doc.save(fileName);
-                    return;
-                }
-
-                if (options.autoPrint)
-                    doc.autoPrint();
-
-                let output = options.output;
-                if (output == 'newwindow' || '_blank')
-                    output = 'dataurlnewwindow';
-                else if (output == 'window')
-                    output = 'datauri';
-
-                doc.output(output);
-            })
+            })).catch(failed);
         });
     }
 
@@ -259,7 +281,12 @@ export namespace PdfExportHelper {
     const jsPdfModuleName = "jspdf";
     const jsPdfAutoTableModuleName = "jspdf-autotable";
 
-    function jsPdfImport(then: ({ jsPDF }: { jsPDF: jsPDF }) => void) {
+    function jsPdfImport(then: ({ jsPDF }: { jsPDF: jsPDF }) => void, failed: () => void) {
+
+        const fail = (message: string) => {
+            notifyError(message);
+            failed();
+        };
 
         const globalObj = getGlobalObject();
 
@@ -274,7 +301,7 @@ export namespace PdfExportHelper {
                 then({ jsPDF });
             }
             else 
-                notifyError("Failed to load jsPDF module from import map!");
+                fail("Failed to load jsPDF module from import map!");
         }).catch(() => {
             import(resolveUrl("~/Serenity.Assets/jspdf/jspdf-autotable.bundle.js")).then(jsPDFModule => {
                 jsPDF = jsPDFModule?.jsPDF;
@@ -283,14 +310,19 @@ export namespace PdfExportHelper {
                     then({ jsPDF });
                 }
                 else
-                    notifyError("Failed to load jsPDF module from assets!");
+                    fail("Failed to load jsPDF module from assets!");
             }).catch(() => {
-                notifyError("Failed to load jsPDF module!");
+                fail("Failed to load jsPDF module!");
             });
         });
     }
 
-    function autoTableImport(then: ({ jsPDF }: { jsPDF: jsPDF }) => void) {
+    function autoTableImport(then: ({ jsPDF }: { jsPDF: jsPDF }) => void, failed: () => void) {
+
+        const fail = (message: string) => {
+            notifyError(message);
+            failed();
+        };
         jsPdfImport(({ jsPDF }) => {
             if (jsPDF?.API?.autoTable)
                 return then({ jsPDF });
@@ -304,7 +336,7 @@ export namespace PdfExportHelper {
                     then({ jsPDF });
                 }
                 else 
-                    notifyError("Failed to load jsPDF AutoTable module from import map!");
+                    fail("Failed to load jsPDF AutoTable module from import map!");
             }).catch(() => {
                 import(resolveUrl("~/Serenity.Assets/jspdf/jspdf-autotable.bundle.js")).then(({ applyPlugin }) => {
                     if (typeof applyPlugin === "function") {
@@ -315,12 +347,12 @@ export namespace PdfExportHelper {
                         then({ jsPDF });
                     }
                     else
-                        notifyError("Failed to load jsPDF AutoTable module from assets!");
+                        fail("Failed to load jsPDF AutoTable module from assets!");
                 })
                 .catch(() => {
-                    notifyError("Failed to load jsPDF AutoTable module!");
+                    fail("Failed to load jsPDF AutoTable module!");
                 });
             });
-        });
+        }, failed);
     }
 }

@@ -402,20 +402,24 @@ describe("DialogAddons tab counts", () => {
         DialogAddons.registerComponent("Test.Page", (host, context) => {
             host.append(context.options.name);
             context.setCount(5);
-        }, { count: context => context.entityId === 3 ? 2 : Promise.reject(new Error("failed")) });
+        }, { count: context => context.entityId === 3 ? 2 : Promise.reject(new Error("failed")), pages: true });
+        DialogAddons.registerComponent("Test.DialogOnly", () => { });
         addons["Page.User"] = [{ Key: "Tab", Component: "Test.Page", Options: { name: "{Name}" } }, { Key: "Other", Component: "Test.None" }];
 
         const [tab, other] = await DialogAddons.getAddons("Page.User");
         expect(tab).not.toBe(addons["Page.User"][0]);
         expect(DialogAddons.hasComponent(tab)).toBe(true);
         expect(DialogAddons.hasComponent(other)).toBe(false);
+        expect(DialogAddons.supportsPages(tab)).toBe(true);
+        expect(DialogAddons.supportsPages(other)).toBe(false);
+        expect(DialogAddons.supportsPages({ Key: "DialogOnly", Component: "Test.DialogOnly" })).toBe(false);
         expect(DialogAddons.getTitle(tab)).toBe("Tab");
 
         const setCount = vi.fn();
         const context = DialogAddons.createContext(tab, { entityType: "Page.User", entityId: 3, entity: { Name: "Nancy" } }, setCount);
         expect(context).toMatchObject({ dialog: null, entityType: "Page.User", entityId: 3, options: { name: "Nancy" } });
         expect(await DialogAddons.getCount(context)).toBe(2);
-        expect(await DialogAddons.getCount({ ...context, entityId: 4 })).toBeNull();
+        expect(await DialogAddons.getCount({ ...context, entityId: 4 })).toBeUndefined();
 
         const host = document.createElement("div");
         expect(DialogAddons.createComponent(host, context)).toEqual({});

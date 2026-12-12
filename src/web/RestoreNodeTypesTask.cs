@@ -10,6 +10,8 @@ using System.Text;
 public class RestoreNodeTypesTask : Microsoft.Build.Utilities.Task
 {
     public string FolderNames { get; set; }
+    /// <summary>The names of all the package and project references, also the ones that are not built yet</summary>
+    public string ReferenceNames { get; set; }
     public string PatchDependencies { get; set; } = "true";
 
     public bool Success = true;
@@ -137,17 +139,28 @@ public class RestoreNodeTypesTask : Microsoft.Build.Utilities.Task
                 if (newJson != null && newJson.Contains("dependencies"))
                 {
                     var oldDeps = (IDictionary)newJson["dependencies"];
+                    var references = new HashSet<string>((ReferenceNames ?? "")
+                        .Split(new char[] { ';' }, StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase);
+                    var resolved = new HashSet<string>(newDeps.Keys);
+                    const string dotnetFolder = "./node_modules/.dotnet/";
                     foreach (DictionaryEntry kvp in oldDeps)
                     {
                         var name = kvp.Key.ToString();
                         var value = kvp.Value?.ToString();
 
-                        // a link to a .dotnet folder that no package or project reference provides anymore is stale,
-                        // e.g. a module that was left out or removed; when nothing was resolved at all, keep everything
-                        if (value != null && !newDeps.ContainsKey(name) && newDeps.Count > 0 &&
-                            (value.StartsWith("./node_modules/.dotnet/", StringComparison.Ordinal) ||
-                             value.StartsWith("file:./node_modules/.dotnet/", StringComparison.Ordinal)))
-                            continue;
+                        var link = value != null && value.StartsWith("file:", StringComparison.Ordinal) ? value.Substring(5) : value;
+                        if (link != null && link.StartsWith(dotnetFolder, StringComparison.Ordinal))
+                        {
+                            // the folder that is resolved now is the right one, e.g. after the ID of a package changes
+                            if (resolved.Contains(name))
+                                continue;
+
+                            // a link that no package or project reference provides anymore is stale, e.g. a module that
+                            // was left out or removed. One of a reference that has no files yet, e.g. a project that is
+                            // not built, is kept, and everything when nothing was resolved at all.
+                            if (resolved.Count > 0 && !references.Contains(link.Substring(dotnetFolder.Length).TrimEnd('/')))
+                                continue;
+                        }
 
                         newDeps[name] = value;
                     }

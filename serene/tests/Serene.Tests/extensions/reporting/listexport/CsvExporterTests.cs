@@ -64,7 +64,10 @@ public class CsvExporterTests
     [InlineData("-1", "'-1")]
     [InlineData("@SUM(A1)", "'@SUM(A1)")]
     [InlineData("  =1+1", "'  =1+1")]
+    [InlineData("\u00a0=1+1", "'\u00a0=1+1")]
+    [InlineData("\n=1+1", "'\n=1+1")]
     [InlineData("a =1", "a =1")]
+    [InlineData(-5, "-5")]
     [InlineData(true, "true")]
     [InlineData(-1.5, "-1.5")]
     public void Formats_Values_Without_A_Culture_And_Escapes_Formulas(object? value, string expected)
@@ -85,6 +88,8 @@ public class CsvExporterTests
             Assert.Equal("2026-12-11T13:04:05.250Z", CsvExporter.FormatValue(new DateTime(2026, 12, 11, 13, 4, 5, 250, DateTimeKind.Utc)));
             Assert.Equal("2026-12-11T13:04:05+03:00", CsvExporter.FormatValue(new DateTimeOffset(2026, 12, 11, 13, 4, 5, TimeSpan.FromHours(3))));
             Assert.Equal("Green", CsvExporter.FormatValue(Color.Green));
+            FormattableString formula = $"=1+{2}";
+            Assert.Equal("'=1+2", CsvExporter.FormatValue(formula));
         }
         finally
         {

@@ -108,7 +108,8 @@ export namespace GridUtils {
     }
 
     /**
-     * Adds a quick search input to a container and wires it to the given view.
+     * Adds a quick search input to a container and wires it to the given view. Its element has the `has-custom-search`
+     * class when it does not search the view by itself, e.g. as it has a `search` option.
      * @param options - The quick search options.
      * @returns The created QuickSearchInput widget.
      */
@@ -122,7 +123,7 @@ export namespace GridUtils {
 
         const el = <input type="text" /> as HTMLInputElement;
         container = isArrayLike(container) ? container[0] : container;
-        container.prepend(<div class={["s-QuickSearchBar", fields?.length && "has-quick-search-fields"]}>{el}</div>)
+        container.prepend(<div class={["s-QuickSearchBar", fields?.length && "has-quick-search-fields", (search || !view) && "has-custom-search"]}>{el}</div>)
 
         let lastDoneEvent: ((found: boolean) => void) = null;
         const input = new QuickSearchInput({

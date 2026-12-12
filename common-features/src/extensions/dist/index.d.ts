@@ -213,7 +213,11 @@ export interface PdfExportOptions {
     request?: ListRequest;
 }
 export declare namespace PdfExportHelper {
-    function exportToPdf(options: PdfExportOptions): void;
+    /**
+     * Exports the records of a grid to a PDF file. It shows its own errors.
+     * @returns Whether the file is written, once it is, or it failed.
+     */
+    function exportToPdf(options: PdfExportOptions): Promise<boolean>;
     function createToolButton(options: PdfExportOptions): ToolButton;
 }
 export declare class DeleteRowActionFormatter implements Formatter {
@@ -455,9 +459,12 @@ export declare const AccountRateLimitTexts: {
     ListExport: {
         asKey(): typeof AccountRateLimitTexts.ListExport;
         asTry(): typeof AccountRateLimitTexts.ListExport;
+        readonly ColumnsOfAnotherList: string;
+        readonly NoColumns: string;
         readonly NotAList: string;
         readonly NotAllowed: string;
         readonly TooManyRows: string;
+        readonly UnknownColumn: string;
         readonly UnknownColumns: string;
         readonly UnknownFormat: string;
     };
@@ -531,9 +538,12 @@ export declare const ChangePasswordValidationTexts: {
     ListExport: {
         asKey(): typeof ChangePasswordValidationTexts.ListExport;
         asTry(): typeof ChangePasswordValidationTexts.ListExport;
+        readonly ColumnsOfAnotherList: string;
+        readonly NoColumns: string;
         readonly NotAList: string;
         readonly NotAllowed: string;
         readonly TooManyRows: string;
+        readonly UnknownColumn: string;
         readonly UnknownColumns: string;
         readonly UnknownFormat: string;
     };
@@ -598,6 +608,15 @@ export interface ExcelImportResponse extends ServiceResponse {
     ErrorList?: string[];
 }
 export declare const ExtensionsTexts: {
+    Controls: {
+        asKey(): typeof ExtensionsTexts.Controls;
+        asTry(): typeof ExtensionsTexts.Controls;
+        PdfExport: {
+            asKey(): typeof ExtensionsTexts.Controls.PdfExport;
+            asTry(): typeof ExtensionsTexts.Controls.PdfExport;
+            readonly PartialList: string;
+        };
+    };
     Db: {
         asKey(): typeof ExtensionsTexts.Db;
         asTry(): typeof ExtensionsTexts.Db;
@@ -739,9 +758,12 @@ export declare const ExtensionsTexts: {
         ListExport: {
             asKey(): typeof ExtensionsTexts.Validation.ListExport;
             asTry(): typeof ExtensionsTexts.Validation.ListExport;
+            readonly ColumnsOfAnotherList: string;
+            readonly NoColumns: string;
             readonly NotAList: string;
             readonly NotAllowed: string;
             readonly TooManyRows: string;
+            readonly UnknownColumn: string;
             readonly UnknownColumns: string;
             readonly UnknownFormat: string;
         };
@@ -810,9 +832,12 @@ export declare const PasswordStrengthValidationTexts: {
     ListExport: {
         asKey(): typeof PasswordStrengthValidationTexts.ListExport;
         asTry(): typeof PasswordStrengthValidationTexts.ListExport;
+        readonly ColumnsOfAnotherList: string;
+        readonly NoColumns: string;
         readonly NotAList: string;
         readonly NotAllowed: string;
         readonly TooManyRows: string;
+        readonly UnknownColumn: string;
         readonly UnknownColumns: string;
         readonly UnknownFormat: string;
     };
@@ -832,6 +857,11 @@ export declare const PasswordStrengthValidationTexts: {
         readonly UserSuperAdmin: string;
     };
     readonly TooManyRequests: string;
+};
+export declare const PdfExportTexts: {
+    asKey(): typeof PdfExportTexts;
+    asTry(): typeof PdfExportTexts;
+    readonly PartialList: string;
 };
 export interface PermissionGrantListRequest extends ServiceRequest {
     PermissionKeys?: string[];
@@ -1005,12 +1035,21 @@ export declare namespace UserPreferenceService {
         readonly Retrieve: "Extensions/UserPreference/Retrieve";
     };
 }
+export interface ListExportInfoResponse extends ServiceResponse {
+    TotalCount?: number;
+    MaxRows?: number;
+    MaxListRows?: number;
+    Formats?: string[];
+}
 export declare const ListExportTexts: {
     asKey(): typeof ListExportTexts;
     asTry(): typeof ListExportTexts;
+    readonly ColumnsOfAnotherList: string;
+    readonly NoColumns: string;
     readonly NotAList: string;
     readonly NotAllowed: string;
     readonly TooManyRows: string;
+    readonly UnknownColumn: string;
     readonly UnknownColumns: string;
     readonly UnknownFormat: string;
 };

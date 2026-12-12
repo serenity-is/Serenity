@@ -1,5 +1,6 @@
 ﻿import { bindThis } from "@serenity-is/domwise";
 import { getjQuery, isBS3, isBS5Plus } from "./environment";
+import { closeDialogOnEscape, isEscapePressed } from "./dialog-escape";
 import { Fluent } from "./fluent";
 import { htmlEncode, sanitizeHtml, type RenderableContent } from "./html";
 import { iconClassName, type IconClassName } from "./icons";
@@ -77,7 +78,10 @@ export interface DialogOptions {
     centered?: boolean;
     /** Whether to render the header close (`×` / `btn-close`) button. @defaultValue `true` */
     closeButton?: boolean;
-    /** Whether pressing <kbd>Escape</kbd> closes the dialog. Message dialogs default to `true`. */
+    /**
+     * Whether pressing <kbd>Escape</kbd> closes the dialog, for a panel too. It does not while something else uses the key,
+     * e.g. an open list, calendar or menu, or a cell that is edited. @defaultValue `true` for a dialog with a close button
+     */
     closeOnEscape?: boolean;
     /** Extra CSS class(es) added to the root dialog element (`.modal`, `.ui-dialog`, or `.s-Panel`). */
     dialogClass?: string;
@@ -606,7 +610,10 @@ export class Dialog {
             Object.assign(modalOpt, opt.providerOptions("bsmodal", opt));
 
         if (bs5 && bootstrap.Modal) {
-            const modalObj = new bootstrap.Modal(modal, modalOpt);
+            // the modal would close also when an open calendar uses the key, so it is closed by the handler the panels have
+            closeDialogOnEscape(modal as HTMLElement, modalOpt.keyboard ?? false, () => bootstrap.Modal.getInstance(modal)?.hide());
+            modal.addEventListener("hidePrevented.bs.modal", e => modalOpt.keyboard && isEscapePressed() && e.preventDefault());
+            const modalObj = new bootstrap.Modal(modal, { ...modalOpt, keyboard: false });
             if (modalObj && modalObj._focustrap && modalObj._focustrap._handleFocusin) {
                 const org: Function = modalObj._focustrap._handleFocusin;
                 modalObj._focustrap._handleFocusin = function (event: Event) {
@@ -624,7 +631,8 @@ export class Dialog {
 
     private createPanel(opt: DialogOptions) {
 
-        const panel = <div hidden class={["s-Panel", opt.dialogClass]}>
+        // it takes the focus when an empty part of it is clicked, as a modal does, so that its hotkeys go on working
+        const panel = <div hidden class={["s-Panel", opt.dialogClass]} tabindex={-1}>
             <div class="panel-titlebar">
                 <div class="panel-titlebar-text"></div>
                 {opt.closeButton && <button type="button" class="panel-titlebar-close" onClick={this.close.bind(this, null)}></button>}
@@ -639,6 +647,7 @@ export class Dialog {
         }
 
         panel.appendChild(this.el);
+        closeDialogOnEscape(panel, opt.closeOnEscape, () => this.close(null));
 
         if (opt.buttons) {
             this.createBSButtons(panel.appendChild(<div class="panel-footer"></div>) as Element, opt.buttons);

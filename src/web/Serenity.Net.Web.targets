@@ -15,6 +15,7 @@
   <UsingTask TaskName="RestoreNodeTypesTask" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll" Condition="'$(_RestoreNodeTypesFromBuildTasks)' != 'true'">
     <ParameterGroup>
       <FolderNames ParameterType="System.String" />
+      <ReferenceNames ParameterType="System.String" />
       <PatchDependencies ParameterType="System.String" />
     </ParameterGroup>
     <Task>
@@ -73,7 +74,7 @@
       </_NodeTypeCopyFiles>
     </ItemGroup>
     <Copy SourceFiles="@(_NodeTypePackageDotnet)" DestinationFiles="@(_NodeTypePackageDotnet->'node_modules\.dotnet\%(FolderName)\package.dotnet.json')" SkipUnchangedFiles="true"  UseHardlinksIfPossible="true" />
-    <RestoreNodeTypesTask FolderNames="@(_NodeTypeCopyFiles->'%(FolderName)'->Distinct())" PatchDependencies="$(RestoreNodeTypesPatchDependencies)" ContinueOnError="true" />
+    <RestoreNodeTypesTask FolderNames="@(_NodeTypeCopyFiles->'%(FolderName)'->Distinct())" ReferenceNames="@(ProjectReference->'%(Filename)');@(PackageReference);@(RuntimeCopyLocalItems->'%(NuGetPackageId)'->Distinct())" PatchDependencies="$(RestoreNodeTypesPatchDependencies)" ContinueOnError="true" />
     <ItemGroup>
       <_NodeTypeDeleteFiles Include="node_modules\.dotnet\**\*.*" Exclude="@(_NodeTypeCopyFiles->'node_modules\.dotnet\%(FolderName)%(SubDir)(RecursiveDir)%(Filename)%(Extension)');@(_NodeTypeCopyFiles->'node_modules\.dotnet\%(FolderName)\package.json'->Distinct());@(_NodeTypePackageDotnet->'node_modules\.dotnet\%(FolderName)\package.dotnet.json'->Distinct())" />
     </ItemGroup>

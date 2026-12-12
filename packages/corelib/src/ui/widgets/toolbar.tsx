@@ -3,6 +3,32 @@ import { Segmented, setSegmentedCount } from "./segmented";
 import { Widget } from "./widget";
 import { Attributes } from "../../types/attributes";
 
+const hotkeyNames: Record<string, string> = { mod: "Ctrl", pageup: "Page Up", pagedown: "Page Down", del: "Delete", ins: "Insert" };
+const macHotkeyNames: Record<string, string> = { ...hotkeyNames, mod: "\u2318", command: "\u2318", meta: "\u2318", shift: "\u21e7", alt: "\u2325", option: "\u2325", ctrl: "\u2303" };
+const isMac = () => /Mac|iPod|iPhone|iPad/.test(navigator.platform ?? "");
+
+/**
+ * The keys of a hotkey as the user knows them, e.g. `["Ctrl", "Shift", "S"]` for "mod+shift+s", or the symbols of the
+ * keys on a Mac.
+ * @param hotkey - The hotkey, e.g. "mod+s", see `ToolButton.hotkey`.
+ * @returns The names of its keys.
+ */
+export function hotkeyNamesOf(hotkey: string): string[] {
+    const names = isMac() ? macHotkeyNames : hotkeyNames;
+    return (hotkey ?? "").split("+").map(x => x.trim()).filter(x => x)
+        .map(x => names[x.toLowerCase()] ?? x.charAt(0).toUpperCase() + x.substring(1));
+}
+
+/** The hotkey of a button as its item in a menu shows it, the first one that works, or null when it has none. */
+function toolButtonHotkeyText(tb: Pick<ToolButton, "hotkey">): string | null {
+    // the hotkeys are bound with Mousetrap, and there are none without it
+    if (!tb.hotkey?.length || (window as any)["Mousetrap"] == null)
+        return null;
+    // the Option key of a Mac types other letters, so a hotkey with it doesn't work there
+    const hotkey = [].concat(tb.hotkey).find((x: string) => !isMac() || !/\b(alt|option)\b/i.test(x));
+    return hotkey ? hotkeyNamesOf(hotkey).join(isMac() ? "" : "+") : null;
+}
+
 /**
  * The actions of the toolbar buttons the framework itself creates, see `ToolButton.action`. Use them instead of
  * their strings when finding a button definition by its action, or when hiding or disabling the buttons of an action
@@ -584,6 +610,10 @@ export function ToolbarMenuItem(tb: ToolButtonProps): HTMLElement {
         {tb.icon && <i class={toolButtonIconClass(tb)} />}{title}
         {isToggle && <i class={["tool-item-checkmark", commonIcons.success]} />}
     </button> as HTMLElement;
+    // the style sheet shows it at the end of the item, so it is not a part of the text of the item
+    const keys = toolButtonHotkeyText(tb as ToolButton);
+    if (keys)
+        item.dataset.keys = keys;
     if (isToggle) {
         // a toggle button or a switch is an item with a check mark in a menu
         item.setAttribute("role", "menuitemcheckbox");
@@ -859,23 +889,48 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
         this.actionOverrides = null;
         this.buttonDefs = null;
         this.appliedStates = null;
-        if (this.mouseTrap) {
-            if (this.mouseTrap.__listeners) {
-                this.mouseTrap.__listeners.forEach((li: { node: Element, type: string; fn: EventListenerOrEventListenerObject; }) => {
-                    li.node.removeEventListener(li.type, li.fn);
-                });
-                this.mouseTrap.__listeners = null;
-            }
-            if (!!this.mouseTrap.destroy) {
-                this.mouseTrap.destroy();
-            }
-            else {
-                this.mouseTrap.reset();
-            }
-            this.mouseTrap = null;
-        }
+        this.boundHotkeys = null;
+        this.destroyMouseTrap();
 
         super.destroy();
+    }
+
+    private destroyMouseTrap() {
+        if (!this.mouseTrap)
+            return;
+        if (this.mouseTrap.__listeners) {
+            this.mouseTrap.__listeners.forEach((li: { node: Element, type: string; fn: EventListenerOrEventListenerObject; }) => {
+                li.node.removeEventListener(li.type, li.fn);
+            });
+            this.mouseTrap.__listeners = null;
+        }
+        if (!!this.mouseTrap.destroy) {
+            this.mouseTrap.destroy();
+        }
+        else {
+            this.mouseTrap.reset();
+        }
+        this.mouseTrap = null;
+    }
+
+    /** The buttons with a hotkey and the elements it clicks, to bind them again in {@link setHotkeyContext}. */
+    declare private boundHotkeys: [ToolButton, HTMLElement[]][];
+
+    /**
+     * Changes the element that the hotkeys of the buttons work in, see `ToolbarOptions.hotkeyContext`, e.g. to the modal
+     * or the panel of a dialog, which is created after its toolbar.
+     * @param context - The element.
+     */
+    setHotkeyContext(context: Element): void {
+        if (this.options.hotkeyContext === context)
+            return;
+        this.options.hotkeyContext = context;
+        const bound = this.boundHotkeys;
+        if (!bound)
+            return;
+        this.destroyMouseTrap();
+        this.boundHotkeys = null;
+        bound.forEach(([tb, elements]) => this.bindHotkey(tb, elements));
     }
 
     /** The Mousetrap instance used for hotkey bindings, if any. */
@@ -1154,6 +1209,8 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
     private bindHotkey(tb: ToolButton, elements: HTMLElement[]): void {
         if (!tb.hotkey?.length || window['Mousetrap' as any] == null)
             return;
+
+        (this.boundHotkeys ??= []).push([tb, elements]);
 
         if (!this.mouseTrap) {
             const mouseTrap = (window['Mousetrap' as any] as any);

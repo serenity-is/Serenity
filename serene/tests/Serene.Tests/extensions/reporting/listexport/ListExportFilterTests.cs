@@ -31,6 +31,14 @@ public class ListExportFilterTests
         public string? Name { get; set; }
     }
 
+    [ColumnsScript("Test.Partial")]
+    public class PartialColumns
+    {
+        public string? Name { get; set; }
+        [ReadPermission("Amount:Read")]
+        public decimal? Amount { get; set; }
+    }
+
     [BasedOnRow(typeof(Serenity.Extensions.EntityLinkTestOrderRow), CheckNames = false)]
     public class OrderColumns
     {
@@ -116,7 +124,7 @@ public class ListExportFilterTests
 
         public async Task<ActionExecutedContext> RunAsync()
         {
-            var typeSource = new MockTypeSource(typeof(BasicPropertyProcessor), typeof(TestItemColumns), typeof(SecretColumns));
+            var typeSource = new MockTypeSource(typeof(BasicPropertyProcessor), typeof(TestItemColumns), typeof(SecretColumns), typeof(PartialColumns));
             var services = new ServiceCollection();
             services.AddOptions();
             services.AddSingleton<ITwoLevelCache>(new TestTwoLevelCache());
@@ -418,6 +426,31 @@ public class ListExportFilterTests
         var error = await Assert.ThrowsAsync<ValidationError>(setup.RunAsync);
         Assert.Contains("Password", error.Message);
         Assert.False(setup.ActionRan);
+    }
+
+    [Fact]
+    public async Task Leaves_Out_The_Columns_That_The_User_Cant_Read()
+    {
+        var setup = new Setup { Header = "format=csv&columns=Test.Partial" };
+        setup.Request!.ExportColumns = null;
+        Assert.Equal("Name\r\nA\r\n'=B\r\n", Text((await setup.RunAsync()).Result));
+        Assert.Equal(["Name"], setup.Request.IncludeColumns!);
+
+        setup.Request.ExportColumns = ["Name", "Amount"];
+        var error = await Assert.ThrowsAsync<ValidationError>(setup.RunAsync);
+        Assert.Contains("Amount", error.Message);
+
+        setup.Granted.Add("Amount:Read");
+        Assert.Equal("Name,Amount\r\nA,12.5\r\n'=B,-3\r\n", Text((await setup.RunAsync()).Result));
+    }
+
+    [Fact]
+    public async Task Accepts_The_Largest_Limit()
+    {
+        var setup = new Setup { Header = "format=csv&columns=Test.Items" };
+        setup.Options.MaxRows = int.MaxValue;
+        await setup.RunAsync();
+        Assert.Equal(int.MaxValue, setup.Request!.Take);
     }
 
     [Fact]

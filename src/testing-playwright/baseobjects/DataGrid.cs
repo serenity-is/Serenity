@@ -13,8 +13,19 @@ public abstract class DataGrid : PageObject
 
     public virtual async Task QuickSearchAsync(string text)
     {
-        var input = GetQuickSearchBar().Locator(".s-QuickSearchInput");
-        await input.QuickSearchAsync(text);
+        // the grid may have the query bar of StartSharp in place of its quick search
+        var queryInput = GetQuickSearchBar().Locator(".s-grid-query-bar-input");
+        var input = GetQuickSearchBar().Locator(".s-QuickSearchInput").Or(queryInput).First;
+        await input.WaitForAsync();
+
+        if (await queryInput.CountAsync() > 0)
+        {
+            await input.FillAsync(text);
+            await input.PressAsync("Enter");
+            await Page.WaitForAjaxAsync();
+        }
+        else
+            await input.QuickSearchAsync(text);
     }
 
     public virtual async Task SearchAndClickAsync(string text, bool exact = false)

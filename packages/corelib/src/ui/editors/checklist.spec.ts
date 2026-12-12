@@ -1093,6 +1093,40 @@ describe("the width of the dropdown of a checklist", () => {
         single.destroy();
     });
 
+    it("keeps the check boxes when an editor has its own formatResult", () => {
+        class CustomEditor extends SelectEditor {
+            protected override getComboboxOptions() {
+                const opt = super.getComboboxOptions();
+                opt.formatResult = item => {
+                    const b = document.createElement("b");
+                    b.textContent = "Custom " + item.text;
+                    return b;
+                };
+                return opt;
+            }
+        }
+
+        vi.useFakeTimers();
+        try {
+            for (const checkList of [true, false]) {
+                const editor = new CustomEditor({ items: [["a", "A"], ["b", "B"]], multiple: true, checkList } as any);
+                const internal: any = (editor.domNode as any).select2;
+                internal.open();
+                vi.advanceTimersByTime(0);
+
+                const items = internal.results.querySelectorAll(".select2-result:not(.select2-select-all)");
+                expect(items.length).toBe(2);
+                expect(items[0].querySelector("b").textContent).toBe("Custom A");
+                expect(items[0].querySelectorAll(".select2-checkbox").length).toBe(checkList ? 1 : 0);
+                internal.close();
+                editor.destroy();
+            }
+        }
+        finally {
+            vi.useRealTimers();
+        }
+    });
+
     it("wraps the text of an item beside its check box, as one element", () => {
         const editor = new SelectEditor({ items: [["1", "Grains/Cereals"]], checkList: true } as any);
         const label = document.createElement("div");

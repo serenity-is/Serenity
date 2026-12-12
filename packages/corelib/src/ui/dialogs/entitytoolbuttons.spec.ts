@@ -16,7 +16,7 @@ describe("saveAndCloseToolButton", () => {
         expect(btn.title).toBe(EntityDialogTexts.SaveButton);
         expect(btn.action).toBe("save-and-close");
         expect(btn.cssClass).toBe("save-and-close-button");
-        expect(btn.hotkey).toEqual(["mod+enter", "alt+s"]);
+        expect(btn.hotkey).toEqual(["mod+s", "alt+s"]);
         expect(btn.icon).toBeTruthy();
     });
 
@@ -35,7 +35,7 @@ describe("applyChangesToolButton", () => {
         expect(btn.hint).toBe(EntityDialogTexts.ApplyChangesButton);
         expect(btn.action).toBe("apply-changes");
         expect(btn.cssClass).toBe("apply-changes-button");
-        expect(btn.hotkey).toEqual(["mod+s", "alt+a"]);
+        expect(btn.hotkey).toEqual(["mod+shift+s", "alt+a"]);
         expect(btn.icon).toBeTruthy();
     });
 

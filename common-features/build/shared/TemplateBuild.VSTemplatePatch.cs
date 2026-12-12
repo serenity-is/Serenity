@@ -170,6 +170,17 @@ public static partial class Shared
             }
         }
 
+        // it is written by PatchPackageJsonCopy, so it is not one of the files of the project
+        if (File.Exists(Targets.PnpmWorkspaceCopy))
+        {
+            var name = Path.GetFileName(Targets.PnpmWorkspaceCopy);
+            var item = new XElement(ns + "ProjectItem", name);
+            item.SetAttributeValue("ReplaceParameters", "false");
+            item.SetAttributeValue("TargetFileName", name);
+            project.Add(item);
+            File.Copy(Targets.PnpmWorkspaceCopy, Path.Combine(TemplateZipWebFolder, name), overwrite: true);
+        }
+
         File.WriteAllText(vsTemplateFile, vsTemplateXml.ToString(SaveOptions.OmitDuplicateNamespaces));
         File.Copy(vsTemplateFile, Path.Combine(TemplateZipWebFolder, Path.GetFileName(vsTemplateFile)));
 

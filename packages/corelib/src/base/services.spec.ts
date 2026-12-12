@@ -538,6 +538,30 @@ describe("async serviceCall error paths", () => {
         await expect(promise).rejects.toThrow("was aborted");
     });
 
+    it("should handle AbortError when signal is aborted while the response is read", async () => {
+        const abortController = new AbortController();
+        const onSuccess = vi.fn();
+        const onCleanup = vi.fn();
+        const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+            const response = new Response("{}", { headers: { "content-type": "application/json" } });
+            response.json = () => {
+                abortController.abort();
+                return Promise.reject(new DOMException("signal is aborted without reason", "AbortError"));
+            };
+            return response;
+        });
+        try {
+            const error = await serviceCall({ url: "/test", signal: abortController.signal, onSuccess, onCleanup }).then(() => null, e => e);
+            expect(error).toMatchObject({ origin: "serviceCall", kind: "abort" });
+            expect(onSuccess).not.toHaveBeenCalled();
+            expect(onCleanup).toHaveBeenCalledTimes(1);
+            expect(getActiveRequests()).toBe(0);
+        }
+        finally {
+            fetchSpy.mockRestore();
+        }
+    });
+
     it("should call onSuccess callback on successful response", async () => {
         const response = { data: "Success" };
         const onSuccess = vi.fn();

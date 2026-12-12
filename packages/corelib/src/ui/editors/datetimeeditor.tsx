@@ -148,7 +148,9 @@ export class DateTimeEditor<P extends DateTimeEditorOptions = DateTimeEditorOpti
         }
 
         if (!this.options.inputOnly) {
-            (this.time ?? this.domNode).after(
+            // after the calendar button, which the themes show inside the input when it is next to it
+            const calendar = this.domNode.nextElementSibling as HTMLElement;
+            (this.time ?? (calendar?.classList.contains("ui-datepicker-trigger") ? calendar : this.domNode)).after(
                 <i class="inplace-button inplace-now" title={this.getInplaceNowText()} onClick={() => {
                     if (this.get_readOnly())
                         return;

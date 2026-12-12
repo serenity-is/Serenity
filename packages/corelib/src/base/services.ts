@@ -265,10 +265,8 @@ function serviceFetch<TResponse extends ServiceResponse>(options: ServiceOptions
                     fetchResponse = await fetch(url, fetchInit);
                 }
                 catch (ex) {
-                    if (ex.name === "AbortError") {
-                        return Promise.reject(reason(`Service fetch to '${url}' was aborted!`,
-                            "abort", { cause: ex, url }));
-                    }
+                    if (ex.name === "AbortError")
+                        return Promise.reject(aborted(url, ex));
 
                     throw ex;
                 }
@@ -308,6 +306,13 @@ function serviceFetch<TResponse extends ServiceResponse>(options: ServiceOptions
                     return response;
                 }
             }
+            catch (ex) {
+                // it was aborted as the body of the response was read
+                if (ex?.name === "AbortError" && options.signal?.aborted)
+                    return Promise.reject(aborted(url, ex));
+
+                throw ex;
+            }
             finally {
                 options.blockUI && blockUndo();
                 // the call that is made again cleans up instead
@@ -333,6 +338,10 @@ function serviceFetch<TResponse extends ServiceResponse>(options: ServiceOptions
         return Promise.reject(reason(`Service fetch to '${url}' resulted in error: ${failed.response.Error.Message ?? failed.response.Error.Code}!`,
             "service-error", { response: failed.response, fetchResponse: failed.fetchResponse, url }));
     })();
+}
+
+function aborted(url: string, cause: any) {
+    return reason(`Service fetch to '${url}' was aborted!`, "abort", { cause, url });
 }
 
 function reason(message: string, kind: string, extra?: any) {

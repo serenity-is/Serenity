@@ -230,8 +230,8 @@ describe("label placement of the form", () => {
             const hint = hintOf(dialog);
             expect(hint).not.toBeNull();
             // the first of its hotkeys
-            expect(hint.textContent).toBe("CtrlEnter to save");
-            expect(Array.from(hint.querySelectorAll("kbd")).map(x => x.textContent)).toEqual(["Ctrl", "Enter"]);
+            expect(hint.textContent).toBe("CtrlS to save");
+            expect(Array.from(hint.querySelectorAll("kbd")).map(x => x.textContent)).toEqual(["Ctrl", "S"]);
             expect(hint.getAttribute("aria-hidden")).toBe("true");
             expect(hint.hidden).toBe(false);
             expect(dialog.footer.firstElementChild).toBe(hint);
@@ -260,7 +260,7 @@ describe("label placement of the form", () => {
             EntityDialog.defaultOptions.saveSplitButton = true;
             const split = await new PlacedDialog({}).initAsync();
             split.load({ ID: 5 }, () => { });
-            expect(hintOf(split).textContent).toBe("CtrlEnter to save");
+            expect(hintOf(split).textContent).toBe("CtrlS to save");
             split.destroy();
             EntityDialog.defaultOptions.saveSplitButton = null;
 

@@ -137,6 +137,9 @@ export interface ComboboxEditorDefaults {
     maxSummaryItems: number;
 }
 
+/** The formatters of the results of checklists that are made by the base class, which have the check boxes. */
+const checkListFormatters = new WeakSet<Function>();
+
 /**
  * Base editor that renders a searchable combobox over a set of items.
  * @typeParam P - Widget props type.
@@ -174,6 +177,7 @@ export class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
             hidden.setAttribute('placeholder', emptyItemText);
         }
         const comboboxOptions = this.getComboboxOptions();
+        this.keepCheckBoxes(comboboxOptions);
         comboboxOptions.element = hidden;
         this.combobox = new Combobox(comboboxOptions);
         hidden.setAttribute('type', 'text');
@@ -544,6 +548,7 @@ export class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
         opt.containerCssClass = [opt.containerCssClass, "select2-container-checklist"].filter(Boolean).join(" ");
         opt.dropdownCssClass = [opt.dropdownCssClass, "select2-dropdown-checklist"].filter(Boolean).join(" ");
         opt.formatResult = (item, container, query) => this.formatCheckListResult(item, container, query);
+        checkListFormatters.add(opt.formatResult);
         opt.formatSelectAll = (item, container, query) => this.formatSelectAll(item, container, query);
         opt.selectionSummary = (items, container) => this.renderSelectionSummary(items, container);
 
@@ -554,6 +559,26 @@ export class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
 
         // the names of the items of a narrow control, e.g. a quick filter, would wrap under their check boxes
         opt.dropdownAutoWidth ??= true;
+    }
+
+    /**
+     * Puts the check box of a checklist before the results of an editor that sets its own `formatResult` after the
+     * options of the base class, as it may be written for a single select, e.g. and be shown as a checklist by a filter.
+     * A result that has a check box already is left as it is.
+     */
+    private keepCheckBoxes(opt: ComboboxOptions) {
+        const formatResult = opt.formatResult;
+        if (!this.useCheckList() || !formatResult || checkListFormatters.has(formatResult))
+            return;
+
+        opt.formatResult = (item, container, query) => {
+            const content = formatResult(item, container, query);
+            if (content === undefined || (content instanceof Node &&
+                ((content as Element).matches?.(".select2-checkbox") || (content as ParentNode).querySelector?.(".select2-checkbox"))))
+                return content;
+            return <><i class="select2-checkbox" aria-hidden="true"></i>
+                <span class="select2-checklist-text">{content}</span></>;
+        };
     }
 
     /**

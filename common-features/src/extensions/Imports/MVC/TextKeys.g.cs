@@ -7,6 +7,17 @@ namespace Serenity.Extensions.MVC;
 /// <summary>The local text keys of the project, a constant for each of their segments.</summary>
 public static partial class TextKeys
 {
+    /// <summary>The text keys under "Controls".</summary>
+    public static partial class Controls
+    {
+        /// <summary>The text keys under "Controls.PdfExport".</summary>
+        public static partial class PdfExport
+        {
+            /// <summary>The list returns at most {0} rows at once, so the {1} rows can't be exported. Narrow the filter and try again.</summary>
+            public const string PartialList = "Controls.PdfExport.PartialList";
+        }
+    }
+
     /// <summary>The text keys under "Db".</summary>
     public static partial class Db
     {
@@ -314,12 +325,18 @@ public static partial class TextKeys
         /// <summary>The text keys under "Validation.ListExport".</summary>
         public static partial class ListExport
         {
+            /// <summary>The columns "{0}" are not of this list.</summary>
+            public const string ColumnsOfAnotherList = "Validation.ListExport.ColumnsOfAnotherList";
+            /// <summary>Choose at least one column to export.</summary>
+            public const string NoColumns = "Validation.ListExport.NoColumns";
             /// <summary>Only a list can be exported.</summary>
             public const string NotAList = "Validation.ListExport.NotAList";
             /// <summary>This list can't be exported.</summary>
             public const string NotAllowed = "Validation.ListExport.NotAllowed";
             /// <summary>The export has more than {0} rows. Narrow the filter and try again.</summary>
             public const string TooManyRows = "Validation.ListExport.TooManyRows";
+            /// <summary>The list has no column "{0}" to export.</summary>
+            public const string UnknownColumn = "Validation.ListExport.UnknownColumn";
             /// <summary>"{0}" is not a list that can be exported.</summary>
             public const string UnknownColumns = "Validation.ListExport.UnknownColumns";
             /// <summary>A list can't be exported as "{0}".</summary>

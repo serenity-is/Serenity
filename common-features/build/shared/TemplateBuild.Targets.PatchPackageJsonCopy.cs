@@ -202,9 +202,11 @@ public static partial class Shared
             var root = JObject.Parse(File.ReadAllText(PackageJsonCopy));
             root.Remove("allowScripts");
 
-            var workspaceCopy = Path.Combine(PackagePatchFolder, "pnpm-workspace.yaml");
+            var workspaceCopy = PnpmWorkspaceCopy;
             if (installed.Count == 0)
             {
+                Console.Error.WriteLine("WARNING: No install script approvals are found in " + string.Join(", ", workspaceFiles) +
+                    " for the packages of the template, e.g. esbuild. Its npm install may warn, and pnpm install may fail!");
                 if (File.Exists(workspaceCopy))
                     File.Delete(workspaceCopy);
             }
@@ -213,12 +215,17 @@ public static partial class Shared
                 root["allowScripts"] = new JObject(installed.Select(x => new JProperty(x, true)));
                 File.WriteAllText(workspaceCopy,
                     "# pnpm runs install scripts only for the packages approved here; npm reads allowScripts in package.json\n" +
+                    // older versions of pnpm don't accept the file without the packages, which is only the project itself
+                    "packages:\n  - \".\"\n" +
                     "allowBuilds:\n" +
                     string.Concat(installed.Select(x => "  " + (x.StartsWith('@') ? "\"" + x + "\"" : x) + ": true\n")));
             }
 
             File.WriteAllText(PackageJsonCopy, root.ToString().Replace("\r", ""));
         }
+
+        /// <summary>The pnpm-workspace.yaml of the template, see <see cref="WriteInstallScriptApprovals"/>.</summary>
+        public static string PnpmWorkspaceCopy => Path.Combine(PackagePatchFolder, "pnpm-workspace.yaml");
 
         private static readonly char[] packageIdSplitChars = ['-', '.', '/'];
         private static string GetPossibleNuGetPackageId(string moduleName)

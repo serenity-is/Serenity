@@ -108,6 +108,12 @@ export interface DialogAddonComponentOptions {
      * component is created, which then sets the count itself, see {@link DialogAddonContext.setCount}.
      */
     count?: (context: DialogAddonContext) => number | null | PromiseLike<number | null>;
+    /**
+     * Whether a page that shows a record without an entity dialog, e.g. the one of the users or the roles, shows the
+     * component too. The `dialog` of its context is null there. It is false by default, so a component that needs the
+     * dialog is shown in the dialogs only.
+     */
+    pages?: boolean;
 }
 
 /** Gives the addons of the dialogs of an entity type, e.g. by asking the server. */
@@ -246,7 +252,8 @@ class DialogAddonHost {
         const request = (this.countRequests.get(addon.Key) ?? 0) + 1;
         this.countRequests.set(addon.Key, request);
         DialogAddons.getCount(this.context(addon)).then(value => {
-            if (this.dialog.domNode && this.countRequests.get(addon.Key) === request && !this.created.has(addon.Key))
+            // the count before stays when it can't be read again
+            if (value !== undefined && this.dialog.domNode && this.countRequests.get(addon.Key) === request && !this.created.has(addon.Key))
                 this.setCount(addon, value);
         });
     }
@@ -404,7 +411,8 @@ export namespace DialogAddons {
 
     /**
      * Adds the addons to every entity dialog that is created from then on. A handler can change an addon for a dialog,
-     * or leave it out with `cancel`.
+     * or leave it out with `cancel`. It is not called for the pages that show addons, see {@link getAddons}, which have
+     * options of their own for that.
      */
     export function enableAutoRegister(registerHandler?: (args: DialogAddonRegisterArgs) => void) {
         if (registerHandler) {
@@ -442,7 +450,8 @@ export namespace DialogAddons {
 
     /**
      * Gets the addons of an entity type from the sources, in their order, for a page that shows a record without an
-     * entity dialog and places the addons itself. The entity dialogs take theirs by {@link enableAutoRegister}.
+     * entity dialog and places the addons itself. It should show the components that {@link supportsPages} only. The
+     * entity dialogs take theirs by {@link enableAutoRegister}.
      * @param entityType - The entity type, e.g. "Administration.User".
      * @returns Copies of the addons, which the caller may change; none when they can't be read.
      */
@@ -478,6 +487,11 @@ export namespace DialogAddons {
         return components.has(addon.Component ?? "");
     }
 
+    /** Whether the component that an addon shows is registered for pages too, see {@link DialogAddonComponentOptions.pages}. */
+    export function supportsPages(addon: DialogAddon): boolean {
+        return hasComponent(addon) && !!componentOptions.get(addon.Component ?? "")?.pages;
+    }
+
     /**
      * Creates the component of an addon in a host element.
      * @returns The component, or null when it is not registered.
@@ -489,14 +503,14 @@ export namespace DialogAddons {
 
     /**
      * Gets the count of an addon whose component is not created yet, see {@link DialogAddonComponentOptions.count}.
-     * @returns The count, or null when it has none or it can't be read.
+     * @returns The count, null when it has none, or undefined when it can't be read.
      */
-    export async function getCount(context: DialogAddonContext): Promise<number | null> {
+    export async function getCount(context: DialogAddonContext): Promise<number | null | undefined> {
         try {
             return (await componentOptions.get(context.addon.Component ?? "")?.count?.(context)) ?? null;
         }
         catch {
-            return null;
+            return undefined;
         }
     }
 

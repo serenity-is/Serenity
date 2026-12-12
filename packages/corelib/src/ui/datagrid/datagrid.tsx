@@ -2071,7 +2071,7 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
      * @returns The persistence key.
      */
     protected getPersistenceKey(): string {
-        if ((this as any).getPersistanceKey) return ((this as any).getPersistanceKey); // compat
+        if ((this as any).getPersistanceKey) return (this as any).getPersistanceKey(); // compat
 
         let key = 'GridSettings:';
         const path = getWindowLocation().pathname;
@@ -2088,7 +2088,7 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
      * @returns Grid persistence flags.
      */
     protected gridPersistenceFlags(): GridPersistenceFlags {
-        if ((this as any).gridPersistanceFlags) return (this as any).gridPersistanceFlags; // compat
+        if ((this as any).gridPersistanceFlags) return (this as any).gridPersistanceFlags(); // compat
 
         return {};
     }

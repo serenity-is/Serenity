@@ -56,6 +56,13 @@ public partial class BasicPropertyProcessor : PropertyProcessor
                 item.NotFilterable = true;
             }
         }
+        // no field that the service could filter by, e.g. the column of a button
+        else if (filterableAttribute == null &&
+            (source.GetAttribute<UnboundAttribute>() != null ||
+             source.GetAttribute<NotMappedAttribute>() != null))
+        {
+            item.NotFilterable = true;
+        }
 
         Field? idField;
         string? idFieldName;

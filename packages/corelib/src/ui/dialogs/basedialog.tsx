@@ -223,6 +223,9 @@ export class BaseDialog<P> extends Widget<P> {
                 opt.preferPanel = asPanel;
             this.dialog = new Dialog(opt);
             this.initDialog();
+            // the hotkeys work in all of it, and not only in the form, which is all there was when the toolbar was created
+            const root = this.domNode?.closest(".ui-dialog, .modal, .s-Panel");
+            root && this.toolbar?.setHotkeyContext?.(root);
             this.placeButtons();
             this.placeSidePane();
         }

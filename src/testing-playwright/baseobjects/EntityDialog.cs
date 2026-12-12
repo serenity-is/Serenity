@@ -34,7 +34,20 @@ public class EntityDialog : PropertyDialog
 
     public virtual async Task ClickToolButtonAsync(string cssClass)
     {
-        await Element.Locator("#" + IdPrefix + "Toolbar ." + cssClass).ClickAsync();
+        // a dialog may have the button in its toolbar, in the actions menu of the toolbar, or in its footer, see the
+        // buttonPlacement option of the dialogs in corelib
+        var toolbar = "#" + IdPrefix + "Toolbar ";
+        var selector = toolbar + "." + cssClass + ", .s-dialog-footer-tools ." + cssClass;
+        await Element.Locator(selector).First.WaitForAsync(new() { State = WaitForSelectorState.Attached });
+
+        var menuItem = Element.Locator(toolbar + ".actions-menu-button .dropdown-menu ." + cssClass).First;
+        var button = Element.Locator(selector).Filter(new() { Visible = true }).First;
+        if (!await button.IsVisibleAsync() && await menuItem.CountAsync() > 0)
+        {
+            await Element.Locator(toolbar + ".actions-menu-button [data-bs-toggle=dropdown]").ClickAsync();
+            button = menuItem;
+        }
+        await button.ClickAsync();
 
         await this.WaitUntilAjaxRequestsEndAsync();
     }

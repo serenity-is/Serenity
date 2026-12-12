@@ -117,7 +117,7 @@ public class CsvExporter : ICsvExporter
         if (string.IsNullOrEmpty(text))
             return false;
         var i = 0;
-        while (i < text.Length && text[i] == ' ')
+        while (i < text.Length && char.IsWhiteSpace(text[i]) && text[i] is not ('\t' or '\r'))
             i++;
         return i < text.Length && "=+-@\t\r".Contains(text[i], StringComparison.Ordinal);
     }
@@ -170,8 +170,13 @@ public class CsvExporter : ICsvExporter
             case decimal number:
                 return number.ToString("0.############################", CultureInfo.InvariantCulture);
 
+            case sbyte or byte or short or ushort or int or uint or long or ulong or float or double or Half or Int128 or UInt128 or
+                System.Numerics.BigInteger:
+                return ((IFormattable)value).ToString(null, CultureInfo.InvariantCulture);
+
+            // not a number, so its text can be anything
             case IFormattable formattable:
-                return formattable.ToString(null, CultureInfo.InvariantCulture);
+                return FormatValue(formattable.ToString(null, CultureInfo.InvariantCulture), escapeFormulas);
 
             default:
                 return FormatValue(value.ToString(), escapeFormulas);

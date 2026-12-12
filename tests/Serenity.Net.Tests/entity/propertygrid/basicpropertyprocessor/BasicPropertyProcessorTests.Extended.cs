@@ -48,6 +48,18 @@ public partial class BasicPropertyProcessorTests
         [NotFilterable]
         public string? NotFilter { get; set; }
 
+        [Unbound]
+        public string? UnboundProp { get; set; }
+
+        [NotMapped]
+        public string? NotMappedProp { get; set; }
+
+        [Unbound, Filterable]
+        public string? UnboundFilterable { get; set; }
+
+        [Unbound, QuickFilter]
+        public string? UnboundQuickFilter { get; set; }
+
         [FilterOnly]
         public string? FilterOnlyProp { get; set; }
 
@@ -589,6 +601,25 @@ public partial class BasicPropertyProcessorTests
     {
         var item = Process<DecoratedForm>(nameof(DecoratedForm.NotFilter));
         Assert.True(item.NotFilterable);
+    }
+
+    [Fact]
+    public void Sets_NotFilterable_For_Unbound_And_NotMapped_Without_A_Field()
+    {
+        Assert.True(Process<DecoratedForm>(nameof(DecoratedForm.UnboundProp)).NotFilterable);
+        Assert.True(Process<DecoratedForm>(nameof(DecoratedForm.NotMappedProp)).NotFilterable);
+    }
+
+    [Fact]
+    public void Keeps_Unbound_Filterable_With_Filterable_Attribute()
+    {
+        Assert.Null(Process<DecoratedForm>(nameof(DecoratedForm.UnboundFilterable)).NotFilterable);
+    }
+
+    [Fact]
+    public void Keeps_QuickFilter_Of_Unbound()
+    {
+        Assert.True(Process<DecoratedForm>(nameof(DecoratedForm.UnboundQuickFilter)).QuickFilter);
     }
 
     [Fact]

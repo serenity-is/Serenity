@@ -1216,7 +1216,10 @@ export interface DialogOptions {
     centered?: boolean;
     /** Whether to render the header close (`×` / `btn-close`) button. @defaultValue `true` */
     closeButton?: boolean;
-    /** Whether pressing <kbd>Escape</kbd> closes the dialog. Message dialogs default to `true`. */
+    /**
+     * Whether pressing <kbd>Escape</kbd> closes the dialog, for a panel too. It does not while something else uses the key,
+     * e.g. an open list, calendar or menu, or a cell that is edited. @defaultValue `true` for a dialog with a close button
+     */
     closeOnEscape?: boolean;
     /** Extra CSS class(es) added to the root dialog element (`.modal`, `.ui-dialog`, or `.s-Panel`). */
     dialogClass?: string;
@@ -9228,6 +9231,13 @@ export declare namespace ReflectionOptionsSetter {
     function set(target: any, options: any): void;
 }
 /**
+ * The keys of a hotkey as the user knows them, e.g. `["Ctrl", "Shift", "S"]` for "mod+shift+s", or the symbols of the
+ * keys on a Mac.
+ * @param hotkey - The hotkey, e.g. "mod+s", see `ToolButton.hotkey`.
+ * @returns The names of its keys.
+ */
+export declare function hotkeyNamesOf(hotkey: string): string[];
+/**
  * The actions of the toolbar buttons the framework itself creates, see `ToolButton.action`. Use them instead of
  * their strings when finding a button definition by its action, or when hiding or disabling the buttons of an action
  * with `Toolbar.setActionHidden` and `Toolbar.setActionDisabled`. An application or a package can have such an
@@ -9539,6 +9549,15 @@ export declare class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends 
      * Destroys the toolbar, removing click handlers and hotkey bindings, and the buttons placed outside it.
      */
     destroy(): void;
+    private destroyMouseTrap;
+    /** The buttons with a hotkey and the elements it clicks, to bind them again in {@link setHotkeyContext}. */
+    private boundHotkeys;
+    /**
+     * Changes the element that the hotkeys of the buttons work in, see `ToolbarOptions.hotkeyContext`, e.g. to the modal
+     * or the panel of a dialog, which is created after its toolbar.
+     * @param context - The element.
+     */
+    setHotkeyContext(context: Element): void;
     /** The Mousetrap instance used for hotkey bindings, if any. */
     protected mouseTrap: any;
     /**
@@ -11638,6 +11657,12 @@ export declare class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
      * @param opt - The options to change.
      */
     protected applyCheckList(opt: ComboboxOptions): void;
+    /**
+     * Puts the check box of a checklist before the results of an editor that sets its own `formatResult` after the
+     * options of the base class, as it may be written for a single select, e.g. and be shown as a checklist by a filter.
+     * A result that has a check box already is left as it is.
+     */
+    private keepCheckBoxes;
     /**
      * Renders a result of a checklist, with a check box before it, which the styles mark when it is selected.
      */
@@ -15700,11 +15725,11 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
      */
     protected canSaveAndNext(): boolean;
     /**
-     * Returns the hint that tells the hotkey of the save button beside the buttons in the footer, e.g. "Ctrl Enter
+     * Returns the hint that tells the hotkey of the save button beside the buttons in the footer, e.g. "Ctrl S
      * to save", for a dialog that has its save button there, see `useButtonPlacement`. It is asked once, when the
      * interface of the dialog is first updated, and is hidden while the record can't be saved. Override to return
      * null for a dialog without the hint, or something else to tell.
-     * @param hotkey - The hotkey of the save button, e.g. "mod+enter"; the first one when it has several, and null
+     * @param hotkey - The hotkey of the save button, e.g. "mod+s"; the first one when it has several, and null
      * when it has none.
      */
     protected getSaveHotkeyHint(hotkey: string): RenderableContent;
@@ -15885,8 +15910,8 @@ export interface DialogAddon {
 }
 /** What a component of an addon gets: the dialog, the addon, and the record of the dialog. */
 export interface DialogAddonContext {
-    /** The entity dialog. */
-    dialog: EntityDialog<any, any>;
+    /** The entity dialog, or null when a page shows the addon, see {@link DialogAddons.createContext}. */
+    dialog: EntityDialog<any, any> | null;
     /** The addon, as its source gave it. */
     addon: DialogAddon;
     /** The entity type of the dialog, e.g. "Northwind.Order". */
@@ -15902,6 +15927,17 @@ export interface DialogAddonContext {
      * null or zero. It does nothing for an addon that is not a tab.
      */
     setCount(count: number | null): void;
+}
+/** The record that addons are for, see {@link DialogAddons.createContext}. */
+export interface DialogAddonRecord {
+    /** The entity type, e.g. "Northwind.Order". */
+    entityType: string;
+    /** The ID of the record, or null for a new one. */
+    entityId: any;
+    /** The values of the record, which the placeholders of the texts of the addons are filled from. */
+    entity: any;
+    /** The entity dialog of the record, if it is in one. */
+    dialog?: EntityDialog<any, any> | null;
 }
 /** A component that an addon shows in a tab or a dialog. */
 export interface DialogAddonComponent {
@@ -15926,6 +15962,12 @@ export interface DialogAddonComponentOptions {
      * component is created, which then sets the count itself, see {@link DialogAddonContext.setCount}.
      */
     count?: (context: DialogAddonContext) => number | null | PromiseLike<number | null>;
+    /**
+     * Whether a page that shows a record without an entity dialog, e.g. the one of the users or the roles, shows the
+     * component too. The `dialog` of its context is null there. It is false by default, so a component that needs the
+     * dialog is shown in the dialogs only.
+     */
+    pages?: boolean;
 }
 /** Gives the addons of the dialogs of an entity type, e.g. by asking the server. */
 export type DialogAddonSource = (entityType: string) => DialogAddon[] | PromiseLike<DialogAddon[]>;
@@ -15958,9 +16000,43 @@ export declare namespace DialogAddons {
     function addSource(source: DialogAddonSource): void;
     /**
      * Adds the addons to every entity dialog that is created from then on. A handler can change an addon for a dialog,
-     * or leave it out with `cancel`.
+     * or leave it out with `cancel`. It is not called for the pages that show addons, see {@link getAddons}, which have
+     * options of their own for that.
      */
     function enableAutoRegister(registerHandler?: (args: DialogAddonRegisterArgs) => void): void;
+    /**
+     * Gets the addons of an entity type from the sources, in their order, for a page that shows a record without an
+     * entity dialog and places the addons itself. It should show the components that {@link supportsPages} only. The
+     * entity dialogs take theirs by {@link enableAutoRegister}.
+     * @param entityType - The entity type, e.g. "Administration.User".
+     * @returns Copies of the addons, which the caller may change; none when they can't be read.
+     */
+    function getAddons(entityType: string): Promise<DialogAddon[]>;
+    /**
+     * Creates the context of an addon for a record, which {@link createComponent}, {@link getCount} and {@link open} take.
+     * @param addon - The addon.
+     * @param record - The record that it is for.
+     * @param setCount - Shows the count of the addon, e.g. beside the title of its tab.
+     */
+    function createContext(addon: DialogAddon, record: DialogAddonRecord, setCount?: (count: number | null) => void): DialogAddonContext;
+    /** Gets the title of an addon in the current language, or its key if it has none. */
+    function getTitle(addon: DialogAddon): string;
+    /** Whether the component that an addon shows is registered, see {@link registerComponent}. */
+    function hasComponent(addon: DialogAddon): boolean;
+    /** Whether the component that an addon shows is registered for pages too, see {@link DialogAddonComponentOptions.pages}. */
+    function supportsPages(addon: DialogAddon): boolean;
+    /**
+     * Creates the component of an addon in a host element.
+     * @returns The component, or null when it is not registered.
+     */
+    function createComponent(host: HTMLElement, context: DialogAddonContext): DialogAddonComponent | null;
+    /**
+     * Gets the count of an addon whose component is not created yet, see {@link DialogAddonComponentOptions.count}.
+     * @returns The count, null when it has none, or undefined when it can't be read.
+     */
+    function getCount(context: DialogAddonContext): Promise<number | null | undefined>;
+    /** Opens an addon of a button or a menu item: its address, or its component in a dialog. */
+    function open(context: DialogAddonContext): void;
     /**
      * Fills the placeholders of the fields of a record in a text, e.g. "~/Customer?id={CustomerID}", URL-encoded when it
      * is an address.
@@ -20144,7 +20220,8 @@ export declare namespace GridUtils {
      */
     function includeDeletedToggleButton(view: IRemoteView<any>, opt?: ToolButton): ToolButton;
     /**
-     * Adds a quick search input to a container and wires it to the given view.
+     * Adds a quick search input to a container and wires it to the given view. Its element has the `has-custom-search`
+     * class when it does not search the view by itself, e.g. as it has a `search` option.
      * @param options - The quick search options.
      * @returns The created QuickSearchInput widget.
      */

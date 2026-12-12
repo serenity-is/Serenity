@@ -31,7 +31,8 @@ namespace Serenity.Reporting;
 /// <item><c>header</c>: <c>false</c> for a CSV without the line of the titles; optional.</item>
 /// </list>
 /// The columns, in their order, are the <see cref="ListRequest.ExportColumns"/> of the request, or all the columns
-/// of the columns type when it has none. A column that the columns type does not have is an error. They are added to
+/// of the columns type when it has none. The columns whose <see cref="ReadPermissionAttribute"/> the user doesn't have are
+/// left out. A column that the columns type does not have, or the user can't read, is an error. They are added to
 /// the <see cref="ListRequest.IncludeColumns"/>, and removed from its <see cref="ListRequest.ExcludeColumns"/>. The
 /// row of the columns type, see <see cref="BasedOnRowAttribute"/>, must be of the table of the records that the List
 /// action returns, when both are known, so that the columns of one list can't read the properties of another.
@@ -116,6 +117,11 @@ public class ListExportFilter(IOptions<ListExportOptions> options, ListExportCol
         {
             var exportColumns = request.ExportColumns is { Count: > 0 } ? request.ExportColumns : null;
             columns = TabularDataReport.GetColumnListFor(columnsType!, exportColumns, services);
+            // the columns that the grid doesn't show to the user, see ReadPermissionAttribute
+            var denied = TabularDataReport.GetPropertyItemsFor(columnsType!, services)
+                .Where(x => x.Name != null && !string.IsNullOrEmpty(x.ReadPermission) && !permissions.HasPermission(x.ReadPermission))
+                .Select(x => x.Name).ToHashSet();
+            columns.RemoveAll(x => x.Name != null && denied.Contains(x.Name));
             var unknown = exportColumns?.FirstOrDefault(x => !columns.Any(c => c.Name == x));
             if (unknown != null)
                 throw new ValidationError("ListExportColumns", "ExportColumns", string.Format(CultureInfo.CurrentCulture,
@@ -200,7 +206,7 @@ public class ListExportFilter(IOptions<ListExportOptions> options, ListExportCol
 
         // a page that the caller asked for is kept, within the limit
         if (maxRows > 0 && (request.Take <= 0 || request.Take > maxRows))
-            request.Take = maxRows + 1;
+            request.Take = maxRows == int.MaxValue ? maxRows : maxRows + 1;
 
         request.ExcludeEntities = false;
         request.ExcludeTotalCount = true;

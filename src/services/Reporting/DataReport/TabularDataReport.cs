@@ -121,6 +121,35 @@ public class TabularDataReport : IDataOnlyReport
     }
 
     /// <summary>
+    /// Gets the property items of a columns type, after its customization, if any
+    /// </summary>
+    /// <param name="columnsType">The columns type</param>
+    /// <param name="serviceProvider">Service provider</param>
+    /// <exception cref="ArgumentNullException"><paramref name="columnsType"/> or <paramref name="serviceProvider"/> is <c>null</c>.</exception>
+    public static IReadOnlyList<PropertyItem> GetPropertyItemsFor(Type columnsType, IServiceProvider serviceProvider)
+    {
+        ArgumentNullException.ThrowIfNull(columnsType);
+        ArgumentNullException.ThrowIfNull(serviceProvider);
+
+        var cache = serviceProvider.GetRequiredService<ITwoLevelCache>();
+        return cache.GetLocalStoreOnly(CacheGroupKey + ":Columns:" + columnsType.FullName,
+            TimeSpan.Zero, CacheGroupKey, () =>
+            {
+                var propertyItemProvider = serviceProvider.GetRequiredService<IPropertyItemProvider>();
+                var items = propertyItemProvider.GetPropertyItemsFor(columnsType).ToList();
+
+                if (typeof(ICustomizePropertyItems).IsAssignableFrom(columnsType))
+                {
+                    var instance = ActivatorUtilities.CreateInstance(serviceProvider, 
+                        columnsType) as ICustomizePropertyItems;
+                    instance!.Customize(items);
+                }
+
+                return items;
+            })!;
+    }
+
+    /// <summary>
     /// Extracts report columns from a columns type
     /// </summary>
     /// <param name="columnsType">The columns type</param>
@@ -138,28 +167,13 @@ public class TabularDataReport : IDataOnlyReport
         if (exportColumns != null && !exportColumns.Any())
             return list;
 
-        List<PropertyItem>? propertyItems = null;
+        IReadOnlyList<PropertyItem>? propertyItems = null;
         IDictionary<string, PropertyItem>? propertyItemByName = null;
         IDictionary<string, PropertyInfo>? propertyInfos = null;
         IRow? basedOnRow = null;
         if (columnsType != null)
         {
-            var cache = serviceProvider.GetRequiredService<ITwoLevelCache>();
-            propertyItems = cache.GetLocalStoreOnly(CacheGroupKey + ":Columns:" + columnsType.FullName,
-                TimeSpan.Zero, CacheGroupKey, () =>
-                {
-                    var propertyItemProvider = serviceProvider.GetRequiredService<IPropertyItemProvider>();
-                    var items = propertyItemProvider.GetPropertyItemsFor(columnsType).ToList();
-
-                    if (typeof(ICustomizePropertyItems).IsAssignableFrom(columnsType))
-                    {
-                        var instance = ActivatorUtilities.CreateInstance(serviceProvider, 
-                            columnsType) as ICustomizePropertyItems;
-                        instance!.Customize(items);
-                    }
-
-                    return items;
-                })!;
+            propertyItems = GetPropertyItemsFor(columnsType, serviceProvider);
 
             propertyItemByName = propertyItems.ToDictionary(x => x.Name!);
             propertyInfos = columnsType.GetProperties().ToDictionary(x => x.Name);

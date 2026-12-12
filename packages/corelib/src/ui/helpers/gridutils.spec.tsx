@@ -225,6 +225,8 @@ describe("GridUtils", () => {
             const search = vi.fn();
             const input = GridUtils.addQuickSearch({ container, search });
             expect(input).toBeTruthy();
+            // tells the features that replace the quick search of a view that this one is not
+            expect(container.querySelector(".s-QuickSearchBar").classList.contains("has-custom-search")).toBe(true);
         });
 
         it("calls populate via search fallback when view is provided", () => {

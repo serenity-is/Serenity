@@ -1,21 +1,56 @@
 ## Unreleased
 
 ### Features
+- The new `GridExportDialog` exports the selected, filtered or all rows of a grid as Excel, CSV or PDF, with the columns the user picks. Add it with `GridExportDialog.createToolButton({ grid: this })` (StartSharp, Pro.Extensions).
+- The new `GridQueryBarMixin` replaces the quick search of a grid with a query bar that searches and filters, e.g. `customer = "Ernst Handel" and total > 1000`, with suggestions of fields and values. Names of other tables are filtered by their IDs. The empty bar offers presets, quick filters and a condition builder; header filters write into the text, and the filter dialog is replaced (StartSharp, Pro.Extensions).
+- The grids with a query bar hide the filter dialog. Set `GridQueryBarMixin.defaults.filterDialog = true` to keep it in all of them, or the `filterDialog` option for one grid (Pro.Extensions).
+- With the `quickFilters: "pinned"` option of `GridQueryBarMixin`, only the pinned quick filters are always shown. The others appear when picked from the query bar, or while they have a value. On phones, the pinned ones are also behind the Filters button (Pro.Extensions).
+- The StartSharp template now enables `GridQueryBarMixin` for the main grid of each page, in `autoregister-init.ts`. A grid can cancel it or set its options in `autoRegisteringPlugin` (StartSharp).
+- Users can save the queries of the query bar with a name, and pick them from its list. They are kept in the preferences of the user; the `savedQueries` option turns them off or changes the storage (Pro.Extensions).
+- The `fullWidth` option of `GridQueryBarMixin` keeps the quick filters in the row of the query bar when they fit (`false`), or only on screens wider than a breakpoint, e.g. `"md"` (Pro.Extensions).
+- Header filters of date and number columns open with a condition, e.g. "is Last 30 Days", "between", or typed as `last 45 days`, with the list of values one click away. Turn it off with the `useConditions` option of `HeaderFiltersMixin` (StartSharp).
+- Any List service can return an Excel or CSV file: send the `X-Serenity-Export` header, and the List call runs as it is. Turn it on with `services.AddListExport()`; limit it with the `ListExport` settings or `[ListExport]` (Serenity.Extensions).
 - Grid rows can be expanded to show details under them, e.g. the lines of an order, with the new `RowDetailsMixin`. A grid gives a `render` function, which may load the details with a promise. See the Expandable Row Details page of the docs (StartSharp, Pro.Extensions).
 - Row details work with paged grids and the infinite and virtual scroll views. `+` expands, `-` collapses and Space toggles the active row, as for group rows (Pro.Extensions).
 - A handler of `RemoteView.onRecalcRows` can add rows of its own to a view by marking them with the new `ICustomViewRow` interface. They have their own metadata, and no id or stripe (@serenity-is/corelib).
 - `VirtualScrollView` can show rows after some of its records: `rowInsertsProvider` returns them, and `updateRowInserts()` applies a change, and `getRowOfCustomRow()` tells where one of them is (Pro.Extensions).
-- Any List service can now return its records as an Excel or CSV file: a request with the `X-Serenity-Export` header runs the List call as it is, with its filters, handler and permissions, and returns a file of the columns it asks for. Turn it on with `services.AddListExport()`. A request with `format=info` in the header runs the List call without its records and returns the count and the export limits. The paging limits of the handler do not cut an export short, and the columns type must be of the table the List returns (Serenity.Extensions).
-- The new `GridExportDialog` exports a grid as CSV, Excel or PDF: its selected rows, the ones the filters match or all of them, with the columns the user checks and reorders. Add it with `GridExportDialog.createToolButton({ grid: this })`. Excel is chosen first; set `defaultFormat` for a grid, or in `GridExportDialog.defaults` for the app. Grids without a server export, e.g. local ones, get real `.xlsx` files written in the browser. The dialog shows exact counts and the export limit, and refuses more rows than it (Pro.Extensions).
-- `PdfExportHelper.exportToPdf` takes the `columns` and the `request` to export, and CSV files write decimals without the trailing zeros of their scale (Serenity.Extensions).
+- `PdfExportHelper.exportToPdf` takes the `columns` and `request` to export, and refuses a PDF that the paging limits of the list cut short. It returns a promise that tells whether the file was written. CSV files write decimals without trailing zeros (Serenity.Extensions).
+- The calendar button of a date or date-time editor is inside the end of its input everywhere, e.g. in quick filters, the filter panel and popovers, not only in form fields. It has the same size, `1.35em`, everywhere (Pro.Extensions).
 - `SleekGrid.getRowTop(row)` is public, to place elements over the rows where the grid places them (@serenity-is/sleekgrid).
+- The User Management page shows the dialog addons of the user row: the Notes tab with `[EntityNotes]`, and the History tab with the changes of the user. Turn them off with the `addons` option (StartSharp, Pro.Extensions).
+- `UserManagementPage` has `tabs`, `actions` and `summary` options for your own additions to a user, and protected methods like `getRecordTabs` and `getRecordActions` to change the built-in ones (Pro.Extensions).
+- The Roles page shows the dialog addons of the role row too, and `RolesPage` has the same `tabs`, `actions` and `addons` options and `getRecordTabs` / `getRecordActions` methods (StartSharp, Pro.Extensions).
+- The audit log records the permission changes of roles and users, and who is added to or removed from a role. They show in the history of both the user and the role, and on the Audit Log page (StartSharp, Pro.Extensions).
+- `IAuditLog.Write` has an overload that takes a unit of work and a row type, and writes the event only if the unit of work commits (Serenity.Extensions).
+- The items of toolbar menus show their hotkeys, e.g. Ctrl+Shift+S beside Save & Keep Open. `hotkeyNamesOf("mod+s")` returns the names of the keys, also for a Mac (@serenity-is/corelib).
+- **[Behavior Change]** Escape now closes a dialog that is opened as a panel too, unless something else uses the key, e.g. an open list, calendar or menu, or a cell that is edited. Set `closeOnEscape` to false to turn it off, as for modals, or `Dialog.defaults.closeOnEscape` for all dialogs (@serenity-is/corelib).
+- `Toolbar.setHotkeyContext(element)` moves the hotkeys of a toolbar to another element. Dialogs use it, so their hotkeys work wherever the focus is in the dialog, also in its title bar and in a panel (@serenity-is/corelib).
+- Pages without a dialog can show dialog addons with the new `DialogAddons.getAddons`, `createContext`, `createComponent`, `getCount` and `open`. `DialogAddonContext.dialog` is null there, so only components registered with `pages: true` are shown (@serenity-is/corelib).
 
 ### Bugfixes
+- A checklist (`checkList` option) of an editor with its own `formatResult` shows the check boxes of its items. They were missing when `getComboboxOptions` was overridden to change how items look (@serenity-is/corelib).
+- The `DataGrid` and `EntityDialog` page objects for Playwright tests find the query bar, and dialog buttons that are in the footer or the actions menu (Serenity.Testing.Playwright).
+- Grids that still override the old, misspelled `getPersistanceKey` or `gridPersistanceFlags` methods now save their settings with them. The methods were read, but not called (@serenity-is/corelib).
+- The History tab of a dialog shows the new changes after Save & Keep Open (Pro.Extensions).
+- The Save bar of a changed profile, roles or permissions on the User Management page no longer disappears after switching to another tab and back (Pro.Extensions).
 - SleekGrid keeps at least `minBuffer` rows rendered in the direction of a scroll, not only the height of the viewport (@serenity-is/sleekgrid).
 - Selecting all rows with the check boxes of a grid with a `VirtualScrollView` no longer reduces it to the rows that are loaded (Pro.Extensions).
 - Selecting a card of a card view selects the row of its record, also when the grid has other rows, e.g. of groups (Pro.Extensions).
 - The sort menu of a card view closes when the last column of the sort is removed (Pro.Extensions).
-- The build removes the `./node_modules/.dotnet/` links from package.json whose package is no longer referenced, e.g. `@serenity-is/pro.dashboards` in a project created without Dashboards. It never removed one before (Serenity.Net.Web).
+- The build removes the `./node_modules/.dotnet/` links from package.json whose package is no longer referenced, e.g. `@serenity-is/pro.dashboards` in a project created without Dashboards. It never removed one before. A link that points to an old folder is replaced, and the link of a reference that is not built yet is kept (Serenity.Net.Web).
+- The exception log stored the sign-in cookie of an application that gives it a name other than `.AspNet*`. The sign-in, session and antiforgery cookies are now never stored, whatever their names are (Pro.Extensions).
+- The exception log also masks the tokens of password reset, activation and invitation links, in the URL and in headers like Referer, and the elevation and CSRF cookies (Pro.Extensions).
+- The save hotkeys of a dialog that is opened as a panel worked only while an input of the form had the focus. They now work in the whole dialog, also from a cell of a grid in it (@serenity-is/corelib).
+- The separator of a date range in the quick filters lines up with its inputs. The "now" button of a `DateTimeEditor` comes after its calendar button instead of before it (@serenity-is/corelib, Serenity.Extensions, Pro.Extensions).
+- Escape closed a whole modal while a calendar was open in it. It now closes only the calendar (@serenity-is/corelib).
+- The "Ctrl S to save" hint in the footer of a dialog is hidden when the dialog hides or disables its save button (Pro.Extensions).
+- The arrow keys move between the cells again after a row of an editable grid is saved with Ctrl+Enter (Pro.Extensions).
+- A list request that was replaced by a newer one while its response was read was reported as an error, e.g. "signal is aborted without reason". It is ignored now, as one that is aborted earlier is (@serenity-is/corelib).
+- The header filter of a column no longer shows the values of another one, whose filter was opened before and loaded later (Pro.Extensions).
+- **[Behavior Change]** Ctrl+S now saves and closes a dialog, as Alt+S does. Save & Keep Open is Ctrl+Shift+S or Alt+A. Ctrl+Enter no longer saves a dialog, as grids and comments use it for their own (@serenity-is/corelib).
+- List requests with `DistinctFields` failed on SQL Server for localized fields, e.g. the header filter of a translated product name. The values are now also in the order of their translations (Serenity.Net.Services).
+- Columns with `[Unbound]` or `[NotMapped]`, e.g. of a button, were offered in the filter dialog and the header filters, which then failed. They are no longer filterable, unless they have `[Filterable]` (Serenity.Net.Services).
+- **[Behavior Change]** `ExceptionLog:MaskPattern` adds to the default mask instead of replacing it. Set the new `UseDefaultMask` to false to leave the default out (Pro.Extensions).
 
 ## 10.14.0 (2026-12-11)
 

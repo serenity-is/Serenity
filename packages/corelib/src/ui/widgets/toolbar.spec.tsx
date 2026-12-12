@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { Toolbar, ToolbarButton, ToolButton } from "./toolbar";
+import { hotkeyNamesOf, Toolbar, ToolbarButton, ToolbarMenuItem, ToolButton } from "./toolbar";
 
 describe("ToolButton", () => {
     it('clicking .tool-button directly calls onClick if it does not have disabled class', function () {
@@ -314,6 +314,56 @@ describe("Toolbar", () => {
             const find = mousetrapBind.mock.calls[1][1];
             expect(find(new KeyboardEvent("keydown"))).toBeUndefined();
             expect(onClick).toHaveBeenCalledTimes(2);
+        }
+        finally {
+            toolbar.destroy();
+            delete (window as any).Mousetrap;
+        }
+    });
+
+    it('shows the hotkeys of the items of a menu, without changing their texts', () => {
+        const item = (hotkey: string | string[]) => ToolbarMenuItem({ title: "Save", hotkey } as ToolButton);
+        expect(item("mod+s").dataset.keys).toBeUndefined();
+        (window as any).Mousetrap = vi.fn();
+        const platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Win32");
+        try {
+            expect(item(["mod+shift+s", "alt+a"]).dataset.keys).toBe("Ctrl+Shift+S");
+            expect(item("alt+pagedown").dataset.keys).toBe("Alt+Page Down");
+            expect(item("mod+s").textContent).toBe("Save");
+            expect(item(null).dataset.keys).toBeUndefined();
+            expect(item([]).dataset.keys).toBeUndefined();
+
+            platform.mockReturnValue("MacIntel");
+            expect(item(["alt+a", "mod+shift+s"]).dataset.keys).toBe("\u2318\u21e7S");
+            expect(item("alt+x").dataset.keys).toBeUndefined();
+            expect(hotkeyNamesOf("mod+enter")).toEqual(["\u2318", "Enter"]);
+        }
+        finally {
+            delete (window as any).Mousetrap;
+        }
+    });
+
+    it('moves the hotkeys of its buttons to another element, e.g. to the panel of a dialog', () => {
+        const traps: { el: Element, bind: any, reset: any }[] = [];
+        (window as any).Mousetrap = vi.fn((el: Element) => {
+            const trap = { el, bind: vi.fn(), reset: vi.fn() };
+            traps.push(trap);
+            return trap;
+        });
+        const onClick = vi.fn();
+        const form = document.createElement("div"), panel = document.createElement("div");
+        const toolbar = new Toolbar({ hotkeyContext: form, buttons: [{ title: "Save", hotkey: "mod+s", onClick }, { title: "Other" }] }).init();
+        document.body.append(toolbar.domNode);
+        try {
+            toolbar.setHotkeyContext(form);
+            expect(traps.map(x => x.el)).toEqual([form]);
+            toolbar.setHotkeyContext(panel);
+            expect(traps.map(x => x.el)).toEqual([form, panel]);
+            expect(traps[0].reset).toHaveBeenCalledOnce();
+            expect(traps[1].bind).toHaveBeenCalledOnce();
+            expect(traps[1].bind.mock.calls[0][0]).toBe("mod+s");
+            expect(traps[1].bind.mock.calls[0][1](new KeyboardEvent("keydown"))).toBe(false);
+            expect(onClick).toHaveBeenCalledOnce();
         }
         finally {
             toolbar.destroy();

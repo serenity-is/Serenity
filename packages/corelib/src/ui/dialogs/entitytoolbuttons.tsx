@@ -18,7 +18,7 @@ export function saveAndCloseToolButton(opt?: ToolButton): ToolButton {
         cssClass: 'save-and-close-button',
         icon: commonIcons.saveAndClose,
         iconColor: "purple",
-        hotkey: ['mod+enter', 'alt+s'],
+        hotkey: ['mod+s', 'alt+s'],
         ...opt
     }
 }
@@ -36,7 +36,7 @@ export function applyChangesToolButton(opt?: ToolButton): ToolButton {
         cssClass: 'apply-changes-button',
         icon: commonIcons.applyChanges,
         iconColor: "purple",
-        hotkey: ['mod+s', 'alt+a'],
+        hotkey: ['mod+shift+s', 'alt+a'],
         ...opt
     }
 }

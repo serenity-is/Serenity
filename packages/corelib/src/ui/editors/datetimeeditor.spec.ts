@@ -188,6 +188,17 @@ describe("DateTimeEditor_WithDefaultInput", () => {
 });
 
 describe("DateTimeEditor_WithFlatPicker", () => {
+    it("has the calendar button next to its input, and the now button after it", () => {
+        (window as any).flatpickr = vi.fn();
+        DateEditor.useFlatpickr = true;
+        const input = document.body.appendChild(document.createElement("div")).appendChild(document.createElement("input"));
+        const editor = newEditor({ element: input });
+        const trigger = editor.domNode.nextElementSibling;
+        expect(trigger.classList.contains("ui-datepicker-trigger")).toBe(true);
+        expect(trigger.nextElementSibling.classList.contains("inplace-now")).toBe(true);
+        editor.destroy();
+    });
+
     it("uses flatpickr when available", () => {
         const destroy = vi.fn();
         (window as any).flatpickr = vi.fn().mockImplementation((el: any) => {

@@ -2288,8 +2288,9 @@ input.ui-button::-moz-focus-inner {
   border: 0;
   background-color: transparent;
   padding: 0 2px;
-  line-height: 1.5em;
-  font-size: 1.5rem;
+  /* no higher than its icon, so it does not move what is beside it, e.g. the separator of a date range */
+  line-height: 1;
+  font-size: 1.35em;
   vertical-align: middle;
 }
 
@@ -2303,6 +2304,9 @@ input.ui-button::-moz-focus-inner {
 
 button.ui-datepicker-trigger::before {
     --s-ico: var(--s-icon-button-ui-datepicker-trigger, var(--s-icon-calendar));
+    /* in the middle of the button, and not on the baseline of a text */
+    display: block;
+    margin: 0 auto;
 }
 
 .ui-datepicker {
@@ -2807,6 +2811,10 @@ button.panel-titlebar-close::after {
   display: none;
 }
 
+.quick-filter-item input:has(+ .ui-datepicker-trigger) {
+  vertical-align: middle;
+}
+
 .quick-filter-item .range-separator {
   display: inline-block;
   font-size: 1em;
@@ -2814,6 +2822,8 @@ button.panel-titlebar-close::after {
   text-align: center;
   line-height: 1.5em;
   vertical-align: middle;
+  /* beside inputs that are stretched, e.g. with the label inside, it would be at the top */
+  align-self: center;
 }
 
 .quick-filter-label {
@@ -4700,6 +4710,25 @@ button.toast-close-button {
   cursor: not-allowed;
   opacity: 0.5;
   pointer-events: auto;
+}
+
+/* the hotkey of an item, see ToolButton.hotkey, at its end; it is not read as a part of its name */
+.tool-item[data-keys]::after {
+  content: attr(data-keys);
+  content: attr(data-keys) / "";
+  margin-inline-start: auto;
+  padding-inline-start: 1.5rem;
+  color: var(--bs-secondary-color);
+  font-size: 0.8125em;
+  font-weight: normal;
+  white-space: nowrap;
+}
+
+/* no keyboard to press it with */
+@media (pointer: coarse) {
+  .tool-item[data-keys]::after {
+    display: none;
+  }
 }
 
 .tool-item.disabled:hover,
