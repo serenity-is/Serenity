@@ -1,3 +1,8 @@
+## Unreleased
+
+### Bugfixes
+- Users no longer lose the permissions of a role after it is renamed, or get the ones of another role that takes its old name. In existing projects, add `Cache.InvalidateOnCommit(UnitOfWork, UserRoleRow.Fields);` to `InvalidateCacheOnCommit` of `RoleSaveHandler` (Serene, StartSharp).
+
 ## 10.15.0 (2026-12-12)
 
 ### Features
