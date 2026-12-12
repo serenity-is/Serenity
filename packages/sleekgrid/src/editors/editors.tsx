@@ -469,7 +469,7 @@ export class LongTextCellEdit extends BaseCellEdit {
      * @param e - Keyboard event from the textarea.
      */
     handleKeyDown(e: KeyboardEvent): void {
-        if (e.key === "Enter" && e.ctrlKey) {
+        if (e.key === "Enter" && e.ctrlKey && !e.shiftKey) {
             this.save();
         } else if (e.key === "Esc" || e.key == "Escape") {
             e.preventDefault();

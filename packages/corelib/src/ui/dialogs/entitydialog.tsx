@@ -10,7 +10,7 @@ import type { RecordNavigationSource, RecordPosition } from "../helpers/recordna
 import { SubDialogHelper } from "../helpers/subdialoghelper";
 import { TabsExtensions } from "../helpers/tabsextensions";
 import { PropertyGrid, PropertyGridMode, PropertyGridOptions } from "../widgets/propertygrid";
-import { CommonActionKeys, hotkeyNamesOf, ToolButton } from "../widgets/toolbar";
+import { CommonActionKeys, hotkeyNamesOf, ToolButton, toolButtonHotkeyText } from "../widgets/toolbar";
 import { Widget, WidgetProps } from "../widgets/widget";
 import { BaseDialog } from "./basedialog";
 import { EntityLocalizer, EntityLocalizerOptions } from "./entitylocalizer";
@@ -1564,12 +1564,11 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
     }
 
     /**
-     * Returns the hint that tells the hotkey of the save button beside the buttons in the footer, e.g. "Ctrl S
+     * Returns the hint that tells the hotkey that saves beside the buttons in the footer, e.g. "Ctrl S
      * to save", for a dialog that has its save button there, see `useButtonPlacement`. It is asked once, when the
      * interface of the dialog is first updated, and is hidden while the record can't be saved. Override to return
      * null for a dialog without the hint, or something else to tell.
-     * @param hotkey - The hotkey of the save button, e.g. "mod+s"; the first one when it has several, and null
-     * when it has none.
+     * @param hotkey - "mod+s" when the save button has it, else the first hotkey of the button, and null when it has none.
      */
     protected getSaveHotkeyHint(hotkey: string): RenderableContent {
         // the hotkeys of the buttons are bound with Mousetrap, and there are none without it
@@ -1583,14 +1582,27 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
 
     /** Creates the hint of the hotkey of the save button when it is first needed, and shows or hides it. */
     private updateSaveHotkeyHint(): void {
+        // the save button with the hotkeys it has in the end, which a dialog may have changed
+        const save = (this.toolbar as unknown as { options: { buttons?: ToolButton[] } })?.options?.buttons
+            ?.find(x => x?.action === CommonActionKeys.SaveAndClose);
+
+        // what it does and its own hotkey are in its tooltip, which is not on the button itself, as that has the menu of a
+        // split button too. A dialog that has another title for it may do something else with it
+        const saveInner = this.saveAndCloseButton?.getNode()?.querySelector<HTMLElement>(":scope > .button-inner");
+        if (saveInner && save && !save.hint && !saveInner.title) {
+            const keys = toolButtonHotkeyText(save);
+            const standard = save.title === EntityDialogTexts.SaveButton && EntityDialogTexts.asTry().SaveAndCloseHint;
+            if (standard || keys)
+                saveInner.title = (standard || saveInner.textContent.trim()) + (keys ? ` (${keys})` : "");
+        }
+
         if (!this.footerTools || !this.useButtonPlacement())
             return;
 
         if (this.saveHotkeyHint === undefined) {
-            // the hotkey the save button has in the end, which a dialog may have changed
-            const save = (this.toolbar as unknown as { options: { buttons?: ToolButton[] } })?.options?.buttons
-                ?.find(x => x?.action === CommonActionKeys.SaveAndClose && x.placement === "footer");
-            const hotkey = (Array.isArray(save?.hotkey) ? save.hotkey[0] : save?.hotkey) || null;
+            const hotkeys: string[] = save?.placement === "footer" ? [].concat(save.hotkey ?? []) : [];
+            // Ctrl+S saves in every dialog, with this button or the apply changes one
+            const hotkey = hotkeys.find(x => x === "mod+s") ?? (hotkeys[0] || null);
             const content = this.getSaveHotkeyHint(hotkey);
             this.saveHotkeyHint = content == null ? null :
                 <span class="s-dialog-keys" aria-hidden="true">{content}</span> as HTMLElement;

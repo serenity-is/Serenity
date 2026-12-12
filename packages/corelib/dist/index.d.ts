@@ -4590,6 +4590,7 @@ declare namespace webTexts {
             const NextRecordButton: string;
             const RecordPosition: string;
             const NewRecordTitle: string;
+            const SaveAndCloseHint: string;
             const SaveAndNewButton: string;
             const SaveAndNextButton: string;
             const SaveButton: string;
@@ -9238,6 +9239,12 @@ export declare namespace ReflectionOptionsSetter {
  */
 export declare function hotkeyNamesOf(hotkey: string): string[];
 /**
+ * The hotkey of a button as its item in a menu shows it, e.g. "Ctrl+Shift+S", the first one that works, or null when it
+ * has none.
+ * @param tb - The button.
+ */
+export declare function toolButtonHotkeyText(tb: Pick<ToolButton, "hotkey">): string | null;
+/**
  * The actions of the toolbar buttons the framework itself creates, see `ToolButton.action`. Use them instead of
  * their strings when finding a button definition by its action, or when hiding or disabling the buttons of an action
  * with `Toolbar.setActionHidden` and `Toolbar.setActionDisabled`. An application or a package can have such an
@@ -9425,7 +9432,9 @@ export interface ToolButtonProps {
 export interface ToolButton extends ToolButtonProps {
     /**
      * Optional hotkey binding, e.g. "alt+n", or several for the same button, e.g. ["mod+s", "alt+a"], of which the
-     * first is the one to tell users. "mod" is Ctrl, or Command on a Mac.
+     * first is the one to tell users. "mod" is Ctrl, or Command on a Mac. When several buttons have the same hotkey, it is
+     * for the one that is shown, and that has it earlier in its list if more than one is. So a later one in the list is
+     * also for when the button that has it as its first one is not there.
      */
     hotkey?: string | string[];
     /**
@@ -15043,7 +15052,8 @@ export declare class EntityLocalizer {
  */
 export type SaveInitiator = "save-and-close" | "apply-changes" | "save-and-new" | "save-and-next";
 /**
- * Creates a toolbar button that saves the entity and closes the dialog.
+ * Creates a toolbar button that saves the entity and closes the dialog. Ctrl+S is the last one of its hotkeys, so it is for
+ * the apply changes button in a dialog that shows that one, and for this button in the others.
  * @param opt - Optional overrides merged into the button definition.
  * @returns Tool button definition.
  */
@@ -15725,12 +15735,11 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
      */
     protected canSaveAndNext(): boolean;
     /**
-     * Returns the hint that tells the hotkey of the save button beside the buttons in the footer, e.g. "Ctrl S
+     * Returns the hint that tells the hotkey that saves beside the buttons in the footer, e.g. "Ctrl S
      * to save", for a dialog that has its save button there, see `useButtonPlacement`. It is asked once, when the
      * interface of the dialog is first updated, and is hidden while the record can't be saved. Override to return
      * null for a dialog without the hint, or something else to tell.
-     * @param hotkey - The hotkey of the save button, e.g. "mod+s"; the first one when it has several, and null
-     * when it has none.
+     * @param hotkey - "mod+s" when the save button has it, else the first hotkey of the button, and null when it has none.
      */
     protected getSaveHotkeyHint(hotkey: string): RenderableContent;
     /** Creates the hint of the hotkey of the save button when it is first needed, and shows or hides it. */

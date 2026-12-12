@@ -125,7 +125,13 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
                         element: this.tiptapElement,
                         content: sanitizeHtml(textArea.value),
                         extensions: extensions,
-                        injectNonce: Config.cspNonce
+                        injectNonce: Config.cspNonce,
+                        editorProps: {
+                            handleDOMEvents: {
+                                // it takes every Enter otherwise, and true leaves Ctrl+Shift+Enter to the dialog, which it saves
+                                keydown: (_view: any, e: KeyboardEvent) => e.key === "Enter" && e.shiftKey && (e.ctrlKey || e.metaKey)
+                            }
+                        }
                     });
 
                     const toolbar = this.createTiptapToolbar(this.tiptapEditor, this.getTiptapToolbarHidden(this.tiptapEditor));

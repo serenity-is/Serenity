@@ -67,6 +67,7 @@ namespace webTexts {
             export const NextRecordButton: string;
             export const RecordPosition: string;
             export const NewRecordTitle: string;
+            export const SaveAndCloseHint: string;
             export const SaveAndNewButton: string;
             export const SaveAndNextButton: string;
             export const SaveButton: string;

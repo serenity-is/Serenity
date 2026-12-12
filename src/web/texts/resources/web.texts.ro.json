@@ -38,6 +38,7 @@
   "Controls.EntityDialog.NextRecordButton": "Înregistrarea următoare",
   "Controls.EntityDialog.PreviousRecordButton": "Înregistrarea anterioară",
   "Controls.EntityDialog.RecordPosition": "{0} din {1}",
+  "Controls.EntityDialog.SaveAndCloseHint": "Salvați și închideți dialogul",
   "Controls.EntityDialog.SaveAndNewButton": "Salvați și nou",
   "Controls.EntityDialog.SaveAndNextButton": "Salvați și următorul",
   "Controls.EntityDialog.SaveButton": "Salvați",

@@ -663,6 +663,9 @@ describe('LongTextCellEdit', () => {
     it('ctrl+Enter saves', () => {
         const args = makeLongTextArgs();
         const editor = new LongTextCellEdit(args);
+        // it is for the dialog that the grid is in
+        fireKey(editor._input, "Enter", { ctrlKey: true, shiftKey: true });
+        expect(args.commitChanges).not.toHaveBeenCalled();
         fireKey(editor._input, "Enter", { ctrlKey: true });
         expect(args.commitChanges).toHaveBeenCalled();
         editor.destroy();

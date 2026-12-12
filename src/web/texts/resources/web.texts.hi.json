@@ -38,6 +38,7 @@
   "Controls.EntityDialog.NextRecordButton": "अगला रिकॉर्ड",
   "Controls.EntityDialog.PreviousRecordButton": "पिछला रिकॉर्ड",
   "Controls.EntityDialog.RecordPosition": "{0} / {1}",
+  "Controls.EntityDialog.SaveAndCloseHint": "सहेजें और संवाद बंद करें",
   "Controls.EntityDialog.SaveAndNewButton": "सहेजें और नया",
   "Controls.EntityDialog.SaveAndNextButton": "सहेजें और अगला",
   "Controls.EntityDialog.SaveButton": "सहेजें",

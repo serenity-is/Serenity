@@ -38,6 +38,7 @@
   "Controls.EntityDialog.NextRecordButton": "Enregistrement suivant",
   "Controls.EntityDialog.PreviousRecordButton": "Enregistrement précédent",
   "Controls.EntityDialog.RecordPosition": "{0} sur {1}",
+  "Controls.EntityDialog.SaveAndCloseHint": "Enregistrer et fermer la boîte de dialogue",
   "Controls.EntityDialog.SaveAndNewButton": "Enregistrer et nouveau",
   "Controls.EntityDialog.SaveAndNextButton": "Enregistrer et suivant",
   "Controls.EntityDialog.SaveButton": "Enregistrer",

@@ -321,6 +321,43 @@ describe("Toolbar", () => {
         }
     });
 
+    it('gives a hotkey that several buttons have to the one that is shown and has it first', () => {
+        // has the last callback of a key, as Mousetrap does
+        const callbacks: Record<string, (e: Event, key: string) => any> = {};
+        (window as any).Mousetrap = vi.fn(() => ({ bind: (keys: string[], fn: any) => keys.forEach(x => callbacks[x] = fn), reset: vi.fn() }));
+        const press = (key: string) => callbacks[key](new KeyboardEvent("keydown"), key);
+        const save = { title: "Save", action: "save", hotkey: ["mod+shift+enter", "mod+s"] };
+        const apply = { title: "Apply", action: "apply", hotkey: ["mod+s", "alt+a"] };
+        try {
+            for (const split of [false, true]) {
+                const clicks: string[] = [];
+                const onSave = () => { clicks.push("save"); }, onApply = () => { clicks.push("apply"); };
+                const toolbar = new Toolbar({
+                    buttons: split ? [{ ...save, onClick: onSave, type: "split", items: [{ ...apply, onClick: onApply }] }] :
+                        [{ ...save, onClick: onSave }, { ...apply, onClick: onApply }]
+                }).init();
+                document.body.append(toolbar.domNode);
+                expect(press("mod+s")).toBe(false);
+                expect(press("mod+shift+enter")).toBe(false);
+                expect(press("alt+a")).toBe(false);
+                expect(clicks.splice(0)).toEqual(["apply", "save", "apply"]);
+
+                toolbar.setActionHidden("apply", true);
+                if (!split) {
+                    expect(press("mod+s")).toBe(false);
+                    expect(clicks.splice(0)).toEqual(["save"]);
+                    toolbar.setActionHidden("save", true);
+                    expect(press("mod+s")).toBeUndefined();
+                    expect(clicks).toEqual([]);
+                }
+                toolbar.destroy();
+            }
+        }
+        finally {
+            delete (window as any).Mousetrap;
+        }
+    });
+
     it('shows the hotkeys of the items of a menu, without changing their texts', () => {
         const item = (hotkey: string | string[]) => ToolbarMenuItem({ title: "Save", hotkey } as ToolButton);
         expect(item("mod+s").dataset.keys).toBeUndefined();

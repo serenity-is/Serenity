@@ -38,6 +38,7 @@
   "Controls.EntityDialog.NextRecordButton": "Sonraki kayıt",
   "Controls.EntityDialog.PreviousRecordButton": "Önceki kayıt",
   "Controls.EntityDialog.RecordPosition": "{0} / {1}",
+  "Controls.EntityDialog.SaveAndCloseHint": "Kaydet ve diyaloğu kapat",
   "Controls.EntityDialog.SaveAndNewButton": "Kaydet ve Yeni",
   "Controls.EntityDialog.SaveAndNextButton": "Kaydet ve Sonraki",
   "Controls.EntityDialog.SaveButton": "Kaydet",

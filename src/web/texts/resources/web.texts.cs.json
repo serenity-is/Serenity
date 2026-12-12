@@ -38,6 +38,7 @@
   "Controls.EntityDialog.NextRecordButton": "Další záznam",
   "Controls.EntityDialog.PreviousRecordButton": "Předchozí záznam",
   "Controls.EntityDialog.RecordPosition": "{0} z {1}",
+  "Controls.EntityDialog.SaveAndCloseHint": "Uložit a zavřít dialog",
   "Controls.EntityDialog.SaveAndNewButton": "Uložit a nový",
   "Controls.EntityDialog.SaveAndNextButton": "Uložit a další",
   "Controls.EntityDialog.SaveButton": "Uložit",

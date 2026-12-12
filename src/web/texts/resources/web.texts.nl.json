@@ -38,6 +38,7 @@
   "Controls.EntityDialog.NextRecordButton": "Volgend record",
   "Controls.EntityDialog.PreviousRecordButton": "Vorig record",
   "Controls.EntityDialog.RecordPosition": "{0} van {1}",
+  "Controls.EntityDialog.SaveAndCloseHint": "Opslaan en dialoog sluiten",
   "Controls.EntityDialog.SaveAndNewButton": "Opslaan en nieuw",
   "Controls.EntityDialog.SaveAndNextButton": "Opslaan en volgende",
   "Controls.EntityDialog.SaveButton": "Opslaan",

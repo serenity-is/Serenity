@@ -229,7 +229,7 @@ describe("label placement of the form", () => {
             dialog.load({ ID: 5 }, () => { });
             const hint = hintOf(dialog);
             expect(hint).not.toBeNull();
-            // the first of its hotkeys
+            // Ctrl+S, which saves in every dialog, and the one of the button itself is in its tooltip
             expect(hint.textContent).toBe("CtrlS to save");
             expect(Array.from(hint.querySelectorAll("kbd")).map(x => x.textContent)).toEqual(["Ctrl", "S"]);
             expect(hint.getAttribute("aria-hidden")).toBe("true");
@@ -240,6 +240,42 @@ describe("label placement of the form", () => {
             dialog.load({ ID: 6 }, () => { });
             expect(dialog.footer.querySelectorAll(".s-dialog-keys").length).toBe(1);
             dialog.destroy();
+        });
+
+        it("tells what the save button does and its own hotkey in its tooltip", async () => {
+            addLocalText({ "Controls.EntityDialog.SaveButton": "Save", "Controls.EntityDialog.SaveAndCloseHint": "Save and close the dialog" });
+            const titleOf = (dialog: PlacedDialog) => {
+                const button = (dialog as any).saveAndCloseButton.getNode() as HTMLElement;
+                expect(button.title).toBe("");
+                return button.querySelector<HTMLElement>(".button-inner").title;
+            };
+            for (const split of [false, true]) {
+                EntityDialog.defaultOptions.saveSplitButton = split;
+                const dialog = await new PlacedDialog({}).initAsync();
+                dialog.load({ ID: 5 }, () => { });
+                dialog.load({ ID: 6 }, () => { });
+                expect(titleOf(dialog)).toBe("Save and close the dialog (Ctrl+Shift+Enter)");
+                dialog.destroy();
+            }
+            EntityDialog.defaultOptions.saveSplitButton = null;
+
+            class SendDialog extends PlacedDialog {
+                protected override getToolbarButtons() {
+                    const buttons = super.getToolbarButtons();
+                    buttons.find(x => x.action === CommonActionKeys.SaveAndClose).title = "Send";
+                    return buttons;
+                }
+            }
+            const send = await new SendDialog({}).initAsync();
+            send.load({ ID: 5 }, () => { });
+            expect(titleOf(send)).toBe("Send (Ctrl+Shift+Enter)");
+            send.destroy();
+
+            delete (window as any)["Mousetrap"];
+            const noKeys = await new PlacedDialog({}).initAsync();
+            noKeys.load({ ID: 5 }, () => { });
+            expect(titleOf(noKeys)).toBe("Save and close the dialog");
+            noKeys.destroy();
         });
 
         it("follows the hotkey that the dialog gives its save button", async () => {

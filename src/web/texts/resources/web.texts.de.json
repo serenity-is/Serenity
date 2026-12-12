@@ -38,6 +38,7 @@
   "Controls.EntityDialog.NextRecordButton": "Nächster Datensatz",
   "Controls.EntityDialog.PreviousRecordButton": "Vorheriger Datensatz",
   "Controls.EntityDialog.RecordPosition": "{0} von {1}",
+  "Controls.EntityDialog.SaveAndCloseHint": "Speichern und Dialog schließen",
   "Controls.EntityDialog.SaveAndNewButton": "Speichern & neu",
   "Controls.EntityDialog.SaveAndNextButton": "Speichern & weiter",
   "Controls.EntityDialog.SaveButton": "Speichern",

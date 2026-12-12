@@ -38,6 +38,7 @@
   "Controls.EntityDialog.NextRecordButton": "Registro siguiente",
   "Controls.EntityDialog.PreviousRecordButton": "Registro anterior",
   "Controls.EntityDialog.RecordPosition": "{0} de {1}",
+  "Controls.EntityDialog.SaveAndCloseHint": "Guardar y cerrar el diálogo",
   "Controls.EntityDialog.SaveAndNewButton": "Guardar y nuevo",
   "Controls.EntityDialog.SaveAndNextButton": "Guardar y siguiente",
   "Controls.EntityDialog.SaveButton": "Guardar",

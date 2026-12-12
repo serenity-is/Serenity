@@ -38,6 +38,7 @@
   "Controls.EntityDialog.NextRecordButton": "Следующая запись",
   "Controls.EntityDialog.PreviousRecordButton": "Предыдущая запись",
   "Controls.EntityDialog.RecordPosition": "{0} из {1}",
+  "Controls.EntityDialog.SaveAndCloseHint": "Сохранить и закрыть диалог",
   "Controls.EntityDialog.SaveAndNewButton": "Сохранить и создать",
   "Controls.EntityDialog.SaveAndNextButton": "Сохранить и далее",
   "Controls.EntityDialog.SaveButton": "Сохранить",

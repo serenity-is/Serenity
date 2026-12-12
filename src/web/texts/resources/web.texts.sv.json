@@ -38,6 +38,7 @@
   "Controls.EntityDialog.NextRecordButton": "Nästa post",
   "Controls.EntityDialog.PreviousRecordButton": "Föregående post",
   "Controls.EntityDialog.RecordPosition": "{0} av {1}",
+  "Controls.EntityDialog.SaveAndCloseHint": "Spara och stäng dialogen",
   "Controls.EntityDialog.SaveAndNewButton": "Spara och ny",
   "Controls.EntityDialog.SaveAndNextButton": "Spara och nästa",
   "Controls.EntityDialog.SaveButton": "Spara",

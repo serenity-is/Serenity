@@ -38,6 +38,7 @@
   "Controls.EntityDialog.NextRecordButton": "رکورد بعدی",
   "Controls.EntityDialog.PreviousRecordButton": "رکورد قبلی",
   "Controls.EntityDialog.RecordPosition": "{0} از {1}",
+  "Controls.EntityDialog.SaveAndCloseHint": "ذخیره و بستن گفتگو",
   "Controls.EntityDialog.SaveAndNewButton": "ذخیره و جدید",
   "Controls.EntityDialog.SaveAndNextButton": "ذخیره و بعدی",
   "Controls.EntityDialog.SaveButton": "ذخیره",

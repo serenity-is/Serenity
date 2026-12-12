@@ -38,6 +38,7 @@
   "Controls.EntityDialog.NextRecordButton": "Bản ghi tiếp theo",
   "Controls.EntityDialog.PreviousRecordButton": "Bản ghi trước đó",
   "Controls.EntityDialog.RecordPosition": "{0} trong {1}",
+  "Controls.EntityDialog.SaveAndCloseHint": "Lưu và đóng hộp thoại",
   "Controls.EntityDialog.SaveAndNewButton": "Lưu và tạo mới",
   "Controls.EntityDialog.SaveAndNextButton": "Lưu và tiếp theo",
   "Controls.EntityDialog.SaveButton": "Lưu",

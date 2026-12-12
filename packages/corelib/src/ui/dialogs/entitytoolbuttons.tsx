@@ -7,7 +7,8 @@ import { ToolButton, CommonActionKeys } from "../widgets/toolbar";
 export type SaveInitiator = "save-and-close" | "apply-changes" | "save-and-new" | "save-and-next";
 
 /**
- * Creates a toolbar button that saves the entity and closes the dialog.
+ * Creates a toolbar button that saves the entity and closes the dialog. Ctrl+S is the last one of its hotkeys, so it is for
+ * the apply changes button in a dialog that shows that one, and for this button in the others.
  * @param opt - Optional overrides merged into the button definition.
  * @returns Tool button definition.
  */
@@ -18,7 +19,7 @@ export function saveAndCloseToolButton(opt?: ToolButton): ToolButton {
         cssClass: 'save-and-close-button',
         icon: commonIcons.saveAndClose,
         iconColor: "purple",
-        hotkey: ['mod+s', 'alt+s'],
+        hotkey: ['mod+shift+enter', 'alt+s', 'mod+s'],
         ...opt
     }
 }
@@ -36,7 +37,7 @@ export function applyChangesToolButton(opt?: ToolButton): ToolButton {
         cssClass: 'apply-changes-button',
         icon: commonIcons.applyChanges,
         iconColor: "purple",
-        hotkey: ['mod+shift+s', 'alt+a'],
+        hotkey: ['mod+s', 'alt+a'],
         ...opt
     }
 }

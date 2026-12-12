@@ -19,8 +19,12 @@ export function hotkeyNamesOf(hotkey: string): string[] {
         .map(x => names[x.toLowerCase()] ?? x.charAt(0).toUpperCase() + x.substring(1));
 }
 
-/** The hotkey of a button as its item in a menu shows it, the first one that works, or null when it has none. */
-function toolButtonHotkeyText(tb: Pick<ToolButton, "hotkey">): string | null {
+/**
+ * The hotkey of a button as its item in a menu shows it, e.g. "Ctrl+Shift+S", the first one that works, or null when it
+ * has none.
+ * @param tb - The button.
+ */
+export function toolButtonHotkeyText(tb: Pick<ToolButton, "hotkey">): string | null {
     // the hotkeys are bound with Mousetrap, and there are none without it
     if (!tb.hotkey?.length || (window as any)["Mousetrap"] == null)
         return null;
@@ -225,7 +229,9 @@ export interface ToolButtonProps {
 export interface ToolButton extends ToolButtonProps {
     /**
      * Optional hotkey binding, e.g. "alt+n", or several for the same button, e.g. ["mod+s", "alt+a"], of which the
-     * first is the one to tell users. "mod" is Ctrl, or Command on a Mac.
+     * first is the one to tell users. "mod" is Ctrl, or Command on a Mac. When several buttons have the same hotkey, it is
+     * for the one that is shown, and that has it earlier in its list if more than one is. So a later one in the list is
+     * also for when the button that has it as its first one is not there.
      */
     hotkey?: string | string[];
     /**
@@ -1229,19 +1235,27 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
             }
         }
 
-        const shown = (el: HTMLElement) => getComputedStyle(el).display !== "none" && !el.classList.contains("in-actions-menu") &&
+        const isShown = (el: HTMLElement) => getComputedStyle(el).display !== "none" && !el.classList.contains("in-actions-menu") &&
             !(el.classList.contains("no-items") && el.classList.contains("menu-tool-button"));
-        this.mouseTrap.bind(tb.hotkey, function (e?: Event) {
+        const shownOf = (els: HTMLElement[]) => els.find(el => el.classList.contains("tool-step") ? isShown(el) && isShown(el.parentElement) :
+            !el.classList.contains("tool-item") ? isShown(el) :
+            isShown(el) && !(el.parentElement as HTMLElement)?.hidden && isShown(el.closest<HTMLElement>(".tool-button") ?? el));
+        // Mousetrap has one callback for a key, the last one that is bound, so it looks at all the buttons that have the key
+        const keyIndex = (x: ToolButton, key: string) => [].concat(x.hotkey).indexOf(key);
+        const candidates = (key: string) => !key ? [[tb, elements] as [ToolButton, HTMLElement[]]] :
+            (this.boundHotkeys ?? []).filter(([x]) => keyIndex(x, key) >= 0).reverse()
+                .sort(([a], [b]) => keyIndex(a, key) - keyIndex(b, key));
+        this.mouseTrap.bind(tb.hotkey, function (e?: Event, key?: string) {
             // a key that an editor has used for itself is not a hotkey, e.g. Ctrl+Enter in a rich text editor
             if (e?.defaultPrevented)
                 return undefined;
-            const target = elements.find(el => el.classList.contains("tool-step") ? shown(el) && shown(el.parentElement) :
-                !el.classList.contains("tool-item") ? shown(el) :
-                shown(el) && !(el.parentElement as HTMLElement)?.hidden && shown(el.closest<HTMLElement>(".tool-button") ?? el));
-            if (target) {
-                Fluent.trigger(target, "click");
-                // false prevents what the browser does for the key, e.g. its save dialog for Ctrl+S
-                return tb.hotkeyAllowDefault ? undefined : false;
+            for (const [button, els] of candidates(key)) {
+                const target = shownOf(els);
+                if (target) {
+                    Fluent.trigger(target, "click");
+                    // false prevents what the browser does for the key, e.g. its save dialog for Ctrl+S
+                    return button.hotkeyAllowDefault ? undefined : false;
+                }
             }
             return undefined;
         });

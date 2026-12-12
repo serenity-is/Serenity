@@ -38,6 +38,7 @@
   "Controls.EntityDialog.NextRecordButton": "下一筆記錄",
   "Controls.EntityDialog.PreviousRecordButton": "上一筆記錄",
   "Controls.EntityDialog.RecordPosition": "{0}/{1}",
+  "Controls.EntityDialog.SaveAndCloseHint": "儲存並關閉對話方塊",
   "Controls.EntityDialog.SaveAndNewButton": "儲存並新增",
   "Controls.EntityDialog.SaveAndNextButton": "儲存並下一筆",
   "Controls.EntityDialog.SaveButton": "儲存",

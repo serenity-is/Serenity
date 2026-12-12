@@ -113,6 +113,14 @@ describe("HtmlContextEditor", () => {
             expect(editor.tiptapEditor.options.content).toBe("<p>initial</p>");
             expect(editor.get_value()).toBe("<p>content</p>");
 
+            // Ctrl+Shift+Enter is for the dialog, and not for the editor
+            const keydown = editor.tiptapEditor.options.editorProps.handleDOMEvents.keydown;
+            const enter = (opt: KeyboardEventInit) => keydown(null, new KeyboardEvent("keydown", { key: "Enter", ...opt }));
+            expect(enter({ ctrlKey: true, shiftKey: true })).toBe(true);
+            expect(enter({ metaKey: true, shiftKey: true })).toBe(true);
+            expect(enter({ ctrlKey: true })).toBe(false);
+            expect(enter({ shiftKey: true })).toBe(false);
+
             editor.set_value("<p>updated</p>");
             expect(textarea.value).toBe("<p>updated</p>");
             expect(tiptapEditor.commands.setContent).toHaveBeenCalledWith("<p>updated</p>");

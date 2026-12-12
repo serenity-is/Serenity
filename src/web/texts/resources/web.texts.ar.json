@@ -38,6 +38,7 @@
   "Controls.EntityDialog.NextRecordButton": "السجل التالي",
   "Controls.EntityDialog.PreviousRecordButton": "السجل السابق",
   "Controls.EntityDialog.RecordPosition": "{0} من {1}",
+  "Controls.EntityDialog.SaveAndCloseHint": "حفظ وإغلاق مربع الحوار",
   "Controls.EntityDialog.SaveAndNewButton": "حفظ وجديد",
   "Controls.EntityDialog.SaveAndNextButton": "حفظ والتالي",
   "Controls.EntityDialog.SaveButton": "حفظ",

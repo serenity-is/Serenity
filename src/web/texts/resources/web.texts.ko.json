@@ -38,6 +38,7 @@
   "Controls.EntityDialog.NextRecordButton": "다음 레코드",
   "Controls.EntityDialog.PreviousRecordButton": "이전 레코드",
   "Controls.EntityDialog.RecordPosition": "{0} / {1}",
+  "Controls.EntityDialog.SaveAndCloseHint": "저장하고 대화 상자 닫기",
   "Controls.EntityDialog.SaveAndNewButton": "저장 후 새로 만들기",
   "Controls.EntityDialog.SaveAndNextButton": "저장 후 다음",
   "Controls.EntityDialog.SaveButton": "저장",

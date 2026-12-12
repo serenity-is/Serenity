@@ -38,6 +38,7 @@
   "Controls.EntityDialog.NextRecordButton": "次のレコード",
   "Controls.EntityDialog.PreviousRecordButton": "前のレコード",
   "Controls.EntityDialog.RecordPosition": "{0}/{1}",
+  "Controls.EntityDialog.SaveAndCloseHint": "保存してダイアログを閉じる",
   "Controls.EntityDialog.SaveAndNewButton": "保存して新規作成",
   "Controls.EntityDialog.SaveAndNextButton": "保存して次へ",
   "Controls.EntityDialog.SaveButton": "保存",

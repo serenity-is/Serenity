@@ -38,6 +38,7 @@
   "Controls.EntityDialog.NextRecordButton": "পরবর্তী রেকর্ড",
   "Controls.EntityDialog.PreviousRecordButton": "পূর্ববর্তী রেকর্ড",
   "Controls.EntityDialog.RecordPosition": "{0} / {1}",
+  "Controls.EntityDialog.SaveAndCloseHint": "সংরক্ষণ করে ডায়ালগ বন্ধ করুন",
   "Controls.EntityDialog.SaveAndNewButton": "সংরক্ষণ ও নতুন",
   "Controls.EntityDialog.SaveAndNextButton": "সংরক্ষণ ও পরবর্তী",
   "Controls.EntityDialog.SaveButton": "সংরক্ষণ",

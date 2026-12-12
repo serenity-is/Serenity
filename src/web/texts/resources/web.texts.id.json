@@ -38,6 +38,7 @@
   "Controls.EntityDialog.NextRecordButton": "Catatan berikutnya",
   "Controls.EntityDialog.PreviousRecordButton": "Catatan sebelumnya",
   "Controls.EntityDialog.RecordPosition": "{0} dari {1}",
+  "Controls.EntityDialog.SaveAndCloseHint": "Simpan dan tutup dialog",
   "Controls.EntityDialog.SaveAndNewButton": "Simpan & baru",
   "Controls.EntityDialog.SaveAndNextButton": "Simpan & berikutnya",
   "Controls.EntityDialog.SaveButton": "Simpan",
