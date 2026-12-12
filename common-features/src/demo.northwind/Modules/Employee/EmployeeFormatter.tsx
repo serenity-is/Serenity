@@ -11,7 +11,8 @@ export class EmployeeFormatter implements Formatter, LazyLoadInclude {
     }
 
     format(ctx: FormatterContext): FormatterResult {
-        if (!this.props.genderProperty || !ctx.value?.trim?.())
+        // a header filter lists names without their rows, so the gender is not known
+        if (!this.props.genderProperty || !ctx.value?.trim?.() || ctx.purpose === "header-filter")
             return <>{ctx.value}</>
 
         let female = ctx.item[this.props.genderProperty] === Gender.Female;

@@ -39,6 +39,14 @@ describe("EmployeeFormatter", () => {
         expect(div.querySelector("i").className).toContain("fa-male");
     });
 
+    it("renders no icon for a header filter, which does not have the gender", () => {
+        const formatter = new EmployeeFormatter({ genderProperty: "Gender" });
+        const div = document.createElement("div");
+        div.append(formatter.format(formatterContext({ value: "Jane", item: {}, purpose: "header-filter" })) as any);
+        expect(div.textContent).toBe("Jane");
+        expect(div.querySelector("i")).toBeNull();
+    });
+
     it("initializes columns with referenced fields", () => {
         const formatter = new EmployeeFormatter({ genderProperty: "Gender" });
         const column: any = {};
