@@ -1,6 +1,13 @@
 ## Unreleased
 
+### Features
+- **[Breaking Change]** Ctrl+S is for Save & Keep Open again, as in 10.14.0, and Save has Ctrl+Shift+Enter and Alt+S. In a dialog without Save & Keep Open, Ctrl+S saves and closes it (@serenity-is/corelib).
+- The Save button of a dialog has a tooltip with its shortcut, "Save and close the dialog (Ctrl+Shift+Enter)". Change its text with `Controls.EntityDialog.SaveAndCloseHint`, or set your own `hint` (@serenity-is/corelib).
+- Ctrl+Shift+Enter saves the dialog also from rich text editors, notes and long text cells, which keep Ctrl+Enter for themselves (@serenity-is/corelib, @serenity-is/sleekgrid, Pro.Extensions).
+- Toolbar buttons can share a hotkey: it clicks the one that is shown, and the one that has it earlier in its `hotkey` array when several are (@serenity-is/corelib).
+
 ### Bugfixes
+- You can now type notes and comments in applications without the rich text editor (tiptap). The plain text editor blocked the keys there (Pro.Extensions).
 - Users no longer lose the permissions of a role after it is renamed, or get the ones of another role that takes its old name. In existing projects, add `Cache.InvalidateOnCommit(UnitOfWork, UserRoleRow.Fields);` to `InvalidateCacheOnCommit` of `RoleSaveHandler` (Serene, StartSharp).
 
 ## 10.15.0 (2026-12-12)
