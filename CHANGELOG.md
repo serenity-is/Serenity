@@ -11,6 +11,7 @@
 ### Bugfixes
 - Dialogs with the unsaved changes guard also ask before a grid line that is still being edited is lost. Other editors can take part with a `hasPendingEdits` method (@serenity-is/corelib, Pro.Extensions).
 - `GridEditController` shows the old values of a row again when its automatic save fails. It kept showing the new ones, which were not saved (Pro.Extensions).
+- `GridEditController` no longer fails with "Cannot read properties of null" when its grid is closed during a save or delete. If the save itself fails, you now see its error instead of that one (Pro.Extensions).
 - After a message or confirmation is closed, the focus returns to the field you were in, or to its dialog, so the next shortcut or Tab goes on from there. It went to the page before, e.g. after a failed save (@serenity-is/corelib).
 - You can now type notes and comments in applications without the rich text editor (tiptap). The plain text editor blocked the keys there (Pro.Extensions).
 - Users no longer lose the permissions of a role after it is renamed, or get the ones of another role that takes its old name. In existing projects, add `Cache.InvalidateOnCommit(UnitOfWork, UserRoleRow.Fields);` to `InvalidateCacheOnCommit` of `RoleSaveHandler` (Serene, StartSharp).
