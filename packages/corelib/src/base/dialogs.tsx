@@ -1,6 +1,6 @@
 ﻿import { bindThis } from "@serenity-is/domwise";
 import { getjQuery, isBS3, isBS5Plus } from "./environment";
-import { closeDialogOnEscape, isEscapePressed } from "./dialog-escape";
+import { closeDialogOnEscape, isEscapePressed, topDialog } from "./dialog-escape";
 import { Fluent } from "./fluent";
 import { htmlEncode, sanitizeHtml, type RenderableContent } from "./html";
 import { iconClassName, type IconClassName } from "./icons";
@@ -1134,6 +1134,48 @@ function getMessageBodyHtml(message: RenderableContent, options?: MessageDialogO
     return div;
 }
 
+/** What had the focus when a message dialog was opened, by the root element of the message. */
+const messageOpeners = new WeakMap<Element, HTMLElement>();
+
+/**
+ * Creates a message dialog, which gives the focus back when it is closed, so that the next key, e.g. a hotkey of the dialog
+ * below, is for what was used before the message. jQuery UI does it itself.
+ * @param create - Creates the dialog.
+ */
+function withFocusReturn(create: () => Dialog): Dialog {
+    let opener = document.activeElement as HTMLElement;
+    // a message that another one opens while it closes is for what that one was opened from
+    const previous = messageOpeners.get(opener?.closest?.(".modal"));
+    if (previous)
+        opener = previous;
+
+    // nothing has it, e.g. after an item of a menu is clicked, which is hidden by now, so it is for the dialog below
+    if (!opener || opener === document.body)
+        opener = topDialog();
+
+    const dialog = create();
+    const root = dialog.getDialogNode?.();
+    if (!root?.classList.contains("modal") || !opener)
+        return dialog;
+
+    messageOpeners.set(root, opener);
+    const openerDialog = opener.closest<HTMLElement>(".modal, .s-Panel, .ui-dialog");
+    dialog.onClose(() => {
+        const free = () => !document.activeElement || document.activeElement === document.body || root.contains(document.activeElement);
+        // something else took the focus, or another dialog is open over the element
+        const top = Array.from(document.querySelectorAll<HTMLElement>(".modal.show")).filter(x => x !== root && !x.dataset.hiddenby)
+            .sort((a, b) => (parseInt(a.style.zIndex, 10) || 0) - (parseInt(b.style.zIndex, 10) || 0)).pop();
+        if (!free() || (top && !top.contains(opener)))
+            return;
+        // the element may be gone, hidden or disabled by now, e.g. an item of a menu, and then it is for its dialog
+        for (const el of [opener, openerDialog]) {
+            if (el?.isConnected && free())
+                el.focus?.({ preventScroll: true });
+        }
+    });
+    return dialog;
+}
+
 function createMessageDialog(opt: {
     cssClass: string,
     title: string,
@@ -1182,7 +1224,7 @@ function createMessageDialog(opt: {
         options.element = el => el.append(getMessageBodyHtml(opt.message, options));
     }
 
-    return new Dialog(options);
+    return withFocusReturn(() => new Dialog(options));
 }
 
 /**
@@ -1389,7 +1431,7 @@ export function iframeDialog(options: IFrameDialogOptions): Partial<Dialog> {
         }
     }
 
-    return new Dialog({
+    return withFocusReturn(() => new Dialog({
         title: DialogTexts.AlertTitle,
         dialogClass: "s-IFrameDialog",
         size: "lg",
@@ -1410,7 +1452,7 @@ export function iframeDialog(options: IFrameDialogOptions): Partial<Dialog> {
                 }
             }
         }
-    });
+    }));
 }
 
 const modalShow = (e: Event) => {

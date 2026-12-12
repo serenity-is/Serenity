@@ -1887,6 +1887,97 @@ describe("cancelDialogButton", () => {
     });
 });
 
+describe("focus after a message is closed", () => {
+    const shown = (dialog: Partial<Dialog>) =>
+        dialog.getEventsNode().dispatchEvent(new Event("shown.bs.modal", { bubbles: true }));
+    const closed = (dialog: Partial<Dialog>) =>
+        dialog.getEventsNode().dispatchEvent(new Event("hidden.bs.modal", { bubbles: true }));
+    let panel: HTMLElement, input: HTMLInputElement;
+
+    beforeEach(() => {
+        mockBS5Plus();
+        panel = document.body.appendChild(<div class="s-Panel" tabindex={-1}><input /></div> as HTMLElement);
+        input = panel.querySelector("input");
+        input.focus();
+    });
+
+    afterEach(() => {
+        panel.remove();
+    });
+
+    it("returns to the element that had it", () => {
+        for (const show of [alertDialog, informationDialog, successDialog, warningDialog,
+            (msg: string) => confirmDialog(msg, vi.fn()), (msg: string) => iframeDialog({ html: msg })]) {
+            const dialog = (show as any)("hello") as Dialog;
+            shown(dialog);
+            (dialog.getDialogNode().querySelector("button") as HTMLElement).focus();
+            expect(document.activeElement).not.toBe(input);
+            closed(dialog);
+            expect(document.activeElement).toBe(input);
+            dialog.dispose();
+        }
+    });
+
+    it("returns to the dialog of the element when the element can't have it any more", () => {
+        for (const change of [() => { input.disabled = true; }, () => { input.remove(); }]) {
+            input.focus();
+            const dialog = alertDialog("hello");
+            shown(dialog);
+            change();
+            closed(dialog);
+            expect(document.activeElement).toBe(panel);
+            dialog.dispose();
+            input.disabled = false;
+        }
+    });
+
+    it("stays where the handlers of the message put it", () => {
+        const other = panel.appendChild(<input /> as HTMLInputElement);
+        const dialog = alertDialog("hello", { onClose: () => other.focus() });
+        shown(dialog);
+        closed(dialog);
+        expect(document.activeElement).toBe(other);
+        dialog.dispose();
+    });
+
+    it("returns after the last one of the messages that open each other", () => {
+        let second: Partial<Dialog>;
+        const first = alertDialog("first", { onClose: () => { second = alertDialog("second"); second.getDialogNode().classList.add("show"); } });
+        shown(first);
+        closed(first);
+        expect(document.activeElement).not.toBe(input);
+        shown(second);
+        closed(second);
+        expect(document.activeElement).toBe(input);
+        first.dispose();
+        second.dispose();
+    });
+
+    it("goes to the dialog below when nothing had it, e.g. after an item of a menu is clicked", () => {
+        const below = new Dialog({ element: el => el.append(<input />), autoDispose: false });
+        below.getDialogNode().classList.add("show");
+        // there is no layout in the test environment, which tells what is visible
+        vi.spyOn(below.getDialogNode(), "offsetWidth", "get").mockReturnValue(100);
+        input.blur();
+        expect(document.activeElement).toBe(document.body);
+        const dialog = alertDialog("hello");
+        shown(dialog);
+        closed(dialog);
+        expect(document.activeElement).toBe(below.getDialogNode());
+        dialog.dispose();
+        below.dispose();
+    });
+
+    it("is left alone when nothing had it and no dialog is open", () => {
+        input.blur();
+        const dialog = alertDialog("hello");
+        shown(dialog);
+        closed(dialog);
+        expect(document.activeElement).toBe(document.body);
+        dialog.dispose();
+    });
+});
+
 describe("default button of a dialog", () => {
     const footerButtons = (dialog: Partial<Dialog>) =>
         Array.from(dialog.getFooterNode().querySelectorAll<HTMLButtonElement>("button"));

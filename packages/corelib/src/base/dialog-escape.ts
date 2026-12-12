@@ -90,9 +90,11 @@ function dialogOf(target: HTMLElement): Element | null {
     }
 
     // nothing has the focus, e.g. after a message is closed, so it is for the dialog on top, if there is one
-    if (target !== document.body && target !== document.documentElement)
-        return null;
+    return target === document.body || target === document.documentElement ? topDialog() : null;
+}
 
+/** The root element of the dialog on top, or null when no dialog is open. */
+export function topDialog(): HTMLElement | null {
     const visible = Array.from(document.querySelectorAll<HTMLElement>(".modal.show, .ui-dialog"))
         .filter(x => !x.dataset.hiddenby && Fluent.isVisibleLike(x));
     if (visible.length)
