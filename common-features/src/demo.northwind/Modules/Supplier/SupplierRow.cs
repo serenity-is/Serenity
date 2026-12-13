@@ -5,6 +5,7 @@ namespace Serenity.Demo.Northwind;
 [ReadPermission(PermissionKeys.General)]
 [ModifyPermission(PermissionKeys.General)]
 [LookupScript]
+[GlobalSearch(DisplayFields = [nameof(ContactName), nameof(City), nameof(Country)])]
 public sealed class SupplierRow : Row<SupplierRow.RowFields>, IIdRow, INameRow
 {
     [DisplayText("Supplier Id"), Identity, IdProperty]

@@ -6,6 +6,7 @@ namespace Serenity.Demo.Northwind;
 [ModifyPermission(PermissionKeys.General)]
 [LookupScript]
 [CaptureLog(typeof(ProductLogRow))]
+[GlobalSearch(DisplayFields = [nameof(CategoryName), nameof(SupplierCompanyName), nameof(Discontinued)], ValueField = nameof(UnitPrice))]
 [LocalizationRow(typeof(ProductLangRow), LocalizeListByDefault = true)]
 public sealed class ProductRow : Row<ProductRow.RowFields>, IIdRow, INameRow, IConcurrencyVersionRow
 {

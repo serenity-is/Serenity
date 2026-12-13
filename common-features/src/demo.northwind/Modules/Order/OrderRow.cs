@@ -10,6 +10,7 @@ namespace Serenity.Demo.Northwind;
 [ReadPermission(PermissionKeys.General)]
 [ModifyPermission(PermissionKeys.General)]
 [DataAuditLog, EntityNotes]
+[GlobalSearch(DisplayFields = [nameof(CustomerCompanyName), nameof(OrderDate), nameof(ShippingState)], ValueField = nameof(Total))]
 public sealed class OrderRow : Row<OrderRow.RowFields>, IIdRow, INameRow
 {
     const string jCustomer = nameof(jCustomer);

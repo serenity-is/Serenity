@@ -317,6 +317,42 @@ describe('panelPageInit', () => {
         expect(document.body.getAttribute('data-fhrouteinit')).toBe('true');
         document.body.removeAttribute('data-fhrouteinit');
     });
+
+    it('resolves the route of the page after a panel that defers its initialization creates its grid', async () => {
+        const { panelPageInit } = await import('./layout');
+        const { Router } = await import('./router');
+        const { Widget } = await import('../ui/widgets/widget');
+
+        let createGrid = true;
+        class DeferredPanel extends Widget {
+            protected override async deferredInit() {
+                await super.deferredInit();
+                await Promise.resolve();
+                if (createGrid)
+                    this.domNode.appendChild(document.createElement("div")).className = "route-handler";
+            }
+        }
+
+        const resolve = vi.spyOn(Router, "resolve").mockReturnValue("calledhandler");
+        try {
+            document.body.removeAttribute('data-fhrouteinit');
+            const panel = panelPageInit(new DeferredPanel({}));
+            expect(resolve).not.toHaveBeenCalled();
+            await panel.initAsync();
+            await Promise.resolve();
+            expect(resolve).toHaveBeenCalledTimes(1);
+
+            document.body.removeAttribute('data-fhrouteinit');
+            createGrid = false;
+            await panelPageInit(new DeferredPanel({})).initAsync();
+            await Promise.resolve();
+            expect(resolve).toHaveBeenCalledTimes(1);
+        }
+        finally {
+            resolve.mockRestore();
+            document.body.removeAttribute('data-fhrouteinit');
+        }
+    });
 });
 
 describe('initWidgetPage paths via gridPageInit', () => {

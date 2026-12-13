@@ -85,9 +85,13 @@ function initWidgetPage<TWidget extends Widget<P>, P>(widgetOrType: (CreateWidge
     }
     // a panel resolves the route of the page too when it has a route handler, e.g. an entity grid, so a link or a refresh
     // of "#edit/12" opens the dialog as it does on a grid page
-    if (noRoute && (widget.domNode.classList.contains("route-handler") || widget.domNode.querySelector(".route-handler")))
+    const hasRouteHandler = () => !!(widget.domNode?.classList.contains("route-handler") || widget.domNode?.querySelector(".route-handler"));
+    if (noRoute && hasRouteHandler())
         noRoute = false;
     initFullHeightGridPage(widget.domNode, { setHeight: false, noRoute: noRoute });
+    if (noRoute)
+        // one that defers its initialization has its grid only after it. An error is reported by the widget
+        widget.initAsync?.().then(() => hasRouteHandler() && resolveInitialRoute(), () => { });
     return widget;
 }
 
@@ -191,8 +195,13 @@ export function initFullHeightGridPage(gridDiv: HTMLElement | ArrayLike<HTMLElem
         Fluent.off(document.body, 'layout', layout);
     });
 
-    if (!opt?.noRoute &&
-        typeof document !== "undefined" &&
+    if (!opt?.noRoute)
+        resolveInitialRoute();
+}
+
+/** Resolves the route that the page is opened with, once. */
+function resolveInitialRoute() {
+    if (typeof document !== "undefined" &&
         !document.body?.getAttribute?.('data-fhrouteinit')) {
         document.body?.setAttribute?.('data-fhrouteinit', 'true');
         // ugly, but to it is to make old pages work without having to add this

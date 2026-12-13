@@ -8,6 +8,7 @@ namespace Serenity.Demo.Northwind;
 [LeftJoin("cd", "CustomerDetails", "cd.[CustomerID] = T0.[CustomerID]", RowType = typeof(CustomerDetailsRow), TitlePrefix = "")]
 [UpdatableExtension("cd", typeof(CustomerDetailsRow), CascadeDelete = true)]
 [LookupScript(typeof(Lookups.CustomerLookup))]
+[GlobalSearch(DisplayFields = [nameof(CustomerID), nameof(ContactName), nameof(City), nameof(Country)])]
 public sealed class CustomerRow : Row<CustomerRow.RowFields>, IIdRow, INameRow
 {
     [DisplayText("Customer Id"), Size(5), PrimaryKey, IdProperty, NotNull, QuickSearch, Updatable(false), LookupInclude]

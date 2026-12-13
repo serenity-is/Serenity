@@ -1,6 +1,11 @@
 ## Unreleased
 
 ### Features
+- The pages have a search in their header that finds pages, records, commands and the records you opened recently, also with Ctrl+K or `/`. It replaces the input of the sidebar and still filters its menus. Users only find the records they can read (StartSharp, Pro.Extensions).
+- The mobile header can be shown on wide screens too, over the sidebar and the page, with the `s-app-header` class. It has the logo, the search and the user menus, and you can add your own buttons. New StartSharp projects have it (StartSharp, Pro.Extensions).
+- To keep that space for your pages, open the search from the input of the sidebar instead: remove `s-app-header`, and put the logo, user menu and search input in the sidebar. The steps are in the Global Search page of the docs (StartSharp, Pro.Extensions).
+- Add `[GlobalSearch]` to a row to make its records searchable, e.g. `[GlobalSearch(DisplayFields = [nameof(OrderDate)], ValueField = nameof(Total))]`. It is searched by its `[QuickSearch]` fields; `DisplayFields` are only shown. Use an `IGlobalSearchProvider` for other records and `GlobalSearch.addCommands` for your commands (Serenity.Net.Services, Pro.Extensions).
+- In the search box you can type `order: alfreds` to search one type, `#10248` for a number and `>` for commands, or click a type under the box. To use it in existing projects, call `services.AddGlobalSearch()` and `GlobalSearch.enable()`, and take the sidebar and the header from the new `_Sidebar.cshtml` (Pro.Extensions).
 - **[Breaking Change]** Ctrl+S is for Save & Keep Open again, as in 10.14.0, and Save has Ctrl+Shift+Enter and Alt+S. In a dialog without Save & Keep Open, Ctrl+S saves and closes it (@serenity-is/corelib).
 - The Save button of a dialog has a tooltip with its shortcut, "Save and close the dialog (Ctrl+Shift+Enter)". Change its text with `Controls.EntityDialog.SaveAndCloseHint`, or set your own `hint` (@serenity-is/corelib).
 - Ctrl+Shift+Enter saves the dialog also from rich text editors, notes and long text cells, which keep Ctrl+Enter for themselves (@serenity-is/corelib, @serenity-is/sleekgrid, Pro.Extensions).
@@ -9,6 +14,9 @@
 - **[Breaking Change]** The style source files are no longer in the packages, e.g. `~/Serenity.Pro.Extensions/style/sidebar.css`. Use the built `common-theme.css` and `pro-theme.css`, or copy the files you need to your project (Serenity.Extensions, Pro.Extensions).
 
 ### Bugfixes
+- The User Management and Roles pages open the record of links like `#edit/5`, and a new one for `#new`, which they ignored. `DetailRoute` has `edit` and `onNew` options, so your own pages can do the same (Pro.Extensions).
+- The User Management and Roles pages ask before a link or the Back button goes to another record and loses your unsaved changes. They only asked when you clicked one in the page (Pro.Extensions).
+- Links like `#edit/5` and `#new` open their dialog again on pages of `panelPageInit` whose panel creates its grid during its deferred initialization. They only worked when the page was already open (@serenity-is/corelib).
 - Dialogs with the unsaved changes guard also ask before a grid line that is still being edited is lost. Other editors can take part with a `hasPendingEdits` method (@serenity-is/corelib, Pro.Extensions).
 - `GridEditController` shows the old values of a row again when its automatic save fails. It kept showing the new ones, which were not saved (Pro.Extensions).
 - `GridEditController` no longer fails with "Cannot read properties of null" when its grid is closed during a save or delete. If the save itself fails, you now see its error instead of that one (Pro.Extensions).
@@ -16,6 +24,7 @@
 - After a message or confirmation is closed, the focus returns to the field you were in, or to its dialog, so the next shortcut or Tab goes on from there. It went to the page before, e.g. after a failed save (@serenity-is/corelib).
 - You can now type notes and comments in applications without the rich text editor (tiptap). The plain text editor blocked the keys there (Pro.Extensions).
 - Users no longer lose the permissions of a role after it is renamed, or get the ones of another role that takes its old name. In existing projects, add `Cache.InvalidateOnCommit(UnitOfWork, UserRoleRow.Fields);` to `InvalidateCacheOnCommit` of `RoleSaveHandler` (Serene, StartSharp).
+- `ClientGrid` hides the `responsiveColumns` that have no room before it fits the others. The visible columns got too narrow on small screens, and the hidden ones were still narrow when they were shown again (Pro.Extensions).
 
 ## 10.15.0 (2026-12-12)
 
