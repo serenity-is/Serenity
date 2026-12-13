@@ -1,3 +1,8 @@
+## Unreleased
+
+### Bugfixes
+- `FavoriteViewsMixin` shows its button again in page grids whose title is in the page header, which is the default since 10.13.0. The button is at the end of the title row (Pro.Extensions).
+
 ## 10.16.0 (2026-12-13)
 
 ### Features
