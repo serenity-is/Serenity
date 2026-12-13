@@ -1,31 +1,29 @@
-## Unreleased
+## 10.16.0 (2026-12-13)
 
 ### Features
-- The pages have a search in their header that finds pages, records, commands and the records you opened recently, also with Ctrl+K or `/`. It replaces the input of the sidebar and still filters its menus. Users only find the records they can read (StartSharp, Pro.Extensions).
-- The mobile header can be shown on wide screens too, over the sidebar and the page, with the `s-app-header` class. It has the logo, the search and the user menus, and you can add your own buttons. New StartSharp projects have it (StartSharp, Pro.Extensions).
-- To keep that space for your pages, open the search from the input of the sidebar instead: remove `s-app-header`, and put the logo, user menu and search input in the sidebar. The steps are in the Global Search page of the docs (StartSharp, Pro.Extensions).
-- Add `[GlobalSearch]` to a row to make its records searchable, e.g. `[GlobalSearch(DisplayFields = [nameof(OrderDate)], ValueField = nameof(Total))]`. It is searched by its `[QuickSearch]` fields; `DisplayFields` are only shown. Use an `IGlobalSearchProvider` for other records and `GlobalSearch.addCommands` for your commands (Serenity.Net.Services, Pro.Extensions).
-- In the search box you can type `order: alfreds` to search one type, `#10248` for a number and `>` for commands, or click a type under the box. To use it in existing projects, call `services.AddGlobalSearch()` and `GlobalSearch.enable()`, and take the sidebar and the header from the new `_Sidebar.cshtml` (Pro.Extensions).
-- **[Breaking Change]** Ctrl+S is for Save & Keep Open again, as in 10.14.0, and Save has Ctrl+Shift+Enter and Alt+S. In a dialog without Save & Keep Open, Ctrl+S saves and closes it (@serenity-is/corelib).
-- The Save button of a dialog has a tooltip with its shortcut, "Save and close the dialog (Ctrl+Shift+Enter)". Change its text with `Controls.EntityDialog.SaveAndCloseHint`, or set your own `hint` (@serenity-is/corelib).
-- Ctrl+Shift+Enter saves the dialog also from rich text editors, notes and long text cells, which keep Ctrl+Enter for themselves (@serenity-is/corelib, @serenity-is/sleekgrid, Pro.Extensions).
-- Toolbar buttons can share a hotkey: it clicks the one that is shown, and the one that has it earlier in its `hotkey` array when several are (@serenity-is/corelib).
-- The save button of a dialog shows a spinner while the save is in progress, and its shortcuts don't save again meanwhile. Set `aria-busy="true"` on any other toolbar button to show the same spinner (@serenity-is/corelib, Serenity.Extensions, Pro.Extensions).
-- **[Breaking Change]** The style source files are no longer in the packages, e.g. `~/Serenity.Pro.Extensions/style/sidebar.css`. Use the built `common-theme.css` and `pro-theme.css`, or copy the files you need to your project (Serenity.Extensions, Pro.Extensions).
+- Global search finds pages, commands, recent records and the records a user can read, and filters the sidebar menus. Open it with Ctrl+K or `/`, and type `order: alfreds`, `#10248` or `>` to narrow the results (StartSharp, Pro.Extensions).
+- Enable global search in existing projects with `services.AddGlobalSearch()`, `GlobalSearch.enable()` and the new `_Sidebar.cshtml`. Set `shortcuts` or `recent` to false in `GlobalSearch.enable()` to turn them off (Pro.Extensions).
+- Add `[GlobalSearch]` to a row to search its `[QuickSearch]` fields; `DisplayFields` and `ValueField` add result details. Use `IGlobalSearchProvider` for other records and `GlobalSearch.addCommands` for commands (Serenity.Net.Services, Pro.Extensions).
+- New StartSharp projects show the mobile header on wide screens, with branding, search, user menus and room for custom buttons. To use sidebar search instead, remove `s-app-header` and follow the Global Search docs (StartSharp, Pro.Extensions).
+- **[Breaking Change]** Ctrl+S saves and keeps a dialog open again; without that action it saves and closes. Use Ctrl+S instead of Ctrl+Shift+S to keep it open, or Ctrl+Shift+Enter or Alt+S to close it (@serenity-is/corelib).
+- Ctrl+Shift+Enter saves the dialog from rich text editors, notes and long text cells; Ctrl+Enter remains available to those editors (@serenity-is/corelib, @serenity-is/sleekgrid, Pro.Extensions).
+- Dialog save buttons show a spinner while saving and prevent repeat saves. Set `aria-busy="true"` on another toolbar button to show a spinner (@serenity-is/corelib, Serenity.Extensions, Pro.Extensions).
+- The Save button of a dialog shows its shortcut in a tooltip. Change `Controls.EntityDialog.SaveAndCloseHint` or set the button's `hint` to customize it (@serenity-is/corelib).
+- Toolbar buttons can share a `hotkey`. It clicks the one that is shown or, when several are, the one that lists the key earlier (@serenity-is/corelib).
+- **[Breaking Change]** Style source files such as `~/Serenity.Pro.Extensions/style/sidebar.css` are no longer shipped. Use the built `common-theme.css` and `pro-theme.css`, or copy the sources you need into your project (Serenity.Extensions, Pro.Extensions).
 
 ### Bugfixes
-- The User Management and Roles pages open the record of links like `#edit/5`, and a new one for `#new`, which they ignored. `DetailRoute` has `edit` and `onNew` options, so your own pages can do the same (Pro.Extensions).
-- The User Management and Roles pages ask before a link or the Back button goes to another record and loses your unsaved changes. They only asked when you clicked one in the page (Pro.Extensions).
-- Links like `#edit/5` and `#new` open their dialog again on pages of `panelPageInit` whose panel creates its grid during its deferred initialization. They only worked when the page was already open (@serenity-is/corelib).
-- Dialogs with the unsaved changes guard also ask before a grid line that is still being edited is lost. Other editors can take part with a `hasPendingEdits` method (@serenity-is/corelib, Pro.Extensions).
-- `GridEditController` shows the old values of a row again when its automatic save fails. It kept showing the new ones, which were not saved (Pro.Extensions).
-- `GridEditController` no longer fails with "Cannot read properties of null" when its grid is closed during a save or delete. If the save itself fails, you now see its error instead of that one (Pro.Extensions).
-- **[Breaking Change]** `GridEditController` no longer treats a row as saved when `validateEntity` of its `GridEditorBase` returns false. The row stays changed, or shows its old values after an automatic save, and the dialog of the grid is not saved (Pro.Extensions).
-- After a message or confirmation is closed, the focus returns to the field you were in, or to its dialog, so the next shortcut or Tab goes on from there. It went to the page before, e.g. after a failed save (@serenity-is/corelib).
-- A grid or dialog that is closed while its columns or form are still loading no longer logs errors like "Cannot read properties of null (reading 'getLength')". It went on with its initialization after it was destroyed (@serenity-is/corelib).
-- You can now type notes and comments in applications without the rich text editor (tiptap). The plain text editor blocked the keys there (Pro.Extensions).
-- Users no longer lose the permissions of a role after it is renamed, or get the ones of another role that takes its old name. In existing projects, add `Cache.InvalidateOnCommit(UnitOfWork, UserRoleRow.Fields);` to `InvalidateCacheOnCommit` of `RoleSaveHandler` (Serene, StartSharp).
-- `ClientGrid` hides the `responsiveColumns` that have no room before it fits the others. The visible columns got too narrow on small screens, and the hidden ones were still narrow when they were shown again (Pro.Extensions).
+- Users no longer get incorrect role permissions after a role is renamed. In existing projects, add `Cache.InvalidateOnCommit(UnitOfWork, UserRoleRow.Fields);` to `RoleSaveHandler.InvalidateCacheOnCommit` (Serene, StartSharp).
+- Dialogs with the unsaved changes guard warn about grid cells still being edited. Other editors can participate with `hasPendingEdits` (@serenity-is/corelib, Pro.Extensions).
+- **[Breaking Change]** When `GridEditorBase.validateEntity` returns false, `GridEditController` no longer treats the row as saved, and the enclosing dialog is not saved. Make sure your overrides return true for valid rows (Pro.Extensions).
+- `GridEditController` restores old row values when automatic save fails and preserves the save error if the grid closes during a save or delete (Pro.Extensions).
+- User Management and Roles pages open `#edit/5` and `#new` links and warn before navigation loses changes. Use `DetailRoute` options `edit` and `onNew` on custom pages (Pro.Extensions).
+- Links like `#edit/5` and `#new` open their dialog again on `panelPageInit` pages whose panel creates its grid during deferred initialization (@serenity-is/corelib).
+- Message and confirmation dialogs return focus to the previous field or dialog when closed (@serenity-is/corelib).
+- Grids and dialogs closed while their columns or forms load no longer continue initialization or log errors (@serenity-is/corelib).
+- The plain text notes and comments editor accepts typing in applications without tiptap (Pro.Extensions).
+- `ClientGrid` hides `responsiveColumns` before fitting the remaining columns, so their widths stay usable on small screens (Pro.Extensions).
+- The Leaflet editor sample loads its marker images even when the stylesheet has not loaded yet (StartSharp).
 
 ## 10.15.0 (2026-12-12)
 
