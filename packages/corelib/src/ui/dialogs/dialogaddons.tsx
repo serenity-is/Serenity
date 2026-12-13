@@ -1,12 +1,13 @@
 import { Dialog, Fluent, getWindowLocation, localText, resolveUrl } from "../../base";
+import { TabsExtensions } from "../helpers/tabsextensions";
 import { activePropertyTabKey, addPropertyTab } from "../widgets/propertygrid";
 import { BaseDialog, type DialogEvent } from "./basedialog";
 import { EntityDialog } from "./entitydialog";
 
 /** Where an addon is placed in an entity dialog. */
 export type DialogAddonPlacement =
-    /** A tab after the tabs of the form, e.g. the history of the record. In a dialog without tabs, it is a toolbar button
-     * that opens it in a dialog. */
+    /** A tab after the tabs of the form, or of the template of the dialog, e.g. the history of the record. In a dialog
+     * without tabs, it is a toolbar button that opens it in a dialog. */
     "tab" |
     /** A button of the toolbar, e.g. a link to a page. */
     "button" |
@@ -205,6 +206,8 @@ class DialogAddonHost {
 
     private get propertyGrid(): any { return (this.dialog as any).propertyGrid; }
     private get toolbar(): any { return (this.dialog as any).toolbar; }
+    /** The tabs of the template of the dialog, e.g. the ones of a div with the "Tabs" ID, if it has some. */
+    private get tabs(): ArrayLike<HTMLElement> { return (this.dialog as any).tabs; }
     private get isNew(): boolean { return !!(this.dialog as any).isNew?.(); }
 
     /** The record with the values that are being edited, for the placeholders. */
@@ -262,16 +265,18 @@ class DialogAddonHost {
         const grid: HTMLElement = this.propertyGrid?.domNode ?? this.dialog.domNode;
         for (const addon of this.addons) {
             if (placementOf(addon) === "tab") {
-                const pane = addPropertyTab(grid, {
+                const tab = {
                     key: addon.Key,
                     title: DialogAddons.getTitle(addon),
                     paneId: this.dialog.idPrefix + "Addon_" + addon.Key
-                });
+                };
+                // the tabs of the template, which the form may be in one of, else the ones of the form
+                const pane = TabsExtensions.addTab(this.tabs, tab) ?? addPropertyTab(grid, tab);
 
                 if (pane) {
                     pane.classList.add("s-dialog-addon-pane");
-                    const link = Array.from(grid.querySelectorAll<HTMLElement>("ul.property-tabs a[data-tabkey]"))
-                        .find(a => a.dataset.tabkey === addon.Key);
+                    const link = Array.from(this.dialog.domNode.querySelectorAll<HTMLElement>("ul.nav a[data-tabkey], ul.property-tabs a[data-tabkey]"))
+                        .find(a => a.getAttribute("href") === "#" + pane.id);
                     this.tabLinks.set(addon.Key, link);
                     Fluent.on(link, "shown.bs.tab", () => {
                         if (!this.created.has(addon.Key)) {
@@ -336,7 +341,7 @@ class DialogAddonHost {
             const item = (link.closest("li") ?? link) as HTMLElement;
             item.hidden = disabled;
             if (disabled && link.classList.contains("active"))
-                (this.propertyGrid?.domNode?.querySelector("ul.property-tabs li:not([hidden]) a.nav-link") as HTMLElement)?.click();
+                item.parentElement?.querySelector<HTMLElement>(":scope > li:not([hidden]) > a:not([hidden], .disabled)")?.click();
 
             // the count of the record before is not the one of this record, also when its own can't be had
             const record = this.isNew ? null : String(this.dialog.entityId);
@@ -360,7 +365,8 @@ class DialogAddonHost {
     private updateLinks() {
         const isNew = this.isNew;
         const data = this.data();
-        const tab = activePropertyTabKey(this.propertyGrid?.domNode ?? this.dialog.domNode);
+        const tab = activePropertyTabKey(this.propertyGrid?.domNode ?? this.dialog.domNode) ??
+            TabsExtensions.activeTabKey(this.tabs);
         for (const { addon, action } of this.buttons) {
             const visible = (!isNew || addon.ShowForNew) &&
                 (!addon.VisibleOnTab || addon.VisibleOnTab === tab) &&

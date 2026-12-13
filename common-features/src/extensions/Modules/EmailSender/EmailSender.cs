@@ -53,7 +53,12 @@ public class EmailSender(IWebHostEnvironment host, IOptions<SmtpSettings> settin
             return;
         }
 
-        foreach (var expanded in EmailPersonalizer.Expand(message, options, templateRenderer))
+        var expandedMessages = EmailPersonalizer.Expand(message, options, templateRenderer);
+        if (options.Uid is { } uid && expandedMessages.Count == 1)
+            expandedMessages[0].MessageId = uid.ToString("N") + "@" +
+                (expandedMessages[0].From.Mailboxes.FirstOrDefault()?.Domain.TrimToNull() ?? "localhost");
+
+        foreach (var expanded in expandedMessages)
             SendDirect(expanded);
     }
 

@@ -173,6 +173,10 @@ public class AccountSessionCookieValidator(IOptionsMonitor<AccountSessionOptions
             return false;
         }
 
+        // a request that the page makes by itself is checked, but the user may not be there
+        if (context.HttpContext.IsPassiveRequest())
+            return true;
+
         store.Touch(sessionId, now, context.HttpContext.Connection.RemoteIpAddress?.ToString());
         context.Properties.Items[ValidatedItem] = now.Ticks.ToString(CultureInfo.InvariantCulture);
         context.ShouldRenew = true;
@@ -190,6 +194,9 @@ public class AccountSessionCookieValidator(IOptionsMonitor<AccountSessionOptions
         var user = string.IsNullOrEmpty(identity.Name) ? null : userRetriever.ByUsername(identity.Name);
         if (user == null || user.IsActive != 1)
             return false;
+
+        if (context.HttpContext.IsPassiveRequest())
+            return true;
 
         StartSession(identity, user, context.HttpContext, now);
         context.Properties.Items[ValidatedItem] = now.Ticks.ToString(CultureInfo.InvariantCulture);

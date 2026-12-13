@@ -77,6 +77,13 @@ export interface EntityLink {
  */
 export declare function canOpenEntityLink(link: EntityLink | null | undefined): boolean;
 /**
+ * Selects a tab of an entity dialog, after the record is loaded, e.g. "Notes". It waits for the tab for a while, as the
+ * addons of the dialog can add it later, and does nothing when the dialog has no such tab.
+ * @param dialog - The dialog.
+ * @param tabKey - The key of the tab.
+ */
+export declare function selectDialogTab(dialog: any, tabKey: string): void;
+/**
  * Opens the record of a link, as the server resolved it (see IEntityLinkResolver): its dialog in place, on its tab if
  * the link has one, when the page has the dialog, else its page.
  * @returns The dialog that was opened, if any.

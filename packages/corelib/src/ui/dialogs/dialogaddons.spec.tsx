@@ -34,6 +34,27 @@ class PlainDialog extends EntityDialog<any, any> {
     protected override getPropertyItemsData() { return items(false); }
 }
 
+/** A dialog with tabs in its template, whose form is in one of them. */
+class TemplateTabsDialog extends EntityDialog<any, any> {
+    static override[Symbol.typeInfo] = this.registerClass("DialogAddonsTest.Template.OrderDialog");
+    protected override getIdProperty() { return "OrderID"; }
+    protected override getPropertyItemsData() { return items(false); }
+    protected override renderContents(): any {
+        const id = this.useIdPrefix();
+        return <div id={id.Tabs}>
+            <ul>
+                <li><a href={"#" + id.TabInfo}>Info</a></li>
+                <li><a href={"#" + id.TabLines}>Lines</a></li>
+            </ul>
+            <div id={id.TabInfo} class="tab-pane">
+                <div id={id.Toolbar} />
+                <form id={id.Form}><div id={id.PropertyGrid} /></form>
+            </div>
+            <div id={id.TabLines} class="tab-pane" />
+        </div>;
+    }
+}
+
 let addons: Record<string, DialogAddon[]>;
 let extra: Record<string, DialogAddon[]>;
 const factory = vi.fn();
@@ -219,6 +240,42 @@ describe("DialogAddons tabs", () => {
         dialog.dialogOpen();
         dialog.dialogClose();
         expect(destroy).toHaveBeenCalled();
+    });
+});
+
+describe("DialogAddons in a dialog with the tabs of its template", () => {
+    it("adds the tab after them, and creates its component when it is shown", async () => {
+        addons["Template.Order"] = [historyTab, { ...historyTab, Key: "OnLines", Placement: "button", VisibleOnTab: "Lines" }];
+        const dialog = new TemplateTabsDialog({});
+        dialog["loadResponse"]({ Entity: { OrderID: 7 } });
+        await ready(dialog, "a[data-tabkey=History]");
+
+        const links = Array.from(dialog.domNode.querySelectorAll<HTMLElement>("ul.nav-tabs > li > a"));
+        expect(links.map(x => x.textContent)).toEqual(["Info", "Lines", "History"]);
+        expect(dialog.domNode.querySelector("[data-addon=History]")).toBeNull();
+        expect(factory).not.toHaveBeenCalled();
+
+        Fluent.trigger(links[2], "shown.bs.tab");
+        expect(factory).toHaveBeenCalledTimes(1);
+        const pane = dialog.domNode.querySelector(links[2].getAttribute("href"));
+        expect(pane.parentElement.classList.contains("tab-content")).toBe(true);
+        expect(pane.querySelector(".test-history").textContent).toBe("7");
+
+        const button = dialog.domNode.querySelector<HTMLElement>("[data-addon=OnLines]");
+        expect(isHidden(button)).toBe(true);
+        links[0].classList.remove("active");
+        links[1].classList.add("active");
+        Fluent.trigger(links[1], "shown.bs.tab");
+        expect(isHidden(button)).toBe(false);
+
+        // the tab of a record is not there for a new one, so another one is selected
+        links[1].classList.remove("active");
+        links[2].classList.add("active");
+        const click = vi.spyOn(links[0], "click");
+        dialog["loadResponse"]({ Entity: {} });
+        expect(isHidden(links[2])).toBe(true);
+        expect(click).toHaveBeenCalled();
+        dialog.destroy();
     });
 });
 

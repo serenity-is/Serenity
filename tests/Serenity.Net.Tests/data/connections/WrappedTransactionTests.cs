@@ -31,6 +31,58 @@ public class WrappedTransactionTests
         Assert.Null(wrapped.CurrentTransaction);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Committed_OccursOnce_AfterTheTransactionIsDetached(bool async)
+    {
+        var (wrapped, _) = GetWrapped();
+        var transaction = (WrappedTransaction)wrapped.BeginTransaction();
+        var calls = 0;
+        transaction.Committed += () =>
+        {
+            calls++;
+            Assert.Null(wrapped.CurrentTransaction);
+        };
+
+        Assert.Equal(0, calls);
+        if (async)
+            await transaction.CommitAsync(TestContext.Current.CancellationToken);
+        else
+            transaction.Commit();
+        Assert.Equal(1, calls);
+        transaction.Dispose();
+        Assert.Equal(1, calls);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Committed_DoesNotOccur_WithoutACommit(bool rollback)
+    {
+        var (wrapped, _) = GetWrapped();
+        var transaction = (WrappedTransaction)wrapped.BeginTransaction();
+        transaction.Committed += () => Assert.Fail("It is not committed.");
+        if (rollback)
+            transaction.Rollback();
+        transaction.Dispose();
+    }
+
+    [Fact]
+    public void Committed_OccursWithTheUnitOfWork()
+    {
+        var (wrapped, _) = GetWrapped();
+        var calls = new List<string>();
+        using (var uow = new UnitOfWork(wrapped))
+        {
+            ((WrappedTransaction)wrapped.CurrentTransaction).Committed += () => calls.Add("transaction");
+            uow.OnCommit += () => calls.Add("uow");
+            uow.Commit();
+        }
+
+        Assert.Equal(["transaction", "uow"], calls);
+    }
+
     [Fact]
     public void IsolationLevel_DelegatesToActual()
     {

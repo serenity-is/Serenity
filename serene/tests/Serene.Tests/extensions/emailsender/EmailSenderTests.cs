@@ -85,6 +85,29 @@ public class EmailSenderTests
         }
     }
 
+    [Fact]
+    public void Send_Without_Queue_Has_The_Uid_In_The_Message_Id()
+    {
+        var root = CreateTempRoot();
+        var sender = new EmailSender(CreateHost(root), Options.Create(new SmtpSettings { From = "App <app@example.com>" }));
+        var message = new MimeMessage { Subject = "Hi", Body = new TextPart("plain") { Text = "Body" } };
+        message.To.Add(MailboxAddress.Parse("to@example.com"));
+        var uid = Guid.NewGuid();
+
+        try
+        {
+            sender.Send(message, new EmailSendOptions { Uid = uid });
+
+            var file = Assert.Single(System.IO.Directory.GetFiles(System.IO.Path.Combine(root, "App_Data", "Mail"), "*.eml"));
+            Assert.Equal(uid.ToString("N") + "@example.com", MimeMessage.Load(file).MessageId);
+        }
+        finally
+        {
+            if (System.IO.Directory.Exists(root))
+                System.IO.Directory.Delete(root, true);
+        }
+    }
+
     private static string CreateTempRoot()
     {
         return System.IO.Path.Combine(System.IO.Path.GetTempPath(),

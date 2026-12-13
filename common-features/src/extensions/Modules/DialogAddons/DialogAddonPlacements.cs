@@ -7,8 +7,8 @@ namespace Serenity.Extensions;
 public static class DialogAddonPlacements
 {
     /// <summary>
-    /// A tab after the tabs of the form, e.g. the history of the record. In a dialog without tabs, it is a toolbar button
-    /// that opens it in a dialog.
+    /// A tab after the tabs of the form, or of the template of the dialog, e.g. the history of the record. In a dialog
+    /// without tabs, it is a toolbar button that opens it in a dialog.
     /// </summary>
     public const string Tab = "tab";
 

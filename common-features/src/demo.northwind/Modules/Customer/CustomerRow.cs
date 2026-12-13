@@ -5,6 +5,7 @@ namespace Serenity.Demo.Northwind;
 [ReadPermission(PermissionKeys.Customer.View)]
 [ModifyPermission(PermissionKeys.Customer.Modify)]
 [DeletePermission(PermissionKeys.Customer.Delete)]
+[EntityNotes]
 [LeftJoin("cd", "CustomerDetails", "cd.[CustomerID] = T0.[CustomerID]", RowType = typeof(CustomerDetailsRow), TitlePrefix = "")]
 [UpdatableExtension("cd", typeof(CustomerDetailsRow), CascadeDelete = true)]
 [LookupScript(typeof(Lookups.CustomerLookup))]

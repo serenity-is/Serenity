@@ -1,3 +1,23 @@
+## Unreleased
+
+### Features
+- Notifications tell users about mentions and replies in notes, in a panel under the bell of the header. Mentions not read in 10 minutes are also emailed, and users choose what they get in My Account (StartSharp, Pro.Extensions).
+- Enable notifications in existing projects with `services.AddNotifications()`, `Notifications.enable()` and the bell button of the new `_Sidebar.cshtml`. Set `EnvironmentSettings:SiteExternalUrl` for the links in emails (Pro.Extensions).
+- Publish your own notifications with `INotificationPublisher` and a `NotificationType`, and send them another way, e.g. by SMS, with an `INotificationChannel`. Only users who can read the record get them (Pro.Extensions).
+- Authors of notes see under the note, as soon as it is saved, which of the users they mentioned can't be notified as they can't open the record. Return `{ id, notice }` from `save` to do so in your own `CommentThread` (Pro.Extensions).
+- **[Breaking Change]** `DefaultUserMentionService.Find` only gives users that `Search` offers to the author, so nobody can mention or notify a user they can't see. Override `Find` if your `Search` ignores usernames (Pro.Extensions).
+- Add `[PassiveRequest]` to service actions that pages call by themselves, e.g. every minute, so their calls don't extend the sign-in cookie or the last use of the session (Serenity.Extensions).
+- Set `EmailSendOptions.Uid` when you may have to send an email again without knowing if it was sent. The email queue doesn't add one it has, and directly sent emails have it in their `Message-Id` (Serenity.Extensions, Pro.Extensions).
+- Use the new `Committed` event of `WrappedTransaction` to do something after a transaction commits when you only have its connection, e.g. in another database. With a unit of work, keep using `OnCommit` (Serenity.Net.Services).
+- Use `selectDialogTab` to select a tab of a dialog by its key, also when an addon adds it after the dialog loads. The `tab` of `openEntityLink` works with such tabs too (@serenity-is/extensions).
+- **[Breaking Change]** Dialog addons, e.g. Notes and History, are tabs also in dialogs whose tabs are in their own template, instead of toolbar buttons or menu items. Use `TabsExtensions.addTab` to add your own (@serenity-is/corelib).
+- Customers in Northwind have the notes with replies, reactions and mentions, in their dialog and in the details of the customer page. Serene keeps the simple notes (Northwind sample).
+- The extended customer dialog has its own form, with labels over the fields in three columns, and General, Orders, Notes and History as tabs of the form, like the order dialog. Its orders load when their tab is opened (StartSharp).
+
+### Bugfixes
+- `RazorEmailMessageRenderer` renders views outside a request, e.g. in a background job. It failed with "Cannot resolve scoped service" (Serenity.Extensions).
+- Pinned date range filters of a grid are not wider than the grid on phones, e.g. in a tab of a dialog (Pro.Extensions).
+
 ## 10.16.1 (2026-12-13)
 
 ### Bugfixes

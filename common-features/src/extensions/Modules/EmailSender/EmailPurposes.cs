@@ -26,4 +26,7 @@ public static class EmailPurposes
 
     /// <summary>The email with the new and regressed issues of the exception log.</summary>
     public const string ExceptionLogNotification = "ExceptionLogNotification";
+
+    /// <summary>The email of a notification that the user did not read in the application.</summary>
+    public const string Notification = "Notification";
 }

@@ -1,4 +1,4 @@
-import { EntityDialog, LazyLoadInclude, SaveInitiator, SaveResponse, TabsExtensions, reloadLookup } from "@serenity-is/corelib";
+import { DialogAddons, EntityDialog, LazyLoadInclude, SaveInitiator, SaveResponse, TabsExtensions, reloadLookup } from "@serenity-is/corelib";
 import { DialogUtils } from "@serenity-is/extensions";
 import { CustomerForm } from "../ServerTypes/Demo/Northwind.CustomerForm";
 import { CustomerRow } from "../ServerTypes/Demo/Northwind.CustomerRow";
@@ -24,7 +24,16 @@ export class CustomerDialog<P = {}> extends EntityDialog<CustomerRow, P> impleme
         await super.deferredInit();
 
         this.byId('NoteList').closest('.field').hide();
-        this.byId('NoteList').appendTo(this.byId('TabNotes'));
+
+        // an application with the notes on the records adds its own Notes tab to the dialog, in place of this one
+        if ((await DialogAddons.getAddons(CustomerRow.localTextPrefix)).some(x => x.Key === "Notes")) {
+            const pane = this.byId('TabNotes').getNode();
+            this.domNode?.querySelector(`a[href="#${pane?.id}"]`)?.closest("li").remove();
+            pane?.remove();
+        }
+        else {
+            this.byId('NoteList').appendTo(this.byId('TabNotes'));
+        }
     }
 
     override initDialog() {

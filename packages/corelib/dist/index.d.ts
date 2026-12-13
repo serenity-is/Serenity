@@ -15882,8 +15882,8 @@ export interface EntityDialogEvent {
 }
 /** Where an addon is placed in an entity dialog. */
 export type DialogAddonPlacement = 
-/** A tab after the tabs of the form, e.g. the history of the record. In a dialog without tabs, it is a toolbar button
- * that opens it in a dialog. */
+/** A tab after the tabs of the form, or of the template of the dialog, e.g. the history of the record. In a dialog
+ * without tabs, it is a toolbar button that opens it in a dialog. */
 "tab" | 
 /** A button of the toolbar, e.g. a link to a page. */
 "button" | 
@@ -20528,6 +20528,17 @@ export declare namespace TabsExtensions {
      * @returns A Fluent wrapper around the tabs element, or null if invalid.
      */
     function initialize(tabs: HTMLElement | ArrayLike<HTMLElement>, activeChange: () => void): Fluent<HTMLElement>;
+    /**
+     * Adds a tab after the others of a tabs control that is initialized, e.g. the tabs in the template of a dialog.
+     * @param tabs - The tabs element (or array-like of elements).
+     * @param opt - The key of the tab, e.g. "History", its title, and the id of its pane.
+     * @returns The pane of the tab to fill, or null when there are no tabs, or they are jQuery UI ones.
+     */
+    function addTab(tabs: ArrayLike<HTMLElement> | HTMLElement, opt: {
+        key: string;
+        title: string;
+        paneId: string;
+    }): HTMLElement | null;
     /**
      * Destroys a tabs control, cleaning up jQuery UI or Bootstrap tab instances.
      * @param tabs - The tabs element (or array-like of elements).

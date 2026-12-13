@@ -259,6 +259,28 @@ export namespace TabsExtensions {
     }
 
     /**
+     * Adds a tab after the others of a tabs control that is initialized, e.g. the tabs in the template of a dialog.
+     * @param tabs - The tabs element (or array-like of elements).
+     * @param opt - The key of the tab, e.g. "History", its title, and the id of its pane.
+     * @returns The pane of the tab to fill, or null when there are no tabs, or they are jQuery UI ones.
+     */
+    export function addTab(tabs: ArrayLike<HTMLElement> | HTMLElement, opt: { key: string, title: string, paneId: string }): HTMLElement | null {
+        tabs = isArrayLike(tabs) ? tabs[0] : tabs;
+        if (!tabs || typeof tabs === "string" || getjQuery()?.fn?.tabs)
+            return null;
+
+        const ul = tabs.matches("ul") ? tabs : tabs.querySelector<HTMLElement>(":scope > ul.nav");
+        const panes = tabs.querySelector<HTMLElement>(":scope > .tab-content");
+        if (!ul || !panes)
+            return null;
+
+        ul.append(<li class="nav-item">
+            <a class="nav-link" role="tab" data-bs-toggle="tab" data-tabkey={opt.key} href={"#" + opt.paneId}>{opt.title}</a>
+        </li>);
+        return panes.appendChild(<div id={opt.paneId} class="tab-pane pt-3" role="tabpanel" /> as HTMLElement);
+    }
+
+    /**
      * Destroys a tabs control, cleaning up jQuery UI or Bootstrap tab instances.
      * @param tabs - The tabs element (or array-like of elements).
      */

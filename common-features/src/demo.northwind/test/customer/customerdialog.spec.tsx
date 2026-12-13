@@ -34,6 +34,15 @@ describe("CustomerDialog", () => {
         dlg.destroy();
     });
 
+    it("leaves the notes to the tab that the application adds to the records with notes", async () => {
+        vi.spyOn(corelib.DialogAddons, "getAddons").mockImplementation(async entityType =>
+            entityType === "Northwind.Customer" ? [{ Key: "Notes" }] : []);
+        const dlg = await new CustomerDialog().initAsync();
+        expect(dlg["byId"]("TabNotes").getNode()).toBeFalsy();
+        expect(Array.from(dlg.domNode.querySelectorAll("ul.nav-tabs > li > a")).map(x => x.getAttribute("href").split("_").pop())).toEqual(["TabInfo", "TabOrders"]);
+        dlg.destroy();
+    });
+
     it("computes the save state", async () => {
         const dialog = await new CustomerDialog({}).initAsync();
         expect(typeof dialog.getSaveState()).toBe("string");

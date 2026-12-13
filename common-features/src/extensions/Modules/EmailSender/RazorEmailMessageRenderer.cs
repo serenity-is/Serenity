@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Serenity.Extensions;
 
@@ -18,7 +19,11 @@ public class RazorEmailMessageRenderer(IServiceProvider serviceProvider, IHttpCo
     public virtual string Render(EmailMessageModel message)
     {
         ArgumentNullException.ThrowIfNull(message);
-        return TemplateHelper.RenderViewToString(httpContextAccessor?.HttpContext?.RequestServices ?? serviceProvider,
-            MVC.Views.Shared.EmailMessage, message);
+        if (httpContextAccessor?.HttpContext?.RequestServices is { } requestServices)
+            return TemplateHelper.RenderViewToString(requestServices, MVC.Views.Shared.EmailMessage, message);
+
+        // a view needs scoped services, which a background job has none of
+        using var scope = serviceProvider.CreateScope();
+        return TemplateHelper.RenderViewToString(scope.ServiceProvider, MVC.Views.Shared.EmailMessage, message);
     }
 }

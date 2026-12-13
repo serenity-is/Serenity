@@ -21,6 +21,13 @@ public class EmailSendOptions
     public string? Template { get; set; }
 
     /// <summary>
+    /// The ID of the message, when what sends it may have to send it again without knowing whether it was sent before, e.g.
+    /// after the server stopped. The email queue doesn't add a message with an ID that it has, and a message that is sent
+    /// directly has it in its Message-Id, by which many mail servers leave out a second one.
+    /// </summary>
+    public Guid? Uid { get; set; }
+
+    /// <summary>
     /// Whether the message has something secret in it, e.g. the link of a password reset or a sign-in code, which the
     /// email queue doesn't show as it is.
     /// </summary>

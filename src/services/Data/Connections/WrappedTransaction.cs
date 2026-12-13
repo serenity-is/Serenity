@@ -22,6 +22,13 @@ public class WrappedTransaction : DbTransaction, IHasActualTransaction
     }
 
     /// <summary>
+    /// Occurs once after the transaction is committed, and is detached from its connection, e.g. to do something in
+    /// another database only when this one is saved. It doesn't occur when the transaction is rolled back, or disposed
+    /// without a commit. The handlers should not throw, as what they follow is already saved.
+    /// </summary>
+    public event Action? Committed;
+
+    /// <summary>
     ///   Returns the actual transaction.</summary>
     public IDbTransaction ActualTransaction => actualTransaction;
 
@@ -39,6 +46,7 @@ public class WrappedTransaction : DbTransaction, IHasActualTransaction
     {
         actualTransaction.Commit();
         DetachConnection();
+        RaiseCommitted();
     }
 
     /// <summary>
@@ -50,6 +58,7 @@ public class WrappedTransaction : DbTransaction, IHasActualTransaction
         else
             actualTransaction.Commit();
         DetachConnection();
+        RaiseCommitted();
     }
 
     /// <summary>
@@ -92,6 +101,13 @@ public class WrappedTransaction : DbTransaction, IHasActualTransaction
         else
             actualTransaction.Dispose();
         DetachConnection();
+    }
+
+    private void RaiseCommitted()
+    {
+        var committed = Committed;
+        Committed = null;
+        committed?.Invoke();
     }
 
     private void DetachConnection()
