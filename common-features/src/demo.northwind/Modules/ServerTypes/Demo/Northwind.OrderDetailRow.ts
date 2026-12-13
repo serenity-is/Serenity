@@ -8,9 +8,11 @@ export interface OrderDetailRow {
     Quantity?: number;
     Discount?: number;
     OrderCustomerID?: string;
+    OrderCustomerCountry?: string;
     OrderEmployeeID?: number;
     OrderDate?: string;
     ProductName?: string;
+    ProductCategoryName?: string;
     LineTotal?: number;
 }
 

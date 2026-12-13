@@ -10,6 +10,7 @@ namespace Serenity.Demo.Northwind;
 [UpdatableExtension("cd", typeof(CustomerDetailsRow), CascadeDelete = true)]
 [LookupScript(typeof(Lookups.CustomerLookup))]
 [GlobalSearch(DisplayFields = [nameof(CustomerID), nameof(ContactName), nameof(City), nameof(Country)])]
+[AIAssistantData]
 public sealed class CustomerRow : Row<CustomerRow.RowFields>, IIdRow, INameRow
 {
     [DisplayText("Customer Id"), Size(5), PrimaryKey, IdProperty, NotNull, QuickSearch, Updatable(false), LookupInclude]
@@ -18,25 +19,27 @@ public sealed class CustomerRow : Row<CustomerRow.RowFields>, IIdRow, INameRow
     [DisplayText("Company Name"), Size(40), NotNull, QuickSearch, LookupInclude, NameProperty]
     public string? CompanyName { get => fields.CompanyName[this]; set => fields.CompanyName[this] = value; }
 
-    [DisplayText("Contact Name"), Size(30), QuickSearch, LookupInclude]
+    [DisplayText("Contact Name"), Size(30), QuickSearch, LookupInclude, AIAssistantInclude]
     public string? ContactName { get => fields.ContactName[this]; set => fields.ContactName[this] = value; }
 
-    [DisplayText("Contact Title"), Size(30)]
+    [DisplayText("Contact Title"), Size(30), AIAssistantInclude]
     public string? ContactTitle { get => fields.ContactTitle[this]; set => fields.ContactTitle[this] = value; }
 
     [DisplayText("Address"), Size(60)]
     public string? Address { get => fields.Address[this]; set => fields.Address[this] = value; }
 
     [DisplayText("City"), Size(15), AsyncLookupEditor(typeof(Lookups.CustomerCityLookup), CascadeFrom = "Country", AutoComplete = true), LookupInclude]
+    [AIAssistantInclude]
     public string? City { get => fields.City[this]; set => fields.City[this] = value; }
 
-    [DisplayText("Region"), Size(15)]
+    [DisplayText("Region"), Size(15), AIAssistantInclude]
     public string? Region { get => fields.Region[this]; set => fields.Region[this] = value; }
 
     [DisplayText("Postal Code"), Size(10)]
     public string? PostalCode { get => fields.PostalCode[this]; set => fields.PostalCode[this] = value; }
 
     [DisplayText("Country"), Size(15), AsyncLookupEditor(typeof(Lookups.CustomerCountryLookup), AutoComplete = true), LookupInclude]
+    [AIAssistantInclude]
     public string? Country { get => fields.Country[this]; set => fields.Country[this] = value; }
 
     [DisplayText("Phone"), Size(24)]

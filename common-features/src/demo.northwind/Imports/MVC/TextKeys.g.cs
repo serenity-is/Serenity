@@ -346,6 +346,8 @@ public static partial class TextKeys
                 public const string EntitySingular = "Db.Northwind.OrderDetail.EntitySingular";
                 /// <summary>Line Total</summary>
                 public const string LineTotal = "Db.Northwind.OrderDetail.LineTotal";
+                /// <summary>Customer Country</summary>
+                public const string OrderCustomerCountry = "Db.Northwind.OrderDetail.OrderCustomerCountry";
                 /// <summary>Order Id Customer</summary>
                 public const string OrderCustomerID = "Db.Northwind.OrderDetail.OrderCustomerID";
                 /// <summary>Order Id Order Date</summary>
@@ -354,6 +356,8 @@ public static partial class TextKeys
                 public const string OrderEmployeeID = "Db.Northwind.OrderDetail.OrderEmployeeID";
                 /// <summary>Order Id</summary>
                 public const string OrderID = "Db.Northwind.OrderDetail.OrderID";
+                /// <summary>Category</summary>
+                public const string ProductCategoryName = "Db.Northwind.OrderDetail.ProductCategoryName";
                 /// <summary>Product</summary>
                 public const string ProductID = "Db.Northwind.OrderDetail.ProductID";
                 /// <summary>Product Name</summary>

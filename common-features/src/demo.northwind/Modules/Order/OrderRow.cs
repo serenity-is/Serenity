@@ -11,6 +11,8 @@ namespace Serenity.Demo.Northwind;
 [ModifyPermission(PermissionKeys.General)]
 [DataAuditLog, EntityNotes]
 [GlobalSearch(DisplayFields = [nameof(CustomerCompanyName), nameof(OrderDate), nameof(ShippingState)], ValueField = nameof(Total))]
+[AIAssistantData(Description = "An order is late when it was shipped after its required date, or is not shipped and its " +
+    "required date has passed.")]
 public sealed class OrderRow : Row<OrderRow.RowFields>, IIdRow, INameRow
 {
     const string jCustomer = nameof(jCustomer);
@@ -23,43 +25,43 @@ public sealed class OrderRow : Row<OrderRow.RowFields>, IIdRow, INameRow
     public int? OrderID { get => fields.OrderID[this]; set => fields.OrderID[this] = value; }
 
     [DisplayText("Customer"), Size(5), NotNull]
-    [ForeignKey(typeof(CustomerRow), nameof(CustomerRow.CustomerID)), LeftJoin(jCustomer)]
+    [ForeignKey(typeof(CustomerRow), nameof(CustomerRow.CustomerID)), LeftJoin(jCustomer), AIAssistantInclude]
     public string? CustomerID { get => fields.CustomerID[this]; set => fields.CustomerID[this] = value; }
 
-    [Origin(jCustomer, nameof(CustomerRow.CompanyName)), DisplayText("Customer"), QuickSearch]
+    [Origin(jCustomer, nameof(CustomerRow.CompanyName)), DisplayText("Customer"), QuickSearch, AIAssistantInclude]
     public string? CustomerCompanyName { get => fields.CustomerCompanyName[this]; set => fields.CustomerCompanyName[this] = value; }
 
     [DisplayText("Employee"), ForeignKey(typeof(EmployeeRow)), LeftJoin(jEmployee)]
     [TextualField(nameof(EmployeeFullName))]
     public int? EmployeeID { get => fields.EmployeeID[this]; set => fields.EmployeeID[this] = value; }
 
-    [DisplayText("Employee"), Origin(jEmployee, nameof(EmployeeRow.FullName))]
+    [DisplayText("Employee"), Origin(jEmployee, nameof(EmployeeRow.FullName)), AIAssistantInclude]
     public string? EmployeeFullName { get => fields.EmployeeFullName[this]; set => fields.EmployeeFullName[this] = value; }
 
     [Origin(jEmployee, nameof(EmployeeRow.Gender))]
     public Gender? EmployeeGender { get => fields.EmployeeGender[this]; set => fields.EmployeeGender[this] = value; }
 
-    [DisplayText("Order Date"), NotNull]
+    [DisplayText("Order Date"), NotNull, AIAssistantInclude]
     public DateTime? OrderDate { get => fields.OrderDate[this]; set => fields.OrderDate[this] = value; }
 
-    [DisplayText("Required Date")]
+    [DisplayText("Required Date"), AIAssistantInclude]
     public DateTime? RequiredDate { get => fields.RequiredDate[this]; set => fields.RequiredDate[this] = value; }
 
-    [DisplayText("Shipped Date")]
+    [DisplayText("Shipped Date"), AIAssistantInclude]
     public DateTime? ShippedDate { get => fields.ShippedDate[this]; set => fields.ShippedDate[this] = value; }
 
     [DisplayText("Shipping State"), Case($"T0.[{nameof(ShippedDate)}] IS NULL",
-        (int)OrderShippingState.NotShipped, (int)OrderShippingState.Shipped)]
+        (int)OrderShippingState.NotShipped, (int)OrderShippingState.Shipped), AIAssistantInclude]
     public OrderShippingState? ShippingState { get => fields.ShippingState[this]; set => fields.ShippingState[this] = value; }
 
     [DisplayText("Total"), DisplayFormat("#,##0.00"), AlignRight]
-    [Expression($"{jTotal}.[Total]")]
+    [Expression($"{jTotal}.[Total]"), AIAssistantInclude(Description = "The amount of the order, without the freight.")]
     public decimal? Total { get => fields.Total[this]; set => fields.Total[this] = value; }
 
     [DisplayText("Ship Via"), ForeignKey(typeof(ShipperRow)), LeftJoin(jShipVia)]
     public int? ShipVia { get => fields.ShipVia[this]; set => fields.ShipVia[this] = value; }
 
-    [DisplayText("Freight"), Scale(4), DisplayFormat("#,##0.####"), AlignRight]
+    [DisplayText("Freight"), Scale(4), DisplayFormat("#,##0.####"), AlignRight, AIAssistantInclude]
     public decimal? Freight { get => fields.Freight[this]; set => fields.Freight[this] = value; }
 
     [DisplayText("Ship Name"), Size(40)]
@@ -68,7 +70,7 @@ public sealed class OrderRow : Row<OrderRow.RowFields>, IIdRow, INameRow
     [DisplayText("Ship Address"), Size(60)]
     public string? ShipAddress { get => fields.ShipAddress[this]; set => fields.ShipAddress[this] = value; }
 
-    [DisplayText("Ship City"), Size(15)]
+    [DisplayText("Ship City"), Size(15), AIAssistantInclude]
     public string? ShipCity { get => fields.ShipCity[this]; set => fields.ShipCity[this] = value; }
 
     [DisplayText("Ship Region"), Size(15)]
@@ -77,7 +79,7 @@ public sealed class OrderRow : Row<OrderRow.RowFields>, IIdRow, INameRow
     [DisplayText("Ship Postal Code"), Size(10)]
     public string? ShipPostalCode { get => fields.ShipPostalCode[this]; set => fields.ShipPostalCode[this] = value; }
 
-    [DisplayText("Ship Country"), Size(15)]
+    [DisplayText("Ship Country"), Size(15), AIAssistantInclude]
     public string? ShipCountry { get => fields.ShipCountry[this]; set => fields.ShipCountry[this] = value; }
 
     [Origin(jCustomer, nameof(CustomerRow.ContactName))]
@@ -92,7 +94,7 @@ public sealed class OrderRow : Row<OrderRow.RowFields>, IIdRow, INameRow
     [Origin(jCustomer, nameof(CustomerRow.Region))]
     public string? CustomerRegion { get => fields.CustomerRegion[this]; set => fields.CustomerRegion[this] = value; }
 
-    [Origin(jCustomer, nameof(CustomerRow.Country))]
+    [Origin(jCustomer, nameof(CustomerRow.Country)), AIAssistantInclude]
     public string? CustomerCountry { get => fields.CustomerCountry[this]; set => fields.CustomerCountry[this] = value; }
 
     [Origin(jCustomer, nameof(CustomerRow.Phone))]
@@ -101,7 +103,7 @@ public sealed class OrderRow : Row<OrderRow.RowFields>, IIdRow, INameRow
     [Origin(jCustomer, nameof(CustomerRow.Fax))]
     public string? CustomerFax { get => fields.CustomerFax[this]; set => fields.CustomerFax[this] = value; }
 
-    [Origin(jShipVia, nameof(ShipperRow.CompanyName)), DisplayText("Shipper")]
+    [Origin(jShipVia, nameof(ShipperRow.CompanyName)), DisplayText("Shipper"), AIAssistantInclude]
     public string? ShipViaCompanyName { get => fields.ShipViaCompanyName[this]; set => fields.ShipViaCompanyName[this] = value; }
 
     [DisplayText("Details"), MasterDetailRelation(foreignKey: nameof(OrderDetailRow.OrderID)), NotMapped]

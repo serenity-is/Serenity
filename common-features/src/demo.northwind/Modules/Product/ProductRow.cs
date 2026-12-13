@@ -8,6 +8,7 @@ namespace Serenity.Demo.Northwind;
 [CaptureLog(typeof(ProductLogRow))]
 [GlobalSearch(DisplayFields = [nameof(CategoryName), nameof(SupplierCompanyName), nameof(Discontinued)], ValueField = nameof(UnitPrice))]
 [LocalizationRow(typeof(ProductLangRow), LocalizeListByDefault = true)]
+[AIAssistantData]
 public sealed class ProductRow : Row<ProductRow.RowFields>, IIdRow, INameRow, IConcurrencyVersionRow
 {
     [DisplayText("Product Id"), Identity, LookupInclude, IdProperty]
@@ -20,7 +21,7 @@ public sealed class ProductRow : Row<ProductRow.RowFields>, IIdRow, INameRow, IC
     [ImageUploadEditor(FilenameFormat = "ProductImage/~", CopyToHistory = true)]
     public string? ProductImage { get => fields.ProductImage[this]; set => fields.ProductImage[this] = value; }
 
-    [DisplayText("Discontinued"), NotNull, DefaultValue(false)]
+    [DisplayText("Discontinued"), NotNull, DefaultValue(false), AIAssistantInclude]
     public bool? Discontinued { get => fields.Discontinued[this]; set => fields.Discontinued[this] = value; }
 
     [DisplayText("Supplier"), NotNull, ForeignKey(typeof(SupplierRow)), LeftJoin("sup")]
@@ -31,28 +32,28 @@ public sealed class ProductRow : Row<ProductRow.RowFields>, IIdRow, INameRow, IC
     [ServiceLookupEditor(typeof(CategoryRow), InplaceAdd = true, DialogType = "Demo.Northwind.CategoryDialog")]
     public int? CategoryID { get => fields.CategoryID[this]; set => fields.CategoryID[this] = value; }
 
-    [DisplayText("Quantity Per Unit"), Size(20)]
+    [DisplayText("Quantity Per Unit"), Size(20), AIAssistantInclude]
     public string? QuantityPerUnit { get => fields.QuantityPerUnit[this]; set => fields.QuantityPerUnit[this] = value; }
 
-    [DisplayText("Unit Price"), Scale(4), LookupInclude, SummaryType(SummaryType.Avg)]
+    [DisplayText("Unit Price"), Scale(4), LookupInclude, SummaryType(SummaryType.Avg), AIAssistantInclude]
     public decimal? UnitPrice { get => fields.UnitPrice[this]; set => fields.UnitPrice[this] = value; }
 
-    [DisplayText("Units In Stock"), NotNull, DefaultValue(0), LookupInclude]
+    [DisplayText("Units In Stock"), NotNull, DefaultValue(0), LookupInclude, AIAssistantInclude]
     public short? UnitsInStock { get => fields.UnitsInStock[this]; set => fields.UnitsInStock[this] = value; }
 
-    [DisplayText("Units On Order"), NotNull, DefaultValue(0)]
+    [DisplayText("Units On Order"), NotNull, DefaultValue(0), AIAssistantInclude]
     public short? UnitsOnOrder { get => fields.UnitsOnOrder[this]; set => fields.UnitsOnOrder[this] = value; }
 
-    [DisplayText("Reorder Level"), NotNull, DefaultValue(0)]
+    [DisplayText("Reorder Level"), NotNull, DefaultValue(0), AIAssistantInclude]
     public short? ReorderLevel { get => fields.ReorderLevel[this]; set => fields.ReorderLevel[this] = value; }
 
-    [Origin("sup"), DisplayText("Supplier"), LookupInclude]
+    [Origin("sup"), DisplayText("Supplier"), LookupInclude, AIAssistantInclude]
     public string? SupplierCompanyName { get => fields.SupplierCompanyName[this]; set => fields.SupplierCompanyName[this] = value; }
 
     [Origin("sup")]
     public string? SupplierCountry { get => fields.SupplierCountry[this]; set => fields.SupplierCountry[this] = value; }
 
-    [Origin("cat"), DisplayText("Category")]
+    [Origin("cat"), DisplayText("Category"), AIAssistantInclude]
     public string? CategoryName { get => fields.CategoryName[this]; set => fields.CategoryName[this] = value; }
 
     [DisplayText("Row Version"), Insertable(false), Updatable(false)]

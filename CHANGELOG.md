@@ -6,17 +6,26 @@
 - Publish your own notifications with `INotificationPublisher` and a `NotificationType`, and send them another way, e.g. by SMS, with an `INotificationChannel`. Only users who can read the record get them (Pro.Extensions).
 - Authors of notes see under the note, as soon as it is saved, which of the users they mentioned can't be notified as they can't open the record. Return `{ id, notice }` from `save` to do so in your own `CommentThread` (Pro.Extensions).
 - **[Breaking Change]** `DefaultUserMentionService.Find` only gives users that `Search` offers to the author, so nobody can mention or notify a user they can't see. Override `Find` if your `Search` ignores usernames (Pro.Extensions).
+- The AI assistant answers questions about records in a panel beside the page. It only reads, with the permissions of the user, and works with Claude and any OpenAI compatible API. Open it from the header or with Ctrl+J. It is off until you set a model (StartSharp, Pro.BusinessExtensions).
+- Choose what the AI assistant can read with `[AIAssistantData]` on a row and `[AIAssistantInclude]` on its properties, and give users the `AIAssistant:Use` permission. Questions and tokens are limited for each user and for the site (Serenity.Net.Services, Pro.BusinessExtensions).
+- Limit what AI translation can cost with `RequestsPerMinute`, `MaxTextLength`, `SiteCharactersPerDay` and others in the `Translation` section. They are off by default, and *AI Translate* stops at a limit (Pro.Extensions).
+- Send fields that only your AI provider has, e.g. to turn off the thinking of a model, with `ExtraBody` in the `AIAssistant` and `Translation` sections (Pro.BusinessExtensions, Pro.Extensions).
+- The new `Serenity.Pro.BusinessExtensions` package is for the features of the Business level that need no large library, like `Serenity.Pro.Extensions` is for the others. The AI assistant is its first one (Pro.BusinessExtensions).
 - Use `selectDialogTab` to select a tab of a dialog by its key, also when an addon adds it after the dialog loads. The `DialogTab` of an `EntityLink` works with such tabs too (@serenity-is/extensions).
 - **[Breaking Change]** Dialog addons, e.g. Notes and History, are tabs also in dialogs whose tabs are in their own template, instead of toolbar buttons or menu items. Use `TabsExtensions.addTab` to add your own (@serenity-is/corelib).
+- Order details in Northwind have the category of the product and the country of the customer, `ProductCategoryName` and `OrderCustomerCountry` (Northwind sample).
 - Customers in Northwind have the notes with replies, reactions and mentions, in their dialog and in the details of the customer page. Serene keeps the simple notes (Northwind sample).
 - The extended customer dialog has its own form, with labels over the fields in three columns, and General, Orders, Notes and History as tabs of the form, like the order dialog. Its orders load when their tab is opened (StartSharp).
 - Add `[PassiveRequest]` to service actions that pages call by themselves, and call `services.AddPassiveRequests()`, so that open pages don't extend the sign-in cookie or the last use of the session (Serenity.Extensions).
 - Set `EmailSendOptions.Uid` when you may have to send an email again without knowing if it was sent. The email queue doesn't add one it has, and directly sent emails have it in their `Message-Id` (Serenity.Extensions, Pro.Extensions).
+- Start an environment variable with the project name, e.g. `StartSharp_SmtpSettings__Host`, to set a value only for that application. It overrides `appsettings.machine.json`, unlike the ones without the prefix (StartSharp, Serene).
 - Use the new `Committed` event of `WrappedTransaction` to do something after a transaction commits when you only have its connection, e.g. in another database. With a unit of work, keep using `OnCommit` (Serenity.Net.Services).
 
 ### Bugfixes
 - `RazorEmailMessageRenderer` renders views outside a request, e.g. in a background job. It failed with "Cannot resolve scoped service" (Serenity.Extensions).
 - Pinned date range filters of a grid are not wider than the grid on phones, e.g. in a tab of a dialog (Pro.Extensions).
+- The average of a whole number field in the footers and groups of a grid has decimals on SQL Server and Firebird. It was cut to a whole number, e.g. 23 instead of 23.8 (Pro.Extensions).
+- AI translation translates each text in the Localizations tab of dialogs. It repeated the translation of the first text for 3 hours, unless `UseStructuredOutput` was on (Pro.Extensions).
 
 ## 10.16.1 (2026-12-13)
 

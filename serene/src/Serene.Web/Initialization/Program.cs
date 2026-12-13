@@ -32,6 +32,8 @@ public class Program
             {
                 config.AddJsonFile("appsettings.bundles.json");
                 config.AddJsonFile("appsettings.machine.json", optional: true);
+                // settings only for this application, e.g. Serene_SmtpSettings__Host, which override all the ones above
+                config.AddEnvironmentVariables("Serene_");
             });
     }
 }

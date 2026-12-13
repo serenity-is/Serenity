@@ -5,6 +5,7 @@ namespace Serenity.Demo.Northwind;
 [ReadPermission(PermissionKeys.General)]
 [ModifyPermission(PermissionKeys.General)]
 [DataAuditLog, AuditLabel(nameof(ProductID))]
+[AIAssistantData(Description = "The products of the orders, a record for each product of an order.")]
 public sealed class OrderDetailRow : Row<OrderDetailRow.RowFields>, IIdRow
 {
     const string jOrder = nameof(jOrder);
@@ -13,38 +14,46 @@ public sealed class OrderDetailRow : Row<OrderDetailRow.RowFields>, IIdRow
     [DisplayText("ID"), Identity, IdProperty]
     public int? DetailID { get => fields.DetailID[this]; set => fields.DetailID[this] = value; }
 
-    [DisplayText("Order Id"), PrimaryKey, ForeignKey(typeof(OrderRow)), LeftJoin(jOrder), Updatable(false)]
+    [DisplayText("Order Id"), PrimaryKey, ForeignKey(typeof(OrderRow)), LeftJoin(jOrder), Updatable(false), AIAssistantInclude]
     public int? OrderID { get => fields.OrderID[this]; set => fields.OrderID[this] = value; }
 
     [DisplayText("Product"), PrimaryKey, NotNull, ForeignKey(typeof(ProductRow)), LeftJoin(jProduct)]
-    [ServiceLookupEditor(typeof(ProductRow))]
+    [ServiceLookupEditor(typeof(ProductRow)), AIAssistantInclude]
     public int? ProductID { get => fields.ProductID[this]; set => fields.ProductID[this] = value; }
 
-    [DisplayText("Unit Price"), Scale(4), NotNull, AlignRight, DisplayFormat("#,##0.00")]
+    [DisplayText("Unit Price"), Scale(4), NotNull, AlignRight, DisplayFormat("#,##0.00"), AIAssistantInclude]
     public decimal? UnitPrice { get => fields.UnitPrice[this]; set => fields.UnitPrice[this] = value; }
 
-    [DisplayText("Quantity"), NotNull, DefaultValue(1), AlignRight]
+    [DisplayText("Quantity"), NotNull, DefaultValue(1), AlignRight, AIAssistantInclude]
     public short? Quantity { get => fields.Quantity[this]; set => fields.Quantity[this] = value; }
 
     [DisplayText("Discount"), NotNull, DefaultValue(0), AlignRight, DisplayFormat("#,##0.00")]
+    [AIAssistantInclude(Description = "An amount, not a percentage.")]
     public float? Discount { get => fields.Discount[this]; set => fields.Discount[this] = value; }
 
     [DisplayText("Line Total"), Expression("(T0.[UnitPrice] * T0.[Quantity] - T0.[Discount])")]
     [Expression("(T0.[UnitPrice]::numeric * T0.[Quantity]::numeric - T0.[Discount]::numeric)", Dialect = nameof(ServerType.Postgres))]
     [AlignRight, DisplayFormat("#,##0.00"), MinSelectLevel(SelectLevel.List)]
+    [AIAssistantInclude(Description = "UnitPrice * Quantity - Discount.")]
     public decimal? LineTotal { get => fields.LineTotal[this]; set => fields.LineTotal[this] = value; }
 
-    [Origin(jOrder, nameof(OrderRow.CustomerID))]
+    [Origin(jOrder, nameof(OrderRow.CustomerID)), AIAssistantInclude]
     public string? OrderCustomerID { get => fields.OrderCustomerID[this]; set => fields.OrderCustomerID[this] = value; }
+
+    [Origin(jOrder, nameof(OrderRow.CustomerCountry)), DisplayText("Customer Country"), AIAssistantInclude]
+    public string? OrderCustomerCountry { get => fields.OrderCustomerCountry[this]; set => fields.OrderCustomerCountry[this] = value; }
 
     [Origin(jOrder, nameof(OrderRow.EmployeeID))]
     public int? OrderEmployeeID { get => fields.OrderEmployeeID[this]; set => fields.OrderEmployeeID[this] = value; }
 
-    [Origin(jOrder, nameof(OrderRow.OrderDate))]
+    [Origin(jOrder, nameof(OrderRow.OrderDate)), AIAssistantInclude]
     public DateTime? OrderDate { get => fields.OrderDate[this]; set => fields.OrderDate[this] = value; }
 
-    [Origin(jProduct, nameof(ProductRow.ProductName)), MinSelectLevel(SelectLevel.List), QuickSearch]
+    [Origin(jProduct, nameof(ProductRow.ProductName)), MinSelectLevel(SelectLevel.List), QuickSearch, AIAssistantInclude]
     public string? ProductName { get => fields.ProductName[this]; set => fields.ProductName[this] = value; }
+
+    [Origin(jProduct, nameof(ProductRow.CategoryName)), DisplayText("Category"), AIAssistantInclude]
+    public string? ProductCategoryName { get => fields.ProductCategoryName[this]; set => fields.ProductCategoryName[this] = value; }
 
     public class RowFields : RowFieldsBase
     {
@@ -56,11 +65,13 @@ public sealed class OrderDetailRow : Row<OrderDetailRow.RowFields>, IIdRow
         public SingleField Discount = null!;
 
         public StringField OrderCustomerID = null!;
+        public StringField OrderCustomerCountry = null!;
 
         public Int32Field OrderEmployeeID = null!;
         public DateTimeField OrderDate = null!;
 
         public StringField ProductName = null!;
+        public StringField ProductCategoryName = null!;
 
         public DecimalField LineTotal = null!;
     }
