@@ -180,7 +180,7 @@ describe('Widget.byId', () => {
     });
 
     it('returns Fluent even when element not found', () => {
-        const widget = new Widget({ });
+        const widget = new Widget({ }).init();
         const result = widget["byId"](widget["idPrefix"] + 'nonexistent');
         expect(result).toBeTruthy();
         expect(result.getNode()).toBeNull();
@@ -201,7 +201,7 @@ describe('Widget.findById', () => {
     });
 
     it('returns null when element not found', () => {
-        const widget = new Widget({ });
+        const widget = new Widget({ }).init();
         const result = widget["findById"](widget["idPrefix"] + 'nonexistent');
         expect(result).toBeNull();
         widget.destroy();

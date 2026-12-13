@@ -112,6 +112,36 @@ describe("DataGrid deferring its initialization, with sync-only item overrides",
 });
 
 describe("DataGrid destroyed while it defers its initialization", () => {
+    it.each([true, false])("doesn't create its grid when its property items arrive after that, deferring %s", async defer => {
+        const pending = deferred<PropertyItemsData>();
+        const ready = vi.fn();
+        class LateItemsGrid extends DataGrid<any, any> {
+            static { defer && addCustomAttribute(this, Attributes.deferInit()); }
+            protected override useAsync() { return !defer; }
+            protected override getPropertyItemsDataAsync() { return pending.promise; }
+            protected override propertyItemsReady(itemsData: PropertyItemsData) {
+                ready();
+                return super.propertyItemsReady(itemsData);
+            }
+        }
+        const errorSpy = vi.spyOn(console, "error");
+        try {
+            const grid = new LateItemsGrid({});
+            const initDone = grid.initAsync();
+            grid.destroy();
+            pending.resolve(items());
+            await initDone;
+            await pending.promise;
+
+            expect(ready).not.toHaveBeenCalled();
+            expect(grid.slickGrid).toBeFalsy();
+            expect(errorSpy).not.toHaveBeenCalled();
+        }
+        finally {
+            errorSpy.mockRestore();
+        }
+    });
+
     it("doesn't restore its settings or populate once it is destroyed", async () => {
         const afterInitWait = deferred<void>();
         class DeferredGrid extends DataGrid<any, any> {

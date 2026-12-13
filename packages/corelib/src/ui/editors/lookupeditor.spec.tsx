@@ -21,6 +21,7 @@ describe("LookupEditor", () => {
     it('throws an error if lookupKey is not registered', async () => {
         setScriptData("Lookup.Test", null);
         const logSpy = vi.spyOn(window.console, 'log').mockImplementation(() => { });
+        const errorSpy = vi.spyOn(window.console, 'error').mockImplementation(() => { });
         const oldXHR = window.XMLHttpRequest
         // a deferred editor loads the lookup with fetch, a classic one with a synchronous XHR
         const fetchSpy = vi.spyOn(window, "fetch").mockResolvedValue({ ok: false, status: 404, statusText: "Not Found" } as Response);
@@ -37,6 +38,7 @@ describe("LookupEditor", () => {
         }
         finally {
             logSpy.mockRestore();
+            errorSpy.mockRestore();
             fetchSpy.mockRestore();
             window.XMLHttpRequest = oldXHR;
         }

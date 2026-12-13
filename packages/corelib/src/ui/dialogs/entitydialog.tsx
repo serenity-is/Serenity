@@ -327,12 +327,15 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
      * are initialized.
      */
     #sharedInit(): void | Promise<void> {
+        // the dialog may be destroyed while its property items or editors load, e.g. as it is closed at once
         if (this.usesDeferredInit)
             return this.getPropertyItemsDataAsync()
-                .then(itemsData => this.propertyItemsReady(itemsData))
-                .then(() => this.afterInit());
+                .then(itemsData => this.domNode ? this.propertyItemsReady(itemsData) : undefined)
+                .then(() => this.domNode ? this.afterInit() : undefined);
 
         this.syncOrAsyncThen(this.getPropertyItemsData, this.getPropertyItemsDataAsync, itemsData => {
+            if (!this.domNode)
+                return;
             this.propertyItemsReady(itemsData);
             this.afterInit();
             this.raiseAfterInit();

@@ -244,7 +244,7 @@ describe("BaseDialog", () => {
 
     describe("initToolbar", () => {
         it("does nothing if no Toolbar element found", () => {
-            const dialog = new BaseDialog({});
+            const dialog = new BaseDialog({}).init();
             expect(() => (dialog as any).initToolbar()).not.toThrow();
             dialog.destroy();
         });
@@ -262,7 +262,7 @@ describe("BaseDialog", () => {
 
     describe("initValidator", () => {
         it("does nothing if no Form element is present", () => {
-            const dialog = new BaseDialog({});
+            const dialog = new BaseDialog({}).init();
             expect(() => (dialog as any).initValidator()).not.toThrow();
             dialog.destroy();
         });
@@ -304,7 +304,7 @@ describe("BaseDialog", () => {
         });
 
         it("calls resetAll on validator", () => {
-            const dialog = new BaseDialog({});
+            const dialog = new BaseDialog({}).init();
             const resetAll = vi.fn();
             dialog["validator"] = { resetAll, form: vi.fn() } as any;
             resetValidation(dialog);
@@ -321,7 +321,7 @@ describe("BaseDialog", () => {
         });
 
         it("returns result of validator.form()", () => {
-            const dialog = new BaseDialog({});
+            const dialog = new BaseDialog({}).init();
             dialog["validator"] = { form: vi.fn(() => false) } as any;
             expect(validateForm(dialog)).toBe(false);
             dialog.destroy();
@@ -435,7 +435,7 @@ describe("BaseDialog", () => {
 
     describe("initTabs", () => {
         it("does nothing if no Tabs element found", () => {
-            const dialog = new BaseDialog({});
+            const dialog = new BaseDialog({}).init();
             expect(() => (dialog as any).initTabs()).not.toThrow();
             dialog.destroy();
         });

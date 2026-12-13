@@ -177,10 +177,13 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
      */
     #sharedInit(): void | Promise<void> {
         this.initDataGrid();
+        // the grid may be destroyed while its property items load, e.g. as its page shows another record
         if (this.usesDeferredInit)
-            return this.getPropertyItemsDataAsync().then(itemsData => this.propertyItemsReady(itemsData));
+            return this.getPropertyItemsDataAsync().then(itemsData => this.domNode ? this.propertyItemsReady(itemsData) : undefined);
 
         this.syncOrAsyncThen(this.getPropertyItemsData, this.getPropertyItemsDataAsync, itemsData => {
+            if (!this.domNode)
+                return;
             this.propertyItemsReady(itemsData);
         });
     }

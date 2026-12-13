@@ -203,6 +203,47 @@ describe("PropertyDialog deferring its initialization", () => {
     });
 });
 
+describe("Dialogs destroyed while they load their form", () => {
+    const create = (type: typeof EntityDialog | typeof PropertyDialog, defer: boolean, loading: Promise<PropertyItemsData>, steps: string[]) => {
+        class LateItemsDialog extends (type as typeof PropertyDialog)<any, any> {
+            static { defer && addCustomAttribute(this, Attributes.deferInit()); }
+            protected override useAsync() { return !defer; }
+            protected override getPropertyItemsDataAsync() { return loading; }
+            protected override propertyItemsReady(itemsData: PropertyItemsData) {
+                steps.push("propertyItemsReady");
+                return super.propertyItemsReady(itemsData);
+            }
+            protected override afterInit() { steps.push("afterInit"); }
+        }
+        return new LateItemsDialog({});
+    };
+
+    it.each([
+        ["an EntityDialog that defers its initialization", EntityDialog, true],
+        ["a PropertyDialog that defers its initialization", PropertyDialog, true],
+        ["an EntityDialog with useAsync", EntityDialog, false],
+        ["a PropertyDialog with useAsync", PropertyDialog, false]
+    ])("%s doesn't go on when its property items arrive after that", async (_, type, defer) => {
+        const pending = deferred<PropertyItemsData>();
+        const steps: string[] = [];
+        const errorSpy = vi.spyOn(console, "error");
+        try {
+            const dialog = create(type, defer, pending.promise, steps);
+            const initDone = dialog.initAsync();
+            dialog.destroy();
+            pending.resolve(items());
+            await initDone;
+            await pending.promise;
+
+            expect(steps).toEqual([]);
+            expect(errorSpy).not.toHaveBeenCalled();
+        }
+        finally {
+            errorSpy.mockRestore();
+        }
+    });
+});
+
 describe("Dialogs deferring their initialization, with sync-only item overrides", () => {
     it("an EntityDialog uses an override of only the sync getPropertyItemsData", async () => {
         class SyncItemsDialog extends EntityDialog<any, any> {
