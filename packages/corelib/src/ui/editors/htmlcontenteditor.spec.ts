@@ -591,6 +591,14 @@ describe("HtmlContentEditor value of content that is not edited", () => {
             expect(editor.value).toBe("<p><b>a</b></p>");
             editor.value = "<p><b>c</b></p>";
             expect(editor.value).toBe("<p><b>c</b></p>");
+            // tiptap adds an empty paragraph after a list when the editor is clicked
+            editor.value = "<ul><li><b>c</b></li></ul>";
+            html += "<p></p>";
+            expect(editor.value).toBe("<ul><li><b>c</b></li></ul>");
+            html = "<ul><li><strong>cd</strong></li></ul><p></p>";
+            expect(editor.value).toBe("<ul><li><strong>cd</strong></li></ul>");
+            html = "<p>a</p><p></p>";
+            expect(editor.value).toBe("<p>a</p><p></p>");
             html = "<p><strong>cd</strong></p>";
             expect(editor.value).toBe("<p><strong>cd</strong></p>");
             editor.destroy();

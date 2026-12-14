@@ -357,7 +357,8 @@ export function isTiptapContentEmpty(content: any): boolean {
 
 export function getTiptapContent(editor: TiptapEditor): string {
     if (isTiptapContentEmpty(editor.getJSON())) return '';
-    return editor.getHTML();
+    // the empty paragraph tiptap adds by itself after a list, a table etc. at the end, e.g. once the editor is clicked
+    return editor.getHTML().replace(/(?<!<\/p>)<p><\/p>$/, '');
 }
 
 export function getAllTiptapExtensions(tiptap: TiptapModule) {
