@@ -20,6 +20,7 @@
 - Add `[PassiveRequest]` to service actions that pages call by themselves, and call `services.AddPassiveRequests()`, so that open pages don't extend the sign-in cookie or the last use of the session (Serenity.Extensions).
 - Set `EmailSendOptions.Uid` when you may have to send an email again without knowing if it was sent. The email queue doesn't add one it has, and directly sent emails have it in their `Message-Id` (Serenity.Extensions, Pro.Extensions).
 - Start an environment variable with the project name, e.g. `StartSharp_SmtpSettings__Host`, to set a value only for that application. It overrides `appsettings.machine.json`, unlike the ones without the prefix (StartSharp, Serene).
+- `HtmlContentEditor` with Tiptap has buttons for bullet and numbered lists. Return `listOptions: true` from `getTiptapToolbarHidden` to hide them (@serenity-is/corelib).
 - Use the new `Committed` event of `WrappedTransaction` to do something after a transaction commits when you only have its connection, e.g. in another database. With a unit of work, keep using `OnCommit` (Serenity.Net.Services).
 
 ### Bugfixes
@@ -27,6 +28,7 @@
 - Pinned date range filters of a grid are not wider than the grid on phones, e.g. in a tab of a dialog (Pro.Extensions).
 - The average of a whole number field in the footers and groups of a grid has decimals on SQL Server and Firebird. It was cut to a whole number, e.g. 23 instead of 23.8 (Pro.Extensions).
 - Dialogs with an `HtmlContentEditor` no longer warn about unsaved changes when nothing is edited. The editor returns the value it was given until its content is edited, with both CKEditor and Tiptap (@serenity-is/corelib).
+- The toolbar buttons of `HtmlContentEditor` with Tiptap show their texts in layouts that load the local texts after corelib. They showed keys like `Controls.HtmlContentEditor.Bold` (@serenity-is/corelib).
 - `HtmlContentEditor` with CKEditor shows the last value when it is set twice in a row, e.g. in `afterLoadEntity`. It showed the first one (@serenity-is/corelib).
 - AI translation translates each text in the Localizations tab of dialogs. It repeated the translation of the first text for 3 hours, unless `UseStructuredOutput` was on (Pro.Extensions).
 

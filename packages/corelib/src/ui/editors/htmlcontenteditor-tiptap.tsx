@@ -44,6 +44,8 @@ interface TiptapEditorChain {
     setTextAlign: (align: TextAlign) => TiptapEditorChain,
     toggleTextAlign: (align: TextAlign) => TiptapEditorChain,
     toggleMark: (mark: string) => TiptapEditorChain,
+    toggleBulletList: () => TiptapEditorChain,
+    toggleOrderedList: () => TiptapEditorChain,
     undo: () => TiptapEditorChain,
     redo: () => TiptapEditorChain,
     run: () => boolean
@@ -133,6 +135,7 @@ export function TiptapToolbar(props: {
 
     const boldItalicUnderlineStrike = (["bold", "italic", "underline", "strike"] as Mark[]);
     const superSubScriptCode = (["superscript", "subscript", "code"] as Mark[]);
+    const lists = (["bulletList", "orderedList"] as List[]);
     const alignment = (["left", "center", "right", "justify"] as TextAlign[]);
 
     const hiddenUndoRedo = computed(() => hidden.undoRedo || !isEditable(editor));
@@ -147,17 +150,23 @@ export function TiptapToolbar(props: {
         subscript: computed(() => hidden.superSubScript || !showMark(editor, "subscript"))
     };
 
+    const hiddenList: Record<List, Computed<boolean>> = {
+        bulletList: computed(() => hidden.listOptions || !showList(editor, "bulletList")),
+        orderedList: computed(() => hidden.listOptions || !showList(editor, "orderedList"))
+    };
+
     const hiddenLeftCenterRight = computed(() => hidden.alignment || !showTextAlign(editor));
     const hiddenJustify = computed(() => hiddenLeftCenterRight.value || hidden.alignmentJustify);
     const hiddenBoldItalicUnderlineStrike = computed(() => boldItalicUnderlineStrike.every(key => hiddenMark[key].value));
     const hiddenSuperSubScriptCode = computed(() => superSubScriptCode.every(key => hiddenMark[key].value));
+    const hiddenLists = computed(() => lists.every(key => hiddenList[key].value));
     const hiddenAlignmentAll = computed(() => hiddenLeftCenterRight.value && hiddenJustify.value);
 
     return (
         <div role="toolbar" title="toolbar" data-variant="fixed" class="btn-toolbar">
             <div class="btn-group" hidden={hiddenUndoRedo}>
                 {(["undo", "redo"] as UndoRedoAction[]).map(key =>
-                    <TiptapButton title={undoRedoTexts[key]} icon={undoRedoIcons(key)}
+                    <TiptapButton title={undoRedoText(key)} icon={undoRedoIcons(key)}
                         disabled={computed(() => !canUndoRedo(editor, key))}
                         hidden={hiddenUndoRedo}
                         onClick={() => execUndoRedo(editor, key)} />
@@ -166,7 +175,7 @@ export function TiptapToolbar(props: {
 
             <div class="btn-group" hidden={hiddenBoldItalicUnderlineStrike}>
                 {boldItalicUnderlineStrike.map(key =>
-                    <TiptapButton title={markTexts[key]} icon={markIcons(key)}
+                    <TiptapButton title={markText(key)} icon={markIcons(key)}
                         active={computed(() => isMarkActive(editor, key))}
                         disabled={computed(() => !canToggleMark(editor, key))}
                         hidden={hiddenMark[key]}
@@ -176,7 +185,7 @@ export function TiptapToolbar(props: {
 
             <div class="btn-group" hidden={hiddenSuperSubScriptCode}>
                 {superSubScriptCode.map(key =>
-                    <TiptapButton title={markTexts[key]} icon={markIcons(key)}
+                    <TiptapButton title={markText(key)} icon={markIcons(key)}
                         active={computed(() => isMarkActive(editor, key))}
                         disabled={computed(() => !canToggleMark(editor, key))}
                         hidden={hiddenMark[key]}
@@ -184,9 +193,19 @@ export function TiptapToolbar(props: {
                 )}
             </div>
 
+            <div class="btn-group" hidden={hiddenLists}>
+                {lists.map(key =>
+                    <TiptapButton title={listText(key)} icon={htmlEditorIcons[key]}
+                        active={computed(() => isListActive(editor, key))}
+                        disabled={computed(() => !canToggleList(editor, key))}
+                        hidden={hiddenList[key]}
+                        onClick={() => toggleList(editor, key)} />
+                )}
+            </div>
+
             <div class="btn-group" hidden={hiddenAlignmentAll}>
                 {alignment.map(key =>
-                    <TiptapButton title={textAlignTexts[key]} icon={textAlignIcons(key)}
+                    <TiptapButton title={textAlignText(key)} icon={textAlignIcons(key)}
                         active={computed(() => isTextAlignActive(editor, key))}
                         disabled={computed(() => !canSetTextAlign(editor, key))}
                         hidden={key === "justify" ? hiddenJustify : hiddenLeftCenterRight}
@@ -201,9 +220,8 @@ export function TiptapToolbar(props: {
             </div>
 
             {/* todo add more buttons like below
-            <div class="btn-group" hidden={hidden.headings && hidden.blockquote && hidden.listOptions}>
+            <div class="btn-group" hidden={hidden.headings && hidden.blockquote}>
                 <TiptapButton title={HtmlContentEditorTexts.FormatTextAsHeading} icon={faIcon("heading")} hidden={hidden.headings || !isNodeInSchema("heading", editor)} />
-                <TiptapButton title={HtmlContentEditorTexts.ListOptions} icon={faIcon("list-ul")} hidden={hidden.listOptions || !isNodeInSchema("list", editor)} />
                 <TiptapButton title={HtmlContentEditorTexts.Blockquote} icon={faIcon("quote-right")} hidden={hidden.blockquote || !isNodeInSchema("blockquote", editor)} />
             </div>
             <div class="btn-group">
@@ -253,10 +271,10 @@ function isNodeTypeSelected(editor: TiptapEditor, types: string[] = []): boolean
 
 type UndoRedoAction = "undo" | "redo"
 
-const undoRedoTexts: Record<UndoRedoAction, string> = {
-    undo: HtmlContentEditorTexts.Undo,
-    redo: HtmlContentEditorTexts.Redo
-};
+// the texts are read when a toolbar is rendered, as the page may load the local texts after this script
+const undoRedoText = (key: UndoRedoAction): string => HtmlContentEditorTexts[({
+    undo: "Undo", redo: "Redo"
+} as const)[key]];
 
 const undoRedoIcons = (key: UndoRedoAction): string => htmlEditorIcons[key];
 
@@ -277,15 +295,10 @@ function execUndoRedo(editor: Editor, action: UndoRedoAction): boolean {
 
 type Mark = "bold" | "italic" | "strike" | "code" | "underline" | "superscript" | "subscript"
 
-const markTexts: Record<Mark, string> = {
-    bold: HtmlContentEditorTexts.Bold,
-    italic: HtmlContentEditorTexts.Italic,
-    strike: HtmlContentEditorTexts.StrikeThrough,
-    code: HtmlContentEditorTexts.InlineCode,
-    underline: HtmlContentEditorTexts.Underline,
-    superscript: HtmlContentEditorTexts.Superscript,
-    subscript: HtmlContentEditorTexts.Subscript
-};
+const markText = (key: Mark): string => HtmlContentEditorTexts[({
+    bold: "Bold", italic: "Italic", strike: "StrikeThrough", code: "InlineCode", underline: "Underline",
+    superscript: "Superscript", subscript: "Subscript"
+} as const)[key]];
 
 const markIcons = (key: Mark): string => htmlEditorIcons[key];
 
@@ -308,14 +321,38 @@ function showMark(editor: Editor, type: Mark): boolean {
     return isEditable(editor) && isMarkInSchema(type, editor);
 }
 
+type List = "bulletList" | "orderedList"
+
+const listText = (key: List): string => HtmlContentEditorTexts[({
+    bulletList: "UnorderedList", orderedList: "OrderedList"
+} as const)[key]];
+
+const listCommand = (key: List) => key === "bulletList" ? "toggleBulletList" : "toggleOrderedList";
+
+function canToggleList(editor: Editor, key: List): boolean {
+    if (!isEditable(editor) || !isNodeInSchema(key, editor) || isNodeTypeSelected(editor, ["image"])) return false;
+    return editor.can()[listCommand(key)]();
+}
+
+function isListActive(editor: Editor, key: List): boolean {
+    if (!isEditable(editor)) return false;
+    return editor.isActive(key);
+}
+
+function toggleList(editor: Editor, key: List): boolean {
+    if (!isEditable(editor) || !canToggleList(editor, key)) return false;
+    return editor.chain().focus()[listCommand(key)]().run();
+}
+
+function showList(editor: Editor, key: List): boolean {
+    return isEditable(editor) && isNodeInSchema(key, editor);
+}
+
 type TextAlign = "left" | "center" | "right" | "justify"
 
-const textAlignTexts: Record<TextAlign, string> = {
-    left: HtmlContentEditorTexts.AlignLeft,
-    center: HtmlContentEditorTexts.AlignCenter,
-    right: HtmlContentEditorTexts.AlignRight,
-    justify: HtmlContentEditorTexts.AlignJustify
-};
+const textAlignText = (key: TextAlign): string => HtmlContentEditorTexts[({
+    left: "AlignLeft", center: "AlignCenter", right: "AlignRight", justify: "AlignJustify"
+} as const)[key]];
 
 const textAlignIcons = (key: TextAlign): string => htmlEditorIcons[({
     left: "alignLeft", center: "alignCenter", right: "alignRight", justify: "alignJustify"

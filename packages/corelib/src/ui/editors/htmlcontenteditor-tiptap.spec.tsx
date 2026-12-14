@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { addLocalText, localText } from "../../base";
 import {
     defaultTiptapFileHandlerConfig,
     getAllTiptapExtensions,
@@ -106,6 +107,73 @@ describe("Tiptap content helpers", () => {
         expect(chain.toggleMark).toHaveBeenCalled();
         expect(chain.setTextAlign).toHaveBeenCalled();
         toolbar.remove();
+    });
+
+    function listEditor(nodes: string[], active?: string) {
+        const chain: any = {
+            focus: vi.fn().mockReturnThis(),
+            toggleBulletList: vi.fn().mockReturnThis(),
+            toggleOrderedList: vi.fn().mockReturnThis(),
+            run: vi.fn(() => true)
+        };
+        const editor: any = {
+            isEditable: true,
+            isActive: vi.fn((name: any) => name === active),
+            can: () => new Proxy({}, { get: () => () => true }),
+            chain: () => chain,
+            extensionManager: { extensions: [] },
+            on: vi.fn(),
+            schema: { spec: { marks: new Map(), nodes: new Map(nodes.map(x => [x, {}])) } },
+            state: { selection: { node: null, empty: true } }
+        };
+        return { chain, editor };
+    }
+
+    const iconButton = (toolbar: HTMLElement, icon: string) => toolbar.querySelector(`.${icon}`).closest("button");
+
+    it("toggles lists, and shows the one that is active", () => {
+        const { chain, editor } = listEditor(["bulletList", "orderedList"], "orderedList");
+        const toolbar = TiptapToolbar({ editor }) as HTMLElement;
+        const bullet = iconButton(toolbar, "fa-list-ul");
+        const ordered = iconButton(toolbar, "fa-list-ol");
+        expect(bullet.hidden).toBe(false);
+        expect(ordered.hidden).toBe(false);
+        expect(bullet.classList.contains("active")).toBe(false);
+        expect(ordered.classList.contains("active")).toBe(true);
+        bullet.click();
+        expect(chain.toggleBulletList).toHaveBeenCalledTimes(1);
+        expect(chain.toggleOrderedList).not.toHaveBeenCalled();
+        ordered.click();
+        expect(chain.toggleOrderedList).toHaveBeenCalledTimes(1);
+        expect(chain.run).toHaveBeenCalledTimes(2);
+    });
+
+    it("hides the list buttons with listOptions, and in an editor without lists", () => {
+        const all = TiptapToolbar({ editor: listEditor(["bulletList", "orderedList"]).editor, hidden: { listOptions: true } }) as HTMLElement;
+        const none = TiptapToolbar({ editor: listEditor([]).editor }) as HTMLElement;
+        for (const toolbar of [all, none]) {
+            expect(iconButton(toolbar, "fa-list-ul").hidden).toBe(true);
+            expect(iconButton(toolbar, "fa-list-ol").hidden).toBe(true);
+            expect(iconButton(toolbar, "fa-list-ul").parentElement.hidden).toBe(true);
+        }
+    });
+
+    it("reads the texts of the buttons when it is rendered, as they may be loaded after the script", () => {
+        const texts = {
+            "fa-undo": ["Undo", "Geri al"], "fa-bold": ["Bold", "Kalin"], "fa-list-ul": ["UnorderedList", "Liste"],
+            "fa-align-left": ["AlignLeft", "Sola hizala"]
+        };
+        const key = (x: string[]) => "Controls.HtmlContentEditor." + x[0];
+        const old = Object.values(texts).map(x => [key(x), localText(key(x))]);
+        Object.values(texts).forEach(x => addLocalText(key(x), x[1]));
+        try {
+            const toolbar = TiptapToolbar({ editor: listEditor(["bulletList"]).editor }) as HTMLElement;
+            for (const [icon, x] of Object.entries(texts))
+                expect(iconButton(toolbar, icon).title).toBe(x[1]);
+        }
+        finally {
+            old.forEach(([k, text]) => addLocalText(k, text));
+        }
     });
 
     it("guards toolbar commands for non-editable editors", () => {
