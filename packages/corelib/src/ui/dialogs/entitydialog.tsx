@@ -73,8 +73,8 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         /**
          * Whether the dialogs place their buttons like a modal with a header and a footer, also as a panel: the save
          * button, as a primary button, and a cancel button in the footer, the toolbar with the other buttons in the
-         * title bar, next to the title, and the delete button in the actions menu of the toolbar. A dialog can tell
-         * it for itself by overriding `useButtonPlacement`. Default is null, which is false.
+         * title bar, next to the title, and the duplicate and delete buttons in the actions menu of the toolbar. A
+         * dialog can tell it for itself by overriding `useButtonPlacement`. Default is null, which is false.
          */
         buttonPlacement: null as boolean,
         /**
@@ -1521,7 +1521,8 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         }
         if (this.useButtonPlacement?.()) {
             // save and apply changes are in the footer after a cancel button, save as the primary button, and
-            // delete is the last item of the actions menu
+            // duplicate and delete are in the actions menu, delete as the last item; a dialog that overrides this method
+            // can set the inActionsMenu of the duplicate button to false to have it in the title bar
             if (save) {
                 Object.assign(save, { placement: "footer", kind: "primary" } satisfies ToolButton);
                 const guard = !!this.useUnsavedChangesGuard?.();
@@ -1551,6 +1552,8 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
             apply && Object.assign(apply, { placement: "footer", kind: "outline" } satisfies ToolButton);
             const del = buttons.find(x => x.action === CommonActionKeys.Delete);
             del && Object.assign(del, { inActionsMenu: true, kind: "danger" } satisfies ToolButton);
+            const clone = buttons.find(x => x.action === CommonActionKeys.Clone);
+            clone && (clone.inActionsMenu = true);
         }
 
         if (!this.useSaveSplitButton?.())

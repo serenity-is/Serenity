@@ -65,6 +65,46 @@ describe("EntityDialog button placement", () => {
         dialog.destroy();
     });
 
+    it("has duplicate in the actions menu before delete, when the dialog shows it", async () => {
+        EntityDialog.defaultOptions.buttonPlacement = true;
+        const dialog = await new PlacedDialog({}).initAsync();
+        dialog.dialogOpen(true);
+        const item = (cls: string) => dialog.tb.domNode.querySelector<HTMLElement>(`.actions-menu-button .tool-item.${cls}`);
+        const isHidden = (el: HTMLElement) => el.hidden || el.parentElement.hidden;
+
+        // what loading a record does, which applies the visible of the buttons
+        dialog["updateInterface"]();
+        expect(dialog.tb.domNode.querySelector("div.tool-button.clone-button")).toBeNull();
+        expect(isHidden(item("clone-button"))).toBe(true);
+        expect(item("clone-button").compareDocumentPosition(item("delete-button")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+        dialog.tb.setActionHidden(CommonActionKeys.Clone, false);
+        expect(isHidden(item("clone-button"))).toBe(false);
+        // dialogs also show it by the button itself
+        expect(dialog["cloneButton"].getNode()).toBe(item("clone-button"));
+        dialog.destroy();
+    });
+
+    it("has duplicate in the title bar when the dialog says so, or without the placement", async () => {
+        class DuplicateDialog extends PlacedDialog {
+            protected override getToolbarButtons() {
+                const buttons = super.getToolbarButtons();
+                buttons.find(x => x.action === CommonActionKeys.Clone).inActionsMenu = false;
+                return buttons;
+            }
+        }
+
+        const classic = await new PlacedDialog({}).initAsync();
+        expect(classic.tb.domNode.querySelector("div.tool-button.clone-button")).not.toBeNull();
+        classic.destroy();
+
+        EntityDialog.defaultOptions.buttonPlacement = true;
+        const dialog = await new DuplicateDialog({}).initAsync();
+        expect(dialog.tb.domNode.querySelector("div.tool-button.clone-button")).not.toBeNull();
+        expect(dialog.tb.domNode.querySelector(".actions-menu-button .clone-button")).toBeNull();
+        dialog.destroy();
+    });
+
     it("places them in the header and footer of a modal as well", async () => {
         EntityDialog.defaultOptions.buttonPlacement = true;
         EntityDialog.defaultOptions.saveSplitButton = true;

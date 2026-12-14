@@ -39,6 +39,7 @@
 - Dashboard tables keep the column widths and the *Fit Columns to View* choice of each viewer, when the application sets `DataGrid.defaultPersistenceStorage`. *Reset All Settings* goes back to the ones of the dashboard (Pro.Dashboards).
 - Set `minFitWidth` of a column to keep `forceFitColumns` with `forceFitLimits` from shrinking it below that width, and use `setColumnBaseWidth` to set the width that fitting starts from (@serenity-is/sleekgrid).
 - `AutoColumnWidthMixin` has a `measureColumn` method, which returns the width the contents of a column need without changing it (Pro.Extensions).
+- The *Duplicate* button of dialogs is in the actions menu by default, like *Delete*, when `EntityDialog.defaultOptions.buttonPlacement` is on. Set its `inActionsMenu` to false in `getToolbarButtons` to keep it in the title bar (@serenity-is/corelib).
 
 ### Bugfixes
 - *Reset All Settings* no longer hides all the columns of dashboard tables and dataset previews, whose columns come with their rows (@serenity-is/corelib, Pro.Dashboards).
