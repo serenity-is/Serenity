@@ -1,10 +1,11 @@
 import { bindThis } from "@serenity-is/domwise";
 import { Config, Fluent, FormValidationTexts, nsSerenity, resolveUrl, sanitizeHtml, Validator } from "../../base";
+import { hideStyleAttributes } from "../../base/html-styles";
 import { IReadOnly, IStringValue } from "../../interfaces";
 import { LazyLoadHelper } from "../helpers/lazyloadhelper";
 import { EditorProps, EditorWidget } from "./editorwidget";
 import { defaultTiptapFileHandlerConfig, getAllTiptapExtensions, getTiptapContent, TiptapToolbar, type TiptapModule, type TiptapToolbarHiddenOption } from "./htmlcontenteditor-tiptap";
-import { createTiptapStyleReader, hideStyleAttributes, sanitizeHtmlWithStyles } from "./htmlcontenteditor-tiptap-style";
+import { createTiptapStyleReader, sanitizeHtmlWithStyles } from "./htmlcontenteditor-tiptap-style";
 
 /** The HTML editor provider to use. */
 export type HtmlContentEditorProvider = "ckeditor" | "tiptap";
@@ -112,7 +113,8 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
         if (HtmlContentEditor.tiptapModule && this.options.editorProvider === "tiptap") {
             Promise.resolve(typeof HtmlContentEditor.tiptapModule === "function" ?
                 HtmlContentEditor.tiptapModule() : HtmlContentEditor.tiptapModule).then((tiptap: TiptapModule) => {
-                    if (!tiptap?.Editor)
+                    // the widget might be destroyed while the module was loading
+                    if (!tiptap?.Editor || !this.domNode)
                         return;
 
                     this.tiptapElement = document.createElement('div');
@@ -139,6 +141,7 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
                         element: this.tiptapElement,
                         content: this.toTiptapContent(this.sanitize(value)),
                         extensions: extensions,
+                        editable: !this.get_readOnly(),
                         injectNonce: Config.cspNonce,
                         editorProps: {
                             transformPastedHTML: (html: string) => this.toTiptapContent(html),
@@ -155,8 +158,7 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
                     this.tiptapElement.prepend(toolbar);
 
                     this.tiptapEditor.on('update', () => {
-                        const html = getTiptapContent(this.tiptapEditor);
-                        textArea.value = this.sanitize(html);
+                        textArea.value = this.get_value();
                         Fluent.trigger(textArea, "change");
                     });
 
@@ -360,6 +362,10 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
             case "fileHandler":
                 return extension.configure(defaultTiptapFileHandlerConfig());
 
+            case "starterKit":
+                // a click on a link is to edit it, and links still open with a click while the editor is read only
+                return extension.configure({ link: { openOnClick: false } });
+
             case "textAlign":
                 return extension.configure({
                     types: ["paragraph", "heading"],
@@ -456,8 +462,10 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
         this.domNode.value = value;
 
         if (this.tiptapEditor) {
+            // it triggers a change, whose handlers should also get the value that is set
+            const loaded = this.loadedHtml = { value } as typeof this.loadedHtml;
             this.tiptapEditor.commands.setContent(this.toTiptapContent(value));
-            this.loadedHtml = { value, content: getTiptapContent(this.tiptapEditor) };
+            loaded.content = getTiptapContent(this.tiptapEditor);
             return;
         }
 

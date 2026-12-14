@@ -108,6 +108,21 @@ describe("tiptapLinkDialog", () => {
         expect(editor.commands.focus).toHaveBeenCalled();
     });
 
+    it("changes nothing when the editor becomes read only or is destroyed while it is open", () => {
+        for (const change of [{ isEditable: false }, { isDestroyed: true }]) {
+            for (const index of [0, 1]) {
+                const { calls, editor } = linkEditor({ href: "https://old.com" });
+                const { dialog, input, buttons } = open(editor);
+                Object.assign(editor, change);
+                input.value = "serenity.is";
+                buttons[index].click();
+                expect(dialog.result).toBe(["ok", "remove"][index]);
+                expect(calls).toEqual([]);
+                expect(editor.commands.focus).not.toHaveBeenCalled();
+            }
+        }
+    });
+
     it("stays open with an error for an address that is not valid, until it is edited", () => {
         const { calls, editor } = linkEditor();
         const { dialog, input, error, buttons } = open(editor);

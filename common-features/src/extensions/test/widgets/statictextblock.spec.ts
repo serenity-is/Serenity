@@ -20,6 +20,18 @@ describe("StaticTextBlock", () => {
         block.destroy();
     });
 
+    it("keeps the styles of formatted text in html, and replaces it when the value changes", () => {
+        const block = new StaticTextBlock({ isHtml: true } as any);
+        expect(block.domNode.childNodes.length).toBe(0);
+        for (const align of ["center", "right"]) {
+            block.setEditValue({ Value: `<p style="text-align: ${align}; position: fixed">a</p>` }, { name: "Value" } as any);
+            expect(block.domNode.children.length).toBe(1);
+            const style = (block.domNode.firstElementChild as HTMLElement).style;
+            expect([style.textAlign, style.position]).toEqual([align, ""]);
+        }
+        block.destroy();
+    });
+
     it("resolves local text when isLocalText is set", () => {
         const block = new StaticTextBlock({ text: "Some.Key", isLocalText: true } as any);
         expect(block.domNode.textContent).toBe("Some.Key");

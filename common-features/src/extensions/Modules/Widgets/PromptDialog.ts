@@ -1,4 +1,4 @@
-import { Attributes, Dialog, DialogTexts, PropertyDialog, nowOrThen, Widget, WidgetProps, cancelDialogButton, getTypeFullName, getWidgetFrom, okDialogButton, sanitizeHtml, toggleClass, type DialogOptions, type RenderableContent } from "@serenity-is/corelib";
+import { Attributes, Dialog, DialogTexts, PropertyDialog, nowOrThen, Widget, WidgetProps, cancelDialogButton, getTypeFullName, getWidgetFrom, okDialogButton, sanitizeHtmlToFragment, toggleClass, type DialogOptions, type RenderableContent } from "@serenity-is/corelib";
 import { nsExtensions } from "../ServerTypes/Namespaces";
 
 export interface PromptDialogOptions {
@@ -60,7 +60,7 @@ export class PromptDialog<P extends PromptDialogOptions = PromptDialogOptions> e
             this.byId("PropertyGrid").prepend(msg);
             if ((this.options as any).isHtml &&
                 typeof this.options.message === "string")
-                msg.innerHTML = sanitizeHtml(this.options.message);
+                msg.append(sanitizeHtmlToFragment(this.options.message));
             else
                 msg.append(this.options.message ?? "");
         }

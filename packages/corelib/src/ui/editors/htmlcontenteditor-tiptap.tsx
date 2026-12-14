@@ -134,6 +134,15 @@ export function TiptapToolbar(props: {
 
     editor.on('transaction', update);
 
+    // there is no transaction when it becomes read only or editable
+    let editable = isEditable(editor);
+    editor.on('update', () => {
+        if (editable !== isEditable(editor)) {
+            editable = !editable;
+            update();
+        }
+    });
+
     const boldItalicUnderlineStrike = (["bold", "italic", "underline", "strike"] as Mark[]);
     const superSubScriptCode = (["superscript", "subscript", "code"] as Mark[]);
     const lists = (["bulletList", "orderedList"] as List[]);
@@ -395,12 +404,15 @@ function showTextAlign(editor: TiptapEditor): boolean {
     return isEditable(editor) && isExtensionAvailable(editor, "textAlign");
 }
 
+/** Whether a node without any content is empty, like a paragraph, and not something to see, like an image or a line. */
+const isEmptyNode = (node: any): boolean => !node.content &&
+    (!node.type || ["doc", "paragraph", "heading", "codeBlock"].includes(node.type));
+
 export function isTiptapContentEmpty(content: any): boolean {
-    if (content === null) return true;
+    if (content == null) return true;
     if (typeof content === 'string') return content === '';
     if (Array.isArray(content)) return content.every(item => isTiptapContentEmpty(item));
-    if (!content.content) return true;
-    return content.content.every((item: any) => !item.content);
+    return content.content ? content.content.every(isEmptyNode) : isEmptyNode(content);
 }
 
 export function getTiptapContent(editor: TiptapEditor): string {

@@ -24,6 +24,16 @@ describe("NotesEditor", () => {
         editor.destroy();
     });
 
+    it("shows the formatted text of the notes, without what is not safe", async () => {
+        const editor = await new NotesEditor({}).initAsync();
+        editor.value = [{ Text: `<p style="text-align: center">a <em>b</em><script>c</script></p>` }, { Text: "plain" }, {}];
+        const texts = Array.from(editor.domNode.querySelectorAll<HTMLElement>(".note-text"));
+        expect(texts.map(x => x.textContent)).toEqual(["a b", "plain", ""]);
+        expect(texts[0].querySelector("em").textContent).toBe("b");
+        expect(texts[0].querySelector("p").style.textAlign).toBe("center");
+        editor.destroy();
+    });
+
     it("reads and writes edit values through property items", async () => {
         const editor = await new NotesEditor({}).initAsync();
         editor.value = [];

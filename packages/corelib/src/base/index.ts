@@ -9,6 +9,7 @@ export * from "./errorhandling";
 export * from "./fluent";
 export * from "./formatting";
 export * from "./html";
+export * from "./html-fragment";
 export * from "./icons";
 export * from "./localtext";
 export * from "./lookup";

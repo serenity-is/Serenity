@@ -1143,6 +1143,9 @@ export declare const htmlEditorIcons: {
     underline: string;
     superscript: string;
     subscript: string;
+    bulletList: string;
+    orderedList: string;
+    link: string;
     alignLeft: string;
     alignCenter: string;
     alignRight: string;
@@ -3010,6 +3013,18 @@ export declare function parseDate(s: string, dateOrder?: string): Date;
  * @returns An array of substrings split by `"/"`, `"."`, `"-"`, or `"\"` (whichever appears first), or a single-element array when none of those separators is present.
  */
 export declare function splitDateString(s: string): string[];
+/**
+ * Sanitizes an HTML string with {@link sanitizeHtml}, and returns its content as a fragment that can be appended to the
+ * page, returned from a formatter, or used as a child in JSX. Use it to show HTML written by users, e.g. with an HTML editor.
+ *
+ * Unlike setting the result of `sanitizeHtml` as `innerHTML`, inline styles also work under a content security policy that
+ * blocks them, and don't log errors, as they are set by script. Only the styles of formatted text are kept, e.g. colors,
+ * alignment, fonts, margins and borders, but not `position`. The content of `style` elements is removed. Wide content can
+ * still overflow, so set `overflow` for its container where that matters.
+ * @param dirtyHtml - Untrusted HTML markup. The fragment is empty if it is null or empty.
+ * @returns A new fragment. Like any other fragment, it is empty after it is appended to an element.
+ */
+export declare function sanitizeHtmlToFragment(dirtyHtml: string): DocumentFragment;
 /**
  * Adds one or more entries to the global localization table.
  * @param obj - Either a single key (string) whose value is `pre`, or a nested object map where leaf string values are stored under dot-joined keys (recursively). Pass `null`/`undefined`/empty to no-op.
@@ -17239,6 +17254,13 @@ export declare class HtmlContentEditor<P extends HtmlContentEditorOptions = Html
     static tiptapModule: TiptapModule | (() => (TiptapModule | Promise<TiptapModule>));
     private tiptapEditor;
     private tiptapElement;
+    /** Whether the style attributes are hidden from the parser of tiptap, see createTiptapStyleReader. */
+    private tiptapHidesStyles;
+    /**
+     * The value last loaded into the rich text editor, and what the editor returned for it, which is often not the same
+     * HTML, e.g. CKEditor adds a line break to its end. The content is not set until the editor has loaded the value.
+     */
+    private loadedHtml;
     static createDefaultElement(): HTMLTextAreaElement;
     /** Default editor provider. */
     static defaultEditorProvider: HtmlContentEditorProvider;
@@ -17254,6 +17276,12 @@ export declare class HtmlContentEditor<P extends HtmlContentEditorOptions = Html
      * @param x - The CKEditor event.
      */
     protected handleCKInstanceReady(x: any): void;
+    /**
+     * Loads a value into CKEditor, and keeps what the editor returns for it, see `loadedHtml`. CKEditor loads the data
+     * asynchronously, and shows the first one when it is set again at once, so a value that is set while another one
+     * is loading waits for it.
+     */
+    private setCKEditorData;
     /**
      * Handles the CKEditor change event.
      * @param e - The CKEditor event.
@@ -17282,6 +17310,9 @@ export declare class HtmlContentEditor<P extends HtmlContentEditorOptions = Html
      * @returns The CKEditor instance.
      */
     protected getCKEditorInstance(): any;
+    private sanitize;
+    /** The HTML as it is given to the parser of tiptap. */
+    private toTiptapContent;
     /**
      * Configures a Tiptap extension.
      * @param extension - The extension to configure.
@@ -17311,8 +17342,11 @@ export declare class HtmlContentEditor<P extends HtmlContentEditorOptions = Html
      * Cleans up the editor instance.
      */
     destroy(): void;
+    /** Returns the HTML that is in the rich text editor now, or in the textarea until the editor is ready. */
+    private getCurrentHtml;
     /**
-     * Returns the current HTML value.
+     * Returns the current HTML value. It is the value that was set, and not the one the rich text editor makes of it,
+     * until the content is edited, so that a form that is only opened has no changes.
      * @returns The HTML value.
      */
     get_value(): string;

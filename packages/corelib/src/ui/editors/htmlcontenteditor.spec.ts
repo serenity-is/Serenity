@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Validator } from "../../base";
 import { HtmlContentEditor, HtmlNoteContentEditor, HtmlReportContentEditor } from "./htmlcontenteditor";
 
@@ -643,5 +643,116 @@ describe("HtmlContentEditor value of content that is not edited", () => {
         finally {
             HtmlContentEditor.tiptapModule = previousModule;
         }
+    });
+
+    describe("with a Tiptap that works like the real one", () => {
+        let previousModule: any;
+        let load: () => void;
+        let tiptap: any;
+        let textarea: HTMLTextAreaElement;
+
+        beforeEach(() => {
+            previousModule = HtmlContentEditor.tiptapModule;
+            tiptap = null;
+            const module = {
+                Editor: function (this: any, options: any) {
+                    tiptap = this;
+                    const handlers: (() => void)[] = [];
+                    const emit = () => handlers.forEach(x => x());
+                    this.options = options;
+                    this.html = options.content;
+                    this.edit = (html: string) => { this.html = html; emit(); };
+                    this.commands = { setContent: (html: string) => this.edit(html.replace(/b>/g, "strong>")) };
+                    Object.defineProperty(this, "isEditable", { get: () => options.editable !== false });
+                    this.setEditable = (value: boolean) => { options.editable = value; emit(); };
+                    this.getHTML = () => this.html || "<p></p>";
+                    this.getJSON = () => ({ type: "doc", content: [/<img/.test(this.html) ? { type: "image" } : /\w<\//.test(this.html) ? { type: "paragraph", content: [{}] } : { type: "paragraph" }] });
+                    this.on = (name: string, handler: () => void) => name === "update" && handlers.push(handler);
+                    this.destroy = vi.fn();
+                }
+            };
+            HtmlContentEditor.tiptapModule = (() => new Promise(resolve => load = () => resolve(module))) as any;
+            textarea = document.body.appendChild(document.createElement("textarea"));
+        });
+
+        afterEach(() => {
+            HtmlContentEditor.tiptapModule = previousModule;
+            textarea.remove();
+        });
+
+        const create = () => new TestHtmlContentEditor({ element: textarea, editorProvider: "tiptap" }) as HtmlContentEditor;
+
+        it("is read only when that is set before Tiptap is loaded", async () => {
+            const editor = create();
+            editor.set_readOnly(true);
+            load();
+            await vi.waitFor(() => expect(tiptap).not.toBeNull());
+            expect(tiptap.isEditable).toBe(false);
+            editor.set_readOnly(false);
+            expect(tiptap.isEditable).toBe(true);
+            editor.destroy();
+        });
+
+        it("does nothing when it is destroyed before Tiptap is loaded", async () => {
+            const editor = create();
+            editor.destroy();
+            textarea.remove();
+            const inserted = vi.spyOn(document, "createElement");
+            try {
+                load();
+                await new Promise(resolve => setTimeout(resolve));
+                expect(tiptap).toBeNull();
+                expect(inserted).not.toHaveBeenCalled();
+            }
+            finally {
+                inserted.mockRestore();
+            }
+        });
+
+        it("returns the value that is set to the handlers of the change it triggers", async () => {
+            const editor = create();
+            load();
+            await vi.waitFor(() => expect(textarea.dataset.editorProvider).toBe("tiptap"));
+            const values: string[] = [];
+            textarea.addEventListener("change", () => values.push(editor.value, textarea.value));
+            editor.value = "<p><b>New</b></p>";
+            expect(values).toEqual(["<p><b>New</b></p>", "<p><b>New</b></p>"]);
+            expect(editor.value).toBe("<p><b>New</b></p>");
+            tiptap.edit("<p><strong>Newer</strong></p>");
+            expect(values.slice(2)).toEqual(["<p><strong>Newer</strong></p>", "<p><strong>Newer</strong></p>"]);
+            editor.destroy();
+        });
+
+        it("keeps the last value when a change handler sets another one", async () => {
+            const editor = create();
+            load();
+            await vi.waitFor(() => expect(textarea.dataset.editorProvider).toBe("tiptap"));
+            textarea.addEventListener("change", () => editor.value = "<p><b>second</b></p>", { once: true });
+            editor.value = "<p><b>first</b></p>";
+            expect(editor.value).toBe("<p><b>second</b></p>");
+            tiptap.edit("<p>edited</p>");
+            expect(editor.value).toBe("<p>edited</p>");
+            editor.destroy();
+        });
+
+        it("returns an empty value when the only image is deleted", async () => {
+            const editor = create();
+            load();
+            await vi.waitFor(() => expect(textarea.dataset.editorProvider).toBe("tiptap"));
+            editor.value = `<img src="/a.png">`;
+            expect(editor.value).toBe(`<img src="/a.png">`);
+            tiptap.edit("<p></p>");
+            expect(editor.value).toBe("");
+            tiptap.edit(`<img src="/b.png">`);
+            expect(editor.value).toBe(`<img src="/b.png">`);
+            editor.destroy();
+        });
+    });
+
+    it("does not open the links of the full Tiptap editor with a click", () => {
+        const editor: any = Object.create(HtmlContentEditor.prototype);
+        const configure = vi.fn();
+        editor.configureTiptapExtension({ name: "starterKit", configure });
+        expect(configure).toHaveBeenCalledWith({ link: { openOnClick: false } });
     });
 });

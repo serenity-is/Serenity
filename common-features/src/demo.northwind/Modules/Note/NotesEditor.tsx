@@ -1,4 +1,4 @@
-import { Authorization, EditorWidget, IGetEditValue, ISetEditValue, PropertyItem, Toolbar, confirmDialog, formatDate, formatISODateTimeUTC, sanitizeHtml } from "@serenity-is/corelib";
+import { Authorization, EditorWidget, IGetEditValue, ISetEditValue, PropertyItem, Toolbar, confirmDialog, formatDate, formatISODateTimeUTC, sanitizeHtmlToFragment } from "@serenity-is/corelib";
 import { NoteRow } from "../ServerTypes/Demo";
 import { nsDemoNorthwind } from "../ServerTypes/Namespaces";
 import { NoteDialog } from "./NoteDialog";
@@ -34,7 +34,7 @@ export class NotesEditor<P = {}> extends EditorWidget<P>
         const boundThis = bindThis(this);
         this.noteList.append(<>{(this.items || []).map((item, index) => 
             <li>
-                <div class="note-text" dangerouslySetInnerHTML={{ __html: sanitizeHtml(item.Text ?? '') }}></div>
+                <div class="note-text">{sanitizeHtmlToFragment(item.Text)}</div>
                 <a href="#" class="note-date" data-index={index} onClick={boundThis.editClick}>
                     {item.InsertUserDisplayName + ' - ' + formatDate(item.InsertDate, 'g')}
                 </a>

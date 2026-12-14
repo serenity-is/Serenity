@@ -52,13 +52,18 @@ export function tiptapLinkDialog(editor: any): Dialog {
         error.textContent = show ? FormValidationTexts.Url : "";
     };
 
+    // the editor can become read only, or be destroyed while the dialog is open
+    const canEdit = () => !editor.isDestroyed && editor.isEditable;
+
     const remove = () => {
-        editor.chain().focus().extendMarkRange("link").unsetLink().run();
+        canEdit() && editor.chain().focus().extendMarkRange("link").unsetLink().run();
     };
 
     const buttons: DialogButton[] = [okDialogButton({
         cssClass: "btn-primary",
         click: () => {
+            if (!canEdit())
+                return;
             if (!input.value.trim()) {
                 active && remove();
                 return;
@@ -86,8 +91,7 @@ export function tiptapLinkDialog(editor: any): Dialog {
             input.select();
         },
         onClose: () => {
-            if (!editor.isDestroyed)
-                editor.commands.focus();
+            canEdit() && editor.commands.focus();
         }
     });
 

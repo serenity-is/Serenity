@@ -22,6 +22,7 @@
 - Start an environment variable with the project name, e.g. `StartSharp_SmtpSettings__Host`, to set a value only for that application. It overrides `appsettings.machine.json`, unlike the ones without the prefix (StartSharp, Serene).
 - `HtmlContentEditor` with Tiptap has buttons for links and for bullet and numbered lists. Return `link: true` or `listOptions: true` from `getTiptapToolbarHidden` to hide them (@serenity-is/corelib).
 - Use the new `Committed` event of `WrappedTransaction` to do something after a transaction commits when you only have its connection, e.g. in another database. With a unit of work, keep using `OnCommit` (Serenity.Net.Services).
+- Use the new `sanitizeHtmlToFragment` function to show HTML written by users, e.g. in a formatter or JSX. Unlike `innerHTML`, text alignment and other inline styles also work under a content security policy that blocks them. `StaticTextBlock` and `PromptDialog` use it for their HTML texts, so use CSS classes there for layout styles like `position` or `gap` (@serenity-is/corelib, Serenity.Extensions).
 - The new *HTML Editors* page under *UI Elements / Editors* shows the HTML editors with Tiptap side by side with their HTML (Advanced Samples).
 
 ### Bugfixes
@@ -30,6 +31,9 @@
 - The average of a whole number field in the footers and groups of a grid has decimals on SQL Server and Firebird. It was cut to a whole number, e.g. 23 instead of 23.8 (Pro.Extensions).
 - Dialogs with an `HtmlContentEditor` no longer warn about unsaved changes when nothing is edited. The editor returns the value it was given until its content is edited, with both CKEditor and Tiptap (@serenity-is/corelib).
 - `HtmlContentEditor` with Tiptap keeps the saved text alignment under a content security policy that blocks inline styles, like the one of StartSharp. It was lost on the next edit. It also no longer logs errors in the console for style attributes (@serenity-is/corelib).
+- `HtmlContentEditor` with Tiptap saves a text that has only an image or a horizontal line. It was saved as empty (@serenity-is/corelib).
+- `HtmlContentEditor` with Tiptap is read only when that is set before Tiptap is loaded, and hides its toolbar buttons then. It stayed editable (@serenity-is/corelib).
+- A click on a link in `HtmlContentEditor` with Tiptap no longer opens it while you edit. Links still open in a read only editor (@serenity-is/corelib).
 - The toolbar buttons of `HtmlContentEditor` with Tiptap show their texts in layouts that load the local texts after corelib. They showed keys like `Controls.HtmlContentEditor.Bold` (@serenity-is/corelib).
 - `HtmlContentEditor` with CKEditor shows the last value when it is set twice in a row, e.g. in `afterLoadEntity`. It showed the first one (@serenity-is/corelib).
 - AI translation translates each text in the Localizations tab of dialogs. It repeated the translation of the first text for 3 hours, unless `UseStructuredOutput` was on (Pro.Extensions).

@@ -23,8 +23,10 @@ describe("PromptDialog options and value", () => {
     });
 
     it("renders an html message when isHtml is set", async () => {
-        const dlg = await new PromptDialog({ required: false, message: "<b>Hi</b>", isHtml: true, validateValue: () => true } as any).initAsync();
-        expect(dlg.domNode.querySelector(".message").innerHTML).toBe("<b>Hi</b>");
+        const dlg = await new PromptDialog({ required: false, message: `<b style="color: red">Hi</b>`, isHtml: true, validateValue: () => true } as any).initAsync();
+        const message = dlg.domNode.querySelector<HTMLElement>(".message > b");
+        expect(message.textContent).toBe("Hi");
+        expect(message.style.color).toBe("red");
         dlg.destroy();
     });
 

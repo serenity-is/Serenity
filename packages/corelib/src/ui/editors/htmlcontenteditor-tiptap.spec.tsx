@@ -15,7 +15,15 @@ describe("Tiptap content helpers", () => {
         expect(isTiptapContentEmpty([])).toBe(true);
         expect(isTiptapContentEmpty([{ type: "paragraph" }])).toBe(true);
         expect(isTiptapContentEmpty({ content: [{ type: "paragraph" }] })).toBe(true);
+        expect(isTiptapContentEmpty({ type: "doc", content: [{ type: "heading" }, { type: "paragraph" }] })).toBe(true);
         expect(isTiptapContentEmpty({ content: [{ content: [{ text: "value" }] }] })).toBe(false);
+    });
+
+    it("does not see images and lines as empty", () => {
+        for (const type of ["image", "horizontalRule"]) {
+            expect(isTiptapContentEmpty({ type: "doc", content: [{ type }, { type: "paragraph" }] })).toBe(false);
+            expect(isTiptapContentEmpty([{ type }])).toBe(false);
+        }
     });
 
     it("returns empty or serialized Tiptap content", () => {
@@ -130,6 +138,19 @@ describe("Tiptap content helpers", () => {
     }
 
     const iconButton = (toolbar: HTMLElement, icon: string) => toolbar.querySelector(`.${icon}`).closest("button");
+
+    it("hides and shows the buttons when the editor becomes read only or editable", () => {
+        const { editor } = listEditor(["bulletList", "orderedList"]);
+        const toolbar = TiptapToolbar({ editor }) as HTMLElement;
+        const update = editor.on.mock.calls.find((x: any[]) => x[0] === "update")[1];
+        const bullet = iconButton(toolbar, "fa-list-ul");
+        expect(bullet.hidden).toBe(false);
+        for (const editable of [false, true]) {
+            editor.isEditable = editable;
+            update();
+            expect(bullet.hidden).toBe(!editable);
+        }
+    });
 
     it("toggles lists, and shows the one that is active", () => {
         const { chain, editor } = listEditor(["bulletList", "orderedList"], "orderedList");
