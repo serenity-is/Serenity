@@ -64,6 +64,15 @@ describe("DataGrid.resetSettings", () => {
         grid.destroy();
     });
 
+    it("keeps the columns of a grid that had none when its initial settings were taken", async () => {
+        const grid = await new FilterGrid({ storage: createStorage(null), element: document.body.appendChild(document.createElement("div")) } as any).initAsync();
+        grid["initialSettings"] = { ...grid.initialSettings, columns: [] };
+        vi.spyOn(grid, "refresh").mockImplementation(() => { });
+        grid.resetSettings();
+        expect(grid.sleekGrid.getColumns().map(x => x.id)).toEqual(["Name", "City"]);
+        grid.destroy();
+    });
+
     it("is not restored again the next time, as the deleted settings are not read back", async () => {
         const storage = createStorage({ quickFilters: { Name: "saved" } });
         (await new FilterGrid({ storage, element: document.body.appendChild(document.createElement("div")) } as any).initAsync()).resetSettings();

@@ -271,7 +271,8 @@ function columnMaxWidth(c: Column): number {
  * instead of their current widths, so fitting again does not drift. A column whose width changed since it was
  * last fitted takes that width as its new base. Columns that are not resizable, that the user resized
  * (`fitFixed`) or that are `pinned` keep their widths. The others shrink in proportion to how much they may
- * shrink, and grow in proportion to their base widths, each between its floor and its cap.
+ * shrink, and grow in proportion to their base widths, each between its floor and its cap. The floor is the one
+ * of the limits or the `minFitWidth` of the column, whichever is larger.
  * @param cols - Columns to fit (mutated in place via `.width`, `.baseWidth`, `.fittedWidth`).
  * @param availWidth - Available width to fit into.
  * @param absoluteColMinWidth - Global minimum column width.
@@ -302,7 +303,7 @@ export function fitColumnsWithLimits(cols: Column[], availWidth: number, absolut
             const colMin = columnMinWidth(c, absoluteColMinWidth);
             const colMax = columnMaxWidth(c);
             b = Math.max(colMin, Math.min(colMax, b));
-            lo[i] = Math.max(colMin, Math.min(b, Math.ceil(Math.max((limits.minRatio ?? 0) * b, limits.minWidth ?? 0))));
+            lo[i] = Math.max(colMin, Math.min(b, Math.ceil(Math.max((limits.minRatio ?? 0) * b, limits.minWidth ?? 0, c.minFitWidth ?? 0))));
             hi[i] = Math.min(colMax, Math.max(b, Math.floor(Math.min((limits.maxRatio ?? Infinity) * b, limits.maxWidth ?? Infinity))));
         }
         base[i] = widths[i] = b;

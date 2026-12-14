@@ -767,9 +767,38 @@ export function ToolbarButton(tb: ToolButtonProps): HTMLElement {
 }
 
 /**
+ * Makes a button one that the keyboard can reach and press; a menu, a toggle button and the others that have parts of
+ * their own already are, except the main part of a split button.
+ */
+function makeTabStop(button: HTMLElement, tb: ToolButtonProps): void {
+    const type = toolButtonType(tb);
+    if (type !== "button" && type !== "split")
+        return;
+    const target = type === "split" ? button.firstElementChild as HTMLElement : button;
+    target.tabIndex = 0;
+    target.setAttribute("role", "button");
+    if (!tb.title && tb.hint)
+        target.setAttribute("aria-label", tb.hint);
+    const showDisabled = () => button.classList.contains("disabled") ? target.setAttribute("aria-disabled", "true") : target.removeAttribute("aria-disabled");
+    showDisabled();
+    Fluent.on(button, "updateInterface", showDisabled);
+    target.addEventListener("keydown", e => {
+        if (e.target === target && (e.key === "Enter" || e.key === " ")) {
+            e.preventDefault();
+            target.click();
+        }
+    });
+}
+
+/**
  * Options for configuring a {@link Toolbar}.
  */
 export interface ToolbarOptions {
+    /**
+     * Whether the Tab key goes to the buttons, and Enter and Space press them, e.g. for the actions at the top of a page.
+     * It is off by default, so that Tab goes from a field of a dialog to the next one, and the buttons have hotkeys.
+     */
+    tabStops?: boolean;
     /** The buttons to render in the toolbar. */
     buttons?: ToolButton[];
     /** Optional default context element for hotkey bindings. */
@@ -970,6 +999,7 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
         }
 
         const button = ToolbarButton(tb);
+        this.options.tabStops && makeTabStop(button, tb);
         (this.buttonDefs ??= new WeakMap()).set(button, tb);
         // a button whose action is hidden or disabled already starts so
         this.applyActionStates(button);

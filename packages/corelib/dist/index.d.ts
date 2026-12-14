@@ -9509,6 +9509,11 @@ export declare function ToolbarButton(tb: ToolButtonProps): HTMLElement;
  * Options for configuring a {@link Toolbar}.
  */
 export interface ToolbarOptions {
+    /**
+     * Whether the Tab key goes to the buttons, and Enter and Space press them, e.g. for the actions at the top of a page.
+     * It is off by default, so that Tab goes from a field of a dialog to the next one, and the buttons have hotkeys.
+     */
+    tabStops?: boolean;
     /** The buttons to render in the toolbar. */
     buttons?: ToolButton[];
     /** Optional default context element for hotkey bindings. */

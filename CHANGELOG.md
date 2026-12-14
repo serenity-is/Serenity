@@ -24,8 +24,25 @@
 - Use the new `Committed` event of `WrappedTransaction` to do something after a transaction commits when you only have its connection, e.g. in another database. With a unit of work, keep using `OnCommit` (Serenity.Net.Services).
 - Use the new `sanitizeHtmlToFragment` function to show HTML written by users, e.g. in a formatter or JSX. Unlike `innerHTML`, text alignment and other inline styles also work under a content security policy that blocks them. `StaticTextBlock` and `PromptDialog` use it for their HTML texts, so use CSS classes there for layout styles like `position` or `gap` (@serenity-is/corelib, Serenity.Extensions).
 - The new *HTML Editors* page under *UI Elements / Editors* shows the HTML editors with Tiptap side by side with their HTML (Advanced Samples).
+- **[Breaking Change]** The Meeting and Work Log modules are in the new `Serenity.Pro.Apps` package, and `Serenity.Pro.Meeting` and `Serenity.Pro.WorkLog` are no longer published. Reference the new one, and import from `@serenity-is/pro.apps`. The database doesn't change (Pro.Apps).
+- Turn off a module of `Serenity.Pro.Apps` with `Organization`, `Meeting` or `WorkLog` under `FeatureToggles` in `appsettings.json`. Do this if you only used one of the old packages, or the other module adds its menu and tables (Pro.Apps).
+- **[Breaking Change]** `PermissionKeys` of the Work Log module is renamed to `WorkLogPermissionKeys`, in C# and TypeScript, as the Meeting module has one too. The permission keys are the same (Pro.Apps).
+- The Meeting module has a new page with the upcoming and past meetings by day, and a page for each meeting with its agenda, minutes, decisions, action items and attendees, which you edit in place. `MeetingGrid` and `MeetingDialog` are still exported (Pro.Apps).
+- Meetings can be private, so only the people in them and the users with `Meeting:Management` see them, with their notes, files and history. A meeting type can make its meetings private, or need a permission or a role to see or edit them (Pro.Apps).
+- Attendees reply to meeting invitations, and meetings can be cancelled with a reason and restored. You get a warning when a person or a location is already in another meeting at the same time (Pro.Apps).
+- Choose who can edit the meetings of others with `EditPermission` in the Meetings group of the Settings page, or in the `DbSettings:Meeting` section. Everybody who sees a meeting can edit it when it is empty, as before (Pro.Apps).
+- Try the Meeting module with 24 sample meetings around today. Add the `sample:Meeting` tag to the migration tags in `DataMigrations.cs` to get them, preferably in a test database (Pro.Apps, StartSharp).
+- **[Breaking Change]** `MeetingListHandler` and `IMeetingListHandler` use the new `MeetingListRequest`, and the attendees, agenda and decisions of a meeting follow the rules of the meeting in all services. A migration adds the new columns (Pro.Apps).
+- `RecordPageParts` draws the tabs, with the ones of the dialog addons, and the actions of the page of a record, like in the users and roles pages. `AsUserIdType` also works in `Alter.Table(...).AddColumn(...)` (Pro.Extensions, Serenity.Extensions).
+- Tables in dashboards size their columns from their contents, and shrink them to what their values need, so a table with a few narrow columns no longer scrolls. *Keep Column Widths* still turns fitting off (Pro.Dashboards).
+- Resize a column of a dashboard table while designing, or set its new `Width`, to keep it at that width. *Auto Size All Columns* clears the widths again (Pro.Dashboards).
+- Dashboard tables keep the column widths and the *Fit Columns to View* choice of each viewer, when the application sets `DataGrid.defaultPersistenceStorage`. *Reset All Settings* goes back to the ones of the dashboard (Pro.Dashboards).
+- Set `minFitWidth` of a column to keep `forceFitColumns` with `forceFitLimits` from shrinking it below that width, and use `setColumnBaseWidth` to set the width that fitting starts from (@serenity-is/sleekgrid).
+- `AutoColumnWidthMixin` has a `measureColumn` method, which returns the width the contents of a column need without changing it (Pro.Extensions).
 
 ### Bugfixes
+- *Reset All Settings* no longer hides all the columns of dashboard tables and dataset previews, whose columns come with their rows (@serenity-is/corelib, Pro.Dashboards).
+- Grids whose quick filters move beside the quick search fill their height again. They left an empty strip under the last row until the window was resized (Pro.Extensions).
 - `RazorEmailMessageRenderer` renders views outside a request, e.g. in a background job. It failed with "Cannot resolve scoped service" (Serenity.Extensions).
 - Pinned date range filters of a grid are not wider than the grid on phones, e.g. in a tab of a dialog (Pro.Extensions).
 - The average of a whole number field in the footers and groups of a grid has decimals on SQL Server and Firebird. It was cut to a whole number, e.g. 23 instead of 23.8 (Pro.Extensions).

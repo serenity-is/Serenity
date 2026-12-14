@@ -305,7 +305,8 @@ export function restoreSettingsFrom(this: void, opt: {
     let columnLayoutReset = false;
     let columnWidthsRestored = false;
 
-    if (settings.columns != null) {
+    // settings taken before the grid had any columns, e.g. when they come with its rows, would hide all of them
+    if (settings.columns?.length) {
 
         const revisionMismatch = (opt.columnsRevision || 0) > 0 &&
             opt.columnsRevision !== (settings.columnsRevision || 0);

@@ -2383,6 +2383,11 @@ export interface Column<TItem = any> {
     fittedWidth?: number;
     /** Whether the user resized the column, so fitting with `forceFitLimits` keeps its width; managed internally. */
     fitFixed?: boolean;
+    /**
+     * Width in pixels that fitting with `forceFitLimits` does not shrink this column below, on top of the limits of the
+     * grid, e.g. the width its values need. Unlike `minWidth`, the user can still make the column narrower.
+     */
+    minFitWidth?: number;
     /** Extra field names the column depends on (besides `field`), used for dirty tracking. */
     referencedFields?: string[];
     /** When `true`, cells are re-rendered on column resize. */
@@ -2511,6 +2516,16 @@ export declare const gridBreakpoints: Record<GridBreakpoint, number>;
  * @param column - The column.
  */
 export declare function getColumnBaseWidth(column: Column): number;
+/**
+ * Sets the width of a column so that fitting with `forceFitLimits` starts from it, also when the column had just that
+ * width from the last fitting. Call `columnsResized` of the grid after setting the widths.
+ * @param column - The column.
+ * @param width - The width in pixels.
+ * @param opt.fixed - Whether fitting keeps the width, like the one of a column the user resized, `false` by default.
+ */
+export declare function setColumnBaseWidth(column: Column, width: number, opt?: {
+    fixed?: boolean;
+}): void;
 /**
  * Returns the limits of fitting the columns that a `forceFitLimits` option gives, or `null` for none, when it is
  * `"none"` or empty, which fits the columns the classic way.

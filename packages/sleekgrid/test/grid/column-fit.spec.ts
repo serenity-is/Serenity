@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getColumnBaseWidth, gridDefaults, resolveForceFitLimits, resolveMinGridWidth, type Column } from "../../src/core";
+import { getColumnBaseWidth, gridDefaults, resolveForceFitLimits, resolveMinGridWidth, setColumnBaseWidth, type Column } from "../../src/core";
 import { fitColumnsWithLimits, setupColumnResize } from "../../src/grid/column-resizing";
 import { SleekGrid } from "../../src/grid/sleekgrid";
 
@@ -55,6 +55,30 @@ describe("fitColumnsWithLimits", () => {
         const c = cols(100, 200);
         fitColumnsWithLimits(c, 150, 30, { minRatio: 1, maxRatio: 2 });
         expect(widths(c)).toEqual([100, 200]);
+    });
+
+    it("shrinks a column down to its minFitWidth, when that is more than the limits allow", () => {
+        const c = cols(80, 80, 80);
+        c[0].minFitWidth = 60;
+        c[1].minFitWidth = 75;
+        c[2].minFitWidth = 200;
+        fitColumnsWithLimits(c, 100, 30, { maxRatio: 2 });
+        expect(widths(c)).toEqual([60, 75, 80]);
+
+        fitColumnsWithLimits(c, 100, 30, { minRatio: 1 });
+        expect(widths(c)).toEqual([80, 80, 80]);
+    });
+
+    it("starts from a width that is set as the base, also when it is the one the last fitting gave", () => {
+        const c = cols(100, 100);
+        fitColumnsWithLimits(c, 300, 30, {});
+        expect(widths(c)).toEqual([150, 150]);
+
+        setColumnBaseWidth(c[0], 150);
+        expect(getColumnBaseWidth(c[0])).toBe(150);
+        setColumnBaseWidth(c[1], 50, { fixed: true });
+        fitColumnsWithLimits(c, 300, 30, {});
+        expect(widths(c)).toEqual([250, 50]);
     });
 
     it("keeps the column minWidth and maxWidth on top of the limits", () => {

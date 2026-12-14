@@ -417,4 +417,31 @@ describe("Toolbar", () => {
         expect(separators.length).toBe(1);
         toolbar.destroy();
     });
+
+    it("lets the keyboard reach and press its buttons with tabStops, and doesn't otherwise", () => {
+        const save = vi.fn(), more = vi.fn();
+        const buttons = (): ToolButton[] => [
+            { title: "Save", onClick: save }, { hint: "Copy", icon: "fa fa-copy", disabled: true, onClick: save },
+            { title: "More", type: "split", onClick: more, items: [{ title: "Item" }] }];
+        const plain = new Toolbar({ buttons: buttons() });
+        expect(plain.domNode.querySelector("[tabindex='0']:not(.tool-button-caret)")).toBeNull();
+        plain.destroy();
+
+        const toolbar = new Toolbar({ buttons: buttons(), tabStops: true });
+        const [saveButton, copyButton, moreButton] = Array.from(toolbar.domNode.querySelectorAll<HTMLElement>(".tool-button"));
+        const press = (el: HTMLElement, key: string) => el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+        expect([saveButton.tabIndex, saveButton.getAttribute("role"), saveButton.hasAttribute("aria-disabled")]).toEqual([0, "button", false]);
+        press(saveButton, "Enter");
+        press(saveButton, " ");
+        press(saveButton, "a");
+        expect(save).toHaveBeenCalledTimes(2);
+
+        expect([copyButton.getAttribute("aria-label"), copyButton.getAttribute("aria-disabled")]).toEqual(["Copy", "true"]);
+        press(copyButton, "Enter");
+        expect(save).toHaveBeenCalledTimes(2);
+
+        press(moreButton.querySelector(".button-inner"), "Enter");
+        expect(more).toHaveBeenCalledTimes(1);
+        toolbar.destroy();
+    });
 });

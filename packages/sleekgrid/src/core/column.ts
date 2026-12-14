@@ -77,6 +77,11 @@ export interface Column<TItem = any> {
     fittedWidth?: number;
     /** Whether the user resized the column, so fitting with `forceFitLimits` keeps its width; managed internally. */
     fitFixed?: boolean;
+    /**
+     * Width in pixels that fitting with `forceFitLimits` does not shrink this column below, on top of the limits of the
+     * grid, e.g. the width its values need. Unlike `minWidth`, the user can still make the column narrower.
+     */
+    minFitWidth?: number;
     /** Extra field names the column depends on (besides `field`), used for dirty tracking. */
     referencedFields?: string[];
     /** When `true`, cells are re-rendered on column resize. */
