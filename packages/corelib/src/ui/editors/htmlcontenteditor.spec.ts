@@ -607,4 +607,41 @@ describe("HtmlContentEditor value of content that is not edited", () => {
             HtmlContentEditor.tiptapModule = previousModule;
         }
     });
+
+    it("hides the style attributes from the Tiptap parser, and returns them in the value", async () => {
+        const hidden = (html: string) => html.replace(/ style=/g, " data-s-hidden-style=");
+        let options: any;
+        const setContent = vi.fn();
+        const previousModule = HtmlContentEditor.tiptapModule;
+        HtmlContentEditor.tiptapModule = {
+            Mark: { create: (x: any) => x },
+            Editor: function (this: any, opt: any) {
+                options = opt;
+                this.commands = { setContent };
+                this.getJSON = () => ({ content: [{ content: [{ text: "a" }] }] });
+                this.getHTML = () => "<p>a</p>";
+                this.on = vi.fn();
+                this.destroy = vi.fn();
+            }
+        } as any;
+        try {
+            const textarea = document.body.appendChild(document.createElement("textarea"));
+            const editor: any = new TestHtmlContentEditor({ element: textarea, editorProvider: "tiptap" });
+            const html = `<p style="text-align: center">a</p>`;
+            editor.value = html;
+            await Promise.resolve();
+            expect(options.content).toBe(hidden(html));
+            expect(options.extensions.at(-1).name).toBe("hiddenStyleReader");
+            expect(options.editorProps.transformPastedHTML(html)).toBe(hidden(html));
+            expect(editor.value).toBe(html);
+            expect(textarea.value).toBe(html);
+            editor.value = html.replace("center", "right");
+            expect(setContent).toHaveBeenCalledWith(hidden(html).replace("center", "right"));
+            expect(editor.value).toBe(html.replace("center", "right"));
+            editor.destroy();
+        }
+        finally {
+            HtmlContentEditor.tiptapModule = previousModule;
+        }
+    });
 });

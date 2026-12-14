@@ -4,6 +4,7 @@ import { IReadOnly, IStringValue } from "../../interfaces";
 import { LazyLoadHelper } from "../helpers/lazyloadhelper";
 import { EditorProps, EditorWidget } from "./editorwidget";
 import { defaultTiptapFileHandlerConfig, getAllTiptapExtensions, getTiptapContent, TiptapToolbar, type TiptapModule, type TiptapToolbarHiddenOption } from "./htmlcontenteditor-tiptap";
+import { createTiptapStyleReader, hideStyleAttributes, sanitizeHtmlWithStyles } from "./htmlcontenteditor-tiptap-style";
 
 /** The HTML editor provider to use. */
 export type HtmlContentEditorProvider = "ckeditor" | "tiptap";
@@ -54,6 +55,8 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
 
     declare private tiptapEditor: any;
     declare private tiptapElement: HTMLElement;
+    /** Whether the style attributes are hidden from the parser of tiptap, see createTiptapStyleReader. */
+    declare private tiptapHidesStyles: boolean;
 
     /**
      * The value last loaded into the rich text editor, and what the editor returned for it, which is often not the same
@@ -99,7 +102,7 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
 
         this.addValidationRule(this.uniqueName, input => {
             if (input.classList.contains('required')) {
-                if (!this.get_value()?.trim() || !sanitizeHtml(this.getCurrentHtml())?.trim())
+                if (!this.get_value()?.trim() || !this.sanitize(this.getCurrentHtml())?.trim())
                     return FormValidationTexts.Required;
             }
 
@@ -128,12 +131,17 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
                         .map(ext => this.configureTiptapExtension(ext))
                         .filter(ext => ext != null);
 
+                    const styleReader = createTiptapStyleReader(tiptap);
+                    this.tiptapHidesStyles = !!styleReader;
+                    styleReader && extensions.push(styleReader);
+
                     this.tiptapEditor = new tiptap.Editor({
                         element: this.tiptapElement,
-                        content: sanitizeHtml(value),
+                        content: this.toTiptapContent(this.sanitize(value)),
                         extensions: extensions,
                         injectNonce: Config.cspNonce,
                         editorProps: {
+                            transformPastedHTML: (html: string) => this.toTiptapContent(html),
                             handleDOMEvents: {
                                 // it takes every Enter otherwise, and true leaves Ctrl+Shift+Enter to the dialog, which it saves
                                 keydown: (_view: any, e: KeyboardEvent) => e.key === "Enter" && e.shiftKey && (e.ctrlKey || e.metaKey)
@@ -148,7 +156,7 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
 
                     this.tiptapEditor.on('update', () => {
                         const html = getTiptapContent(this.tiptapEditor);
-                        textArea.value = sanitizeHtml(html);
+                        textArea.value = this.sanitize(html);
                         Fluent.trigger(textArea, "change");
                     });
 
@@ -330,6 +338,15 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
         return (window as any)['CKEDITOR']?.instances?.[id];
     }
 
+    private sanitize(html: string): string {
+        return this.options?.editorProvider === "tiptap" ? sanitizeHtmlWithStyles(html) : sanitizeHtml(html);
+    }
+
+    /** The HTML as it is given to the parser of tiptap. */
+    private toTiptapContent(html: string): string {
+        return this.tiptapHidesStyles ? hideStyleAttributes(html) : html;
+    }
+
     /**
      * Configures a Tiptap extension.
      * @param extension - The extension to configure.
@@ -418,7 +435,7 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
     get_value(): string {
         const content = this.getCurrentHtml();
         const edited = !this.loadedHtml || (this.loadedHtml.content != null && this.loadedHtml.content !== content);
-        return sanitizeHtml(edited ? content : this.loadedHtml.value);
+        return this.sanitize(edited ? content : this.loadedHtml.value);
     }
 
     /**
@@ -434,12 +451,12 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
      * @param value - The HTML value to set.
      */
     set_value(value: string): void {
-        value = sanitizeHtml(value ?? '');
+        value = this.sanitize(value ?? '');
 
         this.domNode.value = value;
 
         if (this.tiptapEditor) {
-            this.tiptapEditor.commands.setContent(value);
+            this.tiptapEditor.commands.setContent(this.toTiptapContent(value));
             this.loadedHtml = { value, content: getTiptapContent(this.tiptapEditor) };
             return;
         }
