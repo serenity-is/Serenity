@@ -55,6 +55,12 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
     declare private tiptapEditor: any;
     declare private tiptapElement: HTMLElement;
 
+    /**
+     * The value last loaded into the rich text editor, and what the editor returned for it, which is often not the same
+     * HTML, e.g. CKEditor adds a line break to its end. The content is not set until the editor has loaded the value.
+     */
+    declare private loadedHtml: { value: string, content?: string };
+
     static override createDefaultElement() { return document.createElement("textarea"); }
 
     /** Default editor provider. */
@@ -93,7 +99,7 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
 
         this.addValidationRule(this.uniqueName, input => {
             if (input.classList.contains('required')) {
-                if (!this.get_value()?.trim())
+                if (!this.get_value()?.trim() || !sanitizeHtml(this.getCurrentHtml())?.trim())
                     return FormValidationTexts.Required;
             }
 
@@ -115,6 +121,7 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
                         k && this.tiptapElement.classList.add(k);
                     }
                     textArea.classList.add("s-offscreen");
+                    const value = textArea.value;
 
                     const extensions = this.getTiptapExtensions(tiptap)
                         .filter(ext => ext != null)
@@ -123,7 +130,7 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
 
                     this.tiptapEditor = new tiptap.Editor({
                         element: this.tiptapElement,
-                        content: sanitizeHtml(textArea.value),
+                        content: sanitizeHtml(value),
                         extensions: extensions,
                         injectNonce: Config.cspNonce,
                         editorProps: {
@@ -133,6 +140,8 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
                             }
                         }
                     });
+
+                    this.loadedHtml = { value, content: getTiptapContent(this.tiptapEditor) };
 
                     const toolbar = this.createTiptapToolbar(this.tiptapEditor, this.getTiptapToolbarHidden(this.tiptapEditor));
                     this.tiptapElement.prepend(toolbar);
@@ -172,8 +181,34 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
         this.domNode.style.display = 'block';
 
         // for validation to work
-        x.editor.setData(this.domNode.value);
+        this.setCKEditorData(x.editor, this.domNode.value);
         x.editor.setReadOnly(this.get_readOnly());
+    }
+
+    /**
+     * Loads a value into CKEditor, and keeps what the editor returns for it, see `loadedHtml`. CKEditor loads the data
+     * asynchronously, and shows the first one when it is set again at once, so a value that is set while another one
+     * is loading waits for it.
+     */
+    private setCKEditorData(editor: any, value: string): void {
+        const loading = this.loadedHtml && this.loadedHtml.content == null;
+        let current = this.loadedHtml = { value } as typeof this.loadedHtml;
+        if (loading)
+            return;
+
+        const dataReady = () => {
+            if (!this.domNode)
+                return;
+
+            if (this.loadedHtml !== current) {
+                current = this.loadedHtml;
+                editor.setData(current.value, dataReady);
+                return;
+            }
+
+            current.content = editor.getData() ?? '';
+        };
+        editor.setData(value, dataReady);
     }
 
     /**
@@ -361,21 +396,29 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
         super.destroy();
     }
 
+    /** Returns the HTML that is in the rich text editor now, or in the textarea until the editor is ready. */
+    private getCurrentHtml(): string {
+        if (this.tiptapEditor)
+            return getTiptapContent(this.tiptapEditor);
+
+        if (this.editorProvider === "ckeditor" && this._ckInstanceReady) {
+            const ckInstance = this.getCKEditorInstance();
+            if (ckInstance)
+                return ckInstance.getData();
+        }
+
+        return this.domNode?.value;
+    }
+
     /**
-     * Returns the current HTML value.
+     * Returns the current HTML value. It is the value that was set, and not the one the rich text editor makes of it,
+     * until the content is edited, so that a form that is only opened has no changes.
      * @returns The HTML value.
      */
     get_value(): string {
-        if (this.tiptapEditor) {
-            return sanitizeHtml(getTiptapContent(this.tiptapEditor));
-        }
-        else if (this.editorProvider === "ckeditor") {
-            const ckInstance = this.getCKEditorInstance();
-            if (this._ckInstanceReady && ckInstance) {
-                return sanitizeHtml(ckInstance.getData());
-            }
-        }
-        return sanitizeHtml(this.domNode?.value);
+        const content = this.getCurrentHtml();
+        const edited = !this.loadedHtml || (this.loadedHtml.content != null && this.loadedHtml.content !== content);
+        return sanitizeHtml(edited ? content : this.loadedHtml.value);
     }
 
     /**
@@ -396,14 +439,15 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
         this.domNode.value = value;
 
         if (this.tiptapEditor) {
-            this.tiptapEditor?.commands.setContent(value);
+            this.tiptapEditor.commands.setContent(value);
+            this.loadedHtml = { value, content: getTiptapContent(this.tiptapEditor) };
             return;
         }
 
         if (this.editorProvider === "ckeditor") {
             const ckInstance = this.getCKEditorInstance();
             if (this._ckInstanceReady && ckInstance)
-                ckInstance.setData(value);
+                this.setCKEditorData(ckInstance, value);
         }
     }
 

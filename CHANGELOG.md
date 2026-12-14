@@ -26,6 +26,8 @@
 - `RazorEmailMessageRenderer` renders views outside a request, e.g. in a background job. It failed with "Cannot resolve scoped service" (Serenity.Extensions).
 - Pinned date range filters of a grid are not wider than the grid on phones, e.g. in a tab of a dialog (Pro.Extensions).
 - The average of a whole number field in the footers and groups of a grid has decimals on SQL Server and Firebird. It was cut to a whole number, e.g. 23 instead of 23.8 (Pro.Extensions).
+- Dialogs with an `HtmlContentEditor` no longer warn about unsaved changes when nothing is edited. The editor returns the value it was given until its content is edited, with both CKEditor and Tiptap (@serenity-is/corelib).
+- `HtmlContentEditor` with CKEditor shows the last value when it is set twice in a row, e.g. in `afterLoadEntity`. It showed the first one (@serenity-is/corelib).
 - AI translation translates each text in the Localizations tab of dialogs. It repeated the translation of the first text for 3 hours, unless `UseStructuredOutput` was on (Pro.Extensions).
 
 ## 10.16.1 (2026-12-13)

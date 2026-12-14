@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Validator } from "../../base";
 import { HtmlContentEditor, HtmlNoteContentEditor, HtmlReportContentEditor } from "./htmlcontenteditor";
 
@@ -87,11 +87,12 @@ describe("HtmlContextEditor", () => {
 
     it("initializes, synchronizes, and destroys a Tiptap editor", async () => {
         const updates: Record<string, () => void> = {};
+        let html = "<p>initial</p>";
         const tiptapEditor: any = {
             commands: { setContent: vi.fn() },
             isEditable: true,
             getJSON: () => ({ content: [{ content: [{ text: "content" }] }] }),
-            getHTML: () => "<p>content</p>",
+            getHTML: () => html,
             on: vi.fn((event: string, callback: () => void) => updates[event] = callback),
             setEditable: vi.fn(),
             destroy: vi.fn()
@@ -111,7 +112,7 @@ describe("HtmlContextEditor", () => {
             await Promise.resolve();
             expect(textarea.dataset.editorProvider).toBe("tiptap");
             expect(editor.tiptapEditor.options.content).toBe("<p>initial</p>");
-            expect(editor.get_value()).toBe("<p>content</p>");
+            expect(editor.get_value()).toBe("<p>initial</p>");
 
             // Ctrl+Shift+Enter is for the dialog, and not for the editor
             const keydown = editor.tiptapEditor.options.editorProps.handleDOMEvents.keydown;
@@ -129,7 +130,9 @@ describe("HtmlContextEditor", () => {
             expect(tiptapEditor.setEditable).toHaveBeenCalledWith(false);
             editor.set_readOnly(false);
             expect(textarea.disabled).toBe(false);
+            html = "<p>content</p>";
             updates.update();
+            expect(textarea.value).toBe("<p>content</p>");
             expect(editor.get_value()).toBe("<p>content</p>");
             editor.destroy();
             expect(tiptapEditor.destroy).toHaveBeenCalled();
@@ -251,7 +254,7 @@ describe("HtmlContextEditor", () => {
         const fakeEditor = { container: { $: container }, setData: vi.fn(), setReadOnly: vi.fn(), updateElement: vi.fn() };
         editor.handleCKInstanceReady({ editor: fakeEditor });
         expect(editor._ckInstanceReady).toBe(true);
-        expect(fakeEditor.setData).toHaveBeenCalledWith("");
+        expect(fakeEditor.setData).toHaveBeenCalledWith("", expect.any(Function));
         expect(fakeEditor.setReadOnly).toHaveBeenCalledWith(false);
 
         const keyEvent = { data: { domEvent: { $: {} } } };
@@ -283,7 +286,7 @@ describe("HtmlContextEditor", () => {
         editor.domNode.dataset.editorProvider = "ckeditor";
         expect(editor.get_value()).toBe("<p>data</p>");
         editor.set_value("<p>new</p>");
-        expect(ckInstance.setData).toHaveBeenCalledWith("<p>new</p>");
+        expect(ckInstance.setData).toHaveBeenCalledWith("<p>new</p>", expect.any(Function));
         editor.destroy();
         expect(ckInstance.destroy).toHaveBeenCalledWith(true);
         delete (window as any).CKEDITOR;
@@ -430,6 +433,8 @@ describe("HtmlContextEditor", () => {
                 Object.assign(this, options);
                 this.on = vi.fn();
                 this.destroy = vi.fn();
+                this.getJSON = () => ({ content: [] });
+                this.getHTML = () => "";
             }
         } as any;
         const textarea = document.createElement("textarea");
@@ -440,5 +445,158 @@ describe("HtmlContextEditor", () => {
         editor.destroy();
         HtmlContentEditor.tiptapModule = previousModule;
         textarea.remove();
+    });
+});
+
+describe("HtmlContentEditor value of content that is not edited", () => {
+    /** Loads data asynchronously like CKEditor does, and returns it with a line break at its end */
+    class FakeCKEditor {
+        content = "";
+        container = { $: document.createElement("div") };
+        private callbacks: (() => void)[] = [];
+
+        setData = vi.fn((value: string, callback?: () => void) => {
+            callback && this.callbacks.push(callback);
+            this.content = value;
+        });
+
+        getData() {
+            return this.content && (this.content.trimEnd() + "\n");
+        }
+
+        setReadOnly() { }
+        destroy() { }
+
+        dataReady() {
+            this.callbacks.splice(0).forEach(callback => callback());
+        }
+    }
+
+    function createCKEditor(value: string) {
+        const textarea = document.createElement("textarea");
+        textarea.id = "unedited";
+        const ck = new FakeCKEditor();
+        (window as any).CKEDITOR = { replace: vi.fn(), instances: { unedited: ck }, lang: { languages: { en: {} } } };
+        document.body.appendChild(textarea);
+        Object.defineProperty(textarea, "offsetWidth", { value: 100, configurable: true });
+        Object.defineProperty(textarea, "offsetHeight", { value: 100, configurable: true });
+        const editor: any = new HtmlContentEditor({ element: textarea } as any);
+        editor.value = value;
+        return { ck, editor, textarea };
+    }
+
+    afterEach(() => {
+        delete (window as any).CKEDITOR;
+        document.body.innerHTML = "";
+    });
+
+    it("keeps the value that was set when CKEditor returns it with other HTML", () => {
+        const { ck, editor } = createCKEditor("<ul><li>a</li></ul>");
+        expect(editor.value).toBe("<ul><li>a</li></ul>");
+
+        editor.handleCKInstanceReady({ editor: ck });
+        expect(editor.value).toBe("<ul><li>a</li></ul>");
+        ck.dataReady();
+        expect(ck.getData()).toBe("<ul><li>a</li></ul>\n");
+        expect(editor.value).toBe("<ul><li>a</li></ul>");
+
+        // the value of another record
+        editor.value = "<p>b</p>";
+        expect(editor.value).toBe("<p>b</p>");
+        ck.dataReady();
+        expect(editor.value).toBe("<p>b</p>");
+        editor.destroy();
+    });
+
+    it("returns the content of CKEditor once it is edited, and the value again when the edit is undone", () => {
+        const { ck, editor } = createCKEditor("<p>a</p>");
+        editor.handleCKInstanceReady({ editor: ck });
+        ck.dataReady();
+        ck.content = "<p>ab</p>";
+        expect(editor.value).toBe("<p>ab</p>\n");
+        ck.content = "";
+        expect(editor.value).toBe("");
+        ck.content = "<p>a</p>";
+        expect(editor.value).toBe("<p>a</p>");
+        editor.destroy();
+    });
+
+    it("loads the last one of the values that are set while CKEditor is loading", () => {
+        const { ck, editor } = createCKEditor("<p>a</p>");
+        editor.handleCKInstanceReady({ editor: ck });
+        editor.value = "<p>b</p>";
+        editor.value = "<p>c</p>";
+        expect(editor.value).toBe("<p>c</p>");
+        // CKEditor shows the first one when it is set twice at once
+        expect(ck.setData).toHaveBeenCalledTimes(1);
+
+        ck.dataReady();
+        expect(ck.setData).toHaveBeenCalledTimes(2);
+        expect(ck.content).toBe("<p>c</p>");
+        ck.dataReady();
+        expect(ck.setData).toHaveBeenCalledTimes(2);
+        expect(editor.value).toBe("<p>c</p>");
+        ck.content = "<p>d</p>";
+        expect(editor.value).toBe("<p>d</p>\n");
+        editor.destroy();
+    });
+
+    it("ignores the data that is ready after the editor is destroyed", () => {
+        const { ck, editor } = createCKEditor("<p>a</p>");
+        editor.handleCKInstanceReady({ editor: ck });
+        editor.value = "<p>b</p>";
+        editor.destroy();
+        ck.dataReady();
+        expect(ck.setData).toHaveBeenCalledTimes(1);
+    });
+
+    it("still requires content when the value looks empty in the editor", () => {
+        const { ck, editor, textarea } = createCKEditor("<p></p>");
+        const form = document.body.appendChild(document.createElement("form"));
+        form.appendChild(textarea);
+        editor.handleCKInstanceReady({ editor: ck });
+        ck.dataReady();
+        const validator = new Validator(form, {});
+        textarea.classList.add("required");
+        expect(validator.element(textarea)).toBe(true);
+        vi.spyOn(ck, "getData").mockReturnValue("");
+        editor.value = "<p> </p>";
+        ck.dataReady();
+        expect(editor.value).toBe("<p> </p>");
+        expect(validator.element(textarea)).toBe(false);
+        editor.destroy();
+    });
+
+    it("keeps the value that was set when Tiptap returns it with other HTML", async () => {
+        let html = "";
+        const load = (value: string) => { html = value.replace(/b>/g, "strong>"); };
+        const previousModule = HtmlContentEditor.tiptapModule;
+        HtmlContentEditor.tiptapModule = {
+            Editor: function (this: any, options: any) {
+                load(options.content);
+                this.commands = { setContent: load };
+                this.getJSON = () => ({ content: [{ content: [{ text: html }] }] });
+                this.getHTML = () => html;
+                this.on = vi.fn();
+                this.destroy = vi.fn();
+            }
+        } as any;
+        try {
+            const textarea = document.body.appendChild(document.createElement("textarea"));
+            const editor: any = new TestHtmlContentEditor({ element: textarea, editorProvider: "tiptap" });
+            editor.value = "<p><b>a</b></p>";
+            await Promise.resolve();
+            expect(editor.tiptapEditor).toBeTruthy();
+            expect(html).toBe("<p><strong>a</strong></p>");
+            expect(editor.value).toBe("<p><b>a</b></p>");
+            editor.value = "<p><b>c</b></p>";
+            expect(editor.value).toBe("<p><b>c</b></p>");
+            html = "<p><strong>cd</strong></p>";
+            expect(editor.value).toBe("<p><strong>cd</strong></p>");
+            editor.destroy();
+        }
+        finally {
+            HtmlContentEditor.tiptapModule = previousModule;
+        }
     });
 });
