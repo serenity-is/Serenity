@@ -20,8 +20,9 @@
 - Add `[PassiveRequest]` to service actions that pages call by themselves, and call `services.AddPassiveRequests()`, so that open pages don't extend the sign-in cookie or the last use of the session (Serenity.Extensions).
 - Set `EmailSendOptions.Uid` when you may have to send an email again without knowing if it was sent. The email queue doesn't add one it has, and directly sent emails have it in their `Message-Id` (Serenity.Extensions, Pro.Extensions).
 - Start an environment variable with the project name, e.g. `StartSharp_SmtpSettings__Host`, to set a value only for that application. It overrides `appsettings.machine.json`, unlike the ones without the prefix (StartSharp, Serene).
-- `HtmlContentEditor` with Tiptap has buttons for bullet and numbered lists. Return `listOptions: true` from `getTiptapToolbarHidden` to hide them (@serenity-is/corelib).
+- `HtmlContentEditor` with Tiptap has buttons for links and for bullet and numbered lists. Return `link: true` or `listOptions: true` from `getTiptapToolbarHidden` to hide them (@serenity-is/corelib).
 - Use the new `Committed` event of `WrappedTransaction` to do something after a transaction commits when you only have its connection, e.g. in another database. With a unit of work, keep using `OnCommit` (Serenity.Net.Services).
+- The new *HTML Editors* page under *UI Elements / Editors* shows the HTML editors with Tiptap side by side with their HTML (Advanced Samples).
 
 ### Bugfixes
 - `RazorEmailMessageRenderer` renders views outside a request, e.g. in a background job. It failed with "Cannot resolve scoped service" (Serenity.Extensions).

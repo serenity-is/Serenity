@@ -1,5 +1,6 @@
 import { type Computed, type PropValue, useUpdatableComputed } from "@serenity-is/domwise";
 import { faIcon, HtmlContentEditorTexts, htmlEditorIcons } from "../../base";
+import { tiptapLinkDialog } from "./htmlcontenteditor-tiptap-link";
 
 /* To avoid importing tiptap dependencies in corelib, we define minimal interfaces here. */
 export interface TiptapModule {
@@ -55,7 +56,7 @@ interface TiptapEditor {
     isActive: (name: string | { [key: string]: any }) => boolean,
     isEditable: boolean,
     can: () => {
-        [command: string]: (arg?: string) => boolean;
+        [command: string]: (arg?: any) => boolean;
     },
     chain: () => TiptapEditorChain,
     extensionManager: {
@@ -160,6 +161,7 @@ export function TiptapToolbar(props: {
     const hiddenBoldItalicUnderlineStrike = computed(() => boldItalicUnderlineStrike.every(key => hiddenMark[key].value));
     const hiddenSuperSubScriptCode = computed(() => superSubScriptCode.every(key => hiddenMark[key].value));
     const hiddenLists = computed(() => lists.every(key => hiddenList[key].value));
+    const hiddenLink = computed(() => hidden.link || !isEditable(editor) || !isMarkInSchema("link", editor));
     const hiddenAlignmentAll = computed(() => hiddenLeftCenterRight.value && hiddenJustify.value);
 
     return (
@@ -203,6 +205,14 @@ export function TiptapToolbar(props: {
                 )}
             </div>
 
+            <div class="btn-group" hidden={hiddenLink}>
+                <TiptapButton title={HtmlContentEditorTexts.Hyperlink} icon={htmlEditorIcons.link}
+                    active={computed(() => isEditable(editor) && editor.isActive("link"))}
+                    disabled={computed(() => !canSetLink(editor))}
+                    hidden={hiddenLink}
+                    onClick={() => canSetLink(editor) && tiptapLinkDialog(editor)} />
+            </div>
+
             <div class="btn-group" hidden={hiddenAlignmentAll}>
                 {alignment.map(key =>
                     <TiptapButton title={textAlignText(key)} icon={textAlignIcons(key)}
@@ -223,10 +233,6 @@ export function TiptapToolbar(props: {
             <div class="btn-group" hidden={hidden.headings && hidden.blockquote}>
                 <TiptapButton title={HtmlContentEditorTexts.FormatTextAsHeading} icon={faIcon("heading")} hidden={hidden.headings || !isNodeInSchema("heading", editor)} />
                 <TiptapButton title={HtmlContentEditorTexts.Blockquote} icon={faIcon("quote-right")} hidden={hidden.blockquote || !isNodeInSchema("blockquote", editor)} />
-            </div>
-            <div class="btn-group">
-                <button class="btn btn-outline-secondary" title="Link" type="button" tabindex="-1">
-                    <i class={faIcon("link")}></i>
             </div>
             <button class="btn btn-outline-secondary" title="Add image" type="button" tabindex="-1">
                 <i class={faIcon("image")}></i>
@@ -346,6 +352,11 @@ function toggleList(editor: Editor, key: List): boolean {
 
 function showList(editor: Editor, key: List): boolean {
     return isEditable(editor) && isNodeInSchema(key, editor);
+}
+
+function canSetLink(editor: Editor): boolean {
+    if (!isEditable(editor) || !isMarkInSchema("link", editor) || isNodeTypeSelected(editor, ["image"])) return false;
+    return editor.can().setLink({ href: "https://serenity.is" });
 }
 
 type TextAlign = "left" | "center" | "right" | "justify"

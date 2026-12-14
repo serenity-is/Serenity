@@ -427,6 +427,7 @@ export const htmlEditorIcons = {
     subscript: faIcon("subscript") as string,
     bulletList: faIcon("list-ul") as string,
     orderedList: faIcon("list-ol") as string,
+    link: faIcon("link") as string,
     alignLeft: faIcon("align-left") as string,
     alignCenter: faIcon("align-center") as string,
     alignRight: faIcon("align-right") as string,
