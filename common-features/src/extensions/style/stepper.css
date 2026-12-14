@@ -17,6 +17,13 @@
   background-color: transparent;
 }
 
+/* also when it has a kind, whose hover colors are for a button */
+.tool-button.stepper-tool-button.btn:not(.disabled):hover {
+  border-color: var(--bs-btn-border-color);
+  background-color: var(--bs-btn-bg);
+  color: var(--bs-btn-color);
+}
+
 .tool-step {
   appearance: none;
   display: inline-flex;

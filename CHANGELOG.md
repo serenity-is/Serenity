@@ -29,6 +29,13 @@
 - **[Breaking Change]** `PermissionKeys` of the Work Log module is renamed to `WorkLogPermissionKeys`, in C# and TypeScript, as the Meeting module has one too. The permission keys are the same (Pro.Apps).
 - The Meeting module has a new page with the upcoming and past meetings by day, and a page for each meeting with its agenda, minutes, decisions, action items and attendees, which you edit in place. `MeetingGrid` and `MeetingDialog` are still exported (Pro.Apps).
 - Meetings can be private, so only the people in them and the users with `Meeting:Management` see them, with their notes, files and history. A meeting type can make its meetings private, or need a permission or a role to see or edit them (Pro.Apps).
+- See the meetings in a calendar by month, week or day, or as an agenda. Drag a meeting to move it, with a warning if its people or location are busy then, and double-click a day to add one (Pro.Apps).
+- Show your own records in a calendar with the new `EventCalendar` widget. It has month, week, day and agenda views, reads the events as needed, and saves the new time of a dragged event with `onMove` (Pro.Extensions).
+- Choose an icon in your own forms with the new `IconEditor`, which lists the icons of the page with the icons themselves. The icon of a meeting type uses it too (Pro.Extensions, Pro.Apps).
+- Choose a permission or a role with the new `[PermissionKeyEditor]`, whose list comes from an action of your own endpoint that returns `PermissionKeyItem.List` (Pro.Extensions).
+- **[Breaking Change]** `DashboardIconEditor` is now `IconEditor`, and `DatasetPermissionItem` is `PermissionKeyItem`, in `Serenity.Pro.Extensions`. The keys of `DatasetPermissionTexts` start with `Controls.Pro.PermissionKeys` now (Pro.Dashboards).
+- Set the new `tabStops` option of a `Toolbar` to reach its buttons with Tab and press them with Enter or Space, e.g. when it is not above a grid (@serenity-is/corelib).
+- The list service of the meetings tells if the user can edit a meeting, when `CanEdit` is in `IncludeColumns` (Pro.Apps).
 - Attendees reply to meeting invitations, and meetings can be cancelled with a reason and restored. You get a warning when a person or a location is already in another meeting at the same time (Pro.Apps).
 - Choose who can edit the meetings of others with `EditPermission` in the Meetings group of the Settings page, or in the `DbSettings:Meeting` section. Everybody who sees a meeting can edit it when it is empty, as before (Pro.Apps).
 - Try the Meeting module with 24 sample meetings around today. Add the `sample:Meeting` tag to the migration tags in `DataMigrations.cs` to get them, preferably in a test database (Pro.Apps, StartSharp).
@@ -42,6 +49,7 @@
 - The *Duplicate* button of dialogs is in the actions menu by default, like *Delete*, when `EntityDialog.defaultOptions.buttonPlacement` is on. Set its `inActionsMenu` to false in `getToolbarButtons` to keep it in the title bar (@serenity-is/corelib).
 
 ### Bugfixes
+- Hovering a button of a segmented or stepper toolbar button no longer highlights all of its buttons (Serenity.Extensions).
 - *Reset All Settings* no longer hides all the columns of dashboard tables and dataset previews, whose columns come with their rows (@serenity-is/corelib, Pro.Dashboards).
 - Grids whose quick filters move beside the quick search fill their height again. They left an empty strip under the last row until the window was resized (Pro.Extensions).
 - `RazorEmailMessageRenderer` renders views outside a request, e.g. in a background job. It failed with "Cannot resolve scoped service" (Serenity.Extensions).

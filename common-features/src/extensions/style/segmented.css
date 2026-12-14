@@ -14,6 +14,11 @@
   --bs-btn-border-radius: var(--bs-border-radius);
 }
 
+/* Bootstrap leaves the items that are not on as they are when they are hovered */
+.s-segmented > .btn-check:not(:checked, :disabled) + .btn:hover {
+  background-color: var(--s-menu-item-hover-bg, var(--bs-tertiary-bg));
+}
+
 /* the count of an item: neutral, and the reverse of the item that is on, unless it has a color of its own */
 .s-segmented-count {
   font-weight: 500;
@@ -48,9 +53,9 @@
   margin: 0;
 }
 
-/* in a toolbar: the control itself is not a button */
+/* in a toolbar: the control itself is not a button, so only the segment that is hovered is highlighted */
 .tool-button.segmented-tool-button,
-.tool-button.segmented-tool-button:hover {
+.tool-button.segmented-tool-button:not(.disabled):hover {
   display: inline-flex;
   align-items: center;
   gap: 0.5em;
