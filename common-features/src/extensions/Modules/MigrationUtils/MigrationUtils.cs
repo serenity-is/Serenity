@@ -621,6 +621,27 @@ public static class MigrationUtils
     }
 
     /// <summary>
+    /// Sets the type of a column that is added to a table based on the user ID field type in the given user entity options.
+    /// </summary>
+    /// <param name="syntax">The column syntax.</param>
+    /// <param name="userEntityOptions">The user entity options.</param>
+    public static IAlterTableColumnOptionOrAddColumnOrAlterColumnSyntax AsUserIdType(this IAlterTableColumnAsTypeSyntax syntax,
+        IOptions<UserEntityOptions>? userEntityOptions)
+    {
+        var fieldType = userEntityOptions?.Value?.IdFieldType;
+        if (fieldType is null || fieldType == typeof(Int32Field))
+            return syntax.AsInt32();
+        else if (fieldType == typeof(Int64Field))
+            return syntax.AsInt64();
+        else if (fieldType == typeof(StringField))
+            return syntax.AsString(userEntityOptions?.Value?.IdColumnSize ?? 100);
+        else if (fieldType == typeof(GuidField))
+            return syntax.AsGuid();
+
+        throw new InvalidOperationException("UserEntityOptions.IdFieldType is not supported: " + fieldType.FullName);
+    }
+
+    /// <summary>
     /// Gets the ID of the user that rows inserted by migrations are attributed to, e.g. as their
     /// <c>InsertUserId</c>, from <see cref="UserEntityOptions.SystemUserId"/>.
     /// </summary>
