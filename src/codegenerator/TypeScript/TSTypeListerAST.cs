@@ -1384,7 +1384,81 @@ public class TSTypeListerAST
             }
         }
 
+        AddLazyEnumRegistrations(sourceFile.Statements, result);
+
         return result;
+    }
+
+    /// <summary>
+    /// Reads the <c>registerEnum</c> calls of a file whose options have <c>lazyLoadInclude</c>, e.g. the ones the server typings
+    /// generator writes for an enum with that option of its <c>[EnumKey]</c>, and gives their enums a <c>registerEnum</c>
+    /// attribute with the full name, the enum key and that option, and the group, so the lazy type loader includes them like
+    /// a class implementing <c>LazyLoadInclude</c>. Other calls are left alone, so the other enums are listed as before.
+    /// </summary>
+    void AddLazyEnumRegistrations(NodeArray<IStatement>? statements, List<ExternalType> types)
+    {
+        if (statements == null)
+            return;
+
+        foreach (var statement in statements)
+        {
+            if (statement is not ExpressionStatement { Expression: CallExpression call } ||
+                call.Arguments is not { Count: >= 3 } args ||
+                args[0] is not Identifier enumName)
+                continue;
+
+            var callee = call.Expression switch
+            {
+                Identifier identifier => identifier.Text,
+                PropertyAccessExpression access => GetText(access.Name),
+                _ => null
+            };
+
+            if (callee != "registerEnum")
+                continue;
+
+            var type = types.FirstOrDefault(x => x.IsEnum == true && string.IsNullOrEmpty(x.Namespace) && x.Name == enumName.Text);
+            if (type == null || args[2] is not ObjectLiteralExpression options)
+                continue;
+
+            string? enumKey = null;
+            object? lazyLoadInclude = null;
+            foreach (var property in options.Properties ?? [])
+            {
+                if (property is not PropertyAssignment assignment)
+                    continue;
+
+                var name = assignment.Name is StringLiteral literalName ? literalName.Text : GetText(assignment.Name);
+                if (name == "enumKey")
+                    enumKey = GetLiteralValue(assignment.Initializer) as string;
+                else if (name == "lazyLoadInclude")
+                {
+                    // true and false are keyword tokens here, not boolean literals
+                    lazyLoadInclude = assignment.Initializer?.Kind switch
+                    {
+                        SyntaxKind.TrueKeyword => true,
+                        SyntaxKind.FalseKeyword => false,
+                        _ => GetLiteralValue(assignment.Initializer)
+                    };
+                }
+            }
+
+            if (lazyLoadInclude is not (true or string { Length: > 0 }))
+                continue;
+
+            var fullName = GetLiteralValue(args[1]) as string;
+            type.LazyLoadGroup = lazyLoadInclude as string;
+            (type.Attributes ??= []).Add(new ExternalAttribute
+            {
+                Type = "registerEnum",
+                Arguments =
+                [
+                    new() { Value = fullName },
+                    new() { Name = "enumKey", Value = enumKey ?? fullName },
+                    new() { Name = "lazyLoadInclude", Value = lazyLoadInclude }
+                ]
+            });
+        }
     }
 
     private void ExtractExportedTypeNames(SourceFile sourceFile, HashSet<string> target)

@@ -5,14 +5,41 @@ namespace Serenity.CodeGeneration;
 public partial class ServerTypingsGenerator
 {
     /// <summary>
-    /// Generates the module that loads the types implementing <c>LazyLoadInclude</c>. As an .mts file it is
+    /// The enums generated in this run with <c>LazyLoadInclude</c> or <c>LazyLoadGroup</c> of their <c>[EnumKey]</c>, by their
+    /// keys, with their files relative to the ServerTypes folder.
+    /// </summary>
+    private readonly List<(string Key, ExternalType Type)> generatedLazyEnums = [];
+
+    /// <summary>
+    /// The lazy loaded types of the TypeScript files, and the enums generated in this run. The enums of the generated files
+    /// that the lister found are left out, as they are the ones of the last run: an enum that is no longer lazy loaded, or no
+    /// longer generated, would be imported from a file that is deleted.
+    /// </summary>
+    private List<(string Key, ExternalType Type)> GetLazyLoadTypesWithEnums()
+    {
+        var keys = new HashSet<string>(generatedLazyEnums.Select(x => x.Key), StringComparer.Ordinal);
+        return [.. GetLazyLoadTypes()
+            .Where(x => x.Type.IsEnum != true || !IsGeneratedModule(x.Type.Module))
+            .Where(x => !keys.Contains(x.Key))
+            .Concat(generatedLazyEnums.GroupBy(x => x.Key).Select(x => x.First()))
+            .OrderBy(x => x.Key, StringComparer.Ordinal)];
+    }
+
+    private static bool IsGeneratedModule(string? module)
+    {
+        return module?.Contains("/ServerTypes/", StringComparison.Ordinal) == true;
+    }
+
+    /// <summary>
+    /// Generates the module that loads the types implementing <c>LazyLoadInclude</c>, and the enums with that option of their
+    /// <c>[EnumKey]</c>, by their enum keys. As an .mts file it is
     /// an entry point with a stable URL, while the literal dynamic imports make esbuild split each
     /// type into its own chunk, or each group for the types implementing <c>LazyLoadInclude&lt;"Group"&gt;</c>.
     /// It is only generated for a project that has such types.
     /// </summary>
     protected void GenerateLazyTypeLoader()
     {
-        var lazyTypes = GetLazyLoadTypes();
+        var lazyTypes = GetLazyLoadTypesWithEnums();
         if (lazyTypes.Count == 0)
             return;
 

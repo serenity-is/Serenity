@@ -291,7 +291,14 @@ export function registerEnum(enumType: any, name: string, optOrEnumKey?: string 
      */
     enumTexts?: Record<string | number, string>,
     /** Whether the enum is a set of flags, like a [Flags] enum on the server side, whose values are OR-ed together */
-    enumFlags?: boolean
+    enumFlags?: boolean,
+    /**
+     * Makes the enum loaded when it is first needed, by its enum key, like a class implementing `LazyLoadInclude`: true, or
+     * the name of its group, like `LazyLoadInclude<"Group">`. It is read by the type lister of sergen, which adds the enum to the
+     * lazy type loader of the project, and has no effect at runtime. The server typings generator writes it for an enum with
+     * `[EnumKey(LazyLoadInclude = true)]`.
+     */
+    lazyLoadInclude?: boolean | string
 }) {
     if (typeof enumType !== "object" || enumType == null)
         throw new Error("Enum type is required in registerEnum!");

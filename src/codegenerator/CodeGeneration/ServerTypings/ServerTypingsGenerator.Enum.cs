@@ -21,6 +21,33 @@ public partial class ServerTypingsGenerator
         return enumType.FullNameOf();
     }
 
+    /// <summary>
+    /// Whether an enum is lazy loaded, by the <c>LazyLoadInclude</c> or <c>LazyLoadGroup</c> of its <c>[EnumKey]</c>, and its
+    /// group: null for one that is not, true for one without a group, or the name of its group.
+    /// </summary>
+    protected object? GetLazyLoadIncludeFor(TypeDefinition enumType)
+    {
+        if (!enumType.IsEnum())
+            return null;
+
+        var enumKeyAttr = TypingsUtils.FindAttr(enumType.GetAttributes(), "Serenity.ComponentModel", "EnumKeyAttribute");
+        var named = enumKeyAttr?.NamedArguments();
+        if (named is null)
+            return null;
+
+        object? result = null;
+        foreach (var arg in named)
+        {
+            if (arg.Name() == "LazyLoadGroup" && arg.ArgumentValue() is string { Length: > 0 } group)
+                return group;
+
+            if (arg.Name() == "LazyLoadInclude" && arg.ArgumentValue() is true)
+                result = true;
+        }
+
+        return result;
+    }
+
     private string AutoEnumKeyFor(TypeDefinition type)
     {
         string? module = GetModuleKeyForType(type);
@@ -84,7 +111,8 @@ public partial class ServerTypingsGenerator
     /// </summary>
     private void WriteEnumRegistration(string identifier, string fullName, string? enumKey,
         IReadOnlyList<(string Key, string Value)> icons, bool flags = false,
-        IReadOnlyList<(string Key, string Value)>? textKeys = null, IReadOnlyList<(string Key, string Value)>? texts = null)
+        IReadOnlyList<(string Key, string Value)>? textKeys = null, IReadOnlyList<(string Key, string Value)>? texts = null,
+        object? lazyLoadInclude = null)
     {
         var registerEnum = ImportFromCorelib("registerEnum");
         cw.Indented($"{registerEnum}(");
@@ -99,7 +127,7 @@ public partial class ServerTypingsGenerator
 
         // the options are only written when a member has an icon, a text key of its own, a literal text, or the enum is
         // a set of flags, so the others keep the simpler calls
-        if (icons.Count == 0 && !flags && !hasTextKeys && !hasTexts)
+        if (icons.Count == 0 && !flags && !hasTextKeys && !hasTexts && lazyLoadInclude is null)
         {
             if (enumKey != fullName)
             {
@@ -140,6 +168,12 @@ public partial class ServerTypingsGenerator
 
             if (icons.Count > 0)
                 parts.Add(() => WriteEnumMap("enumIcons", icons));
+
+            // only read by the type lister, which adds the enum to the lazy type loader, see GetLazyLoadIncludeFor
+            if (lazyLoadInclude is string group)
+                parts.Add(() => cw.Indented("lazyLoadInclude: " + group.ToSingleQuoted()));
+            else if (lazyLoadInclude is true)
+                parts.Add(() => cw.Indented("lazyLoadInclude: true"));
 
             for (var i = 0; i < parts.Count; i++)
             {
@@ -243,6 +277,19 @@ public partial class ServerTypingsGenerator
                 textKeys.Add((valueKey, textKey));
         }
 
-        WriteEnumRegistration(identifier, fullName, enumKey, icons, flags, textKeys, texts);
+        var lazyLoadInclude = GetLazyLoadIncludeFor(enumType);
+        if (lazyLoadInclude is not null && !string.IsNullOrEmpty(enumKey))
+        {
+            // the lister reads the file of the enum before it is generated, so the loader is told about it here
+            generatedLazyEnums.Add((enumKey!, new ExternalType
+            {
+                Module = GetTypingFileNameFor(codeNamespace, enumType.Name),
+                Name = identifier,
+                IsEnum = true,
+                LazyLoadGroup = lazyLoadInclude as string
+            }));
+        }
+
+        WriteEnumRegistration(identifier, fullName, enumKey, icons, flags, textKeys, texts, lazyLoadInclude);
     }
 }

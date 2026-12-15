@@ -57,6 +57,13 @@
 - **[Breaking Change]** A new invoice is a draft, and issuing it locks its work logs until it is reopened with the new `WorkLog:ReopenInvoice` permission. The migration issues the existing invoices (Pro.Apps).
 - **[Breaking Change]** Who sees and changes which work logs is decided in `WorkLogRightsBehavior`, not in the work log handlers. `AssignToInvoice` returns `WorkLogAssignToInvoiceResponse`, and `EntityId` of `WorkLogStartTaskRequest` is nullable (Pro.Apps).
 - Try the Work Log module with sample work logs of the last weeks and two invoices. Add the `sample:WorkLog` tag to the migration tags in `DataMigrations.cs` to get them, preferably in a test database (Pro.Apps, StartSharp).
+- The meeting types, locations and agenda types, and the employees, customers, projects, pricing and currencies of the work logs, are tabs of a **Setup** page in each module, instead of a menu item each. The old addresses redirect to their tab, with the record in the hash (Pro.Apps).
+- The new **Reports** page of the work logs has hours by project, by employee and by month, and the billable work not invoiced yet. Employees see only their own hours, and amounts need `WorkLog:Pricing` (Pro.Apps).
+- The months of the work log reports start in the new *Business Time Zone* of the Work Log settings, so they are the same for everyone. Pick it with the new `TimeZoneEditor` (Pro.Apps, Pro.Extensions).
+- Use `AppsSetupPage` for the setup page of a module of your own: give its tabs, each with a grid and a permission, and the tab is in the address, e.g. `Meeting/Setup/locations#edit/3`, so links to a record keep working (Pro.Apps).
+- Load an enum when it is first needed with `[EnumKey("My.Key", LazyLoadInclude = true)]`, like a class with `LazyLoadInclude`, e.g. for an enum editor on a page without its scripts. `LazyLoadGroup` puts it into a group (Serenity.Net.Core, sergen, @serenity-is/corelib).
+- Global search offers a new record of a type whose page is a tab of a menu item, e.g. **New Customer** on `~/WorkLog/Setup/customers`, and shows the icon of that item. Set `Page` of `[GlobalSearch]` to the address of the tab (Pro.Extensions).
+- The sidebar highlights the menu item of a page that an address is a part of, e.g. **Setup** for `/Meeting/Setup/locations`, when no item has that address. Copy `NavigationModelFactory.cs` from the template to get this (StartSharp).
 - `RecordPageParts` draws the tabs, with the ones of the dialog addons, and the actions of the page of a record, like in the users and roles pages. `AsUserIdType` also works in `Alter.Table(...).AddColumn(...)` (Pro.Extensions, Serenity.Extensions).
 - Tables in dashboards size their columns from their contents, and shrink them to what their values need, so a table with a few narrow columns no longer scrolls. *Keep Column Widths* still turns fitting off (Pro.Dashboards).
 - Resize a column of a dashboard table while designing, or set its new `Width`, to keep it at that width. *Auto Size All Columns* clears the widths again (Pro.Dashboards).
@@ -67,6 +74,8 @@
 - The *Duplicate* button of dialogs is in the actions menu by default, like *Delete*, when `EntityDialog.defaultOptions.buttonPlacement` is on. Set its `inActionsMenu` to false in `getToolbarButtons` to keep it in the title bar (@serenity-is/corelib).
 
 ### Bugfixes
+- A setting that is an enumeration, e.g. *First Day of the Week*, shows a list of its values on the Settings page. The group failed to load when the enumeration was not in the scripts of the page (Pro.Extensions).
+- `EnumEditor` keeps a value set while a lazy loaded enum is loading, and selects it when the items arrive. It was lost (@serenity-is/corelib).
 - A panel opened from a modal dialog, e.g. by inplace add, hides the backdrop of the modal and lets the page scroll. The backdrop stayed over the panel and blurred it (@serenity-is/corelib).
 - An icon-only menu button, e.g. the actions menu of a record page, opens its menu when clicked anywhere on it, and its icon is in the middle. Only its left part opened the menu (Pro.Extensions).
 - Hovering a button of a segmented or stepper toolbar button no longer highlights all of its buttons (Serenity.Extensions).

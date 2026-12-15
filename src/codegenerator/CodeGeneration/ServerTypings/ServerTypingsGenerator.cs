@@ -310,6 +310,7 @@ public partial class ServerTypingsGenerator : CodeGeneratorBase
         visited.Clear();
         lookupScripts.Clear();
         generatedTypes.Clear();
+        generatedLazyEnums.Clear();
         annotationTypes.Clear();
         localTextKeys.Clear();
         localTextNestedClasses.Clear();

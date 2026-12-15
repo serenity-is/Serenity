@@ -152,7 +152,8 @@ public partial class ServerTypingsGenerator
             GetFormScriptAttribute(type) != null ||
             GetNestedPermissionKeysAttribute(type) != null ||
             GetEditorTemplateAttribute(type, out _) != null ||
-            TypingsUtils.GetAttr(type, "Serenity.ComponentModel", "ScriptIncludeAttribute", emptyTypes) != null;
+            TypingsUtils.GetAttr(type, "Serenity.ComponentModel", "ScriptIncludeAttribute", emptyTypes) != null ||
+            GetLazyLoadIncludeFor(type) != null;
     }
 
     protected virtual void EnqueueInitialTypesFrom(TypeDefinition[] types)

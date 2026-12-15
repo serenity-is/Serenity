@@ -250,3 +250,72 @@ describe("EnumEditor", () => {
         editor.destroy();
     });
 });
+
+describe("EnumEditor with a lazy loaded enum", () => {
+    enum LazyRule {
+        Timesheet = 1,
+        Everywhere = 2
+    }
+
+    async function mountLazy(key: string) {
+        const { Config } = await import("../../base");
+        let resolve: (value: any) => void;
+        const old = Config.lazyTypeLoader;
+        Config.lazyTypeLoader = ((typeKey: string, kind: string, availabilityCheck?: boolean) => {
+            if (typeKey !== key || kind !== "enum")
+                return null;
+            if (availabilityCheck)
+                return true;
+            return new Promise(r => resolve = r);
+        }) as any;
+        try {
+            const editor = new EnumEditor({ enumKey: key });
+            const load = () => {
+                registerEnum(LazyRule, "Serenity.Tests." + key, key);
+                resolve(LazyRule);
+                return new Promise(r => setTimeout(r, 0));
+            };
+            return { editor, load };
+        }
+        finally {
+            Config.lazyTypeLoader = old;
+        }
+    }
+
+    it("keeps a value set while the enum is loading, and selects it when its items arrive", async () => {
+        const { editor, load } = await mountLazy("Tests.LazyRuleA");
+
+        editor.value = "2";
+        expect(editor.value).toBe("2");
+
+        await load();
+
+        expect(editor.value).toBe("2");
+        expect((editor as any).itemById["2"]?.text).toBe("Everywhere");
+    });
+
+    it("keeps the last value set while loading, including a cleared one", async () => {
+        const { editor, load } = await mountLazy("Tests.LazyRuleB");
+
+        editor.value = "2";
+        editor.value = null;
+        expect(editor.value).toBeNull();
+
+        await load();
+
+        expect(editor.value).toBeFalsy();
+    });
+
+    it("sets the edit value of a property while loading", async () => {
+        const { editor, load } = await mountLazy("Tests.LazyRuleC");
+
+        editor.setEditValue({ Rule: 1 }, { name: "Rule" });
+        const target: any = {};
+        editor.getEditValue({ name: "Rule" }, target);
+        expect(target.Rule).toBe("1");
+
+        await load();
+
+        expect(editor.value).toBe("1");
+    });
+});

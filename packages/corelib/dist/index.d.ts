@@ -4185,6 +4185,13 @@ export declare function registerEnum(enumType: any, name: string, optOrEnumKey?:
     enumTexts?: Record<string | number, string>;
     /** Whether the enum is a set of flags, like a [Flags] enum on the server side, whose values are OR-ed together */
     enumFlags?: boolean;
+    /**
+     * Makes the enum loaded when it is first needed, by its enum key, like a class implementing `LazyLoadInclude`: true, or
+     * the name of its group, like `LazyLoadInclude<"Group">`. It is read by the type lister of sergen, which adds the enum to the
+     * lazy type loader of the project, and has no effect at runtime. The server typings generator writes it for an enum with
+     * `[EnumKey(LazyLoadInclude = true)]`.
+     */
+    lazyLoadInclude?: boolean | string;
 }): void;
 /**
  * Register an interface with the type system. There is no runtime representation of interfaces
@@ -9759,6 +9766,12 @@ export declare class BaseDialog<P> extends Widget<P> {
      */
     protected isStaticPanel(): boolean;
     /**
+     * Whether the dialog opens as a panel when the one that opens it doesn't tell, see `dialogOpen`. It is the value of
+     * the `PanelAttribute` of the class by default.
+     * @returns True for a panel, false for a modal dialog, undefined to leave it to the dialog provider.
+     */
+    protected getPreferPanel(): boolean | undefined;
+    /**
      * Returns the options used to create the underlying dialog.
      * @returns Dialog options.
      */
@@ -15199,6 +15212,14 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
          * overriding `useRecordNavigation`. Default is null, which is true.
          */
         recordNavigation: boolean;
+        /**
+         * The most visible fields of a form that opens as a modal dialog, though the entity dialogs open as panels: a
+         * dialog with no tabs and at most this many fields in its form, unless its class asks for a panel itself, i.e.
+         * has a panel attribute of its own and not only the one of `EntityDialog`. Opening it with `dialogOpen(true)`,
+         * or `openDialogAsPanel` of an inplace add, still makes it a panel. A dialog can tell it for itself by
+         * overriding `getPreferPanel`. Default is null, which is 6; 0 turns it off.
+         */
+        smallFormFields: number;
     };
     private static unsavedChangesGuardHandler;
     /**
@@ -15316,6 +15337,16 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
      * @deprecated Defer the initialization instead, see {@link Widget.isDeferredInit}, which loads them asynchronously and waits for
      * them.
      */
+    /**
+     * Whether the dialog opens as a panel when the one that opens it doesn't tell. A small form opens as a modal dialog,
+     * unless the class asks for a panel itself, see `EntityDialog.defaultOptions.smallFormFields`.
+     */
+    protected getPreferPanel(): boolean | undefined;
+    /**
+     * Whether the form is small enough to open as a modal dialog: no tabs, and at most
+     * `EntityDialog.defaultOptions.smallFormFields` visible fields.
+     */
+    protected isSmallForm(): boolean;
     protected useAsync(): boolean;
     /**
      * Cleans up the property grid, localizer, and toolbar buttons.
@@ -17132,6 +17163,13 @@ export declare class EnumEditor<P extends EnumEditorOptions = EnumEditorOptions>
     constructor(props: EditorProps<P>);
     /** The selection of a set of flags after it was last set or normalized, see normalizeFlags. */
     private flagsSelection;
+    /** The load of the enum, while a lazy loaded one is loading, see updateItems. */
+    private loadingItems;
+    /**
+     * The value set while the enum is loading, which can't be selected yet as its item is not there, and is selected when the
+     * items arrive: `value` for set_value, `values` for set_values. Null when none was set.
+     */
+    private valueWhileLoading;
     /**
      * Whether the enum is a set of flags, by the flags option, or else by the registration of the enum, when it is already
      * loaded.
@@ -17168,6 +17206,17 @@ export declare class EnumEditor<P extends EnumEditorOptions = EnumEditorOptions>
      * @returns Void or a promise that resolves when items are loaded.
      */
     protected updateItems(): void | PromiseLike<void>;
+    /**
+     * Sets the value. While a lazy loaded enum is loading, the value is kept and selected when its items arrive.
+     * @param value The value.
+     */
+    set_value(value: string): void;
+    /**
+     * Gets the value, which is the one set while a lazy loaded enum is loading, see {@link set_value}.
+     * @returns The value.
+     */
+    get_value(): string;
+    protected get_values(): string[];
     /**
      * Gets or sets the value of a set of flags with the multiple option, which is the members selected OR-ed together, or null when
      * none is selected. Setting it selects the members that show it:

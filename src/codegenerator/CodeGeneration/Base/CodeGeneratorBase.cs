@@ -89,22 +89,40 @@ public abstract class CodeGeneratorBase
 
     /// <summary>
     /// Gets the classes of the current project that directly implement the <c>LazyLoadInclude</c>
-    /// marker of corelib, with the keys they are registered with, ordered by key.
+    /// marker of corelib, with the keys they are registered with, and the enums registered with the
+    /// <c>lazyLoadInclude</c> option, with their enum keys, ordered by key.
     /// </summary>
     protected List<(string Key, ExternalType Type)> GetLazyLoadTypes()
     {
         return [.. TSTypes.Values
             .Where(type => type.IsAbstract != true &&
                 type.IsInterface != true &&
-                type.IsEnum != true &&
                 type.Module?.StartsWith('/') == true &&
+                (type.IsEnum == true ? GetLazyEnumRegistration(type) != null :
                 type.Interfaces?.Any(x => x == "LazyLoadInclude" ||
-                    x?.EndsWith(":LazyLoadInclude", StringComparison.Ordinal) == true) == true)
-            .Select(type => (Key: GetRegistrationKey(type)!, Type: type))
+                    x?.EndsWith(":LazyLoadInclude", StringComparison.Ordinal) == true) == true))
+            .Select(type => (Key: (type.IsEnum == true ? GetLazyEnumKey(type) : GetRegistrationKey(type))!, Type: type))
             .Where(x => !string.IsNullOrEmpty(x.Key))
             .GroupBy(x => x.Key)
             .Select(x => x.First())
             .OrderBy(x => x.Key, StringComparer.Ordinal)];
+    }
+
+    /// <summary>
+    /// The <c>registerEnum</c> attribute that the type lister gives an enum registered with the <c>lazyLoadInclude</c> option.
+    /// </summary>
+    private static ExternalAttribute? GetLazyEnumRegistration(ExternalType type)
+    {
+        return type.Attributes?.FirstOrDefault(x => x.Type == "registerEnum" &&
+            x.Arguments?.Any(a => a.Name == "lazyLoadInclude") == true);
+    }
+
+    /// <summary>
+    /// The key a lazy loaded enum is loaded by, its enum key, which enum editors and formatters ask for.
+    /// </summary>
+    private static string? GetLazyEnumKey(ExternalType type)
+    {
+        return GetLazyEnumRegistration(type)?.Arguments?.FirstOrDefault(x => x.Name == "enumKey")?.Value as string;
     }
 
     private static string? GetRegistrationKey(ExternalType type)

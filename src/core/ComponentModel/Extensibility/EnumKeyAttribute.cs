@@ -33,6 +33,21 @@ public class EnumKeyAttribute : Attribute
     public bool InferKey { get; private set; }
 
     /// <summary>
+    /// Makes the enum loaded in the browser when it is first needed, by its key, like a class implementing the
+    /// <c>LazyLoadInclude</c> marker of corelib, e.g. by an enum editor on a page whose scripts don't have the enum, like the
+    /// Settings page. The server typings generator then generates it even if no other generated type uses it, and the
+    /// lazy type loader of the project loads it. The layout needs <c>@Html.LazyTypes()</c>. Only for an enum, not a
+    /// <see cref="StringEnum"/>.
+    /// </summary>
+    public bool LazyLoadInclude { get; set; }
+
+    /// <summary>
+    /// The group of a lazy loaded enum, see <see cref="LazyLoadInclude"/>, whose types are loaded together in one chunk,
+    /// like <c>LazyLoadInclude&lt;"Group"&gt;</c> of a class. Setting it also makes the enum lazy loaded.
+    /// </summary>
+    public string? LazyLoadGroup { get; set; }
+
+    /// <summary>
     /// Gets the enum key.
     /// </summary>
     /// <value>

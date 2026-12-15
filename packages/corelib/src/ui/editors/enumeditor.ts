@@ -44,6 +44,15 @@ export class EnumEditor<P extends EnumEditorOptions = EnumEditorOptions> extends
     /** The selection of a set of flags after it was last set or normalized, see normalizeFlags. */
     declare private flagsSelection: string[];
 
+    /** The load of the enum, while a lazy loaded one is loading, see updateItems. */
+    declare private loadingItems: PromiseLike<void>;
+
+    /**
+     * The value set while the enum is loading, which can't be selected yet as its item is not there, and is selected when the
+     * items arrive: `value` for set_value, `values` for set_values. Null when none was set.
+     */
+    declare private valueWhileLoading: { value?: string, values?: string[] };
+
     /**
      * Whether the enum is a set of flags, by the flags option, or else by the registration of the enum, when it is already
      * loaded.
@@ -126,10 +135,53 @@ export class EnumEditor<P extends EnumEditorOptions = EnumEditorOptions> extends
             }
         }
 
-        if (isPromiseLike(enumType))
-            return enumType.then(then);
+        if (isPromiseLike(enumType)) {
+            // a lazy loaded enum, e.g. one with LazyLoadInclude of its [EnumKey]: a value set until its items arrive is kept,
+            // and selected then, see set_value
+            const loading = enumType.then(type => {
+                then(type);
+                if (this.loadingItems !== loading)
+                    return;
+
+                this.loadingItems = null;
+                const pending = this.valueWhileLoading;
+                this.valueWhileLoading = null;
+                if (pending?.values)
+                    this.set_values(pending.values);
+                else if (pending)
+                    this.set_value(pending.value);
+            });
+            this.loadingItems = loading;
+            return loading;
+        }
         else
             then(enumType);
+    }
+
+    /**
+     * Sets the value. While a lazy loaded enum is loading, the value is kept and selected when its items arrive.
+     * @param value The value.
+     */
+    override set_value(value: string) {
+        if (this.loadingItems)
+            this.valueWhileLoading = { value };
+        super.set_value(value);
+    }
+
+    /**
+     * Gets the value, which is the one set while a lazy loaded enum is loading, see {@link set_value}.
+     * @returns The value.
+     */
+    override get_value(): string {
+        if (this.loadingItems && this.valueWhileLoading && !this.valueWhileLoading.values)
+            return this.valueWhileLoading.value ?? null;
+        return super.get_value();
+    }
+
+    protected override get_values(): string[] {
+        if (this.loadingItems && this.valueWhileLoading?.values)
+            return this.valueWhileLoading.values.slice();
+        return super.get_values();
     }
 
     /**
@@ -178,6 +230,8 @@ export class EnumEditor<P extends EnumEditorOptions = EnumEditorOptions> extends
     }
 
     protected override set_values(value: string[]) {
+        if (this.loadingItems)
+            this.valueWhileLoading = { values: value?.slice() ?? [] };
         super.set_values(value);
         this.flagsSelection = this.get_values()?.slice() ?? [];
     }
