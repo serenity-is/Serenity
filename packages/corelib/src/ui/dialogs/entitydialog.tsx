@@ -1,9 +1,9 @@
-import { Authorization, ButtonTexts, commonIcons, DeleteRequest, DeleteResponse, EntityDialogTexts, Fluent, LanguageList, RetrieveColumnSelection, RetrieveRequest, RetrieveResponse, SaveRequest, SaveResponse, ServiceOptions, TranslationConfig, UndeleteRequest, UndeleteResponse, confirmDialog, getInstanceType, getTypeFullName, localText, notifySuccess, nsSerenity, serviceCall, stringFormat, type PropertyItem, type PropertyItemsData, nowOrThen, type RenderableContent } from "../../base";
+import { Authorization, ButtonTexts, commonIcons, DeleteRequest, DeleteResponse, EntityDialogTexts, Fluent, LanguageList, RetrieveColumnSelection, RetrieveRequest, RetrieveResponse, SaveRequest, SaveResponse, ServiceOptions, TranslationConfig, UndeleteRequest, UndeleteResponse, confirmDialog, getCustomAttribute, getInstanceType, getTypeFullName, localText, notifySuccess, nsSerenity, serviceCall, stringFormat, type PropertyItem, type PropertyItemsData, nowOrThen, type RenderableContent } from "../../base";
 import { PubSub } from "../../base/pubsub";
 import { Router, ValidationHelper, canLoadScriptData, getFormData, getFormDataAsync, validatorAbortHandler } from "../../compat";
 import { IEditDialog, IReadOnly } from "../../interfaces";
 import { DataChangeInfo } from "../../types";
-import { Attributes } from "../../types/attributes";
+import { Attributes, PanelAttribute } from "../../types/attributes";
 import { IRowDefinition } from "../datagrid/irowdefinition";
 import { EditorUtils } from "../editors/editorutils";
 import type { RecordNavigationSource, RecordPosition } from "../helpers/recordnavigationsource";
@@ -91,7 +91,15 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
          * next record buttons that load the record before or after theirs in it. A dialog can tell it for itself by
          * overriding `useRecordNavigation`. Default is null, which is true.
          */
-        recordNavigation: null as boolean
+        recordNavigation: null as boolean,
+        /**
+         * The most visible fields of a form that opens as a modal dialog, though the entity dialogs open as panels: a
+         * dialog with no tabs and at most this many fields in its form, unless its class asks for a panel itself, i.e.
+         * has a panel attribute of its own and not only the one of `EntityDialog`. Opening it with `dialogOpen(true)`,
+         * or `openDialogAsPanel` of an inplace add, still makes it a panel. A dialog can tell it for itself by
+         * overriding `getPreferPanel`. Default is null, which is 6; 0 turns it off.
+         */
+        smallFormFields: null as number
     };
 
     private static unsavedChangesGuardHandler: (args: UnsavedChangesGuardArgs) => void;
@@ -377,6 +385,30 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
      * @deprecated Defer the initialization instead, see {@link Widget.isDeferredInit}, which loads them asynchronously and waits for
      * them.
      */
+    /**
+     * Whether the dialog opens as a panel when the one that opens it doesn't tell. A small form opens as a modal dialog,
+     * unless the class asks for a panel itself, see `EntityDialog.defaultOptions.smallFormFields`.
+     */
+    protected override getPreferPanel(): boolean | undefined {
+        const attr = this.getCustomAttribute(PanelAttribute);
+        // only the default of the entity dialogs gives way to a small form, not a panel that a class asks for
+        if (attr?.value && attr === getCustomAttribute(EntityDialog, PanelAttribute, false) && this.isSmallForm())
+            return false;
+        return attr?.value;
+    }
+
+    /**
+     * Whether the form is small enough to open as a modal dialog: no tabs, and at most
+     * `EntityDialog.defaultOptions.smallFormFields` visible fields.
+     */
+    protected isSmallForm(): boolean {
+        const limit = EntityDialog.defaultOptions.smallFormFields ?? 6;
+        if (!(limit > 0) || this.tabs?.getNode?.() || !this.propertyGrid)
+            return false;
+        const items = this.propertyGrid.get_items?.() ?? [];
+        return items.filter(x => x.visible !== false).length <= limit;
+    }
+
     protected useAsync(): boolean {
         return false;
     }

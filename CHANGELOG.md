@@ -49,15 +49,25 @@
 - Choose who can edit the meetings of others with `EditPermission` in the Meetings group of the Settings page, or in the `DbSettings:Meeting` section. Everybody who sees a meeting can edit it when it is empty, as before (Pro.Apps).
 - Try the Meeting module with 24 sample meetings around today. Add the `sample:Meeting` tag to the migration tags in `DataMigrations.cs` to get them, preferably in a test database (Pro.Apps, StartSharp).
 - **[Breaking Change]** `MeetingListHandler` and `IMeetingListHandler` use the new `MeetingListRequest`, and the attendees, agenda and decisions of a meeting follow the rules of the meeting in all services. A migration adds the new columns (Pro.Apps).
+- The Work Logs page has a timer, a weekly timesheet whose cells open the work logs of a day, and the entries of the week by day, beside the list of all work logs. Users without an employee record get only the list (Pro.Apps).
+- The timer keeps rounded times: the start rounds down but not before the previous work log ends, and the end rounds up to at least one step. Set the step on a project, a customer or in the Work Log settings (Pro.Apps).
+- The work logs of an employee can't overlap in the timer and the timesheet. The work log dialog only warns, unless *Overlapping Work Logs* in the Work Log settings makes it an error everywhere (Pro.Apps).
+- The work log dialog edits the times in one row, the date, start, duration and end, typed loosely like `930`, `2pm` or `90m`. Changing the duration moves the end, and changing the end the duration (Pro.Apps).
+- Work logs and projects can be billable or not, and work logs that aren't are left out when assigning to an invoice. A migration adds `IsBillable`, the rounding steps and the status of invoices (Pro.Apps).
+- **[Breaking Change]** A new invoice is a draft, and issuing it locks its work logs until it is reopened with the new `WorkLog:ReopenInvoice` permission. The migration issues the existing invoices (Pro.Apps).
+- **[Breaking Change]** Who sees and changes which work logs is decided in `WorkLogRightsBehavior`, not in the work log handlers. `AssignToInvoice` returns `WorkLogAssignToInvoiceResponse`, and `EntityId` of `WorkLogStartTaskRequest` is nullable (Pro.Apps).
+- Try the Work Log module with sample work logs of the last weeks and two invoices. Add the `sample:WorkLog` tag to the migration tags in `DataMigrations.cs` to get them, preferably in a test database (Pro.Apps, StartSharp).
 - `RecordPageParts` draws the tabs, with the ones of the dialog addons, and the actions of the page of a record, like in the users and roles pages. `AsUserIdType` also works in `Alter.Table(...).AddColumn(...)` (Pro.Extensions, Serenity.Extensions).
 - Tables in dashboards size their columns from their contents, and shrink them to what their values need, so a table with a few narrow columns no longer scrolls. *Keep Column Widths* still turns fitting off (Pro.Dashboards).
 - Resize a column of a dashboard table while designing, or set its new `Width`, to keep it at that width. *Auto Size All Columns* clears the widths again (Pro.Dashboards).
 - Dashboard tables keep the column widths and the *Fit Columns to View* choice of each viewer, when the application sets `DataGrid.defaultPersistenceStorage`. *Reset All Settings* goes back to the ones of the dashboard (Pro.Dashboards).
 - Set `minFitWidth` of a column to keep `forceFitColumns` with `forceFitLimits` from shrinking it below that width, and use `setColumnBaseWidth` to set the width that fitting starts from (@serenity-is/sleekgrid).
 - `AutoColumnWidthMixin` has a `measureColumn` method, which returns the width the contents of a column need without changing it (Pro.Extensions).
+- Entity dialogs with a small form, no tabs and up to 6 fields like a lookup table's, open as modal dialogs even where dialogs open as panels. Set `EntityDialog.defaultOptions.smallFormFields`, or 0 to turn it off (@serenity-is/corelib).
 - The *Duplicate* button of dialogs is in the actions menu by default, like *Delete*, when `EntityDialog.defaultOptions.buttonPlacement` is on. Set its `inActionsMenu` to false in `getToolbarButtons` to keep it in the title bar (@serenity-is/corelib).
 
 ### Bugfixes
+- A panel opened from a modal dialog, e.g. by inplace add, hides the backdrop of the modal and lets the page scroll. The backdrop stayed over the panel and blurred it (@serenity-is/corelib).
 - An icon-only menu button, e.g. the actions menu of a record page, opens its menu when clicked anywhere on it, and its icon is in the middle. Only its left part opened the menu (Pro.Extensions).
 - Hovering a button of a segmented or stepper toolbar button no longer highlights all of its buttons (Serenity.Extensions).
 - `DateTimeEditor` with `useUtc` gives the value set with `valueAsDate` in UTC. It was a local time without an offset, which the server read as UTC, e.g. the end of a meeting moved by the length of its type (@serenity-is/corelib).

@@ -142,12 +142,21 @@ export class BaseDialog<P> extends Widget<P> {
     }
 
     /**
+     * Whether the dialog opens as a panel when the one that opens it doesn't tell, see `dialogOpen`. It is the value of
+     * the `PanelAttribute` of the class by default.
+     * @returns True for a panel, false for a modal dialog, undefined to leave it to the dialog provider.
+     */
+    protected getPreferPanel(): boolean | undefined {
+        return this.getCustomAttribute(PanelAttribute)?.value;
+    }
+
+    /**
      * Returns the options used to create the underlying dialog.
      * @returns Dialog options.
      */
     protected getDialogOptions(): DialogOptions {
         return {
-            preferPanel: this.isStaticPanel() ? true : this.getCustomAttribute(PanelAttribute)?.value,
+            preferPanel: this.isStaticPanel() ? true : this.getPreferPanel(),
             autoOpen: false,
             buttons: this.getDialogButtons(),
             closeButton: this.isStaticPanel() ? false : this.getCustomAttribute(CloseButtonAttribute)?.value,

@@ -978,6 +978,17 @@ function closePanel(el: (HTMLElement | ArrayLike<HTMLElement>)) {
         });
     }
 
+    // the modal under the panel stops the page from scrolling again, see openPanel
+    const modalOpen = panel.dataset.panelmodalopen;
+    if (modalOpen != null) {
+        delete panel.dataset.panelmodalopen;
+        if (document.querySelector(".modal.show:not([data-hiddenby]), .modal.in:not([data-hiddenby])")) {
+            if (modalOpen.charAt(0) === "1")
+                document.body.classList.add("modal-open");
+            document.body.style.cssText = modalOpen.substring(1);
+        }
+    }
+
     Fluent.trigger(window, "resize");
     document.querySelectorAll(".require-layout").forEach((rl: HTMLElement) => Fluent.isVisibleLike(rl) && Fluent.trigger(rl, "layout"));
 
@@ -1031,6 +1042,18 @@ function openPanel(element: HTMLElement | ArrayLike<HTMLElement>, uniqueName?: s
         e.dataset.hiddenby = panel.dataset.paneluniquename;
     }
 
+    // a modal stops the page from scrolling, which the panel needs, until the panel closes, see closePanel; read before
+    // the modals are hidden, as Bootstrap may have removed "modal-open" while a modal is still open, e.g. on closing
+    // another modal over it
+    const body = document.body;
+    if (body && panel.dataset.panelmodalopen == null && (body.classList.contains("modal-open") ||
+        document.querySelector(".modal.show:not([data-hiddenby]), .modal.in:not([data-hiddenby])"))) {
+        panel.dataset.panelmodalopen = (body.classList.contains("modal-open") ? "1" : "0") + body.style.cssText;
+        body.classList.remove("modal-open");
+        body.style.overflow = "";
+        body.style.paddingRight = "";
+    }
+
     if (container) {
         let c = container.children;
         const cl = c.length;
@@ -1039,7 +1062,8 @@ function openPanel(element: HTMLElement | ArrayLike<HTMLElement>, uniqueName?: s
         }
     }
 
-    document.querySelectorAll('.ui-dialog, .ui-widget-overlay, .modal.show, .modal.in').forEach(setHideBy);
+    // the backdrop of a Bootstrap modal is a sibling of it under the body, so it would stay over the panel
+    document.querySelectorAll('.ui-dialog, .ui-widget-overlay, .modal.show, .modal.in, .modal-backdrop').forEach(setHideBy);
 
     panel.hidden = false;
     delete panel.dataset.hiddenby;

@@ -1286,6 +1286,77 @@ describe("Dialog panels", () => {
         }
     });
 
+    it("hides the backdrop of a modal under it, and lets the page scroll until it closes", function () {
+        document.body.classList.add("panels-container");
+        const modal = document.body.appendChild(<div class="modal show"><div class="modal-body" /></div>) as HTMLElement;
+        const backdrop = document.body.appendChild(<div class="modal-backdrop show" />) as HTMLElement;
+        document.body.classList.add("modal-open");
+        document.body.style.overflow = "hidden";
+        document.body.style.paddingRight = "15px";
+        const body2 = <div class="panel-body" /> as HTMLElement;
+        const panel = document.body.appendChild(<div class="s-Panel" hidden>{body2}</div>) as HTMLElement;
+        try {
+            Dialog.getInstance(panel).open();
+            expect(modal.dataset.hiddenby).toBeTruthy();
+            expect(backdrop.dataset.hiddenby).toBe(panel.dataset.paneluniquename);
+            expect(document.body.classList.contains("modal-open")).toBe(false);
+            expect(document.body.style.overflow).toBe("");
+
+            Dialog.getInstance(body2).close();
+            expect(backdrop.dataset.hiddenby).toBeFalsy();
+            expect(modal.dataset.hiddenby).toBeFalsy();
+            expect(document.body.classList.contains("modal-open")).toBe(true);
+            expect(document.body.style.overflow).toBe("hidden");
+            expect(document.body.style.paddingRight).toBe("15px");
+        }
+        finally {
+            modal.remove();
+            backdrop.remove();
+            panel.remove();
+            document.body.classList.remove("modal-open");
+            document.body.style.cssText = "";
+        }
+    });
+
+    it("lets the page scroll over a modal that Bootstrap left without modal-open, e.g. after another modal over it closed", function () {
+        document.body.classList.add("panels-container");
+        const modal = document.body.appendChild(<div class="modal show"><div class="modal-body" /></div>) as HTMLElement;
+        document.body.style.overflow = "hidden";
+        const body2 = <div class="panel-body" /> as HTMLElement;
+        const panel = document.body.appendChild(<div class="s-Panel" hidden>{body2}</div>) as HTMLElement;
+        try {
+            Dialog.getInstance(panel).open();
+            expect(document.body.style.overflow).toBe("");
+
+            Dialog.getInstance(body2).close();
+            expect(document.body.style.overflow).toBe("hidden");
+            expect(document.body.classList.contains("modal-open")).toBe(false);
+        }
+        finally {
+            modal.remove();
+            panel.remove();
+            document.body.style.cssText = "";
+        }
+    });
+
+    it("leaves the page scrolling when the modal under it closed meanwhile", function () {
+        document.body.classList.add("panels-container");
+        const modal = document.body.appendChild(<div class="modal show"><div class="modal-body" /></div>) as HTMLElement;
+        document.body.classList.add("modal-open");
+        const body2 = <div class="panel-body" /> as HTMLElement;
+        const panel = document.body.appendChild(<div class="s-Panel" hidden>{body2}</div>) as HTMLElement;
+        try {
+            Dialog.getInstance(panel).open();
+            modal.remove();
+            Dialog.getInstance(body2).close();
+            expect(document.body.classList.contains("modal-open")).toBe(false);
+        }
+        finally {
+            panel.remove();
+            document.body.classList.remove("modal-open");
+        }
+    });
+
     it("creates panels when preferPane is true even if jquery ui and bootstrap are both available", () => {
         mockBS5Plus();
         mockJQueryWithUIDialog();
