@@ -75,6 +75,12 @@ public class ReportRegistryTests
     {
     }
 
+    [Report("Report.Unlisted", Unlisted = true)]
+    [Category("Cat1")]
+    private class UnlistedReport
+    {
+    }
+
     private class NotAReport
     {
     }
@@ -254,6 +260,21 @@ public class ReportRegistryTests
             new ReportRegistry(typeSource, null, NullTextLocalizer.Instance));
         Assert.Throws<ArgumentNullException>(() =>
             new ReportRegistry(typeSource, permissions, null));
+    }
+
+    [Fact]
+    public void Unlisted_Report_Is_Not_Listed_But_Is_Found_By_Key()
+    {
+        Assert.True(GetReportMeta<UnlistedReport>().Unlisted);
+        Assert.False(GetReportMeta<ReportOne>().Unlisted);
+
+        var registry = new ReportRegistry(new MockTypeSource(typeof(ReportOne), typeof(UnlistedReport)), new MockPermissions(_ => true), NullTextLocalizer.Instance);
+        Assert.DoesNotContain(registry.GetAvailableReportsInCategory(""), x => x.Key == "Report.Unlisted");
+        Assert.DoesNotContain(registry.GetAvailableReportsInCategory("Cat1"), x => x.Key == "Report.Unlisted");
+        Assert.Equal(typeof(UnlistedReport), registry.GetReport("Report.Unlisted")?.Type);
+
+        var onlyUnlisted = new ReportRegistry(new MockTypeSource(typeof(UnlistedReport)), new MockPermissions(_ => true), NullTextLocalizer.Instance);
+        Assert.False(onlyUnlisted.HasAvailableReportsInCategory("Cat1"));
     }
 
     [Fact]

@@ -122,7 +122,7 @@ public class ReportRegistry(ITypeSource typeSource, IPermissionService permissio
             return false;
 
         foreach (var report in reports)
-            if (report.Permission == null || permissions.HasPermission(report.Permission))
+            if (!report.Unlisted && (report.Permission == null || permissions.HasPermission(report.Permission)))
                 return true;
 
         return false;
@@ -141,7 +141,7 @@ public class ReportRegistry(ITypeSource typeSource, IPermissionService permissio
                 (k.Key + "/").StartsWith(categoryKey ?? "", StringComparison.OrdinalIgnoreCase))
             {
                 foreach (var report in k.Value)
-                    if (report.Permission == null || permissions.HasPermission(report.Permission))
+                    if (!report.Unlisted && (report.Permission == null || permissions.HasPermission(report.Permission)))
                     {
                         list.Add(report);
                     }
@@ -246,6 +246,12 @@ public class ReportRegistry(ITypeSource typeSource, IPermissionService permissio
         public int Order { get; private set; }
 
         /// <summary>
+        /// Gets whether the report is left out of the lists of reports, from its <see cref="ReportAttribute"/>. It is
+        /// still found by its key.
+        /// </summary>
+        public bool Unlisted { get; private set; }
+
+        /// <summary>
         /// Initializes a new instance of the class.
         /// </summary>
         /// <param name="type">Report type</param>
@@ -279,7 +285,9 @@ public class ReportRegistry(ITypeSource typeSource, IPermissionService permissio
             }
 
             IconClass = type.GetCustomAttribute<IconClassAttribute>(inherit: false)?.Value;
-            Order = type.GetCustomAttribute<ReportAttribute>(inherit: false)?.Order ?? 0;
+            var reportAttr = type.GetCustomAttribute<ReportAttribute>(inherit: false);
+            Order = reportAttr?.Order ?? 0;
+            Unlisted = reportAttr?.Unlisted ?? false;
 
             attr = type.GetCustomAttributes(typeof(RequiredPermissionAttribute), false);
             if (attr.Length > 0)

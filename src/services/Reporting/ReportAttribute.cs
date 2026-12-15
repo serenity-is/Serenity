@@ -20,4 +20,10 @@ public class ReportAttribute(string? reportKey = null) : Attribute
     /// Gets or sets the order of the report in its category, for a page that lists reports in groups.
     /// </summary>
     public int Order { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the report is left out of the lists of reports, e.g. of a reports page, as it is run from
+    /// somewhere else, such as the minutes of a meeting from the page of the meeting. It still runs by its key.
+    /// </summary>
+    public bool Unlisted { get; set; }
 }

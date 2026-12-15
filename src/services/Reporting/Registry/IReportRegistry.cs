@@ -9,7 +9,7 @@ public interface IReportRegistry
     /// <summary>
     /// Gets all available reports in category, for example "Northwind".
     /// This only returns reports that current user has access to, by
-    /// checking their permissions if any.
+    /// checking their permissions if any, and not the unlisted ones, see <see cref="ReportAttribute.Unlisted"/>.
     /// </summary>
     /// <param name="categoryKey">The category key.</param>
     /// <returns>The available reports in that category.</returns>

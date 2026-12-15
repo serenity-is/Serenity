@@ -41,6 +41,10 @@
 - Set the new `tabStops` option of a `Toolbar` to reach its buttons with Tab and press them with Enter or Space, e.g. when it is not above a grid (@serenity-is/corelib).
 - The list service of the meetings tells if the user can edit a meeting, when `CanEdit` is in `IncludeColumns`. Set `Period` of `MeetingListRequest` to list the upcoming or the past ones by the time of the server (Pro.Apps).
 - Attendees reply to meeting invitations, and meetings can be cancelled with a reason and restored. You get a warning when a person or a location is already in another meeting at the same time (Pro.Apps).
+- Meetings can repeat every work day, weekly, every 2 weeks, or monthly on a day or a weekday, for a number of meetings or until a day. A migration adds the `MeetingSeries` table (Pro.Apps).
+- Change or cancel a meeting of a series alone or with the following ones, add meetings to the series, and see the open actions of earlier meetings on later ones. Calendars get one repeating event (Pro.Apps).
+- Print the minutes of a meeting, download them as a PDF, or email them to the people in it, with the attendees, agenda, minutes, decisions and action items. Each person's email lists their open actions (Pro.Apps).
+- Leave a report out of the reports pages with `[Report("Key", Unlisted = true)]`, e.g. one that needs a record and is opened from its page. It still runs by its key. The Northwind order detail report is unlisted (Serenity.Net.Services).
 - Choose who can edit the meetings of others with `EditPermission` in the Meetings group of the Settings page, or in the `DbSettings:Meeting` section. Everybody who sees a meeting can edit it when it is empty, as before (Pro.Apps).
 - Try the Meeting module with 24 sample meetings around today. Add the `sample:Meeting` tag to the migration tags in `DataMigrations.cs` to get them, preferably in a test database (Pro.Apps, StartSharp).
 - **[Breaking Change]** `MeetingListHandler` and `IMeetingListHandler` use the new `MeetingListRequest`, and the attendees, agenda and decisions of a meeting follow the rules of the meeting in all services. A migration adds the new columns (Pro.Apps).
@@ -53,6 +57,7 @@
 - The *Duplicate* button of dialogs is in the actions menu by default, like *Delete*, when `EntityDialog.defaultOptions.buttonPlacement` is on. Set its `inActionsMenu` to false in `getToolbarButtons` to keep it in the title bar (@serenity-is/corelib).
 
 ### Bugfixes
+- An icon-only menu button, e.g. the actions menu of a record page, opens its menu when clicked anywhere on it, and its icon is in the middle. Only its left part opened the menu (Pro.Extensions).
 - Hovering a button of a segmented or stepper toolbar button no longer highlights all of its buttons (Serenity.Extensions).
 - `DateTimeEditor` with `useUtc` gives the value set with `valueAsDate` in UTC. It was a local time without an offset, which the server read as UTC, e.g. the end of a meeting moved by the length of its type (@serenity-is/corelib).
 - A meeting keeps its `MeetingGuid` when it is updated. Each update gave it a new one (Pro.Apps).

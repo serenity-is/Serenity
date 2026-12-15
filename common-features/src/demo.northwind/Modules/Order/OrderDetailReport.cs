@@ -2,7 +2,7 @@ using Serenity.Reporting;
 
 namespace Serenity.Demo.Northwind;
 
-[Report("Northwind.OrderDetail")]
+[Report("Northwind.OrderDetail", Unlisted = true)]
 [ReportDesign(MVC.Views.Order.OrderDetailReport)]
 [RequiredPermission(PermissionKeys.General)]
 public class OrderDetailReport(ISqlConnections sqlConnections) : IReport, ICustomizeHtmlToPdf
