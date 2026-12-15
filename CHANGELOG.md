@@ -44,6 +44,7 @@
 - Meetings can repeat every work day, weekly, every 2 weeks, or monthly on a day or a weekday, for a number of meetings or until a day. A migration adds the `MeetingSeries` table (Pro.Apps).
 - Change or cancel a meeting of a series alone or with the following ones, add meetings to the series, and see the open actions of earlier meetings on later ones. Calendars get one repeating event (Pro.Apps).
 - Print the minutes of a meeting, download them as a PDF, or email them to the people in it, with the attendees, agenda, minutes, decisions and action items. Each person's email lists their open actions (Pro.Apps).
+- The emails of the Meeting module, the invitations of attendees without a user and the minutes, are Razor views on the email layout, which you replace by adding a view with the same path, e.g. `~/Areas/Serenity.Pro.Apps/Meeting/MeetingInvitationEmail.cshtml` (Pro.Apps).
 - Leave a report out of the reports pages with `[Report("Key", Unlisted = true)]`, e.g. one that needs a record and is opened from its page. It still runs by its key. The Northwind order detail report is unlisted (Serenity.Net.Services).
 - Choose who can edit the meetings of others with `EditPermission` in the Meetings group of the Settings page, or in the `DbSettings:Meeting` section. Everybody who sees a meeting can edit it when it is empty, as before (Pro.Apps).
 - Try the Meeting module with 24 sample meetings around today. Add the `sample:Meeting` tag to the migration tags in `DataMigrations.cs` to get them, preferably in a test database (Pro.Apps, StartSharp).
