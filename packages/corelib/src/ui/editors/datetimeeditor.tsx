@@ -339,7 +339,9 @@ export class DateTimeEditor<P extends DateTimeEditorOptions = DateTimeEditorOpti
             return;
         }
 
-        this.set_value(formatDate(value, 'yyyy-MM-ddTHH:mm' + (this.options.seconds ? ':ss' : '')));
+        // with the offset for a UTC value, which value returns as it was set, unlike a local time without one
+        this.set_value(this.options.useUtc ? formatISODateTimeUTC(value) :
+            formatDate(value, 'yyyy-MM-ddTHH:mm' + (this.options.seconds ? ':ss' : '')));
     }
 
     /** Sets the date-time value as a Date.

@@ -15180,8 +15180,8 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
         /**
          * Whether the dialogs place their buttons like a modal with a header and a footer, also as a panel: the save
          * button, as a primary button, and a cancel button in the footer, the toolbar with the other buttons in the
-         * title bar, next to the title, and the delete button in the actions menu of the toolbar. A dialog can tell
-         * it for itself by overriding `useButtonPlacement`. Default is null, which is false.
+         * title bar, next to the title, and the duplicate and delete buttons in the actions menu of the toolbar. A
+         * dialog can tell it for itself by overriding `useButtonPlacement`. Default is null, which is false.
          */
         buttonPlacement: boolean;
         /**

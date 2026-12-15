@@ -74,6 +74,17 @@ describe("DateTimeEditor_WithDefaultInput", () => {
         editor.destroy();
     });
 
+    it("gives the value of a date that is set with useUtc in UTC, with its offset", () => {
+        const editor = newEditor({ useUtc: true });
+        const date = new Date(2020, 0, 1, 10, 30);
+        editor.valueAsDate = date;
+        // a local time without an offset would be read as UTC by the server
+        expect(editor.value).toMatch(/Z$/);
+        expect(new Date(editor.value)).toEqual(date);
+        expect(editor.valueAsDate).toEqual(date);
+        editor.destroy();
+    });
+
     it("sets and gets min and max dates", () => {
         const editor = newEditor({});
         editor.set_minDate(new Date(2020, 0, 1, 10, 30));
