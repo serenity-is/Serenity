@@ -59,6 +59,8 @@
 - Try the Work Log module with sample work logs of the last weeks and two invoices. Add the `sample:WorkLog` tag to the migration tags in `DataMigrations.cs` to get them, preferably in a test database (Pro.Apps, StartSharp).
 - The meeting types, locations and agenda types, and the employees, customers, projects, pricing and currencies of the work logs, are tabs of a **Setup** page in each module, instead of a menu item each. The old addresses redirect to their tab, with the record in the hash (Pro.Apps).
 - The new **Reports** page of the work logs has hours by project, by employee and by month, and the billable work not invoiced yet. Employees see only their own hours, and amounts need `WorkLog:Pricing` (Pro.Apps).
+- A user linked to a customer, with `WorkLog:Customer`, sees the customer's issued invoices and their work logs, read-only. A setting shows them the work not invoiced yet too, and prices need `WorkLog:CustomerPrices` (Pro.Apps).
+- **Issue** saves the invoice first, and refuses running or non-billable work logs. Saving a day only sends the changed lines and refuses one changed meanwhile, and a timer stops before a work log entered after its start (Pro.Apps).
 - The months of the work log reports start in the new *Business Time Zone* of the Work Log settings, so they are the same for everyone. Pick it with the new `TimeZoneEditor` (Pro.Apps, Pro.Extensions).
 - Use `AppsSetupPage` for the setup page of a module of your own: give its tabs, each with a grid and a permission, and the tab is in the address, e.g. `Meeting/Setup/locations#edit/3`, so links to a record keep working (Pro.Apps).
 - Load an enum when it is first needed with `[EnumKey("My.Key", LazyLoadInclude = true)]`, like a class with `LazyLoadInclude`, e.g. for an enum editor on a page without its scripts. `LazyLoadGroup` puts it into a group (Serenity.Net.Core, sergen, @serenity-is/corelib).
@@ -74,6 +76,7 @@
 - The *Duplicate* button of dialogs is in the actions menu by default, like *Delete*, when `EntityDialog.defaultOptions.buttonPlacement` is on. Set its `inActionsMenu` to false in `getToolbarButtons` to keep it in the title bar (@serenity-is/corelib).
 
 ### Bugfixes
+- The invoice number in the list of work logs opens its invoice again. Clicking it did nothing (Pro.Apps).
 - A setting that is an enumeration, e.g. *First Day of the Week*, shows a list of its values on the Settings page. The group failed to load when the enumeration was not in the scripts of the page (Pro.Extensions).
 - `EnumEditor` keeps a value set while a lazy loaded enum is loading, and selects it when the items arrive. It was lost (@serenity-is/corelib).
 - A panel opened from a modal dialog, e.g. by inplace add, hides the backdrop of the modal and lets the page scroll. The backdrop stayed over the panel and blurred it (@serenity-is/corelib).
