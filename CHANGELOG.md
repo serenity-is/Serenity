@@ -61,6 +61,9 @@
 - The new **Reports** page of the work logs has hours by project, by employee and by month, and the billable work not invoiced yet. Employees see only their own hours, and amounts need `WorkLog:Pricing` (Pro.Apps).
 - A user linked to a customer, with `WorkLog:Customer`, sees the customer's issued invoices and their work logs, read-only. A setting shows them the work not invoiced yet too, and prices need `WorkLog:CustomerPrices` (Pro.Apps).
 - **Issue** saves the invoice first, and refuses running or non-billable work logs. Saving a day only sends the changed lines and refuses one changed meanwhile, and a timer stops before a work log entered after its start (Pro.Apps).
+- Print an invoice or download its PDF, with your company, the customer's billing address, its work logs and the total due. Customers print their own issued invoices, and a draft prints with a mark (Pro.Apps).
+- **Send** emails an issued invoice as a PDF to the billing emails of its customer. Change the invoice or its email with a view at the same path; company, payment terms and footer are Work Log settings (Pro.Apps).
+- The running timer of the work logs is in the header of every page, with its time. Stop it there or start a recent task again; the header, the work logs page and other tabs stay in step (Pro.Apps, StartSharp).
 - The months of the work log reports start in the new *Business Time Zone* of the Work Log settings, so they are the same for everyone. Pick it with the new `TimeZoneEditor` (Pro.Apps, Pro.Extensions).
 - Use `AppsSetupPage` for the setup page of a module of your own: give its tabs, each with a grid and a permission, and the tab is in the address, e.g. `Meeting/Setup/locations#edit/3`, so links to a record keep working (Pro.Apps).
 - Load an enum when it is first needed with `[EnumKey("My.Key", LazyLoadInclude = true)]`, like a class with `LazyLoadInclude`, e.g. for an enum editor on a page without its scripts. `LazyLoadGroup` puts it into a group (Serenity.Net.Core, sergen, @serenity-is/corelib).
@@ -74,8 +77,14 @@
 - `AutoColumnWidthMixin` has a `measureColumn` method, which returns the width the contents of a column need without changing it (Pro.Extensions).
 - Entity dialogs with a small form, no tabs and up to 6 fields like a lookup table's, open as modal dialogs even where dialogs open as panels. Set `EntityDialog.defaultOptions.smallFormFields`, or 0 to turn it off (@serenity-is/corelib).
 - The *Duplicate* button of dialogs is in the actions menu by default, like *Delete*, when `EntityDialog.defaultOptions.buttonPlacement` is on. Set its `inActionsMenu` to false in `getToolbarButtons` to keep it in the title bar (@serenity-is/corelib).
+- **[Breaking Change]** The Work Log module has no lookup scripts: its pickers read the services, so customers see only their own invoices and employees only their own tasks. Use the list services or the new `ListTasks` action instead (Pro.Apps).
+- **[Breaking Change]** The Meeting module has no lookup scripts: its type, location, agenda type and contact pickers read the services. Meeting users list contacts with only their names; the rest needs `Meeting:Contacts:Management` (Pro.Apps).
+- Managers have an Invoicing page with the billable work not invoiced yet, a card for each customer that filters to it, and buttons of your own via `WorkLogInvoicingGrid.actions` (Pro.Apps).
+- The work log timesheet has a Month view with a column for each week. All logs has a date range, a customer filter and the query bar, with saved views (Pro.Apps).
+- Use `DateRangeEditor.dateTimeQuickFilter` for a date range filter on a date and time field, which compares from the midnights of the browser (Pro.Extensions).
 
 ### Bugfixes
+- The filter button of a column with a header filter stays visible, not only while hovering the header (Pro.Extensions).
 - The invoice number in the list of work logs opens its invoice again. Clicking it did nothing (Pro.Apps).
 - A setting that is an enumeration, e.g. *First Day of the Week*, shows a list of its values on the Settings page. The group failed to load when the enumeration was not in the scripts of the page (Pro.Extensions).
 - `EnumEditor` keeps a value set while a lazy loaded enum is loading, and selects it when the items arrive. It was lost (@serenity-is/corelib).
@@ -98,6 +107,8 @@
 - The toolbar buttons of `HtmlContentEditor` with Tiptap show their texts in layouts that load the local texts after corelib. They showed keys like `Controls.HtmlContentEditor.Bold` (@serenity-is/corelib).
 - `HtmlContentEditor` with CKEditor shows the last value when it is set twice in a row, e.g. in `afterLoadEntity`. It showed the first one (@serenity-is/corelib).
 - AI translation translates each text in the Localizations tab of dialogs. It repeated the translation of the first text for 3 hours, unless `UseStructuredOutput` was on (Pro.Extensions).
+- Invoices leave off and refuse to issue work logs of another customer, compute amounts from the minutes rather than the rounded hours, and don't add up mixed currencies (Pro.Apps).
+- The timers of the header and the page follow edits in the work log dialog, keep a half-filled timer form, and ask before stopping a timer started on another device (Pro.Apps).
 
 ## 10.16.1 (2026-12-13)
 
