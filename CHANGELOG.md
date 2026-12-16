@@ -81,9 +81,11 @@
 - **[Breaking Change]** The Meeting module has no lookup scripts: its type, location, agenda type and contact pickers read the services. Meeting users list contacts with only their names; the rest needs `Meeting:Contacts:Management` (Pro.Apps).
 - Managers have an Invoicing page with the billable work not invoiced yet, a card for each customer that filters to it, and buttons of your own via `WorkLogInvoicingGrid.actions` (Pro.Apps).
 - The work log timesheet has a Month view with a column for each week. All logs has a date range, a customer filter and the query bar, with saved views (Pro.Apps).
+- `DateRangeEditor` takes a typed year, quarter or month, e.g. `2025`, `Q2 2025`, `2025-05`, `May 2025` or `Jan 2025 - Mar 2025`, as its dates, and an open calendar moves to them. `parseDatePeriod` reads them (Pro.Extensions).
 - Use `DateRangeEditor.dateTimeQuickFilter` for a date range filter on a date and time field, which compares from the midnights of the browser (Pro.Extensions).
 
 ### Bugfixes
+- A quick double or triple click on a date input no longer puts the focus in its calendar, which slid in over the input. Text like `foo 2025` is no longer read as a date of a range (Pro.Extensions).
 - The filter button of a column with a header filter stays visible, not only while hovering the header (Pro.Extensions).
 - The invoice number in the list of work logs opens its invoice again. Clicking it did nothing (Pro.Apps).
 - A setting that is an enumeration, e.g. *First Day of the Week*, shows a list of its values on the Settings page. The group failed to load when the enumeration was not in the scripts of the page (Pro.Extensions).
