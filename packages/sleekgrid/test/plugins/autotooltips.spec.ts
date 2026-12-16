@@ -287,4 +287,38 @@ describe("AutoTooltips header mouse enter event handler", () => {
         expect(target.title).toBe("");
     });
 
+    it("uses inner slick-column-name overflow when header has extra buttons", () => {
+        const plugin = new AutoTooltips({ enableForHeaderCells: true });
+        const grid = mockGrid();
+        plugin.init(grid as any);
+        const handler = grid.onHeaderMouseEnterList[0];
+        const headerCol = makeHeaderCol({ scrollWidth: 20 });
+        headerCol.textContent = "";
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "slick-column-name";
+        Object.defineProperty(nameSpan, "clientWidth", { value: 10, configurable: true });
+        Object.defineProperty(nameSpan, "scrollWidth", { value: 10, configurable: true });
+        headerCol.appendChild(nameSpan);
+
+        handler({ column: { name: "colname" }, target: nameSpan });
+        expect(headerCol.title).toBe("");
+    });
+
+    it("sets title from inner slick-column-name overflow", () => {
+        const plugin = new AutoTooltips({ enableForHeaderCells: true });
+        const grid = mockGrid();
+        plugin.init(grid as any);
+        const handler = grid.onHeaderMouseEnterList[0];
+        const headerCol = makeHeaderCol({ scrollWidth: 10 });
+        headerCol.textContent = "";
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "slick-column-name";
+        Object.defineProperty(nameSpan, "clientWidth", { value: 10, configurable: true });
+        Object.defineProperty(nameSpan, "scrollWidth", { value: 20, configurable: true });
+        headerCol.appendChild(nameSpan);
+
+        handler({ column: { name: "colname" }, target: nameSpan });
+        expect(headerCol.title).toBe("colname");
+    });
+
 });

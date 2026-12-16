@@ -534,8 +534,8 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         canvases.forEach(canvas => {
             if (this._jQuery) {
                 this._jQuery(canvas)
-                    .on('mouseenter' + this._uid, '.slick-cell', boundThis.handleMouseEnter)
-                    .on('mouseleave' + this._uid, '.slick-cell', boundThis.handleMouseLeave);
+                    .on('mouseenter.' + this._uid, '.slick-cell', boundThis.handleMouseEnter)
+                    .on('mouseleave.' + this._uid, '.slick-cell', boundThis.handleMouseLeave);
             }
             else {
                 this._on(canvas, "mouseenter", e => (e.target as HTMLElement)?.classList?.contains("slick-cell") && boundThis.handleMouseEnter(e), { capture: true });
@@ -3845,12 +3845,14 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     }
 
     private handleHeaderMouseEnter(e: Event): void {
-        const column = this.getColumnFromNode(e.target as HTMLElement)
+        const header = (e.target as Element)?.closest?.(".slick-header-column");
+        const column = this.getColumnFromNode(header);
         column && this._trigger(this.onHeaderMouseEnter, { column }, e);
     }
 
     private handleHeaderMouseLeave(e: Event): void {
-        const column = this.getColumnFromNode(e.target as HTMLElement)
+        const header = (e.target as Element)?.closest?.(".slick-header-column");
+        const column = this.getColumnFromNode(header);
         column && this._trigger(this.onHeaderMouseLeave, { column }, e);
     }
 
