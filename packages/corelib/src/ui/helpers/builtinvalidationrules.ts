@@ -97,7 +97,7 @@ export class EmailValidationRule extends ValidationRule {
 export class UrlValidationRule extends ValidationRule {
     static override [Symbol.typeInfo] = this.registerRule(nsSerenity);
     override textKey = "Validation.Url";
-    override defaultText = "Please enter a valid URL (e.g. http://www.site.com).";
+    override defaultText = "Please enter a valid URL (e.g. https://www.example.com).";
 
     check(value: any, _: any, context: ValidationRuleContext): boolean {
         return Validator.methods.url(String(value), elementOf(context)) !== false;

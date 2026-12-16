@@ -61,7 +61,9 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
     declare protected propertyGrid: PropertyGrid;
 
     /**
-     * The defaults of the entity dialogs, which an application can set in its script initialization.
+     * Settings for all entity dialogs, which an application sets in its script initialization. They are not merged
+     * into the options of a dialog: each dialog reads them when it needs them. A dialog changes one for itself by
+     * overriding the method that the setting names, e.g. `useSaveSplitButton` for `saveSplitButton`.
      */
     public static readonly defaultOptions = {
         /**
@@ -99,7 +101,17 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
          * or `openDialogAsPanel` of an inplace add, still makes it a panel. A dialog can tell it for itself by
          * overriding `getPreferPanel`. Default is null, which is 6; 0 turns it off.
          */
-        smallFormFields: null as number
+        smallFormFields: null as number,
+        /**
+         * Called with the standard toolbar buttons of each dialog, e.g. to give the apply changes button a title, a
+         * button a hint or another icon, or to add or remove a button. It can change the buttons in place or return
+         * other ones. It runs before the save button becomes a split button and before the buttons are placed in the
+         * footer, title bar and actions menu, so a title given to the apply changes button is also its title as an item
+         * of the split button, while `saveSplitButton` and `buttonPlacement` still decide where they are. The dialog is
+         * the second argument; it is an `EntityGridDialog` for one, which shares these buttons. A dialog can still
+         * override `getToolbarButtons` for itself. Default is null.
+         */
+        entityToolbarButtons: null as (buttons: ToolButton[], dialog: EntityDialog<any, any>) => ToolButton[] | void
     };
 
     private static unsavedChangesGuardHandler: (args: UnsavedChangesGuardArgs) => void;
@@ -1542,15 +1554,16 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
      */
     protected override getToolbarButtons(): ToolButton[] {
         // EntityGridDialog borrows this method, and has none of the others
-        const buttons = EntityDialog.prototype.getEntityToolbarButtons.call(this) as ToolButton[];
-        const save = buttons.find(x => x.action === CommonActionKeys.SaveAndClose);
-        const apply = buttons.find(x => x.action === CommonActionKeys.ApplyChanges);
+        let buttons = EntityDialog.prototype.getEntityToolbarButtons.call(this) as ToolButton[];
         // the previous and next record buttons are the last ones, before the actions menu
         const navigation = this.getRecordNavigationButton?.();
         if (navigation) {
             !this.useButtonPlacement?.() && (navigation.separator ??= true);
             buttons.push(navigation);
         }
+        buttons = EntityDialog.defaultOptions.entityToolbarButtons?.(buttons, this) || buttons;
+        const save = buttons.find(x => x.action === CommonActionKeys.SaveAndClose);
+        const apply = buttons.find(x => x.action === CommonActionKeys.ApplyChanges);
         if (this.useButtonPlacement?.()) {
             // save and apply changes are in the footer after a cancel button, save as the primary button, and
             // duplicate and delete are in the actions menu, delete as the last item; a dialog that overrides this method

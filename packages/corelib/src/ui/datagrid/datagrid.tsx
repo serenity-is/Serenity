@@ -94,7 +94,11 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
     /** Whether dialogs opened from this grid should be shown as panels. */
     declare public openDialogsAsPanel: boolean;
 
-    /** Default options shared by all data grid instances. */
+    /**
+     * Settings for all data grids, which an application sets in its script initialization. They are not merged into
+     * the options of a grid: each grid reads them when it needs them. Where a setting names an option or a method,
+     * e.g. the `hideRefreshWithPager` option, a grid changes it for itself with that.
+     */
     public static readonly defaultOptions = dataGridDefaults;
 
     /** Default row height used when creating grids. */

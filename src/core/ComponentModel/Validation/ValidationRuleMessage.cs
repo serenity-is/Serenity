@@ -28,7 +28,7 @@ public static class ValidationRuleMessage
         ["Validation.Pattern"] = "Please enter a value in the expected format.",
         ["Validation.Range"] = "Please enter a value between {0} and {1}.",
         ["Validation.RangeLength"] = "Please enter a value between {0} and {1} characters long.",
-        ["Validation.Url"] = "Please enter a valid URL (e.g. http://www.site.com)."
+        ["Validation.Url"] = "Please enter a valid URL (e.g. https://www.example.com)."
     };
 
     /// <summary>
