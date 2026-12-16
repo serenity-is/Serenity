@@ -21,7 +21,7 @@ public static class TranslationTexts
     /// <summary>
     /// Failed to copy to clipboard.
     /// </summary>
-    public static readonly LocalText CopyFailMessage = "Failed to Copy to clipboard! It might be due to not having HTTPS or necessary permissions.";
+    public static readonly LocalText CopyFailMessage = "Couldn't copy the texts to the clipboard. HTTPS or clipboard permissions may be required.";
     /// <summary>
     /// Copy source texts to clipboard in JSON format.
     /// </summary>
@@ -57,7 +57,7 @@ public static class TranslationTexts
     /// <summary>
     /// User translations in target language are saved.
     /// </summary>
-    public static readonly LocalText SaveSuccessMessage = "User translations in target language are saved to {0}";
+    public static readonly LocalText SaveSuccessMessage = "User translations for the target language were saved to {0}.";
     /// <summary>
     /// Source language.
     /// </summary>
@@ -85,15 +85,15 @@ public static class TranslationTexts
     /// <summary>
     /// AI translate.
     /// </summary>
-    public static readonly LocalText TranslateAllText = "AI Translate";
+    public static readonly LocalText TranslateAllText = "Translate All with AI";
     /// <summary>
     /// AI translate.
     /// </summary>
-    public static readonly LocalText TranslateText = "AI Translate";
+    public static readonly LocalText TranslateText = "Translate with AI";
     /// <summary>
     /// AI translate confirmation.
     /// </summary>
-    public static readonly LocalText TranslateTextConfirmation = "AI translate {0} of the texts which has no translation in the target language?";
+    public static readonly LocalText TranslateTextConfirmation = "Use AI to translate {0} texts that have no translation in the target language?";
     /// <summary>
     /// Auto translation is disabled.
     /// </summary>

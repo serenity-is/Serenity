@@ -4,7 +4,7 @@ namespace Serenity.Extensions.Entities;
 /// Row for user preferences.
 /// </summary>
 [DefaultConnection, Module("Common"), TableName("UserPreferences")]
-[DisplayText("User Preferences"), InstanceName("UserPreference")]
+[DisplayText("User Preferences"), InstanceName("User Preference")]
 [ReadPermission(SpecialPermissionKeys.LoggedIn)]
 [ModifyPermission(SpecialPermissionKeys.LoggedIn)]
 [DataAuditLog(false)]
@@ -25,7 +25,7 @@ public sealed class UserPreferenceRow : Row<UserPreferenceRow.RowFields>, IIdRow
     /// <summary>
     /// The preference type.
     /// </summary>
-    [DisplayText("PreferenceType"), Size(50), NotNull]
+    [DisplayText("Preference Type"), Size(50), NotNull]
     public string? PreferenceType { get => fields.PreferenceType[this]; set => fields.PreferenceType[this] = value; }
 
     /// <summary>

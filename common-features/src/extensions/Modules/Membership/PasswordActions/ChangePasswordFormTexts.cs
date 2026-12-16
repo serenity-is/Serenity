@@ -8,5 +8,5 @@ public static class ChangePasswordFormTexts
 {
     public static readonly LocalText FormTitle = "Change Password";
     public static readonly LocalText SubmitButton = "Change Password";
-    public static readonly LocalText Success = "Your password is changed.";
+    public static readonly LocalText Success = "Your password has been changed.";
 }
