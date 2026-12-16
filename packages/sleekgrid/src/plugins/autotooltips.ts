@@ -92,8 +92,11 @@ export class AutoTooltips implements GridPlugin {
     private handleHeaderMouseEnter = (e: HeaderColumnEvent) => {
         const column = e.column;
         if (column && !column.toolTip) {
-            const node = (e.target as HTMLElement).closest(".slick-header-column") as HTMLElement;
-            node && (node.title = (node.clientWidth < node.scrollWidth ? (typeof column.name === "string" ? column.name : "") : ""));
+            const node = (e.target as HTMLElement)?.closest?.(".slick-header-column") as HTMLElement;
+            if (!node)
+                return;
+            const nameNode = node.querySelector<HTMLElement>(":scope > .slick-column-name") ?? node;
+            node.title = nameNode.clientWidth < nameNode.scrollWidth ? (typeof column.name === "string" ? column.name : "") : "";
         }
     }
 

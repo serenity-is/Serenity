@@ -72,6 +72,22 @@ describe("SleekGrid events and interaction", () => {
         expect(leave).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ column: grid.getColumns()[0] }));
     });
 
+    it("forwards header mouse boundary events from inner header content", () => {
+        const { grid } = createGrid();
+        grids.push(grid);
+        const inner = grid.getHeaderColumn(0).querySelector(".slick-column-name") as HTMLElement;
+        const enter = vi.fn();
+        const leave = vi.fn();
+        grid.onHeaderMouseEnter.subscribe(enter);
+        grid.onHeaderMouseLeave.subscribe(leave);
+
+        inner.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
+        inner.dispatchEvent(new MouseEvent("mouseleave", { bubbles: true }));
+
+        expect(enter).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ column: grid.getColumns()[0] }));
+        expect(leave).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ column: grid.getColumns()[0] }));
+    });
+
     it("forwards cell mouse enter and leave events", () => {
         const { grid } = createGrid();
         grids.push(grid);
@@ -193,5 +209,36 @@ describe("SleekGrid events and interaction", () => {
 
         expect(navigate).not.toHaveBeenCalled();
         expect(key.defaultPrevented).toBe(true);
+    });
+});
+
+describe("SleekGrid jQuery mouse boundary bindings", () => {
+    it("namespaces canvas cell mouseenter and mouseleave events", () => {
+        const types: string[] = [];
+        function MockJQuery(this: any, el: any) {
+            if (!(this instanceof MockJQuery))
+                return new (MockJQuery as any)(el);
+            this.length = 0;
+            this.on = (type: string) => { types.push(type); return this; };
+            this.off = () => this;
+            this.find = () => this;
+            this.filter = () => this;
+            this.data = () => this;
+            this.empty = () => this;
+        }
+        (MockJQuery as any).fn = {};
+
+        const container = document.createElement("div");
+        document.body.append(container);
+        const grid = new SleekGrid(container, [{ value: "one" }], columns.map(column => ({ ...column })), {
+            jQuery: MockJQuery as any
+        });
+        const uid = grid.getUID();
+
+        expect(types).toContain(`mouseenter.${uid}`);
+        expect(types).toContain(`mouseleave.${uid}`);
+        expect(types).not.toContain(`mouseenter${uid}`);
+        expect(types).not.toContain(`mouseleave${uid}`);
+        grid.destroy();
     });
 });
