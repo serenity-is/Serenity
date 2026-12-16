@@ -18,7 +18,7 @@ public sealed class EmployeeRow : Row<EmployeeRow.RowFields>, IIdRow, INameRow
     [DisplayText("First Name"), Size(10), NotNull]
     public string? FirstName { get => fields.FirstName[this]; set => fields.FirstName[this] = value; }
 
-    [DisplayText("FullName"), NameProperty, QuickSearch]
+    [DisplayText("Full Name"), NameProperty, QuickSearch]
     [Concat($"T0.[{nameof(FirstName)}]", "' '", $"T0.[{nameof(LastName)}]")]
     public string? FullName { get => fields.FullName[this]; set => fields.FullName[this] = value; }
 
@@ -29,7 +29,7 @@ public sealed class EmployeeRow : Row<EmployeeRow.RowFields>, IIdRow, INameRow
     [DisplayText("Title"), Size(30)]
     public string? Title { get => fields.Title[this]; set => fields.Title[this] = value; }
 
-    [DisplayText("Title Of Courtesy"), Size(25)]
+    [DisplayText("Courtesy Title"), Size(25)]
     public string? TitleOfCourtesy { get => fields.TitleOfCourtesy[this]; set => fields.TitleOfCourtesy[this] = value; }
 
     [DisplayText("Birth Date")]
@@ -56,7 +56,7 @@ public sealed class EmployeeRow : Row<EmployeeRow.RowFields>, IIdRow, INameRow
     [DisplayText("Home Phone"), Size(24)]
     public string? HomePhone { get => fields.HomePhone[this]; set => fields.HomePhone[this] = value; }
 
-    [DisplayText("Extension"), Size(4)]
+    [DisplayText("Phone Extension"), Size(4)]
     public string? Extension { get => fields.Extension[this]; set => fields.Extension[this] = value; }
 
     [DisplayText("Photo"), NotMapped]
@@ -65,13 +65,13 @@ public sealed class EmployeeRow : Row<EmployeeRow.RowFields>, IIdRow, INameRow
     [DisplayText("Notes")]
     public string? Notes { get => fields.Notes[this]; set => fields.Notes[this] = value; }
 
-    [DisplayText("Reports To"), ForeignKey(typeof(EmployeeRow)), LeftJoin("jReportsTo")]
+    [DisplayText("Manager"), ForeignKey(typeof(EmployeeRow)), LeftJoin("jReportsTo")]
     public int? ReportsTo { get => fields.ReportsTo[this]; set => fields.ReportsTo[this] = value; }
 
     [DisplayText("Photo Path"), Size(255)]
     public string? PhotoPath { get => fields.PhotoPath[this]; set => fields.PhotoPath[this] = value; }
 
-    [Origin("jReportsTo", nameof(FullName))]
+    [DisplayText("Manager's Full Name"), Origin("jReportsTo", nameof(FullName))]
     public string? ReportsToFullName { get => fields.ReportsToFullName[this]; set => fields.ReportsToFullName[this] = value; }
 
     public class RowFields : RowFieldsBase

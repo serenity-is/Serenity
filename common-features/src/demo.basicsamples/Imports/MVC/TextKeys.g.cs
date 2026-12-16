@@ -71,7 +71,7 @@ public static partial class TextKeys
                 public const string DisplayFieldValue = "Forms.BasicSamples.StaticTextBlock.DisplayFieldValue";
                 /// <summary>From a Local Text</summary>
                 public const string FromLocalText = "Forms.BasicSamples.StaticTextBlock.FromLocalText";
-                /// <summary>Static Html</summary>
+                /// <summary>Static HTML</summary>
                 public const string HtmlList = "Forms.BasicSamples.StaticTextBlock.HtmlList";
                 /// <summary>Static Text</summary>
                 public const string StaticText = "Forms.BasicSamples.StaticTextBlock.StaticText";
@@ -94,28 +94,28 @@ public static partial class TextKeys
                 /// <summary>Dialogs</summary>
                 public const string TextKey = "Navigation.Basic Samples/Dialogs";
 
+                /// <summary>Another Form in a Tab</summary>
+                public const string AnotherFormInATab = "Navigation.Basic Samples/Dialogs/Another Form in a Tab";
+                /// <summary>Automatic Sequential Numbering</summary>
+                public const string AutomaticSequentialNumbering = "Navigation.Basic Samples/Dialogs/Automatic Sequential Numbering";
                 /// <summary>Chart in a Dialog</summary>
                 public const string ChartInADialog = "Navigation.Basic Samples/Dialogs/Chart in a Dialog";
-                /// <summary>Cloneable Entity Dialog</summary>
-                public const string CloneableEntityDialog = "Navigation.Basic Samples/Dialogs/Cloneable Entity Dialog";
-                /// <summary>Default Values in New Dialog</summary>
-                public const string DefaultValuesInNewDialog = "Navigation.Basic Samples/Dialogs/Default Values in New Dialog";
+                /// <summary>Default Values in a New Dialog</summary>
+                public const string DefaultValuesInANewDialog = "Navigation.Basic Samples/Dialogs/Default Values in a New Dialog";
                 /// <summary>Dialog Boxes</summary>
                 public const string DialogBoxes = "Navigation.Basic Samples/Dialogs/Dialog Boxes";
                 /// <summary>Entity Dialog as Panel</summary>
                 public const string EntityDialogAsPanel = "Navigation.Basic Samples/Dialogs/Entity Dialog as Panel";
+                /// <summary>Entity Dialog with Duplicate Action</summary>
+                public const string EntityDialogWithDuplicateAction = "Navigation.Basic Samples/Dialogs/Entity Dialog with Duplicate Action";
                 /// <summary>Get Inserted Record ID</summary>
                 public const string GetInsertedRecordID = "Navigation.Basic Samples/Dialogs/Get Inserted Record ID";
-                /// <summary>Other Form In Tab</summary>
-                public const string OtherFormInTab = "Navigation.Basic Samples/Dialogs/Other Form In Tab";
-                /// <summary>Other Form, One Toolbar</summary>
-                public const string OtherFormOneToolbar = "Navigation.Basic Samples/Dialogs/Other Form, One Toolbar";
                 /// <summary>Populate Linked Data</summary>
                 public const string PopulateLinkedData = "Navigation.Basic Samples/Dialogs/Populate Linked Data";
                 /// <summary>Read-Only Dialog</summary>
                 public const string ReadOnlyDialog = "Navigation.Basic Samples/Dialogs/Read-Only Dialog";
-                /// <summary>Serial Auto Numbering</summary>
-                public const string SerialAutoNumbering = "Navigation.Basic Samples/Dialogs/Serial Auto Numbering";
+                /// <summary>Two Forms, One Toolbar</summary>
+                public const string TwoFormsOneToolbar = "Navigation.Basic Samples/Dialogs/Two Forms, One Toolbar";
             }
 
             /// <summary>The text keys under "Navigation.BasicSamples.Editors".</summary>
@@ -124,14 +124,14 @@ public static partial class TextKeys
                 /// <summary>Editors</summary>
                 public const string TextKey = "Navigation.Basic Samples/Editors";
 
-                /// <summary>Changing Lookup Text</summary>
-                public const string ChangingLookupText = "Navigation.Basic Samples/Editors/Changing Lookup Text";
-                /// <summary>Filtered Lookup in Detail.</summary>
-                public const string FilteredLookupInDetail = "Navigation.Basic Samples/Editors/Filtered Lookup in Detail.";
-                /// <summary>Lookup Filter by Multi Val.</summary>
-                public const string LookupFilterByMultiVal = "Navigation.Basic Samples/Editors/Lookup Filter by Multi Val.";
-                /// <summary>Select with Hardcod.Vals.</summary>
-                public const string SelectWithHardcodVals = "Navigation.Basic Samples/Editors/Select with Hardcod.Vals.";
+                /// <summary>Customizing Lookup Display Text</summary>
+                public const string CustomizingLookupDisplayText = "Navigation.Basic Samples/Editors/Customizing Lookup Display Text";
+                /// <summary>Filtered Lookup in Order Details</summary>
+                public const string FilteredLookupInOrderDetails = "Navigation.Basic Samples/Editors/Filtered Lookup in Order Details";
+                /// <summary>Filtering a Lookup by Multiple Values</summary>
+                public const string FilteringALookupByMultipleValues = "Navigation.Basic Samples/Editors/Filtering a Lookup by Multiple Values";
+                /// <summary>Select with Hardcoded Values</summary>
+                public const string SelectWithHardcodedValues = "Navigation.Basic Samples/Editors/Select with Hardcoded Values";
                 /// <summary>Static Text Block</summary>
                 public const string StaticTextBlock = "Navigation.Basic Samples/Editors/Static Text Block";
             }
@@ -142,26 +142,26 @@ public static partial class TextKeys
                 /// <summary>Grids</summary>
                 public const string TextKey = "Navigation.Basic Samples/Grids";
 
-                /// <summary>Custom Links In Grid</summary>
-                public const string CustomLinksInGrid = "Navigation.Basic Samples/Grids/Custom Links In Grid";
+                /// <summary>Custom Links in a Grid</summary>
+                public const string CustomLinksInAGrid = "Navigation.Basic Samples/Grids/Custom Links in a Grid";
+                /// <summary>Database View Without an ID</summary>
+                public const string DatabaseViewWithoutAnID = "Navigation.Basic Samples/Grids/Database View Without an ID";
                 /// <summary>Enabling Row Selection</summary>
                 public const string EnablingRowSelection = "Navigation.Basic Samples/Grids/Enabling Row Selection";
                 /// <summary>Grid Filtered by Criteria</summary>
                 public const string GridFilteredByCriteria = "Navigation.Basic Samples/Grids/Grid Filtered by Criteria";
-                /// <summary>Grouping and Sum. In Grid</summary>
-                public const string GroupingAndSumInGrid = "Navigation.Basic Samples/Grids/Grouping and Sum. In Grid";
-                /// <summary>Initial Value for Quick Flt.</summary>
-                public const string InitialValueForQuickFlt = "Navigation.Basic Samples/Grids/Initial Value for Quick Flt.";
+                /// <summary>Grouping and Summaries in a Grid</summary>
+                public const string GroupingAndSummariesInAGrid = "Navigation.Basic Samples/Grids/Grouping and Summaries in a Grid";
+                /// <summary>Initial Values for Quick Filters</summary>
+                public const string InitialValuesForQuickFilters = "Navigation.Basic Samples/Grids/Initial Values for Quick Filters";
                 /// <summary>Inline Action Buttons</summary>
                 public const string InlineActionButtons = "Navigation.Basic Samples/Grids/Inline Action Buttons";
-                /// <summary>Inline Image In Grid</summary>
-                public const string InlineImageInGrid = "Navigation.Basic Samples/Grids/Inline Image In Grid";
-                /// <summary>Removing Add Button</summary>
-                public const string RemovingAddButton = "Navigation.Basic Samples/Grids/Removing Add Button";
-                /// <summary>View Without ID</summary>
-                public const string ViewWithoutID = "Navigation.Basic Samples/Grids/View Without ID";
-                /// <summary>Wrapped Headers</summary>
-                public const string WrappedHeaders = "Navigation.Basic Samples/Grids/Wrapped Headers";
+                /// <summary>Inline Images in a Grid</summary>
+                public const string InlineImagesInAGrid = "Navigation.Basic Samples/Grids/Inline Images in a Grid";
+                /// <summary>Multiline Column Headers</summary>
+                public const string MultilineColumnHeaders = "Navigation.Basic Samples/Grids/Multiline Column Headers";
+                /// <summary>Removing the Add Button</summary>
+                public const string RemovingTheAddButton = "Navigation.Basic Samples/Grids/Removing the Add Button";
             }
         }
     }

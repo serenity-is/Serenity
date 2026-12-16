@@ -18,13 +18,13 @@ public sealed class NoteRow : Row<NoteRow.RowFields>, IIdRow, INameRow, IInsertL
     [DisplayText("Text"), NotNull, QuickSearch]
     public string? Text { get => fields.Text[this]; set => fields.Text[this] = value; }
 
-    [DisplayText("Insert User Id"), UserIdFieldType, NotNull, Insertable(false), Updatable(false)]
+    [DisplayText("Added By User ID"), UserIdFieldType, NotNull, Insertable(false), Updatable(false)]
     public object? InsertUserId { get => fields.InsertUserId.AsObject(this); set => fields.InsertUserId.AsObject(this, value); }
 
-    [DisplayText("Insert User"), NotMapped]
+    [DisplayText("Added By"), NotMapped]
     public string? InsertUserDisplayName { get => fields.InsertUserDisplayName[this]; set => fields.InsertUserDisplayName[this] = value; }
 
-    [DisplayText("Insert Date"), NotNull, Insertable(false), Updatable(false)]
+    [DisplayText("Added On"), NotNull, Insertable(false), Updatable(false)]
     public DateTime? InsertDate { get => fields.InsertDate[this]; set => fields.InsertDate[this] = value; }
 
     Field IInsertUserIdRow.InsertUserIdField => Fields.InsertUserId;

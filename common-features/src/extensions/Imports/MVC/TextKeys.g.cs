@@ -29,11 +29,11 @@ public static partial class TextKeys
             {
                 /// <summary>User Preferences</summary>
                 public const string EntityPlural = "Db.Common.UserPreference.EntityPlural";
-                /// <summary>UserPreference</summary>
+                /// <summary>User Preference</summary>
                 public const string EntitySingular = "Db.Common.UserPreference.EntitySingular";
                 /// <summary>Name</summary>
                 public const string Name = "Db.Common.UserPreference.Name";
-                /// <summary>PreferenceType</summary>
+                /// <summary>Preference Type</summary>
                 public const string PreferenceType = "Db.Common.UserPreference.PreferenceType";
                 /// <summary>User ID</summary>
                 public const string UserId = "Db.Common.UserPreference.UserId";
@@ -146,7 +146,7 @@ public static partial class TextKeys
                 public const string OldPassword = "Forms.Membership.ChangePassword.OldPassword";
                 /// <summary>Change Password</summary>
                 public const string SubmitButton = "Forms.Membership.ChangePassword.SubmitButton";
-                /// <summary>Your password is changed.</summary>
+                /// <summary>Your password has been changed.</summary>
                 public const string Success = "Forms.Membership.ChangePassword.Success";
             }
 
@@ -157,7 +157,7 @@ public static partial class TextKeys
                 public const string Email = "Forms.Membership.ForgotPassword.Email";
                 /// <summary>email</summary>
                 public const string Email_Placeholder = "Forms.Membership.ForgotPassword.Email_Placeholder";
-                /// <summary>Please enter the email you used to signup.</summary>
+                /// <summary>Please enter the email address you used to sign up.</summary>
                 public const string FormInfo = "Forms.Membership.ForgotPassword.FormInfo";
                 /// <summary>Forgot My Password</summary>
                 public const string FormTitle = "Forms.Membership.ForgotPassword.FormTitle";
@@ -204,18 +204,18 @@ public static partial class TextKeys
                 public const string NewPassword_Placeholder = "Forms.Membership.ResetPassword.NewPassword_Placeholder";
                 /// <summary>Reset Password</summary>
                 public const string SubmitButton = "Forms.Membership.ResetPassword.SubmitButton";
-                /// <summary>Your password is changed. Please login with your new password.</summary>
+                /// <summary>Your password has been changed. Please sign in with your new password.</summary>
                 public const string Success = "Forms.Membership.ResetPassword.Success";
             }
 
             /// <summary>The text keys under "Forms.Membership.SetPassword".</summary>
             public static partial class SetPassword
             {
-                /// <summary>You need to set a password for your account to make elevated actions.</summary>
+                /// <summary>You must set a password for your account before performing sensitive actions.</summary>
                 public const string ElevatedActionsMessage = "Forms.Membership.SetPassword.ElevatedActionsMessage";
                 /// <summary>We have sent you an email with password reset instructions.</summary>
                 public const string EmailSentMessage = "Forms.Membership.SetPassword.EmailSentMessage";
-                /// <summary>Looks like you don't have a password set in your account. Click button to get an email for setting your password.</summary>
+                /// <summary>Your account doesn't have a password yet. Click the button below to receive an email with instructions for setting one.</summary>
                 public const string EmailToSetPasswordMessage = "Forms.Membership.SetPassword.EmailToSetPasswordMessage";
                 /// <summary>Set Password</summary>
                 public const string PageTitle = "Forms.Membership.SetPassword.PageTitle";
@@ -231,7 +231,7 @@ public static partial class TextKeys
         /// <summary>The text keys under "Site.BasicProgressDialog".</summary>
         public static partial class BasicProgressDialog
         {
-            /// <summary>Operation cancelled. Waiting for in progress calls to complete...</summary>
+            /// <summary>Operation cancelled. Waiting for active requests to finish…</summary>
             public const string CancelTitle = "Site.BasicProgressDialog.CancelTitle";
             /// <summary>Please wait...</summary>
             public const string PleaseWait = "Site.BasicProgressDialog.PleaseWait";
@@ -240,9 +240,9 @@ public static partial class TextKeys
         /// <summary>The text keys under "Site.BulkServiceAction".</summary>
         public static partial class BulkServiceAction
         {
-            /// <summary>All {0} record(s) that are processed had errors!</summary>
+            /// <summary>All {0} records failed to process.</summary>
             public const string AllHadErrorsFormat = "Site.BulkServiceAction.AllHadErrorsFormat";
-            /// <summary>Finished processing on {0} record(s) with success.</summary>
+            /// <summary>Successfully processed {0} records.</summary>
             public const string AllSuccessFormat = "Site.BulkServiceAction.AllSuccessFormat";
             /// <summary>Perform this operation on {0} selected record(s)?</summary>
             public const string ConfirmationFormat = "Site.BulkServiceAction.ConfirmationFormat";
@@ -250,7 +250,7 @@ public static partial class TextKeys
             public const string ErrorCount = "Site.BulkServiceAction.ErrorCount";
             /// <summary>Please select some records to process!</summary>
             public const string NothingToProcess = "Site.BulkServiceAction.NothingToProcess";
-            /// <summary>Finished processing on {0} record(s) with success. {1} record(s) had errors!</summary>
+            /// <summary>Successfully processed {0} records. Failed to process {1} records.</summary>
             public const string SomeHadErrorsFormat = "Site.BulkServiceAction.SomeHadErrorsFormat";
             /// <summary>{0} done</summary>
             public const string SuccessCount = "Site.BulkServiceAction.SuccessCount";
@@ -272,7 +272,7 @@ public static partial class TextKeys
             public const string AllTextsAlreadyTranslated = "Site.Translation.AllTextsAlreadyTranslated";
             /// <summary>Assembly</summary>
             public const string Assembly = "Site.Translation.Assembly";
-            /// <summary>Failed to Copy to clipboard! It might be due to not having HTTPS or necessary permissions.</summary>
+            /// <summary>Couldn't copy the texts to the clipboard. HTTPS or clipboard permissions may be required.</summary>
             public const string CopyFailMessage = "Site.Translation.CopyFailMessage";
             /// <summary>Copy source texts to clipboard in JSON format</summary>
             public const string CopySourceTranslations = "Site.Translation.CopySourceTranslations";
@@ -292,7 +292,7 @@ public static partial class TextKeys
             public const string OverrideConfirmation = "Site.Translation.OverrideConfirmation";
             /// <summary>Save Changes</summary>
             public const string SaveChangesButton = "Site.Translation.SaveChangesButton";
-            /// <summary>User translations in target language are saved to {0}</summary>
+            /// <summary>User translations for the target language were saved to {0}.</summary>
             public const string SaveSuccessMessage = "Site.Translation.SaveSuccessMessage";
             /// <summary>Source Language</summary>
             public const string SourceLanguage = "Site.Translation.SourceLanguage";
@@ -306,11 +306,11 @@ public static partial class TextKeys
             public const string TargetLanguageRequired = "Site.Translation.TargetLanguageRequired";
             /// <summary>Translation in Target Language</summary>
             public const string TargetText = "Site.Translation.TargetText";
-            /// <summary>AI Translate</summary>
+            /// <summary>Translate All with AI</summary>
             public const string TranslateAllText = "Site.Translation.TranslateAllText";
-            /// <summary>AI Translate</summary>
+            /// <summary>Translate with AI</summary>
             public const string TranslateText = "Site.Translation.TranslateText";
-            /// <summary>AI translate {0} of the texts which has no translation in the target language?</summary>
+            /// <summary>Use AI to translate {0} texts that have no translation in the target language?</summary>
             public const string TranslateTextConfirmation = "Site.Translation.TranslateTextConfirmation";
             /// <summary>Auto translation is disabled!</summary>
             public const string TranslateTextDisabled = "Site.Translation.TranslateTextDisabled";
@@ -360,17 +360,17 @@ public static partial class TextKeys
 
         /// <summary>Your token to reset your password is invalid or has expired!</summary>
         public const string InvalidResetToken = "Validation.InvalidResetToken";
-        /// <summary>Entered password doesn't have enough characters (min {0})!</summary>
+        /// <summary>The password must contain at least {0} characters.</summary>
         public const string MinRequiredPasswordLength = "Validation.MinRequiredPasswordLength";
-        /// <summary>The passwords entered doesn't match!</summary>
+        /// <summary>The passwords you entered don't match!</summary>
         public const string PasswordConfirmMismatch = "Validation.PasswordConfirmMismatch";
         /// <summary>Password must contain a digit (0-9).</summary>
         public const string PasswordStrengthRequireDigit = "Validation.PasswordStrengthRequireDigit";
-        /// <summary>Password must contain a lowercase (a-z) letter.</summary>
+        /// <summary>The password must contain at least one lowercase letter (a–z).</summary>
         public const string PasswordStrengthRequireLowercase = "Validation.PasswordStrengthRequireLowercase";
         /// <summary>Password must contain a non-alphanumeric character.</summary>
         public const string PasswordStrengthRequireNonAlphanumeric = "Validation.PasswordStrengthRequireNonAlphanumeric";
-        /// <summary>Password must contain an uppercase (A-Z) letter.</summary>
+        /// <summary>The password must contain at least one uppercase letter (A–Z).</summary>
         public const string PasswordStrengthRequireUppercase = "Validation.PasswordStrengthRequireUppercase";
         /// <summary>Too many attempts. Please wait a while and try again.</summary>
         public const string TooManyRequests = "Validation.TooManyRequests";

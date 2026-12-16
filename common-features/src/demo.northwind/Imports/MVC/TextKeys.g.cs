@@ -39,9 +39,9 @@ public static partial class TextKeys
                 public const string CategoryName = "Db.Northwind.CategoryLang.CategoryName";
                 /// <summary>Description</summary>
                 public const string Description = "Db.Northwind.CategoryLang.Description";
-                /// <summary>CategoryLang</summary>
+                /// <summary>Category Translations</summary>
                 public const string EntityPlural = "Db.Northwind.CategoryLang.EntityPlural";
-                /// <summary>CategoryLang</summary>
+                /// <summary>Category Translation</summary>
                 public const string EntitySingular = "Db.Northwind.CategoryLang.EntitySingular";
                 /// <summary>Id</summary>
                 public const string Id = "Db.Northwind.CategoryLang.Id";
@@ -78,7 +78,7 @@ public static partial class TextKeys
                 public const string LastContactDate = "Db.Northwind.Customer.LastContactDate";
                 /// <summary>Last Contacted By</summary>
                 public const string LastContactedBy = "Db.Northwind.Customer.LastContactedBy";
-                /// <summary>NoteList</summary>
+                /// <summary>Notes</summary>
                 public const string NoteList = "Db.Northwind.Customer.NoteList";
                 /// <summary>Phone</summary>
                 public const string Phone = "Db.Northwind.Customer.Phone";
@@ -101,9 +101,9 @@ public static partial class TextKeys
                 public const string CustomerID = "Db.Northwind.CustomerCustomerDemo.CustomerID";
                 /// <summary>Customer Type Id</summary>
                 public const string CustomerTypeID = "Db.Northwind.CustomerCustomerDemo.CustomerTypeID";
-                /// <summary>CustomerCustomerDemo</summary>
+                /// <summary>Customer Demographic Assignments</summary>
                 public const string EntityPlural = "Db.Northwind.CustomerCustomerDemo.EntityPlural";
-                /// <summary>CustomerCustomerDemo</summary>
+                /// <summary>Customer Demographic Assignment</summary>
                 public const string EntitySingular = "Db.Northwind.CustomerCustomerDemo.EntitySingular";
                 /// <summary>Id</summary>
                 public const string ID = "Db.Northwind.CustomerCustomerDemo.ID";
@@ -112,13 +112,13 @@ public static partial class TextKeys
             /// <summary>The text keys under "Db.Northwind.CustomerDemographic".</summary>
             public static partial class CustomerDemographic
             {
-                /// <summary>Customer Desc</summary>
+                /// <summary>Customer Description</summary>
                 public const string CustomerDesc = "Db.Northwind.CustomerDemographic.CustomerDesc";
                 /// <summary>Customer Type Id</summary>
                 public const string CustomerTypeID = "Db.Northwind.CustomerDemographic.CustomerTypeID";
-                /// <summary>CustomerDemographics</summary>
+                /// <summary>Customer Demographics</summary>
                 public const string EntityPlural = "Db.Northwind.CustomerDemographic.EntityPlural";
-                /// <summary>CustomerDemographics</summary>
+                /// <summary>Customer Demographic</summary>
                 public const string EntitySingular = "Db.Northwind.CustomerDemographic.EntitySingular";
                 /// <summary>Id</summary>
                 public const string ID = "Db.Northwind.CustomerDemographic.ID";
@@ -131,9 +131,9 @@ public static partial class TextKeys
                 public const string CustomerID = "Db.Northwind.CustomerDetails.CustomerID";
                 /// <summary>Email</summary>
                 public const string Email = "Db.Northwind.CustomerDetails.Email";
-                /// <summary>CustomerDetails</summary>
+                /// <summary>Customer Details</summary>
                 public const string EntityPlural = "Db.Northwind.CustomerDetails.EntityPlural";
-                /// <summary>CustomerDetails</summary>
+                /// <summary>Customer Details</summary>
                 public const string EntitySingular = "Db.Northwind.CustomerDetails.EntitySingular";
                 /// <summary>Last Contact Date</summary>
                 public const string LastContactDate = "Db.Northwind.CustomerDetails.LastContactDate";
@@ -169,9 +169,9 @@ public static partial class TextKeys
                 public const string CustomerId = "Db.Northwind.CustomerRepresentatives.CustomerId";
                 /// <summary>Employee Id</summary>
                 public const string EmployeeId = "Db.Northwind.CustomerRepresentatives.EmployeeId";
-                /// <summary>CustomerRepresentatives</summary>
+                /// <summary>Customer Representatives</summary>
                 public const string EntityPlural = "Db.Northwind.CustomerRepresentatives.EntityPlural";
-                /// <summary>CustomerRepresentatives</summary>
+                /// <summary>Customer Representative</summary>
                 public const string EntitySingular = "Db.Northwind.CustomerRepresentatives.EntitySingular";
                 /// <summary>Representative Id</summary>
                 public const string RepresentativeId = "Db.Northwind.CustomerRepresentatives.RepresentativeId";
@@ -194,11 +194,11 @@ public static partial class TextKeys
                 public const string EntityPlural = "Db.Northwind.Employee.EntityPlural";
                 /// <summary>Employee</summary>
                 public const string EntitySingular = "Db.Northwind.Employee.EntitySingular";
-                /// <summary>Extension</summary>
+                /// <summary>Phone Extension</summary>
                 public const string Extension = "Db.Northwind.Employee.Extension";
                 /// <summary>First Name</summary>
                 public const string FirstName = "Db.Northwind.Employee.FirstName";
-                /// <summary>FullName</summary>
+                /// <summary>Full Name</summary>
                 public const string FullName = "Db.Northwind.Employee.FullName";
                 /// <summary>Gender</summary>
                 public const string Gender = "Db.Northwind.Employee.Gender";
@@ -218,13 +218,13 @@ public static partial class TextKeys
                 public const string PostalCode = "Db.Northwind.Employee.PostalCode";
                 /// <summary>Region</summary>
                 public const string Region = "Db.Northwind.Employee.Region";
-                /// <summary>Reports To</summary>
+                /// <summary>Manager</summary>
                 public const string ReportsTo = "Db.Northwind.Employee.ReportsTo";
-                /// <summary>Reports To FullName</summary>
+                /// <summary>Manager's Full Name</summary>
                 public const string ReportsToFullName = "Db.Northwind.Employee.ReportsToFullName";
                 /// <summary>Title</summary>
                 public const string Title = "Db.Northwind.Employee.Title";
-                /// <summary>Title Of Courtesy</summary>
+                /// <summary>Courtesy Title</summary>
                 public const string TitleOfCourtesy = "Db.Northwind.Employee.TitleOfCourtesy";
             }
 
@@ -235,9 +235,9 @@ public static partial class TextKeys
                 public const string EmployeeFullName = "Db.Northwind.EmployeeTerritory.EmployeeFullName";
                 /// <summary>Employee Id</summary>
                 public const string EmployeeID = "Db.Northwind.EmployeeTerritory.EmployeeID";
-                /// <summary>EmployeeTerritories</summary>
+                /// <summary>Employee Territories</summary>
                 public const string EntityPlural = "Db.Northwind.EmployeeTerritory.EntityPlural";
-                /// <summary>EmployeeTerritories</summary>
+                /// <summary>Employee Territory</summary>
                 public const string EntitySingular = "Db.Northwind.EmployeeTerritory.EntitySingular";
                 /// <summary>Territory Description</summary>
                 public const string TerritoryDescription = "Db.Northwind.EmployeeTerritory.TerritoryDescription";
@@ -256,11 +256,11 @@ public static partial class TextKeys
                 public const string EntitySingular = "Db.Northwind.Note.EntitySingular";
                 /// <summary>Entity Type</summary>
                 public const string EntityType = "Db.Northwind.Note.EntityType";
-                /// <summary>Insert Date</summary>
+                /// <summary>Added On</summary>
                 public const string InsertDate = "Db.Northwind.Note.InsertDate";
-                /// <summary>Insert User</summary>
+                /// <summary>Added By</summary>
                 public const string InsertUserDisplayName = "Db.Northwind.Note.InsertUserDisplayName";
-                /// <summary>Insert User Id</summary>
+                /// <summary>Added By User ID</summary>
                 public const string InsertUserId = "Db.Northwind.Note.InsertUserId";
                 /// <summary>Note Id</summary>
                 public const string NoteId = "Db.Northwind.Note.NoteId";
@@ -301,7 +301,7 @@ public static partial class TextKeys
                 public const string EntityPlural = "Db.Northwind.Order.EntityPlural";
                 /// <summary>Order</summary>
                 public const string EntitySingular = "Db.Northwind.Order.EntitySingular";
-                /// <summary>Freight</summary>
+                /// <summary>Shipping Cost</summary>
                 public const string Freight = "Db.Northwind.Order.Freight";
                 /// <summary>Order Date</summary>
                 public const string OrderDate = "Db.Northwind.Order.OrderDate";
@@ -315,19 +315,19 @@ public static partial class TextKeys
                 public const string ShipCity = "Db.Northwind.Order.ShipCity";
                 /// <summary>Ship Country</summary>
                 public const string ShipCountry = "Db.Northwind.Order.ShipCountry";
-                /// <summary>Ship Name</summary>
+                /// <summary>Recipient Name</summary>
                 public const string ShipName = "Db.Northwind.Order.ShipName";
                 /// <summary>Ship Postal Code</summary>
                 public const string ShipPostalCode = "Db.Northwind.Order.ShipPostalCode";
                 /// <summary>Ship Region</summary>
                 public const string ShipRegion = "Db.Northwind.Order.ShipRegion";
-                /// <summary>Ship Via</summary>
+                /// <summary>Shipper</summary>
                 public const string ShipVia = "Db.Northwind.Order.ShipVia";
                 /// <summary>Shipper</summary>
                 public const string ShipViaCompanyName = "Db.Northwind.Order.ShipViaCompanyName";
                 /// <summary>Shipped Date</summary>
                 public const string ShippedDate = "Db.Northwind.Order.ShippedDate";
-                /// <summary>Shipping State</summary>
+                /// <summary>Shipping Status</summary>
                 public const string ShippingState = "Db.Northwind.Order.ShippingState";
                 /// <summary>Total</summary>
                 public const string Total = "Db.Northwind.Order.Total";
@@ -348,11 +348,11 @@ public static partial class TextKeys
                 public const string LineTotal = "Db.Northwind.OrderDetail.LineTotal";
                 /// <summary>Customer Country</summary>
                 public const string OrderCustomerCountry = "Db.Northwind.OrderDetail.OrderCustomerCountry";
-                /// <summary>Order Id Customer</summary>
+                /// <summary>Customer</summary>
                 public const string OrderCustomerID = "Db.Northwind.OrderDetail.OrderCustomerID";
-                /// <summary>Order Id Order Date</summary>
+                /// <summary>Order Date</summary>
                 public const string OrderDate = "Db.Northwind.OrderDetail.OrderDate";
-                /// <summary>Order Id Employee</summary>
+                /// <summary>Employee</summary>
                 public const string OrderEmployeeID = "Db.Northwind.OrderDetail.OrderEmployeeID";
                 /// <summary>Order Id</summary>
                 public const string OrderID = "Db.Northwind.OrderDetail.OrderID";
@@ -410,9 +410,9 @@ public static partial class TextKeys
             /// <summary>The text keys under "Db.Northwind.ProductLang".</summary>
             public static partial class ProductLang
             {
-                /// <summary>ProductLang</summary>
+                /// <summary>Product Translations</summary>
                 public const string EntityPlural = "Db.Northwind.ProductLang.EntityPlural";
-                /// <summary>ProductLang</summary>
+                /// <summary>Product Translation</summary>
                 public const string EntitySingular = "Db.Northwind.ProductLang.EntitySingular";
                 /// <summary>Id</summary>
                 public const string Id = "Db.Northwind.ProductLang.Id";
@@ -427,37 +427,37 @@ public static partial class TextKeys
             /// <summary>The text keys under "Db.Northwind.ProductLog".</summary>
             public static partial class ProductLog
             {
-                /// <summary>CategoryID</summary>
+                /// <summary>Category ID</summary>
                 public const string CategoryID = "Db.Northwind.ProductLog.CategoryID";
-                /// <summary>ChangingUserId</summary>
+                /// <summary>Changed By</summary>
                 public const string ChangingUserId = "Db.Northwind.ProductLog.ChangingUserId";
                 /// <summary>Discontinued</summary>
                 public const string Discontinued = "Db.Northwind.ProductLog.Discontinued";
-                /// <summary>OperationType</summary>
+                /// <summary>Operation Type</summary>
                 public const string OperationType = "Db.Northwind.ProductLog.OperationType";
-                /// <summary>ProductID</summary>
+                /// <summary>Product ID</summary>
                 public const string ProductID = "Db.Northwind.ProductLog.ProductID";
-                /// <summary>ProductImage</summary>
+                /// <summary>Product Image</summary>
                 public const string ProductImage = "Db.Northwind.ProductLog.ProductImage";
-                /// <summary>ProductLogID</summary>
+                /// <summary>Product Log ID</summary>
                 public const string ProductLogID = "Db.Northwind.ProductLog.ProductLogID";
-                /// <summary>ProductName</summary>
+                /// <summary>Product Name</summary>
                 public const string ProductName = "Db.Northwind.ProductLog.ProductName";
-                /// <summary>QuantityPerUnit</summary>
+                /// <summary>Quantity per Unit</summary>
                 public const string QuantityPerUnit = "Db.Northwind.ProductLog.QuantityPerUnit";
-                /// <summary>ReorderLevel</summary>
+                /// <summary>Reorder Level</summary>
                 public const string ReorderLevel = "Db.Northwind.ProductLog.ReorderLevel";
-                /// <summary>SupplierID</summary>
+                /// <summary>Supplier ID</summary>
                 public const string SupplierID = "Db.Northwind.ProductLog.SupplierID";
-                /// <summary>UnitPrice</summary>
+                /// <summary>Unit Price</summary>
                 public const string UnitPrice = "Db.Northwind.ProductLog.UnitPrice";
-                /// <summary>UnitsInStock</summary>
+                /// <summary>Units in Stock</summary>
                 public const string UnitsInStock = "Db.Northwind.ProductLog.UnitsInStock";
-                /// <summary>UnitsOnOrder</summary>
+                /// <summary>Units on Order</summary>
                 public const string UnitsOnOrder = "Db.Northwind.ProductLog.UnitsOnOrder";
-                /// <summary>ValidFrom</summary>
+                /// <summary>Valid From</summary>
                 public const string ValidFrom = "Db.Northwind.ProductLog.ValidFrom";
-                /// <summary>ValidUntil</summary>
+                /// <summary>Valid Until</summary>
                 public const string ValidUntil = "Db.Northwind.ProductLog.ValidUntil";
             }
 
@@ -691,9 +691,9 @@ public static partial class TextKeys
     /// <summary>The text keys under "Validation".</summary>
     public static partial class Validation
     {
-        /// <summary>Phone numbers should be entered in format '(503) 555-9831'.</summary>
+        /// <summary>Enter a phone number in the format '(503) 555-9831'.</summary>
         public const string NorthwindPhone = "Validation.NorthwindPhone";
-        /// <summary>Phone numbers should be entered in format '(503) 555-9831. Multiple numbers can be separated with comma.</summary>
+        /// <summary>Enter phone numbers in the format '(503) 555-9831'. Separate multiple numbers with commas or semicolons.</summary>
         public const string NorthwindPhoneMultiple = "Validation.NorthwindPhoneMultiple";
     }
 }

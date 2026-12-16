@@ -1,7 +1,7 @@
 ﻿namespace Serenity.Demo.Northwind;
 
 [NorthwindConnection, NorthwindModule, TableName("CustomerDemographics")]
-[DisplayText("CustomerDemographics"), InstanceName("CustomerDemographics")]
+[DisplayText("Customer Demographics"), InstanceName("Customer Demographic")]
 [ReadPermission(PermissionKeys.General)]
 [ModifyPermission(PermissionKeys.General)]
 public sealed class CustomerDemographicRow : Row<CustomerDemographicRow.RowFields>, IIdRow, INameRow
@@ -12,7 +12,7 @@ public sealed class CustomerDemographicRow : Row<CustomerDemographicRow.RowField
     [DisplayText("Customer Type Id"), Size(10), PrimaryKey, QuickSearch, NameProperty]
     public string? CustomerTypeID { get => fields.CustomerTypeID[this]; set => fields.CustomerTypeID[this] = value; }
 
-    [DisplayText("Customer Desc")]
+    [DisplayText("Customer Description")]
     public string? CustomerDesc { get => fields.CustomerDesc[this]; set => fields.CustomerDesc[this] = value; }
 
     public class RowFields : RowFieldsBase

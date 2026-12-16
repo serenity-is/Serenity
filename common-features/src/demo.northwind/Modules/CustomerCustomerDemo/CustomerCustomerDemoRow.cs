@@ -1,7 +1,7 @@
 namespace Serenity.Demo.Northwind;
 
 [NorthwindConnection, NorthwindModule, TableName("CustomerCustomerDemo")]
-[DisplayText("CustomerCustomerDemo"), InstanceName("CustomerCustomerDemo")]
+[DisplayText("Customer Demographic Assignments"), InstanceName("Customer Demographic Assignment")]
 [ReadPermission(PermissionKeys.General)]
 [ModifyPermission(PermissionKeys.General)]
 public sealed class CustomerCustomerDemoRow : Row<CustomerCustomerDemoRow.RowFields>, IIdRow, INameRow

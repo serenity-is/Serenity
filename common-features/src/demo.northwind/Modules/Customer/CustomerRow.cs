@@ -60,7 +60,7 @@ public sealed class CustomerRow : Row<CustomerRow.RowFields>, IIdRow, INameRow
     [Origin("cd"), DefaultValue(false)]
     public bool? SendBulletin { get => fields.SendBulletin[this]; set => fields.SendBulletin[this] = value; }
 
-    [NotesEditor, NotMapped]
+    [DisplayText("Notes"), NotesEditor, NotMapped]
     public List<NoteRow>? NoteList { get => fields.NoteList[this]; set => fields.NoteList[this] = value; }
     
     [DisplayText("Representatives"), AsyncLookupEditor(typeof(EmployeeRow), Multiple = true), NotMapped]

@@ -10,8 +10,8 @@ public class StaticTextBlockForm
     [StringEditor]
     public string? SomeInput { get; set; }
 
-    [DisplayText("Static Html")]
-    [StaticTextBlock(Text = "<h4 class='mt-0'>Here is an HTML list:</h2><ul><li>Item 1</li><li>Item 2</li><li>Item 3</li></ul>", IsHtml = true)]
+    [DisplayText("Static HTML")]
+    [StaticTextBlock(Text = "<h4 class='mt-0'>Here is an HTML list:</h4><ul><li>Item 1</li><li>Item 2</li><li>Item 3</li></ul>", IsHtml = true)]
     public string? HtmlList { get; set; }
 
     [DisplayText("From a Local Text")]

@@ -1,7 +1,7 @@
 namespace Serenity.Demo.Northwind;
 
 [NorthwindConnection, NorthwindModule, TableName("ProductLang")]
-[DisplayText("ProductLang"), InstanceName("ProductLang")]
+[DisplayText("Product Translations"), InstanceName("Product Translation")]
 [ReadPermission("Northwind:General")]
 [ModifyPermission("Northwind:General")]
 public sealed class ProductLangRow : Row<ProductLangRow.RowFields>, IIdRow, INameRow, ILocalizationRow

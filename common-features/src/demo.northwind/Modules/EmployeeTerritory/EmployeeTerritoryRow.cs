@@ -1,7 +1,7 @@
 namespace Serenity.Demo.Northwind;
 
 [NorthwindConnection, NorthwindModule, TableName("EmployeeTerritories")]
-[DisplayText("EmployeeTerritories"), InstanceName("EmployeeTerritories")]
+[DisplayText("Employee Territories"), InstanceName("Employee Territory")]
 [ReadPermission(PermissionKeys.General)]
 [ModifyPermission(PermissionKeys.General)]
 public sealed class EmployeeTerritoryRow : Row<EmployeeTerritoryRow.RowFields>, IIdRow, INameRow

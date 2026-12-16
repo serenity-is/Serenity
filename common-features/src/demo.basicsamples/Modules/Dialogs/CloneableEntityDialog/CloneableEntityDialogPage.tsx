@@ -7,11 +7,9 @@ export default () => {
     gridPageInit(CloneableEntityGrid);
 
     return <SampleInfo>
-        <p>Product dialog here has a clone button. This is actually an integrated
-            feature but clone button is invisible by default.</p>
-        <p>Open an existing product and click clone button to create a new copy of it. </p>
-        <p>See CloneableEntityDialog.ts for information about how to
-            make this button visible and customizing cloned entity.</p>
+        <p>This product dialog shows the built-in Duplicate button, which is hidden by default.</p>
+        <p>Open an existing product and click Duplicate to create a copy.</p>
+        <p>See CloneableEntityDialogPage.tsx for how to show the button and customize the copy.</p>
     </SampleInfo>
 }
 

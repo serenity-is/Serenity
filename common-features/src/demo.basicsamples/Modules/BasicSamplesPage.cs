@@ -19,7 +19,7 @@ public partial class BasicSamplesPage : Controller
     [PageAuthorize(Northwind.PermissionKeys.General)]
     public ActionResult CloneableEntityDialog()
     {
-        return this.GridPage(ESM.CloneableEntityDialogPage, "Cloneable Entity Dialog");
+        return this.GridPage(ESM.CloneableEntityDialogPage, "Entity Dialog with Duplicate Action");
     }
 
     [PageAuthorize(Northwind.PermissionKeys.General)]
@@ -31,7 +31,7 @@ public partial class BasicSamplesPage : Controller
     [PageAuthorize(Northwind.PermissionKeys.General)]
     public ActionResult DefaultValuesInNewDialog()
     {
-        return this.GridPage(ESM.DefaultValuesInNewDialogPage, "Default Values In New Dialog");
+        return this.GridPage(ESM.DefaultValuesInNewDialogPage, "Default Values in a New Dialog");
     }
 
     public ActionResult DialogBoxes()

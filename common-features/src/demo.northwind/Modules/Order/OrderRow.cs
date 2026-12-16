@@ -50,7 +50,7 @@ public sealed class OrderRow : Row<OrderRow.RowFields>, IIdRow, INameRow
     [DisplayText("Shipped Date"), AIAssistantInclude]
     public DateTime? ShippedDate { get => fields.ShippedDate[this]; set => fields.ShippedDate[this] = value; }
 
-    [DisplayText("Shipping State"), Case($"T0.[{nameof(ShippedDate)}] IS NULL",
+    [DisplayText("Shipping Status"), Case($"T0.[{nameof(ShippedDate)}] IS NULL",
         (int)OrderShippingState.NotShipped, (int)OrderShippingState.Shipped), AIAssistantInclude]
     public OrderShippingState? ShippingState { get => fields.ShippingState[this]; set => fields.ShippingState[this] = value; }
 
@@ -58,13 +58,13 @@ public sealed class OrderRow : Row<OrderRow.RowFields>, IIdRow, INameRow
     [Expression($"{jTotal}.[Total]"), AIAssistantInclude(Description = "The amount of the order, without the freight.")]
     public decimal? Total { get => fields.Total[this]; set => fields.Total[this] = value; }
 
-    [DisplayText("Ship Via"), ForeignKey(typeof(ShipperRow)), LeftJoin(jShipVia)]
+    [DisplayText("Shipper"), ForeignKey(typeof(ShipperRow)), LeftJoin(jShipVia)]
     public int? ShipVia { get => fields.ShipVia[this]; set => fields.ShipVia[this] = value; }
 
-    [DisplayText("Freight"), Scale(4), DisplayFormat("#,##0.####"), AlignRight, AIAssistantInclude]
+    [DisplayText("Shipping Cost"), Scale(4), DisplayFormat("#,##0.####"), AlignRight, AIAssistantInclude]
     public decimal? Freight { get => fields.Freight[this]; set => fields.Freight[this] = value; }
 
-    [DisplayText("Ship Name"), Size(40)]
+    [DisplayText("Recipient Name"), Size(40)]
     public string? ShipName { get => fields.ShipName[this]; set => fields.ShipName[this] = value; }
 
     [DisplayText("Ship Address"), Size(60)]

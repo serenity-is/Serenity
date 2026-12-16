@@ -37,16 +37,16 @@ public sealed class OrderDetailRow : Row<OrderDetailRow.RowFields>, IIdRow
     [AIAssistantInclude(Description = "UnitPrice * Quantity - Discount.")]
     public decimal? LineTotal { get => fields.LineTotal[this]; set => fields.LineTotal[this] = value; }
 
-    [Origin(jOrder, nameof(OrderRow.CustomerID)), AIAssistantInclude]
+    [DisplayText("Customer"), Origin(jOrder, nameof(OrderRow.CustomerID)), AIAssistantInclude]
     public string? OrderCustomerID { get => fields.OrderCustomerID[this]; set => fields.OrderCustomerID[this] = value; }
 
     [Origin(jOrder, nameof(OrderRow.CustomerCountry)), DisplayText("Customer Country"), AIAssistantInclude]
     public string? OrderCustomerCountry { get => fields.OrderCustomerCountry[this]; set => fields.OrderCustomerCountry[this] = value; }
 
-    [Origin(jOrder, nameof(OrderRow.EmployeeID))]
+    [DisplayText("Employee"), Origin(jOrder, nameof(OrderRow.EmployeeID))]
     public int? OrderEmployeeID { get => fields.OrderEmployeeID[this]; set => fields.OrderEmployeeID[this] = value; }
 
-    [Origin(jOrder, nameof(OrderRow.OrderDate)), AIAssistantInclude]
+    [DisplayText("Order Date"), Origin(jOrder, nameof(OrderRow.OrderDate)), AIAssistantInclude]
     public DateTime? OrderDate { get => fields.OrderDate[this]; set => fields.OrderDate[this] = value; }
 
     [Origin(jProduct, nameof(ProductRow.ProductName)), MinSelectLevel(SelectLevel.List), QuickSearch, AIAssistantInclude]
