@@ -15,7 +15,7 @@ public sealed class RolePermissionRow : Row<RolePermissionRow.RowFields>, IIdRow
     [DisplayText("Permission Key"), Size(100), NotNull, QuickSearch, NameProperty]
     public string? PermissionKey { get => fields.PermissionKey[this]; set => fields.PermissionKey[this] = value; }
 
-    [DisplayText("Role Role Name"), Expression("jRole.[RoleName]")]
+    [DisplayText("Role Name"), Expression("jRole.[RoleName]")]
     public string? RoleName { get => fields.RoleName[this]; set => fields.RoleName[this] = value; }
 
     public StringField RoleKeyOrNameField => fields.RoleName;

@@ -4,7 +4,7 @@
 [DisplayText("Administration")]
 public class PermissionKeys
 {
-    [DescriptionText("User, Role Management and Permissions")]
+    [DescriptionText("User, Role and Permission Management")]
     public const string Security = "Administration:Security";
 
     [DescriptionText("Languages and Translations")]

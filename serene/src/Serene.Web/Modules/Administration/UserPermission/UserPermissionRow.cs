@@ -1,7 +1,7 @@
 namespace Serene.Administration;
 
 [DefaultConnection, AdministrationModule, TableName("UserPermissions")]
-[DisplayText("UserPermissions"), InstanceName("UserPermissions")]
+[DisplayText("User Permissions"), InstanceName("User Permission")]
 [ReadPermission(PermissionKeys.Security)]
 [ModifyPermission(PermissionKeys.Security)]
 public sealed class UserPermissionRow : Row<UserPermissionRow.RowFields>, IIdRow, INameRow, IUserPermissionRow
@@ -18,7 +18,7 @@ public sealed class UserPermissionRow : Row<UserPermissionRow.RowFields>, IIdRow
     [DisplayText("Grant")]
     public bool? Granted { get => fields.Granted[this]; set => fields.Granted[this] = value; }
 
-    [DisplayText("User Username"), Expression("jUser.[Username]")]
+    [DisplayText("Username"), Expression("jUser.[Username]")]
     public string? Username { get => fields.Username[this]; set => fields.Username[this] = value; }
 
     [DisplayText("User Display Name"), Expression("jUser.[DisplayName]")]

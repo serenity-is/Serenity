@@ -1,7 +1,7 @@
 namespace Serene.Administration;
 
 [DefaultConnection, AdministrationModule, TableName("UserRoles")]
-[DisplayText("UserRoles"), InstanceName("UserRoles")]
+[DisplayText("User Roles"), InstanceName("User Role")]
 [ReadPermission(PermissionKeys.Security)]
 [ModifyPermission(PermissionKeys.Security)]
 [TwoLevelCached(typeof(UserPermissionRow))]
