@@ -1,6 +1,6 @@
 {
-  "Authorization.AccessDenied": "Denna begäran har avvisats!",
-  "Authorization.NotLoggedIn": "För denna begäran krävs auktorisation!",
+  "Authorization.AccessDenied": "Du saknar behörighet att utföra denna begäran!",
+  "Authorization.NotLoggedIn": "Du måste vara inloggad för att utföra den här åtgärden!",
   "Db.Shared.RecordId": "ID",
   "Enums.Serenity.GridStyle.Lines": "Linjer",
   "Enums.Serenity.GridStyle.NoCellBorders": "Inga cellkanter",

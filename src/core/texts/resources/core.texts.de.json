@@ -1,10 +1,10 @@
 {
-  "Authorization.AccessDenied": "Die Anfrage wurde abgelehnt!",
-  "Authorization.NotLoggedIn": "Für diese Anfrage ist eine Autorisierung erforderlich!",
+  "Authorization.AccessDenied": "Sie haben keine Berechtigung für diese Anfrage!",
+  "Authorization.NotLoggedIn": "Sie müssen angemeldet sein, um diese Aktion auszuführen!",
   "Db.Shared.RecordId": "ID",
   "Enums.Serenity.GridStyle.Lines": "Linien",
   "Enums.Serenity.GridStyle.NoCellBorders": "Ohne Zellrahmen",
-  "Enums.Serenity.GridStyle.NoHeaderChrome": "Ohne Kopfzeilenrahmen",
+  "Enums.Serenity.GridStyle.NoHeaderChrome": "Ohne Kopfzeilengestaltung",
   "Enums.Serenity.GridStyle.NoStripes": "Ohne Streifen",
   "Enums.Serenity.GridStyle.Plain": "Schlicht",
   "Enums.Serenity.SummaryType.Avg": "Durchschn.",

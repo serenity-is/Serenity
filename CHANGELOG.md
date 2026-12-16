@@ -59,7 +59,7 @@
 - Try the Work Log module with sample work logs of the last weeks and two invoices. Add the `sample:WorkLog` tag to the migration tags in `DataMigrations.cs` to get them, preferably in a test database (Pro.Apps, StartSharp).
 - The meeting types, locations and agenda types, and the employees, customers, projects, pricing and currencies of the work logs, are tabs of a **Setup** page in each module, instead of a menu item each. The old addresses redirect to their tab, with the record in the hash (Pro.Apps).
 - The new **Reports** page of the work logs has hours by project, by employee and by month, and the billable work not invoiced yet. Employees see only their own hours, and amounts need `WorkLog:Pricing` (Pro.Apps).
-- A user linked to a customer, with `WorkLog:Customer`, sees the customer's issued invoices and their work logs, read-only. A setting shows them the work not invoiced yet too, and prices need `WorkLog:CustomerPrices` (Pro.Apps).
+- A user linked to a customer, with `WorkLog:Customer`, sees the customer's issued invoices and their work logs, read-only. A setting shows them the work not invoiced yet too, prices need `WorkLog:CustomerPrices`, and who did the work `WorkLog:CustomerEmployees` (Pro.Apps).
 - **Issue** saves the invoice first, and refuses running or non-billable work logs. Saving a day only sends the changed lines and refuses one changed meanwhile, and a timer stops before a work log entered after its start (Pro.Apps).
 - Print an invoice or download its PDF, with your company, the customer's billing address, its work logs and the total due. Customers print their own issued invoices, and a draft prints with a mark (Pro.Apps).
 - **Send** emails an issued invoice as a PDF to the billing emails of its customer. Change the invoice or its email with a view at the same path; company, payment terms and footer are Work Log settings (Pro.Apps).
@@ -80,6 +80,9 @@
 - **[Breaking Change]** The Work Log module has no lookup scripts: its pickers read the services, so customers see only their own invoices and employees only their own tasks. Use the list services or the new `ListTasks` action instead (Pro.Apps).
 - **[Breaking Change]** The Meeting module has no lookup scripts: its type, location, agenda type and contact pickers read the services. Meeting users list contacts with only their names; the rest needs `Meeting:Contacts:Management` (Pro.Apps).
 - Managers have an Invoicing page with the billable work not invoiced yet, a card for each customer that filters to it, and buttons of your own via `WorkLogInvoicingGrid.actions` (Pro.Apps).
+- The Work Logs page has a **Timeline** of the week or the month, a row for each day with the hours across. Drag a work log to move it or its ends to change its times, or drag on a day to add one; overlaps are refused (Pro.Apps).
+- The boxes of the times in the work log dialog are named under them: date, start, duration and end (Pro.Apps).
+- Employees change the customer of a project only if they added it and it has no work logs; nobody once its work logs are on an invoice. Projects record who added them, and the dialog shows the customer read-only (Pro.Apps).
 - The work log timesheet has a Month view with a column for each week. All logs has a date range, a customer filter and the query bar, with saved views (Pro.Apps).
 - `DateRangeEditor` takes a typed year, quarter or month, e.g. `2025`, `Q2 2025`, `2025-05`, `May 2025` or `Jan 2025 - Mar 2025`, as its dates, and an open calendar moves to them. `parseDatePeriod` reads them (Pro.Extensions).
 - Use `DateRangeEditor.dateTimeQuickFilter` for a date range filter on a date and time field, which compares from the midnights of the browser (Pro.Extensions).

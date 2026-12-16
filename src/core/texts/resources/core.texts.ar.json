@@ -1,10 +1,10 @@
 {
   "Authorization.AccessDenied": "تم رفض الترخيص لهذا الطلب!",
-  "Authorization.NotLoggedIn": "الترخيص مطلوب لهذا الطلب!",
+  "Authorization.NotLoggedIn": "يجب تسجيل الدخول لتنفيذ هذا الإجراء!",
   "Db.Shared.RecordId": "معرف",
   "Enums.Serenity.GridStyle.Lines": "خطوط",
   "Enums.Serenity.GridStyle.NoCellBorders": "بلا حدود للخلايا",
-  "Enums.Serenity.GridStyle.NoHeaderChrome": "بلا إطار للترويسة",
+  "Enums.Serenity.GridStyle.NoHeaderChrome": "بلا تنسيق للترويسة",
   "Enums.Serenity.GridStyle.NoStripes": "بلا خطوط متبادلة",
   "Enums.Serenity.GridStyle.Plain": "بسيط",
   "Enums.Serenity.SummaryType.Avg": "المتوسط",
@@ -15,7 +15,7 @@
   "Enums.Serenity.SummaryType.Sum": "المجموع",
   "Services.GenericErrorMessage": "حدث خطأ أثناء معالجة طلبك.",
   "Services.HttpError": "خطأ HTTP {0}.",
-  "Services.InternalServerError": "خطأ في الخادم الداخلي (500).",
+  "Services.InternalServerError": "خطأ داخلي في الخادم (500).",
   "Services.SeeBrowserConsole": "راجع وحدة تحكم المتصفح (F12) لمزيد من المعلومات.",
   "Services.UnknownConnectionError": "حدث خطأ أثناء الاتصال بالخادم."
 }

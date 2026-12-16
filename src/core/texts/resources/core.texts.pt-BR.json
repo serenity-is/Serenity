@@ -1,6 +1,6 @@
 {
-  "Authorization.AccessDenied": "A solicitação foi rejeitada!",
-  "Authorization.NotLoggedIn": "Autorização é necessária para este pedido!",
+  "Authorization.AccessDenied": "Você não tem permissão para realizar esta solicitação!",
+  "Authorization.NotLoggedIn": "Você precisa fazer login para realizar esta ação!",
   "Db.Shared.RecordId": "ID",
   "Enums.Serenity.GridStyle.Lines": "Linhas",
   "Enums.Serenity.GridStyle.NoCellBorders": "Sem bordas de célula",
@@ -13,7 +13,7 @@
   "Enums.Serenity.SummaryType.Min": "Mín.",
   "Enums.Serenity.SummaryType.None": "Nenhum",
   "Enums.Serenity.SummaryType.Sum": "Soma",
-  "Services.GenericErrorMessage": "Ocorreu um erro ao processar o seu pedido.",
+  "Services.GenericErrorMessage": "Ocorreu um erro ao processar sua solicitação.",
   "Services.HttpError": "Erro HTTP {0}.",
   "Services.InternalServerError": "Erro Interno do Servidor (500).",
   "Services.SeeBrowserConsole": "Veja o console do navegador (F12) para mais informações.",

@@ -284,9 +284,9 @@ public class SqlErrorInfoTests
         .Add(SqlErrorValidationTexts.SavePrimaryKeyErrorGeneric,
             "Can't save record. There is another record with the same value(s)!")
         .Add(SqlErrorValidationTexts.DeleteForeignKeyError,
-            "Can't delete record. '{0}' table has records that depends on this one!")
+            "Can't delete this record. The '{0}' table contains records that depend on it!")
         .Add(SqlErrorValidationTexts.DeleteForeignKeyErrorGeneric,
-            "Can't delete record. There are related records that depend on this one!")
+            "Can't delete this record. Other records depend on it!")
         .Add(SqlErrorValidationTexts.SaveForeignKeyError,
             "Can't save record. Referenced '{0}' record does not exist!")
         .Add(SqlErrorValidationTexts.SaveForeignKeyErrorGeneric,
@@ -310,7 +310,7 @@ public class SqlErrorInfoTests
 
         var text = info.ToString(CreateLocalizer(), new SqlErrorFormatOptions { Operation = SqlErrorOperation.Delete });
 
-        Assert.Equal("Can't delete record. 'Orders' table has records that depends on this one!", text);
+        Assert.Equal("Can't delete this record. The 'Orders' table contains records that depend on it!", text);
     }
 
     [Fact]

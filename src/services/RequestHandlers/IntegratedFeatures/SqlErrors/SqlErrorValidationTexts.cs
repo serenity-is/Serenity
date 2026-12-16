@@ -11,14 +11,14 @@ public static partial class SqlErrorValidationTexts
     /// referencing table is known.
     /// </summary>
     public static readonly LocalText DeleteForeignKeyError =
-        "Can't delete record. '{0}' table has records that depends on this one!";
+        "Can't delete this record. The '{0}' table contains records that depend on it!";
 
     /// <summary>
     /// Text for a foreign key violation that occurs while deleting a record, when the
     /// referencing table is not known.
     /// </summary>
     public static readonly LocalText DeleteForeignKeyErrorGeneric =
-        "Can't delete record. There are related records that depend on this one!";
+        "Can't delete this record. Other records depend on it!";
 
     /// <summary>
     /// Text for a foreign key violation that occurs while saving a record, when the

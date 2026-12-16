@@ -1,6 +1,6 @@
 {
-  "Authorization.AccessDenied": "Yêu cầu này đã bị từ chối!",
-  "Authorization.NotLoggedIn": "Yêu cầu này cần phải được cấp phép!",
+  "Authorization.AccessDenied": "Bạn không có quyền thực hiện yêu cầu này!",
+  "Authorization.NotLoggedIn": "Bạn phải đăng nhập để thực hiện thao tác này!",
   "Db.Shared.RecordId": "ID",
   "Enums.Serenity.GridStyle.Lines": "Đường kẻ",
   "Enums.Serenity.GridStyle.NoCellBorders": "Không có viền ô",

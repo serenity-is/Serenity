@@ -1,7 +1,7 @@
 {
   "__comment__": "Auto generated from the assembly to use as a template for translation. Don't modify. This file is ignored at runtime.",
   "Authorization.AccessDenied": "Authorization has been denied for this request!",
-  "Authorization.NotLoggedIn": "Authorization is required for this request!",
+  "Authorization.NotLoggedIn": "You must be logged in to perform this action!",
   "Db.Shared.RecordId": "ID",
   "Enums.Serenity.GridStyle.Lines": "Lines",
   "Enums.Serenity.GridStyle.NoCellBorders": "No Cell Borders",

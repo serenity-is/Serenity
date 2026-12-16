@@ -6,7 +6,7 @@ public static class CoreTexts
     public static class Authorization
     {
         public static readonly LocalText AccessDenied = "Authorization has been denied for this request!";
-        public static readonly LocalText NotLoggedIn = "Authorization is required for this request!";
+        public static readonly LocalText NotLoggedIn = "You must be logged in to perform this action!";
     }
 
     public static partial class Db

@@ -1,6 +1,6 @@
 {
   "Authorization.AccessDenied": "এই অনুরোধের জন্য অনুমোদন প্রত্যাখ্যাত করা হয়েছে!",
-  "Authorization.NotLoggedIn": "এই অনুরোধের জন্য অনুমোদন প্রয়োজন!",
+  "Authorization.NotLoggedIn": "এই কাজটি করতে আপনাকে লগ ইন করতে হবে!",
   "Db.Shared.RecordId": "আইডি",
   "Enums.Serenity.GridStyle.Lines": "রেখা",
   "Enums.Serenity.GridStyle.NoCellBorders": "কোনো সেল সীমানা নেই",

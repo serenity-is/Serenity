@@ -1,10 +1,10 @@
 {
-  "Authorization.AccessDenied": "Această solicitare a fost respinsă!",
-  "Authorization.NotLoggedIn": "Autorizarea este necesară pentru această solicitare!",
+  "Authorization.AccessDenied": "Nu aveți permisiunea de a efectua această solicitare!",
+  "Authorization.NotLoggedIn": "Trebuie să vă autentificați pentru a efectua această acțiune!",
   "Db.Shared.RecordId": "ID",
   "Enums.Serenity.GridStyle.Lines": "Linii",
   "Enums.Serenity.GridStyle.NoCellBorders": "Fără borduri de celulă",
-  "Enums.Serenity.GridStyle.NoHeaderChrome": "Fără decor antet",
+  "Enums.Serenity.GridStyle.NoHeaderChrome": "Fără formatarea antetului",
   "Enums.Serenity.GridStyle.NoStripes": "Fără dungi",
   "Enums.Serenity.GridStyle.Plain": "Simplu",
   "Enums.Serenity.SummaryType.Avg": "Medie",

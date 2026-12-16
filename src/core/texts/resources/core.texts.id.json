@@ -1,6 +1,6 @@
 {
-  "Authorization.AccessDenied": "Permintaan ini telah ditolak!",
-  "Authorization.NotLoggedIn": "Autorisasi diperlukan untuk permintaan ini!",
+  "Authorization.AccessDenied": "Anda tidak memiliki izin untuk menjalankan permintaan ini!",
+  "Authorization.NotLoggedIn": "Anda harus masuk untuk melakukan tindakan ini!",
   "Db.Shared.RecordId": "ID",
   "Enums.Serenity.GridStyle.Lines": "Garis",
   "Enums.Serenity.GridStyle.NoCellBorders": "Tanpa Batas Sel",

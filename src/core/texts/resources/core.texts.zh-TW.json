@@ -1,6 +1,6 @@
 {
-  "Authorization.AccessDenied": "此請求已被拒絕！",
-  "Authorization.NotLoggedIn": "此請求需要授權！",
+  "Authorization.AccessDenied": "您沒有執行此請求的權限！",
+  "Authorization.NotLoggedIn": "您必須登入才能執行此操作！",
   "Db.Shared.RecordId": "ID",
   "Enums.Serenity.GridStyle.Lines": "線條",
   "Enums.Serenity.GridStyle.NoCellBorders": "無儲存格框線",

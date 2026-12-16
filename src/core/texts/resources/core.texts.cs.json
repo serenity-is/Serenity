@@ -1,6 +1,6 @@
 {
-  "Authorization.AccessDenied": "Tato žádost byla zamítnuta!",
-  "Authorization.NotLoggedIn": "Pro tuto žádost je vyžadováno povolení!",
+  "Authorization.AccessDenied": "K provedení tohoto požadavku nemáte oprávnění!",
+  "Authorization.NotLoggedIn": "Pro provedení této akce se musíte přihlásit!",
   "Db.Shared.RecordId": "ID",
   "Enums.Serenity.GridStyle.Lines": "Čáry",
   "Enums.Serenity.GridStyle.NoCellBorders": "Bez ohraničení buněk",

@@ -1,6 +1,6 @@
 {
-  "Authorization.AccessDenied": "دسترسی به این درخواست منفی شده است!",
-  "Authorization.NotLoggedIn": "برای این درخواست مجوز لازم است!",
+  "Authorization.AccessDenied": "شما مجوز لازم برای انجام این درخواست را ندارید!",
+  "Authorization.NotLoggedIn": "برای انجام این کار باید وارد سیستم شوید!",
   "Db.Shared.RecordId": "شناسه",
   "Enums.Serenity.GridStyle.Lines": "خطوط",
   "Enums.Serenity.GridStyle.NoCellBorders": "بدون حاشیه سلول",

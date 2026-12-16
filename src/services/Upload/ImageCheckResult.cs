@@ -11,11 +11,11 @@ public enum ImageCheckResult
     Valid,
     /// <summary>
     ///   Error occurred during reading</summary>
-    [DescriptionText("Error occurred during reading file stream!")]
+    [DescriptionText("An error occurred while reading the file stream!")]
     StreamReadError,
     /// <summary>
     ///   File size too high</summary>
-    [DescriptionText("File size must be lower than {0}, but it is {1}!")]
+    [DescriptionText("File size must be at most {0}, but it is {1}!")]
     DataSizeTooHigh,
     /// <summary>
     ///   Image file is invalid</summary>
@@ -35,11 +35,11 @@ public enum ImageCheckResult
     WidthMismatch,
     /// <summary>
     ///   Image is wider than maximum allowed</summary>
-    [DescriptionText("Image width must be lower than {0} pixels, but it is {1} pixels!")]
+    [DescriptionText("Image width must be at most {0} pixels, but it is {1} pixels!")]
     WidthTooHigh,
     /// <summary>
     ///   Image is shorter than minimum allowed</summary>
-    [DescriptionText("Image width must be higher than {0} pixels, but it is {1} pixels!")]
+    [DescriptionText("Image width must be at least {0} pixels, but it is {1} pixels!")]
     WidthTooLow,
     /// <summary>
     ///   Image doesn't have an exact height</summary>
@@ -47,10 +47,10 @@ public enum ImageCheckResult
     HeightMismatch,
     /// <summary>
     ///   Image is taller than maximum allowed</summary>
-    [DescriptionText("Image height must be lower than {0} pixels, but it is {1} pixels!")]
+    [DescriptionText("Image height must be at most {0} pixels, but it is {1} pixels!")]
     HeightTooHigh,
     /// <summary>
     ///   Image is shorter than minimum allowed</summary>
-    [DescriptionText("Image width must be higher than {0} pixels, but it is {1} pixels!")]
+    [DescriptionText("Image height must be at least {0} pixels, but it is {1} pixels!")]
     HeightTooLow
 }

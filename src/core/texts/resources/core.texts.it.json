@@ -1,6 +1,6 @@
 {
-  "Authorization.AccessDenied": "Questa richiesta è stata rifiutata!",
-  "Authorization.NotLoggedIn": "Per questa richiesta è necessaria l'autorizzazione!",
+  "Authorization.AccessDenied": "Non hai i permessi necessari per eseguire questa richiesta!",
+  "Authorization.NotLoggedIn": "Devi effettuare l’accesso per eseguire questa azione!",
   "Db.Shared.RecordId": "ID",
   "Enums.Serenity.GridStyle.Lines": "Linee",
   "Enums.Serenity.GridStyle.NoCellBorders": "Senza bordi delle celle",

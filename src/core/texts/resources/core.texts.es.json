@@ -1,6 +1,6 @@
 {
   "Authorization.AccessDenied": "¡Se ha denegado la autorización para esta solicitud!",
-  "Authorization.NotLoggedIn": "¡Se requiere autorización para esta solicitud!",
+  "Authorization.NotLoggedIn": "¡Debe iniciar sesión para realizar esta acción!",
   "Db.Shared.RecordId": "ID",
   "Enums.Serenity.GridStyle.Lines": "Líneas",
   "Enums.Serenity.GridStyle.NoCellBorders": "Sin bordes de celda",
@@ -16,6 +16,6 @@
   "Services.GenericErrorMessage": "Se ha producido un error al procesar su solicitud.",
   "Services.HttpError": "Error HTTP {0}.",
   "Services.InternalServerError": "Error interno del servidor (500).",
-  "Services.SeeBrowserConsole": "Consulta la consola del navegador (F12) para más información.",
+  "Services.SeeBrowserConsole": "Consulte la consola del navegador (F12) para más información.",
   "Services.UnknownConnectionError": "Se produjo un error al conectar con el servidor."
 }

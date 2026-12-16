@@ -1,6 +1,6 @@
 {
-  "Authorization.AccessDenied": "Deze aanvraag is afgewezen!",
-  "Authorization.NotLoggedIn": "Voor deze aanvraag is autorisatie vereist!",
+  "Authorization.AccessDenied": "U hebt geen toestemming om dit verzoek uit te voeren!",
+  "Authorization.NotLoggedIn": "U moet ingelogd zijn om deze actie uit te voeren!",
   "Db.Shared.RecordId": "ID",
   "Enums.Serenity.GridStyle.Lines": "Lijnen",
   "Enums.Serenity.GridStyle.NoCellBorders": "Geen celranden",

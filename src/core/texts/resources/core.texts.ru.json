@@ -1,6 +1,6 @@
 {
-  "Authorization.AccessDenied": "Этот запрос был отклонен!",
-  "Authorization.NotLoggedIn": "Для этого запроса требуется авторизация!",
+  "Authorization.AccessDenied": "У вас нет прав для выполнения этого запроса!",
+  "Authorization.NotLoggedIn": "Для выполнения этого действия необходимо войти в систему!",
   "Db.Shared.RecordId": "ID",
   "Enums.Serenity.GridStyle.Lines": "Линии",
   "Enums.Serenity.GridStyle.NoCellBorders": "Без границ ячеек",
