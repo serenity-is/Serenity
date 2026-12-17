@@ -35,8 +35,7 @@
 - People in a meeting are told when they are invited, when it moves or is cancelled, and when an action is assigned to them. Users get notifications whose emails carry a calendar invitation; turn each off in the Meetings settings (Pro.Apps).
 - Attendees without a user get an email with a calendar invitation, update or cancellation when you choose **Send** after a save. Add `services.AddMeetingNotifications()` to `Startup.cs` for both (Pro.Apps, StartSharp).
 - Give the emails of your notifications files, e.g. a calendar invitation, by overriding `GetAttachments` of the notification type. An attachment with `Alternative` is also put beside the HTML body (Pro.Extensions).
-- `onMove` of an `EventCalendar` can resolve to `false` to put the event back without an error, e.g. when the user cancels a question (Pro.Extensions).
-- Show your own records in a calendar with the new `EventCalendar` widget. It has month, week, day and agenda views, reads the events as needed, and saves the new time of a dragged event with `onMove` (Pro.Extensions).
+- Show your own records in a calendar with the new `EventCalendar` widget. It has month, week, day and agenda views, reads the events as needed, and saves the new time of a dragged event with `onMove`, which can resolve to `false` to put it back (Pro.Extensions).
 - Choose an icon in your own forms with the new `IconEditor`, which lists the icons of the page with the icons themselves. The icon of a meeting type uses it too (Pro.Extensions, Pro.Apps).
 - Choose a permission or a role with the new `[PermissionKeyEditor]`, whose list comes from an action of your own endpoint that returns `PermissionKeyItem.List` (Pro.Extensions).
 - **[Breaking Change]** `DashboardIconEditor` is now `IconEditor`, and `DatasetPermissionItem` is `PermissionKeyItem`, in `Serenity.Pro.Extensions`. The keys of `DatasetPermissionTexts` start with `Controls.Pro.PermissionKeys` now (Pro.Dashboards).
@@ -54,7 +53,7 @@
 - The Work Logs page has a timer, a weekly timesheet whose cells open the work logs of a day, and the entries of the week by day, beside the list of all work logs. Users without an employee record get only the list (Pro.Apps).
 - The timer keeps rounded times: the start rounds down but not before the previous work log ends, and the end rounds up to at least one step. Set the step on a project, a customer or in the Work Log settings (Pro.Apps).
 - The work logs of an employee can't overlap in the timer and the timesheet. The work log dialog only warns, unless *Overlapping Work Logs* in the Work Log settings makes it an error everywhere (Pro.Apps).
-- The work log dialog edits the times in one row, the date, start, duration and end, typed loosely like `930`, `2pm` or `90m`. Changing the duration moves the end, and changing the end the duration (Pro.Apps).
+- The work log dialog edits the times in one row, the date, start, duration and end, each named under its box, typed loosely like `930`, `2pm` or `90m`. Changing the duration moves the end, and changing the end the duration (Pro.Apps).
 - Work logs and projects can be billable or not, and work logs that aren't are left out when assigning to an invoice. A migration adds `IsBillable`, the rounding steps and the status of invoices (Pro.Apps).
 - **[Breaking Change]** A new invoice is a draft, and issuing it locks its work logs until it is reopened with the new `WorkLog:ReopenInvoice` permission. The migration issues the existing invoices (Pro.Apps).
 - **[Breaking Change]** Who sees and changes which work logs is decided in `WorkLogRightsBehavior`, not in the work log handlers. `AssignToInvoice` returns `WorkLogAssignToInvoiceResponse`, and `EntityId` of `WorkLogStartTaskRequest` is nullable (Pro.Apps).
@@ -84,8 +83,7 @@
 - **[Breaking Change]** The Meeting module has no lookup scripts: its type, location, agenda type and contact pickers read the services. Meeting users list contacts with only their names; the rest needs `Meeting:Contacts:Management` (Pro.Apps).
 - Managers have an Invoicing page with the billable work not invoiced yet, a card for each customer that filters to it, and buttons of your own via `WorkLogInvoicingGrid.actions`, which get the checked work logs, or all listed (Pro.Apps).
 - The Work Logs page has a **Timeline** of the week or the month, a row for each day with the hours across. Drag a work log to move it or its ends to change its times, or drag on a day to add one; overlaps are refused. On touch screens, hold a bar to drag it (Pro.Apps).
-- The timesheet, timeline and timers list only your own work logs, also when you see others' as a customer user, via `OwnOnly` of the new `WorkLogListRequest` (Pro.Apps).
-- The boxes of the times in the work log dialog are named under them: date, start, duration and end (Pro.Apps).
+- **[Breaking Change]** The list service of the work logs takes the new `WorkLogListRequest`, whose `OwnOnly` the timesheet, timeline and timers use for your own work logs. Pass one to `IWorkLogListHandler.ListAsync` (Pro.Apps).
 - Employees have an hourly rate of their own and the settings a **Default Hourly Rate**, after the pricing, project and customer rates, as the Pricing tab lists. A customer's rate can be empty now; 0 stays free (Pro.Apps).
 - Employees change the customer of a project only if they added it and it has no work logs; nobody once its work logs are on an invoice. Projects record who added them, and the dialog shows the customer read-only (Pro.Apps).
 - The work log timesheet has a Month view with a column for each week. All logs has a date range, a customer filter and the query bar, with saved views (Pro.Apps).
@@ -93,11 +91,10 @@
 - Use `DateRangeEditor.dateTimeQuickFilter` for a date range filter on a date and time field, which compares from the midnights of the browser (Pro.Extensions).
 
 ### Bugfixes
-- A quick double or triple click on a date input no longer puts the focus in its calendar, which slid in over the input. Text like `foo 2025` is no longer read as a date of a range (Pro.Extensions).
+- A quick double or triple click on a date input no longer puts the focus in its calendar, which slid in over the input (Pro.Extensions).
 - The filter button of a column with a header filter stays visible, not only while hovering the header (Pro.Extensions).
 - The invoice number in the list of work logs opens its invoice again. Clicking it did nothing (Pro.Apps).
 - A setting that is an enumeration, e.g. *First Day of the Week*, shows a list of its values on the Settings page. The group failed to load when the enumeration was not in the scripts of the page (Pro.Extensions).
-- `EnumEditor` keeps a value set while a lazy loaded enum is loading, and selects it when the items arrive. It was lost (@serenity-is/corelib).
 - A panel opened from a modal dialog, e.g. by inplace add, hides the backdrop of the modal and lets the page scroll. The backdrop stayed over the panel and blurred it (@serenity-is/corelib).
 - An icon-only menu button, e.g. the actions menu of a record page, opens its menu when clicked anywhere on it, and its icon is in the middle. Only its left part opened the menu (Pro.Extensions).
 - Hovering a button of a segmented or stepper toolbar button no longer highlights all of its buttons (Serenity.Extensions).
@@ -117,8 +114,6 @@
 - The toolbar buttons of `HtmlContentEditor` with Tiptap show their texts in layouts that load the local texts after corelib. They showed keys like `Controls.HtmlContentEditor.Bold` (@serenity-is/corelib).
 - `HtmlContentEditor` with CKEditor shows the last value when it is set twice in a row, e.g. in `afterLoadEntity`. It showed the first one (@serenity-is/corelib).
 - AI translation translates each text in the Localizations tab of dialogs. It repeated the translation of the first text for 3 hours, unless `UseStructuredOutput` was on (Pro.Extensions).
-- Invoices leave off and refuse to issue work logs of another customer, compute amounts from the minutes rather than the rounded hours, and don't add up mixed currencies (Pro.Apps).
-- The timers of the header and the page follow edits in the work log dialog, keep a half-filled timer form, and ask before stopping a timer started on another device (Pro.Apps).
 
 ## 10.16.1 (2026-12-13)
 
