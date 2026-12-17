@@ -47,6 +47,14 @@ describe("sanitizeHtmlToFragment", () => {
         expect(toDiv(`a<!-- <style> --><b>b</b>`).textContent).toBe("ab");
         expect(toDiv(`a<style>b { color: red }`).textContent).toBe("a");
         expect(toDiv(`<sty<style></style>le>b { color: red }</style>a`).querySelector("style")).toBeNull();
+        expect(toDiv(`a<!--><style>b { color: red }</style>c`).textContent).toBe("ac");
+    });
+
+    it("takes linear time on tags and comments that are not closed", () => {
+        const started = Date.now();
+        for (const part of ["<!--", "<a", "\"<a\"", "'<a'"])
+            sanitizeHtmlToFragment(part.repeat(50000));
+        expect(Date.now() - started).toBeLessThan(5000);
     });
 
     it("leaves out the styles that could put the content over the page", () => {
@@ -63,7 +71,7 @@ describe("sanitizeHtmlToFragment", () => {
         expect(style("text-indent: -0.25in").textIndent).toBe("-0.25in");
         expect(style("letter-spacing: -0.5px").letterSpacing).toBe("-0.5px");
 
-        // an attribute that is not renamed before parsing
+        // a style attribute after a slash is one for the browser too
         const other = style("position: fixed; color: red", "/style");
         expect([other.position, other.color]).toEqual(["", "red"]);
     });

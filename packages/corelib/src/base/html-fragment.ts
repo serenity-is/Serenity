@@ -1,5 +1,6 @@
 import { sanitizeHtml } from "./html";
 import { hiddenStyleAttr, hideStyleAttributes } from "./html-styles";
+import { findHtmlTags } from "./html-tags";
 
 /** The styles of formatted text. Others, e.g. position, could put the content over the rest of the page. */
 const allowedStyles = new RegExp("^(?:" + [
@@ -17,9 +18,6 @@ const allowedValues: [name: RegExp, value: RegExp][] = [
     [/^(?:letter|word)-spacing$/, /^(?:normal|[\d.]+[a-z%]*|-[0-2](?:\.\d+)?(?:px|pt)|-0\.0\d*(?:em|rem))$/]
 ];
 
-/** A style element with its content, or a comment or another tag, which can have the text of one in its attributes. */
-const styleElementOrTag = /<style(?![\w-])(?:[^>"']|"[^"]*"|'[^']*')*>[^]*?(?:<\/style\s*>|$)|<!--[^]*?-->|<[a-z](?:[^>"']|"[^"]*"|'[^']*')*>/gi;
-
 function applyAllowedStyles(element: HTMLElement, css: string): void {
     const source = document.createElement("span").style;
     source.cssText = css;
@@ -28,6 +26,27 @@ function applyAllowedStyles(element: HTMLElement, css: string): void {
         if (value && allowedStyles.test(name) && allowedValues.every(x => !x[0].test(name) || x[1].test(value)))
             element.style.setProperty(name, value);
     }
+}
+
+/** Removes the style elements with their content, but not their text in attributes or comments. */
+function removeStyleElements(html: string): string {
+    let result = "", last = 0, styleStart = -1;
+    for (const tag of findHtmlTags(html)) {
+        if (styleStart >= 0) {
+            // the content of a style element has no tags, so this is its end tag
+            result += html.substring(last, styleStart);
+            last = tag.end;
+            styleStart = -1;
+        }
+        else if (!tag.isEnd && tag.name === "style")
+            styleStart = tag.start;
+    }
+
+    if (styleStart >= 0) {
+        result += html.substring(last, styleStart);
+        last = html.length;
+    }
+    return result + html.substring(last);
 }
 
 /**
@@ -47,7 +66,7 @@ export function sanitizeHtmlToFragment(dirtyHtml: string): DocumentFragment {
         return fragment;
 
     // the content security policy blocks style elements as well, when the sanitizer parses them
-    const html = sanitizeHtml(hideStyleAttributes(dirtyHtml.replace(styleElementOrTag, x => /^<style(?![\w-])/i.test(x) ? "" : x)));
+    const html = sanitizeHtml(hideStyleAttributes(removeStyleElements(dirtyHtml)));
 
     // spaces at the start are ignored before the body tag
     const body = new DOMParser().parseFromString("<body>" + html, "text/html").body;

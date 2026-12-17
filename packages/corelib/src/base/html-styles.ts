@@ -4,21 +4,34 @@
  * attributes have another name while the HTML is parsed, and they are set as the style of the elements after that.
  */
 
+import { findHtmlTags } from "./html-tags";
+
 /** The name that style attributes have while the HTML is parsed. */
 export const hiddenStyleAttr = "data-s-hidden-style";
 
-function renameAttribute(html: string, from: RegExp, to: string): string {
-    // only in the tags, and not in the quoted values of other attributes
-    return !html ? html : html.replace(/<[a-z](?:[^>"']|"[^"]*"|'[^']*')*>/gi, tag =>
-        tag.replace(from, match => /^["']/.test(match) ? match : to));
+function renameAttribute(html: string, from: string, to: string): string {
+    // only the attribute names in the tags, and not texts or the values of other attributes
+    if (!html)
+        return html;
+
+    let result = "", last = 0;
+    for (const tag of findHtmlTags(html)) {
+        for (const [start, end] of tag.attributes) {
+            if (!tag.isEnd && end - start === from.length && html.substring(start, end).toLowerCase() === from) {
+                result += html.substring(last, start) + to;
+                last = end;
+            }
+        }
+    }
+    return result + html.substring(last);
 }
 
 /** Renames the style attributes in the HTML, so that they are not blocked when it is parsed. */
 export function hideStyleAttributes(html: string): string {
-    return renameAttribute(html, /"[^"]*"|'[^']*'|(?<=[\s"'])style(?=\s*=)/gi, hiddenStyleAttr);
+    return renameAttribute(html, "style", hiddenStyleAttr);
 }
 
 /** Gives the attributes renamed by {@link hideStyleAttributes} their name back. */
 export function showStyleAttributes(html: string): string {
-    return renameAttribute(html, /"[^"]*"|'[^']*'|(?<=[\s"'])data-s-hidden-style(?=\s*=)/gi, "style");
+    return renameAttribute(html, hiddenStyleAttr, "style");
 }

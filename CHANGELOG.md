@@ -1,3 +1,8 @@
+## Unreleased
+
+### Bugfixes
+- Fix `sanitizeHtmlToFragment` and the Tiptap `HtmlContentEditor` freezing the page for seconds on HTML with many tags or comments that are not closed, e.g. a note with `<a` repeated many times; tags are found by a single pass over the HTML now instead of regular expressions (@serenity-is/corelib).
+
 ## 10.17.0 (2026-12-17)
 
 ### Features
