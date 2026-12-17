@@ -72,6 +72,7 @@
 - Fix a false unsaved changes warning in dialogs with an `HtmlContentEditor` when nothing was edited (@serenity-is/corelib).
 - Fix `HtmlContentEditor` with Tiptap losing the text alignment under a strict content security policy, and saving a text with only an image or a horizontal line as empty (@serenity-is/corelib).
 - Fix `HtmlContentEditor` with Tiptap staying editable when set read-only before it loads, opening links on click while editing, and showing keys like `Controls.HtmlContentEditor.Bold` on its buttons (@serenity-is/corelib).
+- Fix `HtmlContentEditor` with Tiptap adding an empty paragraph to the value after a list or table when you click into it (@serenity-is/corelib).
 - Fix `HtmlContentEditor` with CKEditor showing the first value when it is set twice in a row, e.g. in `afterLoadEntity` (@serenity-is/corelib).
 - Fix the average of integer fields in grid footers and groups losing its decimals on SQL Server and Firebird, e.g. 23 instead of 23.8 (Pro.Extensions).
 - Fix `RazorEmailMessageRenderer` failing with "Cannot resolve scoped service" outside a request, e.g. in a background job (Serenity.Extensions).
