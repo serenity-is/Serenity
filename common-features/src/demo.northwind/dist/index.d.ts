@@ -542,10 +542,12 @@ export declare const NorthwindDbTexts: {
         readonly EntityPlural: string;
         readonly EntitySingular: string;
         readonly LineTotal: string;
+        readonly OrderCustomerCountry: string;
         readonly OrderCustomerID: string;
         readonly OrderDate: string;
         readonly OrderEmployeeID: string;
         readonly OrderID: string;
+        readonly ProductCategoryName: string;
         readonly ProductID: string;
         readonly ProductName: string;
         readonly Quantity: string;
@@ -674,9 +676,11 @@ export interface OrderDetailRow {
     Quantity?: number;
     Discount?: number;
     OrderCustomerID?: string;
+    OrderCustomerCountry?: string;
     OrderEmployeeID?: number;
     OrderDate?: string;
     ProductName?: string;
+    ProductCategoryName?: string;
     LineTotal?: number;
 }
 export declare abstract class OrderDetailRow {

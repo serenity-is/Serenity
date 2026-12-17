@@ -13210,7 +13210,11 @@ export declare class DataGrid<TItem, P = DataGridOptions> extends Widget<P> impl
     view: IRemoteView<TItem>;
     /** Whether dialogs opened from this grid should be shown as panels. */
     openDialogsAsPanel: boolean;
-    /** Default options shared by all data grid instances. */
+    /**
+     * Settings for all data grids, which an application sets in its script initialization. They are not merged into
+     * the options of a grid: each grid reads them when it needs them. Where a setting names an option or a method,
+     * e.g. the `hideRefreshWithPager` option, a grid changes it for itself with that.
+     */
     static readonly defaultOptions: {
         columnWidthDelta: number;
         columnWidthScale: number;
@@ -15181,7 +15185,9 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
     protected propertyItemsData: PropertyItemsData;
     protected propertyGrid: PropertyGrid;
     /**
-     * The defaults of the entity dialogs, which an application can set in its script initialization.
+     * Settings for all entity dialogs, which an application sets in its script initialization. They are not merged
+     * into the options of a dialog: each dialog reads them when it needs them. A dialog changes one for itself by
+     * overriding the method that the setting names, e.g. `useSaveSplitButton` for `saveSplitButton`.
      */
     static readonly defaultOptions: {
         /**
@@ -15220,6 +15226,16 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
          * overriding `getPreferPanel`. Default is null, which is 6; 0 turns it off.
          */
         smallFormFields: number;
+        /**
+         * Called with the standard toolbar buttons of each dialog, e.g. to give the apply changes button a title, a
+         * button a hint or another icon, or to add or remove a button. It can change the buttons in place or return
+         * other ones. It runs before the save button becomes a split button and before the buttons are placed in the
+         * footer, title bar and actions menu, so a title given to the apply changes button is also its title as an item
+         * of the split button, while `saveSplitButton` and `buttonPlacement` still decide where they are. The dialog is
+         * the second argument; it is an `EntityGridDialog` for one, which shares these buttons. A dialog can still
+         * override `getToolbarButtons` for itself. Default is null.
+         */
+        entityToolbarButtons: (buttons: ToolButton[], dialog: EntityDialog<any, any>) => ToolButton[] | void;
     };
     private static unsavedChangesGuardHandler;
     /**
