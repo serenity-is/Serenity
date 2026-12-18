@@ -52,7 +52,10 @@ The result: less boilerplate, fewer places to break, and a codebase your team ca
 
 <p align="center">
   <a href="https://demo.serenity.is">
-    <img src="https://raw.githubusercontent.com/serenity-is/Serene/master/build/assets/SereneAnimation.webp" alt="Serenity demo" />
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="build/assets/serenity-demo-still.webp" />
+      <img src="build/assets/serenity-demo.webp" width="100%" alt="A movie list built with Serenity: a migration describes the table, sergen generates the model, services and pages, the application runs, and one attribute at a time adds a search, a dropdown and a filter" />
+    </picture>
   </a>
 </p>
 

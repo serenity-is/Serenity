@@ -13,7 +13,7 @@ It aims to make development easier while reducing maintenance costs by avoiding 
 
 Serene is a starter template to build Serenity applications.
 
-![Serene Animation](https://raw.githubusercontent.com/serenity-is/Serene/master/build/assets/SereneAnimation.gif)
+![From a database table to a running application with Serene](https://raw.githubusercontent.com/serenity-is/Serenity/master/build/assets/serenity-demo.webp)
 
 ## Documentation and Tutorials
 
