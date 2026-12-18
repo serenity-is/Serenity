@@ -149,5 +149,10 @@ public class ReportControllerTests
     {
         public ReportRetrieveResponse Retrieve(ReportRetrieveRequest request) => new();
     }
-}
 
+    [Fact]
+    public void Answers_A_Denied_Report_With_403()
+    {
+        Assert.NotEmpty(typeof(ReportController).GetCustomAttributes(typeof(HandleAccessDeniedAttribute), true));
+    }
+}

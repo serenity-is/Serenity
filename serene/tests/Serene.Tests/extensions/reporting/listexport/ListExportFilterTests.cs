@@ -199,6 +199,7 @@ public class ListExportFilterTests
         Assert.Equal("My items.csv", file.FileDownloadName);
         Assert.Equal("text/csv", file.ContentType);
         Assert.Equal("Amount,Item name\r\n12.5,A\r\n-3,'=B\r\n", Text(executed.Result));
+        Assert.Equal(2, executed.HttpContext.Items[ListExportFilter.RowCountItemKey]);
     }
 
     [Fact]

@@ -50,6 +50,11 @@ public class ListExportFilter(IOptions<ListExportOptions> options, ListExportCol
     public const string HeaderName = "X-Serenity-Export";
 
     /// <summary>
+    /// The key of the number of the records of an export in the items of the HTTP context, e.g. for an audit log.
+    /// </summary>
+    public const string RowCountItemKey = "Serenity.ListExport.RowCount";
+
+    /// <summary>
     /// The order that <see cref="Serenity.Extensions.DependencyInjection.ReportingServiceCollectionExtensions.AddListExport"/> adds the filter with, so
     /// that it runs after the action filters of zero order, e.g. [JsonRequest], which reads the request of a
     /// service endpoint, and sees the result before them.
@@ -187,6 +192,7 @@ public class ListExportFilter(IOptions<ListExportOptions> options, ListExportCol
             contentType = "text/csv";
         }
 
+        context.HttpContext.Items[RowCountItemKey] = entities.Count;
         executed.Result = new FileContentResult(bytes, contentType)
         {
             FileDownloadName = GetFileName(Get("fileName"), columnsKey) + "." + format

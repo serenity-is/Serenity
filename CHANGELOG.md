@@ -2,8 +2,13 @@
 
 ### Features
 - The option dialogs of the dashboard widgets are now much shorter, with two or three options in a row, so the ones of a chart fit on the screen. The *Aggregate* of a number is next to its *Value Column* (Pro.Dashboards).
+- Structured reports now show the days of a period like *This Month* beside it, on the page, in printouts and PDFs, and in scheduled emails, where every run shows its own days. A file you download is for the days on the screen, even if the month changes before you click. Implement `IReportDateRanges` in your own reports to get this; the Work Log and sample reports already do (Pro.Extensions, Pro.Apps).
 
 ### Bugfixes
+- Fix the exports missing in the audit log. The Excel, CSV and PDF files of the grids, the reports and your own service endpoints, and the scheduled reports, are now logged with who exported what, also when the export is denied. Use `[AuditExport]` for the files of your other controllers (Pro.Extensions).
+- Fix a report that the user has no permission for returning the status 500 instead of 403 when it is downloaded (Serenity.Extensions, Pro.Extensions).
+- Fix the exports of a structured report not matching the result on the screen: the PDF and the printout could show parameters you edited after the run, and the buttons stayed enabled after a run that failed (Pro.Extensions).
+- Fix the parameters of a structured report showing the ID of a lookup, e.g. "Category: 1" instead of "Category: Beverages", in PDFs, printouts, schedules and the recently run list (Pro.Extensions).
 - Fix an HTTP 400 in the background when you choose the connection of a new table, view or entity dataset before its table, view or entity (Pro.Dashboards).
 - Fix `sanitizeHtmlToFragment` and the Tiptap `HtmlContentEditor` freezing the page for seconds on HTML with many tags or comments that are not closed, e.g. a note with `<a` repeated many times; tags are found by a single pass over the HTML now instead of regular expressions (@serenity-is/corelib).
 

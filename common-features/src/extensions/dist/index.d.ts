@@ -193,6 +193,11 @@ export declare namespace jsPDF {
     }
     export {};
 }
+/**
+ * The header of a list request whose records the browser writes to a file itself, with the format of the file, e.g. "pdf",
+ * so the audit log of the server has the export, see AuditExportFilter.
+ */
+export declare const browserExportHeader = "X-Serenity-Browser-Export";
 export interface PdfExportOptions {
     grid: DataGrid<any, any>;
     onViewSubmit?: () => boolean;

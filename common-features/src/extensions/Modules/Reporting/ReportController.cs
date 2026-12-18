@@ -7,7 +7,7 @@ namespace Serenity.Extensions.Pages;
 /// <summary>
 /// Controller for rendering and downloading reports.
 /// </summary>
-[Route("Serenity.Extensions/Report/[action]")]
+[Route("Serenity.Extensions/Report/[action]"), HandleAccessDenied]
 public class ReportController(IReportFactory reportFactory,
     IReportRenderer reportRenderer,
     IReportCallbackInterceptor? callbackInterceptor = null) : Controller

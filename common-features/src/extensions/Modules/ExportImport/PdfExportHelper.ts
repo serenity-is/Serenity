@@ -2,6 +2,12 @@ import { DataGrid, deepClone, Fluent, formatDate, getGlobalObject, ListRequest, 
 import { applyFormatterResultToCellNode, Column, FormatterResult, formatterContext, ISleekGrid } from "@serenity-is/sleekgrid";
 import { type jsPDF } from "./JsPdfAutoTable";
 
+/**
+ * The header of a list request whose records the browser writes to a file itself, with the format of the file, e.g. "pdf",
+ * so the audit log of the server has the export, see AuditExportFilter.
+ */
+export const browserExportHeader = "X-Serenity-Browser-Export";
+
 export interface PdfExportOptions {
     grid: DataGrid<any, any>;
     onViewSubmit?: () => boolean;
@@ -249,6 +255,8 @@ export namespace PdfExportHelper {
             Promise.resolve(serviceCall({
                 url: dataGrid.view.url,
                 request: request,
+                // tells the audit log, if there is one, that the records are for a file
+                headers: { [browserExportHeader]: "pdf" },
                 onSuccess: response => {
                     if (isPartial(response))
                         return failed();
