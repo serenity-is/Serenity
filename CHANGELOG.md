@@ -10,6 +10,7 @@
 
 ### Bugfixes
 - Fix the exports missing in the audit log. The Excel, CSV and PDF files of the grids, the reports and your own service endpoints, and the scheduled reports, are now logged with who exported what, also when the export is denied. Use `[AuditExport]` for the files of your other controllers (Pro.Extensions).
+- Fix the changed dates in the History tab and the Audit Log page showing as `2026-12-14` instead of the date format of the app, and UTC times showing without being converted to the local time (Pro.Extensions).
 - Fix a report that the user has no permission for returning the status 500 instead of 403 when it is downloaded. Use the new `[HandleAccessDenied]` for your own pages and files (Serenity.Net.Web, Serenity.Extensions, Pro.Extensions).
 - Fix the exports of a structured report not matching the result on the screen: the PDF and the printout could show parameters you edited after the run, and the buttons stayed enabled after a run that failed (Pro.Extensions).
 - Fix the parameters of a structured report showing the ID of a lookup, e.g. "Category: 1" instead of "Category: Beverages", in PDFs, printouts, schedules and the recently run list (Pro.Extensions).
