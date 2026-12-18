@@ -42,6 +42,21 @@ describe("ReportDialog", () => {
         dialog.destroy();
     });
 
+    it("opens with the parameters it is given, and the initial values of the others", async () => {
+        vi.spyOn(corelib, "serviceCall").mockImplementation((opt: any) => {
+            opt.onSuccess?.(reportData({
+                Properties: [{ name: "StartDate", editorType: "String" }, { name: "Country", editorType: "String" }],
+                InitialSettings: { StartDate: "2026-01-01", Country: "Germany" }
+            }));
+            return { then: () => { } } as any;
+        });
+        const dialog = await new ReportDialog({ reportKey: "Some.Report", params: { StartDate: "2026-12-01" } }).initAsync();
+        const values: any = {};
+        dialog["propertyGrid"].save(values);
+        expect(values).toEqual({ StartDate: "2026-12-01", Country: "Germany" });
+        dialog.destroy();
+    });
+
     it("returns null dialog buttons", async () => {
         const dialog = await makeDialog();
         expect(dialog["getDialogButtons"]()).toBeNull();

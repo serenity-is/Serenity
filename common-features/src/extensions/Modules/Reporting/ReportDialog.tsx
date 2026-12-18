@@ -57,7 +57,7 @@ export class ReportDialog<P extends ReportDialogOptions = ReportDialogOptions> e
                 this.report = response as ReportRetrieveResult;
                 this.dialogTitle = this.report.Title;
                 this.createPropertyGrid();
-                this.propertyGrid.load(this.report.InitialSettings || {});
+                this.propertyGrid.load({ ...this.report.InitialSettings, ...this.options.params });
                 this.updateInterface();
                 this.dialogOpen();
             }
@@ -146,4 +146,6 @@ export class ReportDialog<P extends ReportDialogOptions = ReportDialogOptions> e
 
 export interface ReportDialogOptions {
     reportKey: string;
+    /** The parameters to open the report with. The ones that are not given have their initial values. */
+    params?: any;
 }

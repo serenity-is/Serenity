@@ -81,6 +81,11 @@ public class ReportRegistryTests
     {
     }
 
+    [Report("Report.SchedulePermission", SchedulePermission = "Schedule:It")]
+    private class SchedulePermissionReport
+    {
+    }
+
     private class NotAReport
     {
     }
@@ -260,6 +265,15 @@ public class ReportRegistryTests
             new ReportRegistry(typeSource, null, NullTextLocalizer.Instance));
         Assert.Throws<ArgumentNullException>(() =>
             new ReportRegistry(typeSource, permissions, null));
+    }
+
+    [Fact]
+    public void Report_Has_The_Schedule_Permission_Of_Its_Attribute()
+    {
+        Assert.Null(GetReportMeta<ReportOne>().SchedulePermission);
+        Assert.Null(GetReportMeta<NotAReport>().SchedulePermission);
+        Assert.Equal("Schedule:It", GetReportMeta<SchedulePermissionReport>().SchedulePermission);
+        Assert.Null(GetReportMeta<SchedulePermissionReport>().Permission);
     }
 
     [Fact]

@@ -252,6 +252,12 @@ public class ReportRegistry(ITypeSource typeSource, IPermissionService permissio
         public bool Unlisted { get; private set; }
 
         /// <summary>
+        /// Gets the permission a user needs to schedule the report, from its <see cref="ReportAttribute"/>, or null if
+        /// it has none of its own.
+        /// </summary>
+        public string? SchedulePermission { get; private set; }
+
+        /// <summary>
         /// Initializes a new instance of the class.
         /// </summary>
         /// <param name="type">Report type</param>
@@ -288,6 +294,7 @@ public class ReportRegistry(ITypeSource typeSource, IPermissionService permissio
             var reportAttr = type.GetCustomAttribute<ReportAttribute>(inherit: false);
             Order = reportAttr?.Order ?? 0;
             Unlisted = reportAttr?.Unlisted ?? false;
+            SchedulePermission = reportAttr?.SchedulePermission;
 
             attr = type.GetCustomAttributes(typeof(RequiredPermissionAttribute), false);
             if (attr.Length > 0)

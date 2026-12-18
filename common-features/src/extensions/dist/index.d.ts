@@ -438,6 +438,8 @@ export declare class ReportDialog<P extends ReportDialogOptions = ReportDialogOp
 }
 export interface ReportDialogOptions {
     reportKey: string;
+    /** The parameters to open the report with. The ones that are not given have their initial values. */
+    params?: any;
 }
 export interface ReportExecuteOptions {
     reportKey: string;

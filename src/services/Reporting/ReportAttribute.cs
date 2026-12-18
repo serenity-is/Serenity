@@ -26,4 +26,11 @@ public class ReportAttribute(string? reportKey = null) : Attribute
     /// somewhere else, such as the minutes of a meeting from the page of the meeting. It still runs by its key.
     /// </summary>
     public bool Unlisted { get; set; }
+
+    /// <summary>
+    /// Gets or sets the permission a user needs to schedule the report, e.g. to be sent by email, where the application has
+    /// such a feature, like the scheduled reports of StartSharp. It is besides the permission to run the report, and the
+    /// general one to schedule reports. Null, the default, means that no other permission is needed.
+    /// </summary>
+    public string? SchedulePermission { get; set; }
 }
