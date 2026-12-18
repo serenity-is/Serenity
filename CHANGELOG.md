@@ -1,6 +1,9 @@
 ## Unreleased
 
 ### Features
+- New personal dashboards (Enterprise): users with the new `Dashboards:Personal` permission make dashboards of their own, from scratch or with **Copy to my dashboards** on a shared one, and can use one as their home page. Nobody else sees them, and a copy leaves out the widgets whose data the user can't view (Pro.Dashboards).
+- Choose who can copy a shared dashboard with its new **Copy Permission**; everyone who can view it can when it is empty. `Dashboards:ManagePersonal` lets managers list, open and delete the dashboards of users, and `MaxPersonalDashboards` limits how many a user can have (Pro.Dashboards).
+- You can delete a dataset that only personal dashboards use: you see how many, and their widgets ask for another dataset afterwards (Pro.Dashboards).
 - New saved views for the structured reports: save the parameters of a report with a name, e.g. "Beverages this month", and run it with them again from the **Views** button (Pro.Extensions).
 - Extend the reports page without its private members: open a report with parameters from a link with `page.open(key, params)`, use your own runner with `createRunner`, read or change its parameters with `getParams` and `setParams`, and know when its form is loaded with `onReady`. `ReportDialog` has a `params` option too (Pro.Extensions, Serenity.Extensions).
 - Choose which reports can be scheduled: set `SchedulePermission` of `[Report]`, e.g. to `SpecialPermissionKeys.Deny` for no one, or decide in code with an `IReportSchedulePolicy`. Turn scheduling off completely with `AddStructuredReports(enableScheduling: false)` (Serenity.Net.Services, Pro.Extensions).
@@ -9,6 +12,7 @@
 - Structured reports now show the days of a period like *This Month* beside it, on the page, in printouts and PDFs, and in scheduled emails, where every run shows its own days. A file you download is for the days on the screen, even if the month changes before you click. Implement `IReportDateRanges` in your own reports to get this; the Work Log and sample reports already do (Pro.Extensions, Pro.Apps).
 
 ### Bugfixes
+- Fix a dataset being deleted without a warning while the filter of a dashboard still used it (Pro.Dashboards).
 - Fix the exports missing in the audit log. The Excel, CSV and PDF files of the grids, the reports and your own service endpoints, and the scheduled reports, are now logged with who exported what, also when the export is denied. Use `[AuditExport]` for the files of your other controllers (Pro.Extensions).
 - Fix the changed dates in the History tab and the Audit Log page showing as `2026-12-14` instead of the date format of the app, and UTC times showing without being converted to the local time (Pro.Extensions).
 - Fix a report that the user has no permission for returning the status 500 instead of 403 when it is downloaded. Use the new `[HandleAccessDenied]` for your own pages and files (Serenity.Net.Web, Serenity.Extensions, Pro.Extensions).
