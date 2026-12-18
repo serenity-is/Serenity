@@ -2,8 +2,10 @@
 
 ### Features
 - New personal dashboards (Enterprise): users with the new `Dashboards:Personal` permission make dashboards of their own, from scratch or with **Copy to my dashboards** on a shared one, and can use one as their home page. Nobody else sees them, and a copy leaves out the widgets whose data the user can't view (Pro.Dashboards).
+- Turn your own dashboard into a shared one with **Share…**, which tells the widgets that need another permission than the one you choose. Managers with `Dashboards:ManagePersonal` can use **Copy as shared…** on the dashboards of users (Pro.Dashboards).
 - Choose who can copy a shared dashboard with its new **Copy Permission**; everyone who can view it can when it is empty. `Dashboards:ManagePersonal` lets managers list, open and delete the dashboards of users, and `MaxPersonalDashboards` limits how many a user can have (Pro.Dashboards).
 - You can delete a dataset that only personal dashboards use: you see how many, and their widgets ask for another dataset afterwards (Pro.Dashboards).
+- New **Personal dashboard cleanup** background job that deletes the dashboards of deleted users once a day, with nothing to register. The ones of disabled users are kept (Pro.Dashboards).
 - New saved views for the structured reports: save the parameters of a report with a name, e.g. "Beverages this month", and run it with them again from the **Views** button (Pro.Extensions).
 - Extend the reports page without its private members: open a report with parameters from a link with `page.open(key, params)`, use your own runner with `createRunner`, read or change its parameters with `getParams` and `setParams`, and know when its form is loaded with `onReady`. `ReportDialog` has a `params` option too (Pro.Extensions, Serenity.Extensions).
 - Choose which reports can be scheduled: set `SchedulePermission` of `[Report]`, e.g. to `SpecialPermissionKeys.Deny` for no one, or decide in code with an `IReportSchedulePolicy`. Turn scheduling off completely with `AddStructuredReports(enableScheduling: false)` (Serenity.Net.Services, Pro.Extensions).
