@@ -1,6 +1,10 @@
 ## Unreleased
 
+### Features
+- The option dialogs of the dashboard widgets are now much shorter, with two or three options in a row, so the ones of a chart fit on the screen. The *Aggregate* of a number is next to its *Value Column* (Pro.Dashboards).
+
 ### Bugfixes
+- Fix an HTTP 400 in the background when you choose the connection of a new table, view or entity dataset before its table, view or entity (Pro.Dashboards).
 - Fix `sanitizeHtmlToFragment` and the Tiptap `HtmlContentEditor` freezing the page for seconds on HTML with many tags or comments that are not closed, e.g. a note with `<a` repeated many times; tags are found by a single pass over the HTML now instead of regular expressions (@serenity-is/corelib).
 
 ## 10.17.0 (2026-12-17)
