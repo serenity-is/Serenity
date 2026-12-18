@@ -9,7 +9,8 @@
 - New widget catalog (Enterprise): design a widget once, save it with its bookmark button, and add it to any dashboard from the new **Add Widget** dialog, with a search box and categories. Users only see the ones whose data they can view, and missing filters can be added too (Pro.Dashboards).
 - Design a widget right in the catalog, with a live preview where you change its options, filters and size. When the catalog has a newer version, its copies get an update button in the designer, and nothing changes on its own (Pro.Dashboards).
 - Move widgets of the catalog to another site: select them on the **Widget Catalog** page and export them with their datasets. Their names and descriptions can be translated (Pro.Dashboards).
-- New dashboards in dialogs (Enterprise): show a dashboard as a tab, button or menu item of an entity dialog, e.g. the sales of a customer. You set it in the new *Records* tab of the dashboard, without code; existing projects call `DashboardRecordAddon.register()` for the tabs (Pro.Dashboards).
+- New dashboards in dialogs (Enterprise): show a dashboard as a tab, button or menu item of an entity dialog, e.g. the sales of a customer. You set it in the new *Show in Dialogs* tab of the dashboard, without code; existing projects call `DashboardRecordAddon.register()` for the tabs (Pro.Dashboards).
+- New **Visible When Filter Is Visible** option for dashboard widgets (Enterprise): hide a widget where the user doesn't see a filter, e.g. a text telling to select a customer in the dialog of that customer (Pro.Dashboards).
 - New `[DashboardLink("customer-details", "Customer", nameof(CustomerID))]` attribute for rows, which shows a dashboard in their dialogs from code, with nothing to set on each site (Pro.Extensions, Pro.Dashboards).
 - New download menu for dashboard widgets (Enterprise): download a chart, list, funnel or activity feed as Excel or CSV, a chart as an image, and all the filtered rows of a table. Only managers have it, unless you set `DownloadPermission` in the `Dashboards` settings, and **Hide Download** leaves it out of a widget (Pro.Dashboards).
 - New dashboard export and import (Enterprise): move dashboards and their datasets from development to production with a JSON file. You see what is new or changed before importing, permissions set on the site are never changed, and nothing is replaced without your confirmation (Pro.Dashboards).
@@ -23,6 +24,7 @@
 
 ### Bugfixes
 - A dataset with more rows than its `MaxRows` limit returned the first ones as if they were all of them when all the rows were requested. The response now has the limit and the real number of rows (Pro.Extensions).
+- Fix a script error when you click a dropdown cell of a grid with inline editing inside a dialog that has addon links, e.g. the *Editor Type* of a dashboard filter (Pro.Extensions).
 - Fix a dataset being deleted without a warning while the filter of a dashboard still used it (Pro.Dashboards).
 - Fix the exports missing in the audit log. The Excel, CSV and PDF files of the grids, the reports and your own service endpoints, and the scheduled reports, are now logged with who exported what, also when the export is denied. Use `[AuditExport]` for the files of your other controllers (Pro.Extensions).
 - Fix the changed dates in the History tab and the Audit Log page showing as `2026-12-14` instead of the date format of the app, and UTC times showing without being converted to the local time (Pro.Extensions).
