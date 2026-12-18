@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="build/assets/package-icon.png" width="96" height="96" alt="Serenity Application Platform" />
+  <img src="build/assets/package-icon.png" width="96" height="96" alt="Serenity" />
 </p>
 
-<h1 align="center">Serenity Application Platform</h1>
+<h1 align="center">Serenity</h1>
 
 <p align="center">
-  <strong>Business apps made simple with ASP.NET Core &amp; TypeScript.</strong><br />
-  One MIT-licensed stack for grids, forms, services, permissions and code generation — so you can build data-centric applications without rebuilding the plumbing every time.
+  <strong>Business apps, made simple with ASP.NET Core and TypeScript.</strong><br />
+  Describe a table, generate its services and pages, and shape them with attributes.
 </p>
 
 <p align="center">
@@ -19,36 +19,13 @@
 </p>
 
 <p align="center">
+  <a href="#quickstart"><b>Quickstart</b></a> ·
   <a href="https://demo.serenity.is"><b>Live demo</b></a> ·
-  <a href="#quickstart">Quickstart</a> ·
   <a href="https://serenity.is/docs">Documentation</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
   <a href="https://serenity.is/blog/">Blog</a> ·
-  <a href="https://github.com/serenity-is/Serenity/discussions">Discussions</a> ·
-  <a href="https://github.com/serenity-is/Serenity/blob/master/CHANGELOG.md">Changelog</a>
+  <a href="https://github.com/serenity-is/Serenity/discussions">Discussions</a>
 </p>
-
----
-
-## What is Serenity?
-
-Serenity is a **full-stack application platform** for **ASP.NET Core** and **TypeScript**, designed for data-centric business applications: the kind of software built around tables, lists, filters, forms, validation, permissions, exports and audit trails.
-
-Instead of gluing together a UI framework, an ORM, an auth layer and a pile of admin scaffolding — and keeping them in sync forever — Serenity gives you one opinionated stack where the database, the C# model, the services and the TypeScript UI are generated from the same source of truth.
-
-The result: less boilerplate, fewer places to break, and a codebase your team can still reason about years later.
-
-## Why teams choose Serenity
-
-| Capability | What it gives you |
-| --- | --- |
-| **Start from the database** | Point the **Sergen** code generator at your tables and get rows, columns, services, dialogs, grids, navigation entries, permissions and Excel export — then evolve the generated code by hand. |
-| **One model, two languages** | Client-side types, service contracts and lookups are generated from C#. You get real IntelliSense and build-time errors across the C#/TypeScript boundary instead of runtime surprises. |
-| **Declarative by default** | Attributes on rows and columns describe display names, sizes, validation, editors, lookups and permissions. The UI reads that metadata — you only write TypeScript when you actually need to customize something. |
-| **Secure, not bolted on** | Row- and field-level permissions, service authorization, row-level visibility filters, soft delete and audit logging are part of the platform, not an afterthought. |
-| **Your database, your choice** | SQL Server, PostgreSQL, MySQL, Oracle, Firebird and SQLite, with dialect-aware SQL generation and FluentMigrator-based migrations. |
-| **No SPA tax** | Server-rendered ASP.NET Core MVC with ES modules and TypeScript on the client. Fast to load, straightforward to host, no separate front-end app to deploy. |
-
-## See it in action
 
 <p align="center">
   <a href="https://demo.serenity.is">
@@ -59,150 +36,168 @@ The result: less boilerplate, fewer places to break, and a codebase your team ca
   </a>
 </p>
 
-<p align="center">
-  <sub>Explore the full application at <a href="https://demo.serenity.is">demo.serenity.is</a> — grids, dashboards, reporting, theming and the code generator.</sub>
-</p>
+Serenity is a full-stack application platform for data-centric business software: the kind made of tables, lists, filters, forms, permissions and reports. The database access, the services and the user interface all read the same C# definitions, so you describe a field once and the list, the form, the validation and the API follow.
 
-## How it fits together
-
-```mermaid
-flowchart LR
-    DB[("SQL database")] --> SG["Sergen<br/>code generator"]
-    SG --> ROW["C# rows, columns<br/>and migrations"]
-    SG --> SVC["C# services, handlers<br/>validation, permissions"]
-    SG --> TYPES["TypeScript types<br/>lookups, services"]
-    ROW --> UI["TypeScript UI<br/>grids, dialogs, forms"]
-    SVC --> UI
-    TYPES --> UI
-    UI --> APP["Your application"]
-```
-
-## Batteries included
-
-- **UI** — `EntityGrid`, `EntityDialog`, declarative forms, a rich editor set, inline editing, grouping, Excel-style filters, frozen columns, card views and light/dark themes via [SleekGrid](https://github.com/serenity-is/sleekgrid).
-- **Services** — request handlers, validation, unit of work and transactions, caching, distributed cache invalidation, REST-like endpoints derived from entity metadata.
-- **Data** — micro-ORM, fluent SQL builders, Dapper integration, LINQ-style query helpers, migrations and per-dialect SQL generation.
-- **Security** — attribute-based permissions on rows, fields and services, data visibility filters, audit logging and soft delete / undelete.
-- **Platform** — localization with RTL support, script bundling and content versioning, HTML-to-PDF and Excel reporting, declarative navigation and site settings.
-
-## From a table to a CRUD screen
-
-A row definition carries the metadata the whole stack needs — permissions, primary key, quick search, lookup editors:
-
-```csharp
-[NorthwindConnection, NorthwindModule, TableName("Customers")]
-[ReadPermission(PermissionKeys.Customer.View)]
-[ModifyPermission(PermissionKeys.Customer.Modify)]
-public sealed class CustomerRow : Row<CustomerRow.RowFields>, IIdRow, INameRow
-{
-    [DisplayText("Customer Id"), Size(5), PrimaryKey, IdProperty, NotNull, QuickSearch, Updatable(false)]
-    public string? CustomerID { get => fields.CustomerID[this]; set => fields.CustomerID[this] = value; }
-
-    [DisplayText("Company Name"), Size(40), NotNull, QuickSearch, NameProperty]
-    public string? CompanyName { get => fields.CompanyName[this]; set => fields.CompanyName[this] = value; }
-
-    [DisplayText("Country"), Size(15), AsyncLookupEditor(typeof(Lookups.CustomerCountryLookup))]
-    public string? Country { get => fields.Country[this]; set => fields.Country[this] = value; }
-}
-```
-
-The matching grid is equally short — columns, filters, quick search, editing and export all come from the metadata above:
-
-```ts
-import { EntityGrid } from "@serenity-is/corelib";
-import { CustomerColumns, CustomerRow, CustomerService } from "../ServerTypes/Demo";
-
-export class CustomerGrid<P = {}> extends EntityGrid<CustomerRow, P> {
-    protected override getColumnsKey() { return CustomerColumns.columnsKey; }
-    protected override getRowDefinition() { return CustomerRow; }
-    protected override getService() { return CustomerService.baseUrl; }
-}
-```
+It is free and open source, and it comes with **Serene**, an application template that already has sign-in, users, roles, permissions and translations.
 
 ## Quickstart
 
-**Prerequisites:** [.NET 10 SDK](https://dotnet.microsoft.com/download) · [Node.js 24 LTS](https://nodejs.org/) · Visual Studio 2026 18.8+, or VS Code / the command line.
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download), [Node.js 24 LTS](https://nodejs.org/) and a SQL Server. Use Visual Studio 2026 (18.8+), VS Code or just the command line.
 
 ```bash
-# 1. Install the Serene project templates
+# install the template
 dotnet new install Serene.Templates
 
-# 2. Create a new application
-dotnet new serene -n MySereneApp
-cd MySereneApp/MySereneApp.Web
+# create an application
+dotnet new serene -n MyApp
+cd MyApp/MyApp.Web
 
-# 3. Install client-side packages and run
+# install the client packages and run
 npm install
 dotnet run
 ```
 
-Open the URL printed in the console (usually `http://localhost:5000`) and sign in with the seeded **admin** account.
-
-> [!TIP]
-> Prefer Visual Studio? Install the [Serene extension](https://marketplace.visualstudio.com/items?itemName=VolkanCeylan.SereneSerenityApplicationTemplate) from the Marketplace and pick **Serene** in the New Project dialog. Don't mix the VSIX and `dotnet new` templates — Visual Studio may pick the older one.
+Open the address printed in the console, usually `http://localhost:5000`, and sign in as `admin` with the password `serenity`. Change it before you put the application online.
 
 > [!NOTE]
-> Building Serenity itself (or contributing) additionally requires [pnpm](https://pnpm.io/installation). Application projects created from the templates use npm.
+> The application creates its databases when it starts. By default they are in SQL Server LocalDB, which comes with Visual Studio. For another server, or on Linux and macOS, change the connection strings in `appsettings.json` first.
 
-## Ecosystem
+> [!TIP]
+> To start from Visual Studio instead, install the [Serene extension](https://marketplace.visualstudio.com/items?itemName=VolkanCeylan.SereneSerenityApplicationTemplate) and pick **Serene** in the New Project dialog. Use either the extension or `dotnet new`, not both: Visual Studio may pick the older one.
 
-| Project | Description |
+Then follow the [movie database tutorial](https://serenity.is/docs/tutorials/movies/00-introduction). It builds the application of the video above, step by step.
+
+## How it works
+
+```mermaid
+flowchart LR
+    M["Migration"] --> DB[("Database")] --> S["sergen<br/>code generator"]
+    S --> R["Row, columns, form<br/>C#"]
+    S --> H["Endpoint, handlers<br/>C#"]
+    S --> P["Page, grid, dialog<br/>TypeScript"]
+    R -. "types, generated on build" .-> P
+```
+
+**1. Describe the table** in a migration, and run the application to create it.
+
+**2. Generate the code** with `dotnet sergen g`. You get ordinary C# and TypeScript files in your project, yours to change.
+
+**3. Shape it with attributes.** The row has everything the list, the form and the services need to know about a field:
+
+```csharp
+[ConnectionKey("Default"), Module("MovieDB"), TableName("Movie")]
+[DisplayText("Movies"), InstanceName("Movie")]
+[ReadPermission("Movies:View"), ModifyPermission("Movies:Modify")]
+public sealed class MovieRow : Row<MovieRow.RowFields>, IIdRow, INameRow
+{
+    // required, searched by the search box, and the name of the record
+    [DisplayText("Title"), Size(200), NotNull, QuickSearch, NameProperty]
+    public string? Title { get => fields.Title[this]; set => fields.Title[this] = value; }
+
+    // a dropdown of genres in the form
+    [DisplayText("Genre"), ForeignKey(typeof(GenreRow)), LeftJoin(jGenre)]
+    [LookupEditor(typeof(GenreRow))]
+    public int? GenreId { get => fields.GenreId[this]; set => fields.GenreId[this] = value; }
+
+    // joined only when it is asked for, e.g. by a column of the list
+    [DisplayText("Genre"), Origin(jGenre, nameof(GenreRow.Name))]
+    public string? GenreName { get => fields.GenreName[this]; set => fields.GenreName[this] = value; }
+
+    // ...
+}
+```
+
+The columns of the list only say what is special about them:
+
+```csharp
+[ColumnsScript("MovieDB.Movie"), BasedOnRow(typeof(MovieRow), CheckNames = true)]
+public class MovieColumns
+{
+    [EditLink, Width(250)]
+    public string? Title { get; set; }
+
+    [QuickFilter, Width(120)]   // a filter above the list, with the genres
+    public string? GenreName { get; set; }
+}
+```
+
+**4. Write code where you need it.** When an attribute isn't enough, override a method of the generated grid, dialog or request handler. The TypeScript types of your rows, forms and services are generated from C# on every build, so a renamed field is a build error and not a surprise at run time.
+
+## What's included
+
+| Area | What you get |
 | --- | --- |
-| [**Serene**](https://github.com/serenity-is/Serene) | The free, MIT-licensed application template — Northwind and Basic Samples included. |
-| [**StartSharp**](https://serenity.is/docs/startsharp/README) | Premium template and modules: dashboards, meetings, worklog, email client, data explorer and advanced samples. |
-| [**Serenity Developer Tools**](https://github.com/serenity-is/devtools) | Chrome extension to inspect widgets, properties and source code from DevTools. |
-| [**SleekGrid**](https://github.com/serenity-is/sleekgrid) | A modern, dependency-free TypeScript data grid — the engine behind Serenity grids. |
-| [**DomWise**](https://www.npmjs.com/package/@serenity-is/domwise) | Lightweight JSX with reactive bindings and no virtual DOM, used by the widget system. |
+| **Lists and forms** | Sorting, paging, quick search, quick filters, a filter editor, grouping and frozen columns. Dialogs and forms with validation and a wide set of editors: lookups, dates, numbers, rich text, images and files. |
+| **Services** | List, retrieve, save and delete handlers with transactions, validation and unique checks. Master/detail and many-to-many records are saved with one attribute. |
+| **Security** | Permissions for pages, services, records and single fields. Users, roles and permission screens are in the template. |
+| **Data** | A small ORM with a fluent SQL builder, migrations, soft delete, change logs and localized fields. Dapper is there when you want plain SQL. |
+| **Databases** | SQL Server, PostgreSQL, MySQL, Oracle, SQLite and Firebird. |
+| **Reports and export** | Export lists to Excel and PDF, and turn HTML reports into PDF. |
+| **Languages** | Translated texts with a page to edit them, and right-to-left layouts. |
+| **Hosting** | One ASP.NET Core application. There is no separate front end to build, deploy and keep in sync. |
 
-## Repository map
+## Serene and StartSharp
 
-| Path | Contents |
-| --- | --- |
-| `src/` | The framework — Core, Services, Web, Code Generator and the C#-to-TypeScript transformer. |
-| `packages/` | npm packages: `@serenity-is/corelib`, `domwise`, `sleekgrid`, `dtsbundler`, `tsbuild`. |
-| `common-features/` | Northwind and Basic Samples modules shared by Serene and StartSharp. |
-| `serene/` | The Serene application template and its Visual Studio extension. |
-| `tests/` | Unit, integration and code-generator tests. |
-| `docs/` | Changelog and release notes. |
+**Serene** is the free application template of this repository, under the MIT license. It has everything in the table above, with the Northwind and Basic Samples demos as an option. The [quickstart](#quickstart) creates a Serene application.
 
-## Documentation & learning
+**[StartSharp](https://serenity.is/docs/startsharp/README)** is the commercial template. It adds dashboards, light and dark themes, a query bar, notes and mentions, history and audit log pages, meetings, a work log, a data explorer, an AI assistant and more, with support from the Serenity team. See [serenity.is](https://serenity.is) for the editions.
 
-- 📖 [**Developer Guide**](https://serenity.is/docs) — concepts, tutorials and step-by-step walkthroughs.
-- 🚀 [**Getting started**](https://serenity.is/docs/getting_started/README) — prerequisites and installation options.
-- 🧾 [**Changelog**](https://github.com/serenity-is/Serenity/blob/master/CHANGELOG.md) — what changed in every release.
-- 🤖 [**DeepWiki**](https://deepwiki.com/serenity-is/Serenity) — ask questions about the codebase.
-- 🎥 [**Video tutorials**](https://www.youtube.com/channel/UCHGyxXj-vI32YaRs0v3HvKw) — community-produced, some may be out of date.
+Both are built on the packages of this repository. The [live demo](https://demo.serenity.is) runs StartSharp, so it also shows its premium features.
+
+## Documentation
+
+- [**Developer guide**](https://serenity.is/docs): concepts, tutorials and reference
+- [**Getting started**](https://serenity.is/docs/getting_started/README): prerequisites and ways to install
+- [**Tutorials**](https://serenity.is/docs/tutorials/readme): the movie database and others
+- [**Changelog**](CHANGELOG.md): what changed in every release
+- [**DeepWiki**](https://deepwiki.com/serenity-is/Serenity): ask questions about the code
+
+Related projects: [SleekGrid](https://github.com/serenity-is/sleekgrid), the grid behind the lists · [DomWise](https://www.npmjs.com/package/@serenity-is/domwise), JSX without a virtual DOM · [Serenity Developer Tools](https://github.com/serenity-is/devtools), a Chrome extension that shows the widgets of a page
 
 <details>
-<summary><b>More community videos</b></summary>
+<summary><b>Videos from the community</b> (some are for older versions)</summary>
 
-- **Starting Point Videos** by @sayuga: https://www.youtube.com/channel/UCHGyxXj-vI32YaRs0v3HvKw
-- **Serenity Application Framework** by @samdubey: https://www.youtube.com/c/SerenityApplicationFramework
-- **Introduction to Serene** by @samdubey: https://www.youtube.com/watch?v=_AqRl_U_gcw
-- **Movie Tutorial**: https://www.youtube.com/playlist?list=PLMr_-cvwVIMWBsgWWUYdbHxBHPrOSzWVf
-- **Continuous Deployment on Azure** by @samdubey: https://www.youtube.com/watch?v=tcywhS9k9Wc
-- **Videos in Arabic** by @MohamedEbrahimSaad: https://www.youtube.com/watch?v=op15-Q2TDjg
+- [Starting point videos](https://www.youtube.com/channel/UCHGyxXj-vI32YaRs0v3HvKw) by @sayuga
+- [Serenity Application Framework](https://www.youtube.com/c/SerenityApplicationFramework) by @samdubey
+- [Introduction to Serene](https://www.youtube.com/watch?v=_AqRl_U_gcw) by @samdubey
+- [Movie tutorial](https://www.youtube.com/playlist?list=PLMr_-cvwVIMWBsgWWUYdbHxBHPrOSzWVf)
+- [Continuous deployment on Azure](https://www.youtube.com/watch?v=tcywhS9k9Wc) by @samdubey
+- [Videos in Arabic](https://www.youtube.com/watch?v=op15-Q2TDjg) by @MohamedEbrahimSaad
 
 </details>
 
-## Community & contributing
+## Community and contributing
 
 Serenity has been in active development since 2012 and is used in production by teams around the world.
 
-- 💬 **Questions and ideas** → [GitHub Discussions](https://github.com/serenity-is/Serenity/discussions)
-- 🐞 **Bugs and feature requests** → [GitHub Issues](https://github.com/serenity-is/Serenity/issues)
-- 🤝 **Pull requests** are welcome — docs, samples, bug fixes and tests alike. Please read the [Code of Conduct](.github/CODE_OF_CONDUCT.md) first.
-- ⭐ **Starring the repo** helps other developers find the project.
+- **Questions and ideas:** [Discussions](https://github.com/serenity-is/Serenity/discussions)
+- **Bugs:** [Issues](https://github.com/serenity-is/Serenity/issues)
+- **Pull requests** are welcome: fixes, tests, samples and docs. Please read the [Code of Conduct](.github/CODE_OF_CONDUCT.md) first.
+- If you like Serenity, a star helps others find it.
 
-To work on the framework itself:
+To build the framework itself you also need [pnpm](https://pnpm.io/installation):
 
 ```bash
+pnpm install && pnpm all     # build, type check and test the TypeScript packages
 dotnet build Serenity.slnx   # build the .NET side
-pnpm install && pnpm all     # build, type-check and test the TypeScript packages
 ```
 
-## License & commercial support
+<details>
+<summary><b>What is in this repository</b></summary>
 
-Serenity (including the Serene application template) is **free and open source under the [MIT license](LICENSE.md)**, which permits use in commercial and closed-source applications.
+| Path | Contents |
+| --- | --- |
+| `src/` | The framework: core, services, web, the sergen code generator and the TypeScript parser |
+| `packages/` | The npm packages: `corelib`, `domwise`, `sleekgrid`, `tsbuild` and others |
+| `common-features/` | Shared features (`Serenity.Extensions`) and the Northwind and Basic Samples demos |
+| `serene/` | The Serene template and its Visual Studio extension |
+| `tests/` | Tests of the framework and the code generator |
+| `docs/` | Release notes |
 
-Premium support packages, the **StartSharp** template and additional modules are available at [serenity.is](https://serenity.is). Custom development is also available from the author and a team of Serenity professionals — [get in touch](mailto:sales@serenity.is).
+</details>
+
+## License and support
+
+Serenity and Serene are free and open source under the [MIT license](LICENSE.md), also for commercial and closed source applications.
+
+StartSharp, support packages and custom development are available from the Serenity team. See [serenity.is](https://serenity.is) or write to [sales@serenity.is](mailto:sales@serenity.is).
