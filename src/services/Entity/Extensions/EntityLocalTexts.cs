@@ -76,6 +76,9 @@ public static class EntityLocalTexts
                 if (field.GetAttribute<TabAttribute>() is TabAttribute tabAttr)
                     addAttributeText(tabAttr, tabAttr.Value, dbPrefix + "Tabs." + tabAttr.Value);
 
+                if (field.GetAttribute<ColumnGroupAttribute>() is ColumnGroupAttribute columnGroupAttr)
+                    provider.AddColumnGroupTexts(rowLanguageID, columnGroupAttr, dbPrefix);
+
                 if (field.GetAttribute<HintAttribute>() is HintAttribute hintAttr)
                     addAttributeText(hintAttr, hintAttr.Hint, field.AutoTextKey + "_Hint");
 

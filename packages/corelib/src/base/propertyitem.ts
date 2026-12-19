@@ -65,6 +65,20 @@ export interface ClientValidationRule {
 }
 
 /**
+ * A group of columns that the column of a {@link PropertyItem} is in, see {@link PropertyItem.columnGroups}.
+ */
+export interface ColumnGroupInfo {
+    /** The id of the group, which is its path, e.g. `"2026/Q1"`. Adjacent columns whose groups have the same id share the header. */
+    id?: string;
+    /** The title of the group, or its local text key. */
+    title?: string;
+    /** The tooltip of the header of the group, or its local text key. */
+    hint?: string;
+    /** CSS class for the header of the group. */
+    headerCssClass?: string;
+}
+
+/**
  * A record view of a {@link PropertyItem}, see {@link PropertyItem.recordViews}.
  */
 export interface RecordViewInfo {
@@ -110,6 +124,8 @@ export interface PropertyItem {
     cssClass?: string;
     /** CSS class applied to the column header. */
     headerCssClass?: string;
+    /** The groups of columns that the column is in, from the outermost one, from the `ColumnGroupAttribute` of the property. */
+    columnGroups?: ColumnGroupInfo[];
     /** CSS class applied to the form field container (`<div class="field">`). */
     formCssClass?: string;
     /** Maximum string length for validation. */

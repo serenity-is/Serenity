@@ -2,7 +2,7 @@ import type { Column, ColumnGroup } from "../core/column";
 
 /** A cell of a header row of the column groups. */
 export interface HeaderGroupSpan {
-    /** The group, or null for a column that has none at the level. */
+    /** The group, or null for the columns that have none at the level. */
     group: ColumnGroup | null;
     /** The index of the first column under it. */
     first: number;
@@ -19,7 +19,7 @@ const keyOf = (group: ColumnGroup) => group.id ?? group.name;
 
 /**
  * Gets the cells of a header row of the column groups. Adjacent columns share a cell when all of their groups down to the
- * level are the same, while a column without a group has a cell of its own, which looks like a part of its header.
+ * level are the same, or when they have the same groups over them and none at the level, which makes an empty cell.
  * @param columns - The visible columns in their order.
  * @param level - The level of the row, 0 for the top one.
  * @param bandOf - Tells which part of the grid a column is in, as a cell can't go over both pinned columns and others.
@@ -29,7 +29,7 @@ export function getHeaderGroupSpans(columns: Column[], level: number, bandOf: (i
     const sameGroup = (a: Column, b: Column) => {
         for (let i = 0; i <= level; i++) {
             const x = a.headerGroups?.[i], y = b.headerGroups?.[i];
-            if (!x || !y || (x !== y && keyOf(x) !== keyOf(y)))
+            if (x !== y && (!x || !y || keyOf(x) !== keyOf(y)))
                 return false;
         }
         return true;

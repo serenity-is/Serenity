@@ -4,8 +4,32 @@ import { DateFormatter } from "../formatters/dateformatter";
 import { DateTimeFormatter } from "../formatters/datetimeformatter";
 import { GridRowSelectionMixin } from "./gridrowselectionmixin";
 import { PropertyItemColumnConverter } from "./propertyitemcolumnconverter";
+import { UtilityColumns } from "./utilitycolumns";
 
 describe('PropertyItemColumnConverter', () => {
+    describe('column groups', () => {
+        it('sets the header groups with their localized titles and tooltips', () => {
+            addLocalText({ "Columns.Test.ColumnGroups.Shipping": "Delivery", "Columns.Test.ColumnGroups.Shipping_Hint": "Where it is sent" });
+            const column = PropertyItemColumnConverter.toColumn({
+                name: "ShipCity", title: "City", columnGroups: [
+                    { id: "Shipping", title: "Columns.Test.ColumnGroups.Shipping", hint: "Columns.Test.ColumnGroups.Shipping_Hint", headerCssClass: "ship" },
+                    { id: "Shipping/To", title: "To" }
+                ]
+            });
+            expect(column.headerGroups).toEqual([
+                { id: "Shipping", name: "Delivery", toolTip: "Where it is sent", headerCssClass: "ship" },
+                { id: "Shipping/To", name: "To", toolTip: undefined, headerCssClass: undefined }
+            ]);
+            expect(UtilityColumns.getDisplayName(column)).toBe("Delivery / To / City");
+        });
+
+        it('leaves the header groups unset for a column without one', () => {
+            const column = PropertyItemColumnConverter.toColumn({ name: "City", title: "City" });
+            expect(column).not.toHaveProperty("headerGroups");
+            expect(UtilityColumns.getDisplayName(column)).toBe("City");
+        });
+    });
+
     describe('toColumns', () => {
         it('returns empty array for null items', () => {
             const result = PropertyItemColumnConverter.toColumns(null as any);

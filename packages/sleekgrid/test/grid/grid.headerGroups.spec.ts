@@ -50,9 +50,20 @@ describe("column groups", () => {
         expect(grid.getHeader().children).toHaveLength(6);
     });
 
-    it("gives a cell of its own to each column without a group, so it looks like a part of its header", () => {
-        const group = { name: "G" };
-        expect(rows(create([{ id: "a", width: 40 }, { id: "b", width: 50 }, { id: "c", width: 60, headerGroups: [group] }]))).toEqual([["-:40", "-:50", "G:60"]]);
+    it("has an empty cell over the adjacent columns without a group, under the same one", () => {
+        const group = { name: "G" }, inner = { name: "I" };
+        expect(rows(create([{ id: "a", width: 40 }, { id: "b", width: 50 }, { id: "c", width: 60, headerGroups: [group] },
+            { id: "d", width: 70, headerGroups: [group] }, { id: "e", width: 80, headerGroups: [group, inner] }, { id: "f", width: 90 }])))
+            .toEqual([["-:90", "G:210", "-:90"], ["-:90", "-:130", "I:80", "-:90"]]);
+    });
+
+    it("marks the header of the last column of each group, for the line after it", () => {
+        const ends = (grid: SleekGrid) => Array.from(grid.getContainerNode().querySelectorAll<HTMLElement>(".slick-header-group-end")).map(x => x.dataset.id);
+        const grid = create();
+        expect(ends(grid)).toEqual(["name", "q2", "q4", "total"]);
+        grid.setColumns(grid.getColumns().filter(x => x.id !== "q2"));
+        expect(ends(grid)).toEqual(["name", "q1", "q4", "total"]);
+        expect(ends(create([{ id: "a" }, { id: "b" }]))).toEqual([]);
     });
 
     it("matches the groups by their ids, or else by their names", () => {

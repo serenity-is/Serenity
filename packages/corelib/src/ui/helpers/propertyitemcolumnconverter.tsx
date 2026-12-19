@@ -62,6 +62,15 @@ export namespace PropertyItemColumnConverter {
             name = item.title;
         result.name = name;
 
+        if (item.columnGroups?.length) {
+            result.headerGroups = item.columnGroups.map(group => ({
+                id: group.id,
+                name: tryGetText(group.title) ?? group.title ?? group.id,
+                toolTip: tryGetText(group.hint) ?? group.hint,
+                headerCssClass: group.headerCssClass
+            }));
+        }
+
         if (item.alignment != null && item.alignment.length > 0) {
             if (result.cssClass) {
                 result.cssClass += ' align-' + item.alignment;

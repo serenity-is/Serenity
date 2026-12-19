@@ -13,7 +13,7 @@ public class EntityExtensionsTests
         [Identity, IdProperty, DisplayName("Id Caption")]
         public int? ID { get => fields.ID[this]; set => fields.ID[this] = value; }
 
-        [NameProperty, Category("Cat"), Tab("Tab1"), Hint("SomeHint"), Placeholder("SomePh")]
+        [NameProperty, Category("Cat"), Tab("Tab1"), ColumnGroup("Group1"), Hint("SomeHint"), Placeholder("SomePh")]
         public string? Name { get => fields.Name[this]; set => fields.Name[this] = value; }
 
         [NotMapped]
@@ -277,6 +277,8 @@ public class EntityExtensionsTests
             "Db.ExtLocal.Categories.Cat", false));
         Assert.NotNull(registry.TryGet(LocalText.InvariantLanguageID,
             "Db.ExtLocal.Tabs.Tab1", false));
+        Assert.Equal("Group1", registry.TryGet(LocalText.InvariantLanguageID,
+            "Db.ExtLocal.ColumnGroups.Group1", false));
     }
 
     [Fact]

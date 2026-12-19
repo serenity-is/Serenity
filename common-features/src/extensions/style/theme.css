@@ -3696,9 +3696,22 @@ button.panel-titlebar-close::after {
 }
 
 .slick-header-group {
-  line-height: 26px;
+  padding-inline: var(--sg-padding-h, 6px);
   font-weight: 500;
   color: var(--s-column-header);
+}
+
+/* the columns have no lines between them in a header, so the borders of a group show which ones it has, also the ones of the empty
+   cell over the columns without a group, and continue through the headers of the columns; their color comes from the one of the
+   text, as the border color of the header is almost the same as its background in some themes */
+.slick-header-group,
+.slick-header-column.slick-header-group-end {
+  border: 0 solid var(--s-column-group-border, color-mix(in srgb, var(--s-column-header) 25%, transparent));
+  border-inline-end-width: 1px;
+}
+
+.slick-header-group {
+  border-bottom-width: 1px;
 }
 
 .slick-header-column,
@@ -4058,16 +4071,8 @@ button.panel-titlebar-close::after {
   --s-cell-borders: 0;
 }
 
-.slick-no-cell-border .grid-container .slick-header-group,
 .slick-no-cell-border .grid-container .slick-header-column {
   border-width: 0px;
-}
-
-/* a grid with this class looks like a plain table, with no stripes, no lines between the rows and a plain header */
-.slick-plain-table {
-  --s-stripes: 0;
-  --s-cell-borders: 0;
-  --s-header-chrome: 0;
 }
 
 .slick-hide-header .slick-header-columns {

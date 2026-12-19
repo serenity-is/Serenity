@@ -3509,6 +3509,19 @@ export interface ClientValidationRule {
     message?: string;
 }
 /**
+ * A group of columns that the column of a {@link PropertyItem} is in, see {@link PropertyItem.columnGroups}.
+ */
+export interface ColumnGroupInfo {
+    /** The id of the group, which is its path, e.g. `"2026/Q1"`. Adjacent columns whose groups have the same id share the header. */
+    id?: string;
+    /** The title of the group, or its local text key. */
+    title?: string;
+    /** The tooltip of the header of the group, or its local text key. */
+    hint?: string;
+    /** CSS class for the header of the group. */
+    headerCssClass?: string;
+}
+/**
  * A record view of a {@link PropertyItem}, see {@link PropertyItem.recordViews}.
  */
 export interface RecordViewInfo {
@@ -3562,6 +3575,8 @@ export interface PropertyItem {
     cssClass?: string;
     /** CSS class applied to the column header. */
     headerCssClass?: string;
+    /** The groups of columns that the column is in, from the outermost one, from the `ColumnGroupAttribute` of the property. */
+    columnGroups?: ColumnGroupInfo[];
     /** CSS class applied to the form field container (`<div class="field">`). */
     formCssClass?: string;
     /** Maximum string length for validation. */
@@ -20157,7 +20172,8 @@ export declare namespace UtilityColumns {
      * Gets the text that identifies a column to the user in places like the column picker.
      * For a utility column, the name is often blank, so this falls back to its tooltip,
      * then to a symbol for the known ones, and then to its id without the underscores.
-     * For other columns it is the name, the tooltip or the id.
+     * For other columns it is the name, the tooltip or the id. The names of the groups that the column is in come before
+     * its name, e.g. "Shipping / City", as two groups can have columns with the same name.
      * @param column The column to get the display name of.
      * @returns The display name, or an empty string if the column is null.
      */

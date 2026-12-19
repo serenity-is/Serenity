@@ -233,6 +233,14 @@ public class TabularDataReport : IDataOnlyReport
         if (result.Title != null)
             result.Title = localizer.TryGet(result.Title) ?? result.Title;
 
+        // a file has no header over several columns, and two groups can have columns with the same title
+        if (item.ColumnGroups?.Count > 0)
+        {
+            result.Title = string.Join(" / ", item.ColumnGroups
+                .Select(x => x.Title is null ? x.Id : localizer.TryGet(x.Title) ?? x.Title)
+                .Append(result.Title));
+        }
+
         if (item.Width != null)
             result.Width = item.Width;
 

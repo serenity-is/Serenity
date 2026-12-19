@@ -1157,6 +1157,10 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         });
 
         const cols = this._cols, refs = this._refs;
+        // the last columns under the cells of the lowest row of the groups, where the lines between the groups continue
+        const groupDepth = getHeaderGroupDepth(cols);
+        const groupEnds = new Set(groupDepth ?
+            getHeaderGroupSpans(cols, groupDepth - 1, index => this.getBandRefsForCell(index)).map(x => x.last) : []);
         for (let i = 0; i < cols.length; i++) {
             const m = cols[i];
 
@@ -1178,6 +1182,7 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
                 <div class={["slick-header-column", m.headerCssClass,
                     i <= pinnedStartLast && "frozen pinned-start",
                     i >= pinnedEndFirst && "frozen pinned-end",
+                    groupEnds.has(i) && "slick-header-group-end",
                     m.sortable && "slick-header-sortable"]}
                     data-id={m.id} data-c={i} id={`${this._uid}${m.id}`} title={m.toolTip || ""}
                     style={{ width: `${m.width - this._headerColumnWidthDiff}px` }}>

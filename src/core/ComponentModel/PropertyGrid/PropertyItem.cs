@@ -163,6 +163,14 @@ public class PropertyItem
     public string? HeaderCssClass { get; set; }
 
     /// <summary>
+    /// Gets or sets the groups of columns that the column is in, from the outermost one, see <see cref="ColumnGroupAttribute"/>.
+    /// Only used for columns.
+    /// </summary>
+    [Newtonsoft.Json.JsonProperty("columnGroups")]
+    [JsonPropertyName("columnGroups")]
+    public List<ColumnGroupInfo>? ColumnGroups { get; set; }
+
+    /// <summary>
     /// Gets or sets the form CSS class for the property.
     /// This class is applied to containing "div.field" not the editor.
     /// Only used in forms.

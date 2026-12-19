@@ -273,6 +273,15 @@ public class TabularDataReportTests
     }
 
     [Fact]
+    public void FromPropertyItem_Has_The_Column_Groups_In_The_Title()
+    {
+        var localizer = new MockTextLocalizer(x => x == "Some.Key" ? "Shipping" : null);
+        var item = new PropertyItem { Name = "City", Title = "City", ColumnGroups = [new() { Id = "a", Title = "Some.Key" }, new() { Id = "a/b" }] };
+
+        Assert.Equal("Shipping / a/b / City", TabularDataReport.FromPropertyItem(item, null, null, CreateProvider(), localizer).Title);
+    }
+
+    [Fact]
     public void FromPropertyItem_Localizes_Title_And_Copies_Width()
     {
         var provider = CreateProvider();

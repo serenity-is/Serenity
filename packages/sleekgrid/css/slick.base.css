@@ -337,6 +337,7 @@
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
+  height: var(--sg-header-group-height, 28px);
   white-space: nowrap;
   cursor: default;
 }
@@ -345,14 +346,9 @@
 .slick-header-group {
   flex: none;
   box-sizing: border-box;
-  min-height: 1.5em;
+  line-height: var(--sg-header-group-height, 28px);
   overflow: clip;
   text-align: center;
-}
-
-/* a row of the pinned columns may only have empty cells, and has to be as high as the same row of the other columns */
-.slick-header-group-empty::before {
-  content: "\200b";
 }
 
 .slick-header-group-name {

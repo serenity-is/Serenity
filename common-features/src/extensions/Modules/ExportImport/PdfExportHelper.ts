@@ -44,7 +44,7 @@ export namespace PdfExportHelper {
         return srcColumns.map(src => {
             const col: jsPDF.AutoTableColumn = {
                 dataKey: src.id || src.field,
-                title: src.name || ''
+                title: src.name ? UtilityColumns.getDisplayName(src) : ''
             };
 
             if (columnTitles && columnTitles[col.dataKey] != null)

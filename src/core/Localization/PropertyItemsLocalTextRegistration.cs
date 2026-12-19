@@ -99,6 +99,9 @@ public static class PropertyItemsLocalTextRegistration
                 if (getAttribute<TabAttribute>() is TabAttribute tabAttr)
                     addAttributeText(tabAttr, tabAttr.Value, "Tabs." + tabAttr.Value);
 
+                if (getAttribute<ColumnGroupAttribute>() is ColumnGroupAttribute columnGroupAttr)
+                    registry.AddColumnGroupTexts(typeLanguageID, columnGroupAttr, textPrefix);
+
                 if (getAttribute<DisplayNameAttribute>() is DisplayNameAttribute displayAttr)
                     addAttributeText(displayAttr, displayAttr.DisplayName, member.Name);
 
