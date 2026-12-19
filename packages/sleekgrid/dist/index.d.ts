@@ -594,6 +594,17 @@ export interface ArgsColumnNode extends ArgsColumn {
     /** Header/footer cell node for the column. */
     node: HTMLElement;
 }
+/** Payload for the header cell of a group of columns. */
+export interface ArgsHeaderGroupNode extends ArgsGrid {
+    /** The group. */
+    group: ColumnGroup;
+    /** The level of the header, 0 for the top one. */
+    level: number;
+    /** The columns under the header. */
+    columns: Column[];
+    /** The header cell of the group. */
+    node: HTMLElement;
+}
 /** Single entry within a multi-column sort description. */
 export type ArgsSortCol = {
     /** Column being sorted. */
@@ -802,6 +813,8 @@ export type PaneKey = "top" | "body" | "bottom";
 export interface GridBandRefs {
     /** Band identifier. */
     key: BandKey;
+    /** Container of the header rows of the column groups for this band, over the column headers, if rendered. */
+    headerGroups?: HTMLElement;
     /** Header column container for this band, if rendered. */
     headerCols?: HTMLElement;
     /** Header-row (filter row) column container, if rendered. */
@@ -1578,6 +1591,8 @@ export interface ISleekGrid<TItem = any> extends CellNavigation, EditorHost, Gri
     readonly onHeaderClick: EventEmitter<ArgsColumn, MouseEvent>;
     /** Context menu on a header cell. {@link ArgsColumn}, native `MouseEvent`. */
     readonly onHeaderContextMenu: EventEmitter<ArgsColumn, MouseEvent>;
+    /** Fired after the header cell of a group of columns is rendered. {@link ArgsHeaderGroupNode} payload. */
+    readonly onHeaderGroupRendered: EventEmitter<ArgsHeaderGroupNode>;
     /** Pointer entered a header cell. {@link ArgsColumn}, native `MouseEvent`. */
     readonly onHeaderMouseEnter: EventEmitter<ArgsColumn, MouseEvent>;
     /** Pointer left a header cell. {@link ArgsColumn}, native `MouseEvent`. */
@@ -2310,6 +2325,19 @@ export declare function applyFormatterResultToCellNode(ctx: FormatterContext, fm
  */
 export declare function formatterContext<TItem = any>(opt?: Partial<Exclude<FormatterContext<TItem>, "addAttrs" | "addClass" | "tooltip">>): FormatterContext<TItem>;
 /**
+ * A group of columns, which has a header of its own over the headers of its columns.
+ */
+export interface ColumnGroup {
+    /** Identifies the group, its `name` by default. Adjacent columns are under the same header when their groups have the same id. */
+    id?: string;
+    /** The title of the group. */
+    name?: string;
+    /** CSS class(es) applied to the header cell of the group. */
+    headerCssClass?: string;
+    /** Tooltip of the header cell of the group. */
+    toolTip?: string;
+}
+/**
  * Definition of a single grid column.
  * @template TItem - Row item type the column belongs to.
  */
@@ -2362,6 +2390,11 @@ export interface Column<TItem = any> {
     groupTotalsFormatter?: (totals?: IGroupTotals<TItem>, column?: Column<TItem>, grid?: unknown) => string;
     /** CSS class(es) applied to the header cell. */
     headerCssClass?: string;
+    /**
+     * The groups that the column is in, from the outermost one, each with a header over the adjacent columns that share it.
+     * A column that is moved away from the others has the header of the group for itself. `TreeColumns` sets them from nested columns.
+     */
+    headerGroups?: ColumnGroup[];
     /** Unique column identifier. Auto-generated from `field` or a fallback if omitted. */
     id?: string;
     /** Maximum pixel width the column may be resized to. */
@@ -2906,6 +2939,8 @@ export declare class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     private _editController;
     private _emptyNode;
     private _headerColumnWidthDiff;
+    /** The header cells of the groups of the columns, with the indexes of the columns under them. */
+    private _headerGroupCells;
     private _hEditorLoader;
     private _hPostRender;
     private _hPostRenderCleanup;
@@ -3033,6 +3068,8 @@ export declare class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     readonly onHeaderClick: EventEmitter<ArgsColumn, MouseEvent>;
     /** Context menu on a header column. */
     readonly onHeaderContextMenu: EventEmitter<ArgsColumn, MouseEvent>;
+    /** After the header cell of a group of columns is created. */
+    readonly onHeaderGroupRendered: EventEmitter<ArgsHeaderGroupNode>;
     /** Mouse entered a header column. */
     readonly onHeaderMouseEnter: EventEmitter<ArgsColumn, MouseEvent>;
     /** Mouse left a header column. */
@@ -3225,6 +3262,9 @@ export declare class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     getFooterRowColumn(cell: string | number): HTMLElement;
     private createColumnFooters;
     private createColumnHeaders;
+    /** Creates a header row over the column headers for each level of the groups of the columns. */
+    private createHeaderGroups;
+    private applyHeaderGroupWidths;
     private setupColumnSort;
     private static offset;
     private sortableColInstances;
@@ -3902,6 +3942,102 @@ export declare class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
      * @throws When no selection model is attached.
      */
     setSelectedRows(rows: number[]): void;
+}
+/**
+ * A group of columns in a tree of columns, which is displayed over them with a header of its own.
+ */
+export interface TreeColumnGroup<TItem = any> extends ColumnGroup {
+    /** The columns, and the groups, under this group. */
+    columns: TreeColumn<TItem>[];
+    /** Whether the columns of the group are included in {@link TreeColumns.visibleColumns}, `true` by default. */
+    visible?: boolean;
+}
+/**
+ * A node of a tree of columns: a column of the grid, or a group with nested `columns`.
+ */
+export type TreeColumn<TItem = any> = Column<TItem> | TreeColumnGroup<TItem>;
+/**
+ * Minimal grid surface consumed by {@link TreeColumns} for reordering.
+ */
+export interface TreeColumnsGrid {
+    getColumnIndex(id: string): number;
+}
+/**
+ * Columns that are defined as a tree, i.e. grouped under headers of their own. A grid has a flat list of columns, so pass
+ * {@link TreeColumns.extractColumns} to it, whose columns know the groups over them by `headerGroups`:
+ * @example
+ * new SleekGrid(container, data, new TreeColumns([
+ *     { field: "Name" },
+ *     { id: "y2026", name: "2026", columns: [{ field: "Q1" }, { field: "Q2" }] }
+ * ]).extractColumns(), options);
+ * @typeParam TItem - The type of the rows.
+ */
+export declare class TreeColumns<TItem = any> {
+    private treeColumns;
+    /** Index of the columns and the groups by their `id`, populated during {@link TreeColumns.init}. */
+    columnsById: {
+        [key: string]: TreeColumn<TItem>;
+    };
+    /**
+     * @param treeColumns - The columns and the groups, which may be nested.
+     */
+    constructor(treeColumns: TreeColumn<TItem>[]);
+    /**
+     * Indexes the tree, and sets the `headerGroups` of its columns. Call it again after changing the tree.
+     */
+    init(): void;
+    private initNodes;
+    /**
+     * Returns whether any of the columns is in a group.
+     */
+    hasDepth(): boolean;
+    /**
+     * Returns the tree passed to the constructor.
+     */
+    getTreeColumns(): TreeColumn<TItem>[];
+    /**
+     * Returns the columns of the tree without the groups, in their order, for a grid.
+     */
+    extractColumns(): Column<TItem>[];
+    /**
+     * Returns the number of the levels of the tree, 1 when there are no groups.
+     */
+    getDepth(): number;
+    /**
+     * Returns the columns and the groups at a level of the tree.
+     * @param depth - The level, 0 for the top one.
+     */
+    getColumnsInDepth(depth: number): TreeColumn<TItem>[];
+    /**
+     * Returns the columns under groups, at any level.
+     * @param groups - The group, or the groups.
+     */
+    getColumnsInGroup(groups: TreeColumn<TItem> | TreeColumn<TItem>[]): Column<TItem>[];
+    /**
+     * Returns the tree without the columns and the groups whose `visible` is `false`.
+     */
+    visibleColumns(): TreeColumn<TItem>[];
+    /**
+     * Returns the tree with the nodes that meet a condition, without the groups that have no columns left. The groups are
+     * copies, so this tree is not changed, while the columns are the same objects.
+     * @param condition - Tells whether to keep a column or a group. The columns of a group that is left out are left out too.
+     */
+    filter(condition: (node: TreeColumn<TItem>) => boolean): TreeColumn<TItem>[];
+    /**
+     * Reorders the tree as the columns of a grid are, e.g. after they are dragged. A group is where its first column is.
+     * @param grid - The grid, or anything that knows the indexes of the columns. The ones it doesn't have come first.
+     */
+    reOrder(grid: TreeColumnsGrid): void;
+    /**
+     * Returns a column, or a group, by its id.
+     * @param id - The id to find.
+     */
+    getById(id: string): TreeColumn<TItem> | undefined;
+    /**
+     * Returns the columns, or the groups, with the ids.
+     * @param ids - The ids in the order to return, `undefined` for the ones that are not in the tree.
+     */
+    getInIds(ids: string[]): (TreeColumn<TItem> | undefined)[];
 }
 /**
  * Renders a numeric percent value as bold colored text (red < 50%, green otherwise).

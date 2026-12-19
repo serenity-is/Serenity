@@ -1,246 +1,202 @@
+import type { Column, ColumnGroup } from "../core/column";
 
 /**
- * Column node that may contain nested children (`columns`).
+ * A group of columns in a tree of columns, which is displayed over them with a header of its own.
  */
-export interface TreeColumn {
-    columns?: TreeColumn[];
-    id?: string;
+export interface TreeColumnGroup<TItem = any> extends ColumnGroup {
+    /** The columns, and the groups, under this group. */
+    columns: TreeColumn<TItem>[];
+    /** Whether the columns of the group are included in {@link TreeColumns.visibleColumns}, `true` by default. */
     visible?: boolean;
 }
 
 /**
- * Minimal grid surface consumed by {@link TreeColumns} for id-based reordering.
+ * A node of a tree of columns: a column of the grid, or a group with nested `columns`.
+ */
+export type TreeColumn<TItem = any> = Column<TItem> | TreeColumnGroup<TItem>;
+
+/**
+ * Minimal grid surface consumed by {@link TreeColumns} for reordering.
  */
 export interface TreeColumnsGrid {
     getColumnIndex(id: string): number;
 }
 
-function filter(node: TreeColumn[], condition: (col: TreeColumn) => boolean) {
-
-    return node.filter(function (column: TreeColumn) {
-        const valid = condition(column);
-
-        if (valid && column.columns)
-            column.columns = filter(column.columns, condition);
-
-        return valid && (!column.columns || column.columns.length);
-    });
+function isGroup<TItem>(node: TreeColumn<TItem>): node is TreeColumnGroup<TItem> {
+    return Array.isArray((node as TreeColumnGroup<TItem>)?.columns);
 }
 
-function sort(columns: TreeColumn[], grid: TreeColumnsGrid) {
-    columns.sort((a, b) => {
-        const indexA = getOrDefault(grid.getColumnIndex(a.id)),
-            indexB = getOrDefault(grid.getColumnIndex(b.id));
+function filterNodes<TItem>(nodes: TreeColumn<TItem>[], condition: (node: TreeColumn<TItem>) => boolean): TreeColumn<TItem>[] {
+    const result: TreeColumn<TItem>[] = [];
+    for (const node of nodes) {
+        if (!condition(node))
+            continue;
 
-        return indexA - indexB;
-    })
-        .forEach(function (column) {
-            if (column.columns)
-                sort(column.columns, grid);
-        });
-}
-
-function getOrDefault(value: any) {
-    return typeof value === 'undefined' ? -1 : value;
-}
-
-function getDepth(node: any): number {
-    if (node.length) {
-        for (const i in node) {
-            return getDepth(node[i]);
-        }
-    }
-    else if (node.columns)
-        return 1 + getDepth(node.columns);
-    else
-        return 1;
-}
-
-function getColumnsInDepth(node: any, depth: number, current?: number) {
-    let columns: TreeColumn[] = [];
-    current = current || 0;
-
-    if (depth == current) {
-
-        if (node.length) {
-            node.forEach(function (n: any) {
-                if (n.columns) {
-                    n.extractColumns = function () {
-                        return extractColumns(n);
-                    };
-                }
-            });
+        if (!isGroup(node)) {
+            result.push(node);
+            continue;
         }
 
-        return node;
+        const columns = filterNodes(node.columns, condition);
+        if (columns.length)
+            result.push({ ...node, columns });
     }
-    else {
-        for (const i in node) {
-            if (node[i].columns) {
-                columns = columns.concat(getColumnsInDepth(node[i].columns, depth, current + 1));
-            }
-        }
-
-        return columns;
-    }
-}
-
-function extractColumns(node: any): TreeColumn[] {
-    let result: TreeColumn[] = [];
-
-    if (node.hasOwnProperty('length')) {
-
-        for (let i = 0; i < node.length; i++)
-            result = result.concat(extractColumns(node[i]));
-    }
-    else {
-        if (node.hasOwnProperty('columns'))
-            result = result.concat(extractColumns(node.columns));
-        else
-            return node;
-    }
-
     return result;
 }
 
+function leavesOf<TItem>(nodes: TreeColumn<TItem>[]): Column<TItem>[] {
+    return nodes.flatMap(node => isGroup(node) ? leavesOf(node.columns) : [node]);
+}
+
+function depthOf(nodes: TreeColumn[]): number {
+    return nodes.reduce((depth, node) => Math.max(depth, 1 + (isGroup(node) ? depthOf(node.columns) : 0)), 0);
+}
+
 /**
- * Helper for grouped/nested column trees. Supports depth queries, filtering,
- * flattening and id-order reordering.
- * @param treeColumns - Array of (possibly nested) column nodes.
+ * Columns that are defined as a tree, i.e. grouped under headers of their own. A grid has a flat list of columns, so pass
+ * {@link TreeColumns.extractColumns} to it, whose columns know the groups over them by `headerGroups`:
+ * @example
+ * new SleekGrid(container, data, new TreeColumns([
+ *     { field: "Name" },
+ *     { id: "y2026", name: "2026", columns: [{ field: "Q1" }, { field: "Q2" }] }
+ * ]).extractColumns(), options);
+ * @typeParam TItem - The type of the rows.
  */
-export class TreeColumns {
+export class TreeColumns<TItem = any> {
 
-    declare private treeColumns: TreeColumn[];
+    declare private treeColumns: TreeColumn<TItem>[];
 
-    constructor(treeColumns: TreeColumn[]) {
+    /** Index of the columns and the groups by their `id`, populated during {@link TreeColumns.init}. */
+    columnsById: { [key: string]: TreeColumn<TItem> } = {};
+
+    /**
+     * @param treeColumns - The columns and the groups, which may be nested.
+     */
+    constructor(treeColumns: TreeColumn<TItem>[]) {
         this.treeColumns = treeColumns;
         this.init();
     }
 
-    /** Index of nodes by their `id`, populated during {@link TreeColumns.init}. */
-    columnsById: { [key: string]: TreeColumn } = {};
-
     /**
-     * Initializes `columnsById` by indexing the entire tree.
+     * Indexes the tree, and sets the `headerGroups` of its columns. Call it again after changing the tree.
      */
     init(): void {
-        this.mapToId(this.treeColumns);
+        this.columnsById = {};
+        this.initNodes(this.treeColumns, []);
     }
 
-    private mapToId(columns: TreeColumn[]) {
-        columns
-            .forEach((column) => {
-                this.columnsById[column.id] = column;
+    private initNodes(nodes: TreeColumn<TItem>[], groups: ColumnGroup[]) {
+        for (const node of nodes) {
+            if (node.id != null)
+                this.columnsById[node.id] = node;
 
-                if (column.columns)
-                    this.mapToId(column.columns);
-            });
-    }
-
-    private cloneTreeColumns() {
-        return this.treeColumns.slice();
+            if (isGroup(node))
+                this.initNodes(node.columns, [...groups, node]);
+            else if (groups.length)
+                node.headerGroups = groups;
+            else
+                delete node.headerGroups;
+        }
     }
 
     /**
-     * Returns `true` when any top-level node has nested `columns`.
-     * @returns Whether the tree has at least two levels.
+     * Returns whether any of the columns is in a group.
      */
     hasDepth(): boolean {
-
-        for (const i in this.treeColumns) {
-            if (this.treeColumns[i].hasOwnProperty('columns')) {
-                return true;
-            }
-        }
-
-        return false;
-    };
+        return this.treeColumns.some(isGroup);
+    }
 
     /**
-     * Returns the raw tree passed to the constructor.
-     * @returns Original tree array.
+     * Returns the tree passed to the constructor.
      */
-    getTreeColumns(): TreeColumn[] {
+    getTreeColumns(): TreeColumn<TItem>[] {
         return this.treeColumns;
-    };
+    }
 
     /**
-     * Flattens the tree to leaf columns (preserves order).
-     * @returns Array of leaf nodes.
+     * Returns the columns of the tree without the groups, in their order, for a grid.
      */
-    extractColumns(): TreeColumn[] {
-        return this.hasDepth() ? extractColumns(this.treeColumns) : this.treeColumns;
-    };
+    extractColumns(): Column<TItem>[] {
+        return leavesOf(this.treeColumns);
+    }
 
     /**
-     * Returns the maximum nesting depth of the tree.
-     * @returns Depth (1-based).
+     * Returns the number of the levels of the tree, 1 when there are no groups.
      */
     getDepth(): number {
-        return getDepth(this.treeColumns);
-    };
+        return Math.max(1, depthOf(this.treeColumns));
+    }
 
     /**
-     * Returns nodes at the given `depth` level.
-     * @param depth - Target depth (0-based).
-     * @returns Nodes at that depth.
+     * Returns the columns and the groups at a level of the tree.
+     * @param depth - The level, 0 for the top one.
      */
-    getColumnsInDepth(depth: number): TreeColumn[] {
-        return getColumnsInDepth(this.treeColumns, depth);
-    };
+    getColumnsInDepth(depth: number): TreeColumn<TItem>[] {
+        let nodes = this.treeColumns;
+        for (let i = 0; i < depth; i++)
+            nodes = nodes.flatMap(node => isGroup(node) ? node.columns : []);
+        return nodes;
+    }
 
     /**
-     * Returns leaf columns contained within the given group nodes.
-     * @param groups - Group nodes to extract from.
-     * @returns Leaf columns within those groups.
+     * Returns the columns under groups, at any level.
+     * @param groups - The group, or the groups.
      */
-    getColumnsInGroup = function (groups: any): TreeColumn[] {
-        return extractColumns(groups);
-    };
+    getColumnsInGroup(groups: TreeColumn<TItem> | TreeColumn<TItem>[]): Column<TItem>[] {
+        return leavesOf(Array.isArray(groups) ? groups : [groups]);
+    }
 
     /**
-     * Returns a clone of the tree filtered to visible leaves (`visible !== false`).
-     * @returns Visible columns, nested.
+     * Returns the tree without the columns and the groups whose `visible` is `false`.
      */
-    visibleColumns(): TreeColumn[] {
-        return filter(this.cloneTreeColumns(), (column) => column.visible);
-    };
+    visibleColumns(): TreeColumn<TItem>[] {
+        return this.filter(node => node.visible !== false);
+    }
 
     /**
-     * Clones and filters the tree using `condition`, pruning parents whose
-     * children are all filtered out.
-     * @param condition - Predicate to test each node.
-     * @returns Filtered tree.
+     * Returns the tree with the nodes that meet a condition, without the groups that have no columns left. The groups are
+     * copies, so this tree is not changed, while the columns are the same objects.
+     * @param condition - Tells whether to keep a column or a group. The columns of a group that is left out are left out too.
      */
-    filter(condition: (col: TreeColumn) => boolean): TreeColumn[] {
-        return filter(this.cloneTreeColumns(), condition);
-    };
+    filter(condition: (node: TreeColumn<TItem>) => boolean): TreeColumn<TItem>[] {
+        return filterNodes(this.treeColumns, condition);
+    }
 
     /**
-     * Reorders the tree to match the column order of `grid`.
-     * @param grid - Grid providing `getColumnIndex` for ordering.
+     * Reorders the tree as the columns of a grid are, e.g. after they are dragged. A group is where its first column is.
+     * @param grid - The grid, or anything that knows the indexes of the columns. The ones it doesn't have come first.
      */
     reOrder(grid: TreeColumnsGrid): void {
-        sort(this.treeColumns, grid);
-    };
+        const indexOf = (node: TreeColumn<TItem>): number => {
+            const own = node.id == null ? null : grid.getColumnIndex(node.id);
+            if (own != null || !isGroup(node))
+                return own ?? -1;
+            const indexes = leavesOf(node.columns).map(x => grid.getColumnIndex(x.id)).filter(x => x != null);
+            return indexes.length ? Math.min(...indexes) : -1;
+        };
+
+        const sort = (nodes: TreeColumn<TItem>[]) => {
+            const indexes = new Map(nodes.map(node => [node, indexOf(node)]));
+            nodes.sort((a, b) => indexes.get(a) - indexes.get(b));
+            nodes.forEach(node => isGroup(node) && sort(node.columns));
+        };
+
+        sort(this.treeColumns);
+    }
 
     /**
-     * Looks up a column node by id.
-     * @param id - Column id to find.
-     * @returns Matching node, or `undefined`.
+     * Returns a column, or a group, by its id.
+     * @param id - The id to find.
      */
-    getById(id: string): TreeColumn {
+    getById(id: string): TreeColumn<TItem> | undefined {
         return this.columnsById[id];
     }
 
     /**
-     * Looks up multiple column nodes by their ids.
-     * @param ids - Column ids in desired order.
-     * @returns Array of matching nodes (may contain `undefined` when missing).
+     * Returns the columns, or the groups, with the ids.
+     * @param ids - The ids in the order to return, `undefined` for the ones that are not in the tree.
      */
-    getInIds(ids: string[]): TreeColumn[] {
-        return ids.map((id) => {
-            return this.columnsById[id];
-        });
+    getInIds(ids: string[]): (TreeColumn<TItem> | undefined)[] {
+        return ids.map(id => this.columnsById[id]);
     }
 }

@@ -255,6 +255,7 @@
 }
 
 .grid-canvas.sg-main,
+.slick-header-groups.sg-main,
 .slick-header-columns.sg-main,
 .slick-headerrow-columns.sg-main,
 .slick-footerrow-columns.sg-main {
@@ -325,9 +326,43 @@
   display: none
 }
 
+.slick-header-groups,
 .slick-header-columns,
 .slick-header-column {
   user-select: none;
+}
+
+/* the rows of the column groups, over the column headers and in the same element that scrolls with them */
+.slick-header-group-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  cursor: default;
+}
+
+/* it is clipped, and not hidden, so that the name can stick to the edge of the grid while the columns are scrolled */
+.slick-header-group {
+  flex: none;
+  box-sizing: border-box;
+  min-height: 1.5em;
+  overflow: clip;
+  text-align: center;
+}
+
+/* a row of the pinned columns may only have empty cells, and has to be as high as the same row of the other columns */
+.slick-header-group-empty::before {
+  content: "\200b";
+}
+
+.slick-header-group-name {
+  display: inline-block;
+  position: sticky;
+  inset-inline: var(--sg-padding-h, 6px);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
 }
 
 .slick-header-columns,
@@ -459,6 +494,7 @@
 .slick-hscrollspacer,
 .slick-footerrow-columns.sg-main,
 .slick-headerrow-columns.sg-main,
+.slick-header-groups.sg-main,
 .slick-header-columns.sg-main,
 .grid-canvas.sg-top.sg-main,
 .grid-canvas.sg-bottom.sg-main {
@@ -468,6 +504,7 @@
 .rtl .slick-hscrollspacer,
 .rtl .slick-footerrow-columns.sg-main,
 .rtl .slick-headerrow-columns.sg-main,
+.rtl .slick-header-groups.sg-main,
 .rtl .slick-header-columns.sg-main,
 .rtl .grid-canvas.sg-top.sg-main,
 .rtl .grid-canvas.sg-bottom.sg-main {
@@ -479,12 +516,14 @@
 .sg-body-scroll .slick-hscrollspacer,
 .sg-body-scroll .slick-footerrow-columns.sg-main,
 .sg-body-scroll .slick-headerrow-columns.sg-main,
+.sg-body-scroll .slick-header-groups.sg-main,
 .sg-body-scroll .slick-header-columns.sg-main,
 .sg-body-scroll .grid-canvas.sg-top.sg-main,
 .sg-body-scroll .grid-canvas.sg-bottom.sg-main,
 .sg-vbar-end .slick-hscrollspacer,
 .sg-vbar-end .slick-footerrow-columns.sg-main,
 .sg-vbar-end .slick-headerrow-columns.sg-main,
+.sg-vbar-end .slick-header-groups.sg-main,
 .sg-vbar-end .slick-header-columns.sg-main,
 .sg-vbar-end .grid-canvas.sg-top.sg-main,
 .sg-vbar-end .grid-canvas.sg-bottom.sg-main {

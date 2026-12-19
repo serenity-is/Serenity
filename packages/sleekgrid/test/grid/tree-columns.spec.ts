@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { TreeColumns, type TreeColumn } from "../../src/grid/tree-columns";
+import { TreeColumns, type TreeColumn, type TreeColumnGroup } from "../../src/grid/tree-columns";
 
 describe('TreeColumns', () => {
     // a: -> a1 (visible), a2 (hidden)
     // b: -> b1 (visible)
     // c: (visible, no children)
+    const columnsOf = (node: TreeColumn) => (node as TreeColumnGroup).columns;
+
     function makeTree(): TreeColumn[] {
         return [
             {
@@ -37,7 +39,7 @@ describe('TreeColumns', () => {
             const tree = makeTree();
             const tc = new TreeColumns(tree);
             expect(tc.getById("a")).toBe(tree[0]);
-            expect(tc.getById("a1")).toBe(tree[0].columns![0]);
+            expect(tc.getById("a1")).toBe(columnsOf(tree[0])[0]);
         });
     });
 
@@ -74,13 +76,18 @@ describe('TreeColumns', () => {
         it('returns the columns unchanged when there is no depth', () => {
             const flat: TreeColumn[] = [{ id: "x" }, { id: "y" }];
             const tc = new TreeColumns(flat);
-            expect(tc.extractColumns()).toBe(flat);
+            expect(tc.extractColumns()).toEqual(flat);
         });
     });
 
     describe('getDepth', () => {
         it('returns the depth of the tree', () => {
             expect(new TreeColumns(makeTree()).getDepth()).toBe(2);
+        });
+
+        it('is the one of the deepest column, and not of the first one', () => {
+            expect(new TreeColumns([{ id: "x" }, ...makeTree()]).getDepth()).toBe(2);
+            expect(new TreeColumns([...makeTree(), { id: "g", columns: [{ id: "h", columns: [{ id: "i" }] }] }]).getDepth()).toBe(3);
         });
 
         it('returns 1 for a flat list', () => {
@@ -93,15 +100,6 @@ describe('TreeColumns', () => {
             const tc = new TreeColumns(makeTree());
             const result = tc.getColumnsInDepth(0);
             expect(result.map(c => c.id)).toEqual(["a", "b", "c"]);
-        });
-
-        it('attaches an extractColumns helper to parent nodes at the requested depth', () => {
-            const tc = new TreeColumns(makeTree());
-            const roots = tc.getColumnsInDepth(0);
-            const a = roots.find(c => c.id === "a")!;
-            expect(typeof (a as any).extractColumns).toBe("function");
-            const extracted = (a as any).extractColumns();
-            expect(extracted.map((c: TreeColumn) => c.id)).toEqual(["a1", "a2"]);
         });
 
         it('returns the child columns for depth 1', () => {
@@ -133,7 +131,33 @@ describe('TreeColumns', () => {
             const result = tc.visibleColumns();
             expect(result.map(c => c.id)).toEqual(["a", "c"]);
             const a = result[0];
-            expect(a.columns!.map(c => c.id)).toEqual(["a1"]);
+            expect(columnsOf(a).map(c => c.id)).toEqual(["a1"]);
+        });
+    });
+
+    describe('visibleColumns without visible', () => {
+        it('keeps the columns that do not say whether they are visible', () => {
+            const tc = new TreeColumns([{ id: "x" }, { id: "g", columns: [{ id: "y" }, { id: "z", visible: false }] }]);
+            const result = tc.visibleColumns();
+            expect(result.map(c => c.id)).toEqual(["x", "g"]);
+            expect(columnsOf(result[1]).map(c => c.id)).toEqual(["y"]);
+        });
+    });
+
+    describe('headerGroups', () => {
+        it('are the groups over a column, from the outermost one', () => {
+            const tc = new TreeColumns([{ id: "x" }, { id: "g", name: "G", columns: [{ id: "h", columns: [{ id: "y" }] }, { id: "z" }] }]);
+            expect(tc.extractColumns().map(c => c.headerGroups?.map(x => x.id))).toEqual([undefined, ["g", "h"], ["g"]]);
+        });
+
+        it('are found again after the tree is changed', () => {
+            const tree = makeTree();
+            const tc = new TreeColumns(tree);
+            const a1 = columnsOf(tree[0]).shift();
+            tree.push(a1);
+            tc.init();
+            expect(tc.extractColumns().map(c => c.id)).toEqual(["a2", "b1", "c", "a1"]);
+            expect(a1).not.toHaveProperty("headerGroups");
         });
     });
 
@@ -142,29 +166,15 @@ describe('TreeColumns', () => {
             const tc = new TreeColumns(makeTree());
             const result = tc.filter(col => col.id === "a" || col.id === "a1");
             expect(result.map(c => c.id)).toEqual(["a"]);
-            expect(result[0].columns!.map(c => c.id)).toEqual(["a1"]);
+            expect(columnsOf(result[0]).map(c => c.id)).toEqual(["a1"]);
         });
 
-        it('returns the same column object references for kept parents', () => {
+        it('keeps the columns, and copies the groups, so the original tree is not changed', () => {
             const tree = makeTree();
             const tc = new TreeColumns(tree);
             const result = tc.filter(col => col.id === "a" || col.id === "a1");
-            expect(result[0]).toBe(tree[0]);
-        });
-
-        // NOTE (suspicious behavior, see plan): filter()/visibleColumns() use a
-        // SHALLOW clone (slice()), so when a parent column is kept, its nested
-        // .columns array is replaced on the shared object -> the ORIGINAL tree
-        // is mutated. Documenting the actual behavior; the user may want to
-        // decide whether a deep clone would be more correct.
-        it('shallow-clone means keeping a parent replaces its nested columns on the original tree', () => {
-            const tree = makeTree();
-            const tc = new TreeColumns(tree);
-            const result = tc.filter(col => col.id === "a" || col.id === "a1");
-            expect(result.map(c => c.id)).toEqual(["a"]);
-            expect(tree[0].columns!.map(c => c.id)).toEqual(["a1"]);
-            // "b" was not kept, so its children stay untouched
-            expect(tree[1].columns!.map(c => c.id)).toEqual(["b1"]);
+            expect(columnsOf(result[0])[0]).toBe(columnsOf(tree[0])[0]);
+            expect(columnsOf(tree[0]).map(c => c.id)).toEqual(["a1", "a2"]);
         });
     });
 
@@ -193,6 +203,13 @@ describe('TreeColumns', () => {
             expect(tc.getTreeColumns().map(c => c.id)).toEqual(["x", "y"]);
         });
 
+        it('places a group where its first column is, as a grid only knows the columns', () => {
+            const tc = new TreeColumns(makeTree());
+            const ids = ["c", "b1", "a2", "a1"];
+            tc.reOrder({ getColumnIndex: id => ids.includes(id) ? ids.indexOf(id) : undefined });
+            expect(tc.extractColumns().map(c => c.id)).toEqual(ids);
+        });
+
         it('recursively sorts nested columns', () => {
             const tc = new TreeColumns(makeTree());
             const grid = {
@@ -204,7 +221,7 @@ describe('TreeColumns', () => {
             tc.reOrder(grid);
             const a = tc.getTreeColumns()[0];
             expect(a.id).toBe("a");
-            expect(a.columns!.map(c => c.id)).toEqual(["a2", "a1"]);
+            expect(columnsOf(a).map(c => c.id)).toEqual(["a2", "a1"]);
         });
     });
 

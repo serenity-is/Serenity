@@ -7,7 +7,7 @@ import { Draggable, type DragPosition } from "../core/draggable";
 import type { EditCommand, EditController, Editor, EditorClass, EditorFactory, Position, RowCell } from "../core/editing";
 import { EditorLock } from "../core/editing";
 import { EventEmitter, type EventData } from "../core/event";
-import type { ArgsAddNewRow, ArgsCell, ArgsCellChange, ArgsCellEdit, ArgsColumn, ArgsColumnNode, ArgsCssStyle, ArgsDrag, ArgsEditorDestroy, ArgsGrid, ArgsScroll, ArgsSelectedRowsChange, ArgsSort, ArgsValidationError } from "../core/eventargs";
+import type { ArgsAddNewRow, ArgsCell, ArgsCellChange, ArgsCellEdit, ArgsColumn, ArgsColumnNode, ArgsCssStyle, ArgsDrag, ArgsEditorDestroy, ArgsGrid, ArgsHeaderGroupNode, ArgsScroll, ArgsSelectedRowsChange, ArgsSort, ArgsValidationError } from "../core/eventargs";
 import { applyFormatterResultToCellNode, convertCompatFormatter, defaultColumnFormat, formatterContext, type CellStylesHash, type ColumnFormat, type FormatterContext, type FormatterResult } from "../core/formatting";
 import type { GridPlugin } from "../core/grid-plugin";
 import type { GridSignals } from "../core/grid-signals";
@@ -27,6 +27,7 @@ import { CellNavigator } from "./cellnavigator";
 import { autosizeColumns, fitColumnsWithLimits, setupColumnResize } from "./column-resizing";
 import { columnSortHandler, sortToDesiredOrderAndKeepRest } from "./column-sorting";
 import { addListener, removeListener, triggerGridEvent } from "./event-utils";
+import { getHeaderGroupDepth, getHeaderGroupSpans } from "./header-groups";
 import { defaultEmptyNode, defaultJQueryEmptyNode, defaultJQueryRemoveNode, defaultRemoveNode, PostProcessCleanupEntry, simpleArrayEquals, type CachedRow } from "./internal";
 import type { RowCellRenderArgs } from "./render-args";
 import { renderCell } from "./render-cell";
@@ -69,6 +70,8 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     declare private _editController: EditController;
     declare private _emptyNode: (node: Element) => void;
     private _headerColumnWidthDiff: number = 0;
+    /** The header cells of the groups of the columns, with the indexes of the columns under them. */
+    private _headerGroupCells: { node: HTMLElement, first: number, last: number }[] = [];
     declare private _hEditorLoader: number;
     declare private _hPostRender: number;
     declare private _hPostRenderCleanup: number;
@@ -198,6 +201,8 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     readonly onHeaderClick: EventEmitter<ArgsColumn, MouseEvent> = new EventEmitter<ArgsColumn, MouseEvent>();
     /** Context menu on a header column. */
     readonly onHeaderContextMenu: EventEmitter<ArgsColumn, MouseEvent> = new EventEmitter<ArgsColumn, MouseEvent>();
+    /** After the header cell of a group of columns is created. */
+    readonly onHeaderGroupRendered: EventEmitter<ArgsHeaderGroupNode> = new EventEmitter<ArgsHeaderGroupNode>();
     /** Mouse entered a header column. */
     readonly onHeaderMouseEnter: EventEmitter<ArgsColumn, MouseEvent> = new EventEmitter<ArgsColumn, MouseEvent>();
     /** Mouse left a header column. */
@@ -1194,10 +1199,53 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
             }
         }
 
+        this.createHeaderGroups();
         this.setSortColumns(this._sortColumns);
         this.setupColumnResize();
         if (this._options.enableColumnReorder) {
             this.setupColumnReorder();
+        }
+    }
+
+    /** Creates a header row over the column headers for each level of the groups of the columns. */
+    private createHeaderGroups(): void {
+        this._headerGroupCells = [];
+        const cols = this._cols, depth = getHeaderGroupDepth(cols);
+        this._mapBands(band => band.headerGroups).forEach(el => {
+            this._emptyNode(el);
+            el.hidden = !depth;
+        });
+
+        const bandOf = (index: number) => this.getBandRefsForCell(index);
+        for (let level = 0; level < depth; level++) {
+            const rows = new Map<HTMLElement, HTMLElement>();
+            this._mapBands(band => band.headerGroups).forEach(el =>
+                rows.set(el, el.appendChild(<div class="slick-header-group-row" /> as HTMLElement)));
+
+            for (const { group, first, last } of getHeaderGroupSpans(cols, level, bandOf)) {
+                const node = rows.get(bandOf(first).headerGroups)?.appendChild(
+                    <div class={["slick-header-group", group ? group.headerCssClass : "slick-header-group-empty"]}
+                        title={group?.toolTip || ""} data-c={first}>
+                        {group && <span class="slick-header-group-name">{group.name ?? ""}</span>}
+                    </div> as HTMLElement);
+                if (!node)
+                    continue;
+
+                this._headerGroupCells.push({ node, first, last });
+                if (group)
+                    this._trigger(this.onHeaderGroupRendered, { node, group, level, columns: cols.slice(first, last + 1) });
+            }
+        }
+
+        this.applyHeaderGroupWidths();
+    }
+
+    private applyHeaderGroupWidths(): void {
+        for (const { node, first, last } of this._headerGroupCells) {
+            let width = 0;
+            for (let i = first; i <= last; i++)
+                width += this._cols[i]?.width ?? 0;
+            node.style.width = width + "px";
         }
     }
 
@@ -1574,6 +1622,7 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
             }
         }
 
+        this.applyHeaderGroupWidths();
         this.updateViewColLeftRight();
     }
 

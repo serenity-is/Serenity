@@ -1,4 +1,4 @@
-import type { CellStylesHash, Column, Editor, EventData, ValidationResult } from ".";
+import type { CellStylesHash, Column, ColumnGroup, Editor, EventData, ValidationResult } from ".";
 import type { ISleekGrid } from "./isleekgrid";
 
 /** Base payload for all grid events; carries the originating grid reference. */
@@ -34,6 +34,18 @@ let a: EventData<ArgsGrid>;
 /** Payload for events that reference both a column and its DOM node. */
 export interface ArgsColumnNode extends ArgsColumn {
     /** Header/footer cell node for the column. */
+    node: HTMLElement;
+}
+
+/** Payload for the header cell of a group of columns. */
+export interface ArgsHeaderGroupNode extends ArgsGrid {
+    /** The group. */
+    group: ColumnGroup;
+    /** The level of the header, 0 for the top one. */
+    level: number;
+    /** The columns under the header. */
+    columns: Column[];
+    /** The header cell of the group. */
     node: HTMLElement;
 }
 

@@ -12,6 +12,8 @@ export type PaneKey = "top" | "body" | "bottom";
 export interface GridBandRefs {
     /** Band identifier. */
     key: BandKey;
+    /** Container of the header rows of the column groups for this band, over the column headers, if rendered. */
+    headerGroups?: HTMLElement;
     /** Header column container for this band, if rendered. */
     headerCols?: HTMLElement;
     /** Header-row (filter row) column container, if rendered. */
@@ -125,7 +127,7 @@ export function disposeBandRefs(refs: GridBandRefs, removeNode: (node: HTMLEleme
     removeNode(refs.headerCols?.parentElement);
     removeNode(refs.headerRowCols?.parentElement);
     removeNode(refs.footerRowCols?.parentElement);
-    refs.headerCols = refs.headerRowCols = refs.footerRowCols = null;
+    refs.headerGroups = refs.headerCols = refs.headerRowCols = refs.footerRowCols = null;
     for (const paneKey of paneKeys) {
         const canvas = refs.canvas[paneKey];
         if (canvas) {

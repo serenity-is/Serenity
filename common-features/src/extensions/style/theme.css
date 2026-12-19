@@ -3695,6 +3695,12 @@ button.panel-titlebar-close::after {
   background-color: color-mix(in srgb, var(--s-footer-row-bg, var(--s-column-header-bg, var(--bs-body-bg))) calc(var(--s-header-chrome-on) * 100%), transparent);
 }
 
+.slick-header-group {
+  line-height: 26px;
+  font-weight: 500;
+  color: var(--s-column-header);
+}
+
 .slick-header-column,
 .slick-group-header-column {
   display: flex;
@@ -4052,6 +4058,7 @@ button.panel-titlebar-close::after {
   --s-cell-borders: 0;
 }
 
+.slick-no-cell-border .grid-container .slick-header-group,
 .slick-no-cell-border .grid-container .slick-header-column {
   border-width: 0px;
 }
@@ -4065,6 +4072,10 @@ button.panel-titlebar-close::after {
 
 .slick-hide-header .slick-header-columns {
   height: 0px;
+}
+
+.slick-hide-header .slick-header-groups {
+  display: none;
 }
 
 .slick-hide-header .slick-header.ui-state-default {

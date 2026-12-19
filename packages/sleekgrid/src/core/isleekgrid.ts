@@ -2,7 +2,7 @@ import type { CellNavigation } from "./cellnavigation";
 import type { Column, ColumnSort } from "./column";
 import type { EditController, Editor, EditorClass, EditorHost, EditorLock, Position } from "./editing";
 import type { EventEmitter } from "./event";
-import type { ArgsAddNewRow, ArgsCell, ArgsCellChange, ArgsCellEdit, ArgsColumn, ArgsColumnNode, ArgsCssStyle, ArgsDrag, ArgsEditorDestroy, ArgsGrid, ArgsScroll, ArgsSelectedRowsChange, ArgsSort, ArgsValidationError } from "./eventargs";
+import type { ArgsAddNewRow, ArgsCell, ArgsCellChange, ArgsCellEdit, ArgsColumn, ArgsColumnNode, ArgsCssStyle, ArgsDrag, ArgsEditorDestroy, ArgsGrid, ArgsHeaderGroupNode, ArgsScroll, ArgsSelectedRowsChange, ArgsSort, ArgsValidationError } from "./eventargs";
 import type { CellStylesHash, ColumnFormat, FormatterContext } from "./formatting";
 import type { GridPluginHost } from "./grid-plugin";
 import type { GridOptions } from "./gridoptions";
@@ -64,6 +64,8 @@ export interface ISleekGrid<TItem = any> extends CellNavigation, EditorHost, Gri
     readonly onHeaderClick: EventEmitter<ArgsColumn, MouseEvent>;
     /** Context menu on a header cell. {@link ArgsColumn}, native `MouseEvent`. */
     readonly onHeaderContextMenu: EventEmitter<ArgsColumn, MouseEvent>;
+    /** Fired after the header cell of a group of columns is rendered. {@link ArgsHeaderGroupNode} payload. */
+    readonly onHeaderGroupRendered: EventEmitter<ArgsHeaderGroupNode>;
     /** Pointer entered a header cell. {@link ArgsColumn}, native `MouseEvent`. */
     readonly onHeaderMouseEnter: EventEmitter<ArgsColumn, MouseEvent>;
     /** Pointer left a header cell. {@link ArgsColumn}, native `MouseEvent`. */

@@ -4,6 +4,20 @@ import { IGroupTotals } from "./group";
 import type { ISleekGrid } from "./isleekgrid";
 
 /**
+ * A group of columns, which has a header of its own over the headers of its columns.
+ */
+export interface ColumnGroup {
+    /** Identifies the group, its `name` by default. Adjacent columns are under the same header when their groups have the same id. */
+    id?: string;
+    /** The title of the group. */
+    name?: string;
+    /** CSS class(es) applied to the header cell of the group. */
+    headerCssClass?: string;
+    /** Tooltip of the header cell of the group. */
+    toolTip?: string;
+}
+
+/**
  * Definition of a single grid column.
  * @template TItem - Row item type the column belongs to.
  */
@@ -56,6 +70,11 @@ export interface Column<TItem = any> {
     groupTotalsFormatter?: (totals?: IGroupTotals<TItem>, column?: Column<TItem>, grid?: unknown) => string;
     /** CSS class(es) applied to the header cell. */
     headerCssClass?: string;
+    /**
+     * The groups that the column is in, from the outermost one, each with a header over the adjacent columns that share it.
+     * A column that is moved away from the others has the header of the group for itself. `TreeColumns` sets them from nested columns.
+     */
+    headerGroups?: ColumnGroup[];
     /** Unique column identifier. Auto-generated from `field` or a fallback if omitted. */
     id?: string;
     /** Maximum pixel width the column may be resized to. */

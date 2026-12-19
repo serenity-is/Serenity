@@ -52,8 +52,21 @@ classes should alter those!
   background-color: var(--sg-header-bg);
 }
 
-.slick-header-columns {
+.slick-header-columns,
+.slick-header-group {
   border-bottom: 1px solid var(--sg-header-border);
+}
+
+.slick-header-group {
+  background-color: var(--sg-header-bg);
+  border-right: 1px solid var(--sg-header-border);
+  padding: var(--sg-padding-v) var(--sg-padding-h);
+}
+
+/* a column without a group has no visible line under its empty cell, so its header looks like it goes up to the top. The line
+   still takes its place, as the row has to be as high as the same row of the pinned columns */
+.slick-header-group-empty {
+  border-bottom-color: transparent;
 }
 
 .slick-group-header,

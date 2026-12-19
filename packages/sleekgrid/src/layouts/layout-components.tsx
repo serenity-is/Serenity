@@ -37,6 +37,7 @@ export const Header = ({ band, refs, signals }: {
 }): JSXElement => {
     const bandRefs = refs[band];
     return <div hidden={bandHidden(band, signals.hideColumnHeader, signals)} class={`sg-${band} slick-header`}>
+        <div hidden class={`sg-${band} slick-header-groups`} ref={el => { bandRefs.headerGroups = el }} />
         <div class={`sg-${band} slick-header-columns`} ref={el => { bandRefs.headerCols = el }} />
     </div>;
 }
