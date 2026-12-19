@@ -1,8 +1,51 @@
 import { formatterContext as ctx } from "@serenity-is/sleekgrid";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CheckboxFormatter } from "./checkboxformatter";
 
+const inGrid = (value: any, editable: boolean, more?: object) => ctx({ value, row: 3, cell: 2, grid: { isCellEditable: vi.fn(() => editable) } as any, ...more });
+
 describe("CheckboxFormatter", () => {
+    it("shows a checkbox only in the cells that can be edited", () => {
+        const formatter = new CheckboxFormatter();
+        const editable = inGrid(true, true), box = formatter.format(editable) as HTMLElement;
+        expect(editable.grid.isCellEditable).toHaveBeenCalledWith(3, 2);
+        expect(box.matches(".check-box.checked.slick-edit-preclick")).toBe(true);
+        expect((formatter.format(inGrid(false, true)) as HTMLElement).matches(".check-box:not(.checked)")).toBe(true);
+
+        const mark = formatter.format(inGrid(true, false)) as HTMLElement;
+        expect(mark.matches(".check-mark.checked.fa-check:not(.check-box, .slick-edit-preclick)")).toBe(true);
+        expect([mark.title, mark.getAttribute("aria-label"), mark.getAttribute("role")]).toEqual(["Yes", "Yes", "img"]);
+        const empty = formatter.format(inGrid(false, false)) as HTMLElement;
+        expect(empty.className).toBe("check-mark");
+        expect([empty.title, empty.getAttribute("aria-label"), empty.textContent]).toEqual(["No", "No", ""]);
+        expect(formatter.format(inGrid(null, false))).toBe("");
+    });
+
+    it("has a checkbox in all the cells, or in none, when asked for", () => {
+        expect((new CheckboxFormatter({ showCheckbox: true }).format(inGrid(false, false)) as HTMLElement).classList).toContain("check-box");
+        expect((new CheckboxFormatter({ showCheckbox: false }).format(inGrid(true, true)) as HTMLElement).classList).toContain("check-mark");
+    });
+
+    it("shows the mark before the text, and only the text for false", () => {
+        const formatter = new CheckboxFormatter({ showText: true });
+        const mark = formatter.format(inGrid(true, false)) as HTMLElement;
+        expect(mark.textContent.trim()).toBe("Yes");
+        expect(mark.querySelector(".check-mark").getAttribute("aria-hidden")).toBe("true");
+        expect(formatter.format(inGrid(false, false))).toBe("No");
+    });
+
+    it("keeps its own icons and texts in the cells that can't be edited", () => {
+        const icon = new CheckboxFormatter({ trueIcon: "fa fa-star", falseIcon: "" });
+        expect((icon.format(inGrid(true, false)) as HTMLElement).className).toBe("fa fa-star slick-edit-preclick");
+        expect(icon.format(inGrid(false, false))).toBe("");
+        const text = new CheckboxFormatter({ trueText: "Active", showHint: false }).format(inGrid(true, false)) as HTMLElement;
+        expect([text.title, text.getAttribute("aria-label")]).toEqual(["", "Active"]);
+    });
+
+    it("is the text in the title of a group", () => {
+        expect(new CheckboxFormatter().format(ctx({ value: false, purpose: "group-header" }))).toBe("No");
+    });
+
     it("shows checked class if value is true", () => {
         const formatter = new CheckboxFormatter();
         expect((formatter.format(ctx({ value: true })) as Element)?.classList).toContain("checked");
@@ -44,7 +87,7 @@ describe("CheckboxFormatter", () => {
     });
 
     it("shows text alongside icon when showText is true for true value", () => {
-        const formatter = new CheckboxFormatter({ showText: true });
+        const formatter = new CheckboxFormatter({ showText: true, showCheckbox: true });
         const result = formatter.format(ctx({ value: true })) as HTMLElement;
         expect(result.tagName.toLowerCase()).toBe("span");
         expect(result.textContent?.trim()).toContain("Yes");
@@ -52,7 +95,7 @@ describe("CheckboxFormatter", () => {
     });
 
     it("shows text alongside icon when showText is true for false value", () => {
-        const formatter = new CheckboxFormatter({ showText: true });
+        const formatter = new CheckboxFormatter({ showText: true, showCheckbox: true });
         const result = formatter.format(ctx({ value: false })) as HTMLElement;
         expect(result.tagName.toLowerCase()).toBe("span");
         expect(result.textContent?.trim()).toContain("No");
@@ -172,7 +215,7 @@ describe("CheckboxFormatter", () => {
     });
 
     it("uses default Yes/No text when no custom text provided and showText is true", () => {
-        const formatter = new CheckboxFormatter({ showText: true });
+        const formatter = new CheckboxFormatter({ showText: true, showCheckbox: true });
         const trueResult = formatter.format(ctx({ value: true })) as HTMLElement;
         expect(trueResult.textContent?.trim()).toContain("Yes");
         const falseResult = formatter.format(ctx({ value: false })) as HTMLElement;

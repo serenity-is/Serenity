@@ -19754,8 +19754,9 @@ export declare class BooleanFormatter implements Formatter {
     set trueText(value: string);
 }
 /**
- * Renders a boolean as a checkbox-like visual (with optional text). In grid display
- * the checkbox is read-only; in header-filter context it falls back to text/icon.
+ * Renders a boolean as a checkbox in the cells that can be edited, and elsewhere as a check mark for `true` and nothing
+ * for `false`, so that a cell doesn't look like it can be changed (with optional text). In a header filter and the title
+ * of a group it is the text.
  */
 export declare class CheckboxFormatter implements Formatter {
     readonly props: {
@@ -19767,6 +19768,7 @@ export declare class CheckboxFormatter implements Formatter {
         trueIcon?: IconClassName;
         showText?: boolean;
         showHint?: boolean;
+        showCheckbox?: boolean;
     };
     static [Symbol.typeInfo]: FormatterTypeInfo<"Serenity.">;
     /**
@@ -19780,6 +19782,8 @@ export declare class CheckboxFormatter implements Formatter {
      * @param props.trueIcon - Icon for `true`.
      * @param props.showText - Whether to show text (defaults to `true`, or `false` in grid cells).
      * @param props.showHint - Whether to surface text as `title` hint.
+     * @param props.showCheckbox - `true` for a checkbox in all the cells, e.g. when a click handler changes the value without
+     * an editor, and `false` for none. By default, only the cells that can be edited have it.
      */
     constructor(props?: {
         falseText?: string;
@@ -19790,13 +19794,16 @@ export declare class CheckboxFormatter implements Formatter {
         trueIcon?: IconClassName;
         showText?: boolean;
         showHint?: boolean;
+        showCheckbox?: boolean;
     });
     /**
-     * Formats the boolean value as a checkbox or icon/text markup.
+     * Formats the boolean value as a checkbox, a check mark or icon/text markup.
      * @param ctx - Formatter context containing the cell value.
-     * @returns Checkbox, icon, or text markup for the cell.
+     * @returns Checkbox, check mark, icon, or text markup for the cell.
      */
     format(ctx: FormatterContext): FormatterResult;
+    private hasCheckbox;
+    private checkMark;
 }
 /** Formats date values using {@link formatDate} / {@link Culture.dateFormat}. */
 export declare class DateFormatter implements Formatter {

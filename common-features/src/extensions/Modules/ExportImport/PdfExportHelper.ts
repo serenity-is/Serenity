@@ -109,7 +109,7 @@ export namespace PdfExportHelper {
                         dst.push((el.children[0] as any).value);
                     }
                     else if (el.children.length == 1 &&
-                        el.children[0].classList.contains('.check-box')) {
+                        el.children[0].matches(".check-box, .check-mark")) {
                         dst.push(el.children[0].classList.contains("checked") ? "X" : "")
                     }
                     else {

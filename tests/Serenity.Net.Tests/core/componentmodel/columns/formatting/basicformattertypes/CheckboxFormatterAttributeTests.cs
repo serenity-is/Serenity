@@ -70,6 +70,17 @@ public class CheckboxFormatterAttributeTests
     }
 
     [Fact]
+    public void ShowCheckbox_GetSet_Works()
+    {
+        var attr = new CheckboxFormatterAttribute
+        {
+            ShowCheckbox = true
+        };
+        Assert.True(attr.ShowCheckbox);
+        Assert.Null(new CheckboxFormatterAttribute().ShowCheckbox);
+    }
+
+    [Fact]
     public void ShowHint_GetSet_Works()
     {
         var attr = new CheckboxFormatterAttribute

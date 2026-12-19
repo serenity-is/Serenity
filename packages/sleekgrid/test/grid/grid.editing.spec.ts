@@ -77,6 +77,22 @@ describe("SleekGrid editing", () => {
             grids.pop()?.destroy();
     });
 
+    it("tells which cells can be edited, and renders them again when it changes", () => {
+        const { grid, container } = createGrid([{ value: "a" }, { value: "b" }], { editable: false });
+        grids.push(grid);
+        grid.setColumns([{ id: "value", field: "value", format: ctx => ctx.grid.isCellEditable(ctx.row, ctx.cell) ? "edit" : "view" }]);
+        const cells = () => Array.from(container.querySelectorAll(".slick-cell:not(.sg-fill)")).map(x => x.textContent);
+        expect(cells()).toEqual(["view", "view"]);
+
+        // only the first row has an editor
+        grid.setOptions({ editable: true, editorFactory: { getEditor: (_: any, row: number) => row === 0 ? editor : null } });
+        expect(cells()).toEqual(["edit", "view"]);
+        expect([grid.isCellEditable(0, 0), grid.isCellEditable(1, 0), grid.isCellEditable(0, 5), grid.isCellEditable(-1, 0)]).toEqual([true, false, false, false]);
+
+        grid.setOptions({ editable: false });
+        expect(cells()).toEqual(["view", "view"]);
+    });
+
     it("enters edit mode through setActiveCell and editActiveCell", () => {
         const data = [{ value: "before" }];
         const { grid } = createGrid(data);

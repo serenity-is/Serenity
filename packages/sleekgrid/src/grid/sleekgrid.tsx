@@ -1974,6 +1974,8 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         const fitChange = ("forceFitColumns" in args && !args.forceFitColumns !== !this._options.forceFitColumns) ||
             ("forceFitLimits" in args && args.forceFitLimits !== this._options.forceFitLimits);
         const fitLimitsBefore = this._options.forceFitLimits;
+        const editChange = ("editable" in args && !args.editable !== !this._options.editable) ||
+            ("editorFactory" in args && args.editorFactory !== this._options.editorFactory);
 
         this._options = Object.assign(this._options, args);
         this.validateAndEnforceOptions();
@@ -1988,7 +1990,8 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         // the panes are measured again for the place of the scrollbar, and the rows rendered again for their filler
         if ("endPaneScrollbar" in args || "autoHeight" in args)
             this.updateCanvasWidth(true);
-        if ("fillRows" in args)
+        // the cells may look different when they can be edited, see isCellEditable
+        if ("fillRows" in args || editChange)
             this.invalidateAllRows();
 
         if (fitChange && this._initialized && !(args.columns && !suppressColumnSet))
@@ -4231,6 +4234,16 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
                 sel.removeAllRanges();
             }
         }
+    }
+
+    /**
+     * Whether a cell can be edited now: the grid is `editable`, and there is an editor for the cell, which the editor factory may
+     * only give for some rows. A handler of `onBeforeEditCell` can still cancel it.
+     * @param row - Row index.
+     * @param cell - Visible column index.
+     */
+    isCellEditable(row: number, cell: number): boolean {
+        return !!this._options.editable && row >= 0 && !!this._cols[cell] && this.isCellPotentiallyEditable(row, cell);
     }
 
     private isCellPotentiallyEditable(row: number, cell: number): boolean {

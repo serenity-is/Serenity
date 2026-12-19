@@ -194,6 +194,16 @@ describe("PdfExportHelper", () => {
         expect(opts.body[0][0]).toBe("InputValue");
     });
 
+    it("has an X for the booleans that are true", () => {
+        for (const [css, expected] of [["check-box checked", "X"], ["check-box", ""], ["check-mark checked", "X"], ["check-mark", ""]]) {
+            const span = Object.assign(document.createElement("span"), { className: css });
+            const grid = makeDataGrid();
+            grid.sleekGrid = makeSleekGrid(grid.columns, () => span) as any;
+            PdfExportHelper.exportToPdf({ grid });
+            expect(FakeJsPDF.last.autoTable.mock.calls[0][0].body[0][0]).toBe(expected);
+        }
+    });
+
     it("handles a missing entity list", () => {
         vi.spyOn(corelib, "serviceCall").mockImplementation((opt: any) => {
             opt.onSuccess?.({});

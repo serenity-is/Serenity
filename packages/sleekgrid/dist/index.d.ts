@@ -1720,6 +1720,14 @@ export interface ISleekGrid<TItem = any> extends CellNavigation, EditorHost, Gri
     /** Returns the currently active editor instance, if any. */
     getCellEditor(): Editor;
     /**
+     * Whether a cell can be edited now: the grid is `editable`, and there is an editor for the cell, which the editor factory may
+     * only give for some rows. A handler of `onBeforeEditCell` can still cancel it. A formatter can use it to look different in a
+     * cell that can't be edited.
+     * @param row - Row index.
+     * @param cell - Visible column index.
+     */
+    isCellEditable(row: number, cell: number): boolean;
+    /**
      * Resolves a row/cell coordinate from a mouse or keyboard event.
      * @param e - Native event with target coordinates.
      * @returns Row/cell indexes.
@@ -3758,6 +3766,13 @@ export declare class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
      * Clears any active text selection, handling IE `selection` when present.
      */
     clearTextSelection(): void;
+    /**
+     * Whether a cell can be edited now: the grid is `editable`, and there is an editor for the cell, which the editor factory may
+     * only give for some rows. A handler of `onBeforeEditCell` can still cancel it.
+     * @param row - Row index.
+     * @param cell - Visible column index.
+     */
+    isCellEditable(row: number, cell: number): boolean;
     private isCellPotentiallyEditable;
     private makeActiveCellNormal;
     /**

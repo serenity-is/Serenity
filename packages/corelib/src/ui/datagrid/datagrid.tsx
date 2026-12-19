@@ -1843,6 +1843,9 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
         if (!!this._readonly != !!value) {
             this._readonly = !!value;
             this.updateInterface();
+            // the cells may look different when they can be edited, e.g. the booleans
+            if (this.sleekGrid?.getOptions?.().editable)
+                this.sleekGrid.invalidate();
         }
     }
 

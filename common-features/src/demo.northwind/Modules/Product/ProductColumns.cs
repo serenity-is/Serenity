@@ -8,6 +8,8 @@ public class ProductColumns
     public string? ProductID { get; set; }
     [EditLink, Width(250)]
     public string? ProductName { get; set; }
+    // a check mark would look like something good
+    [CheckboxFormatter(TrueIcon = "fa-ban text-muted", TrueText = "Db.Northwind.Product.Discontinued", FalseIcon = "")]
     [QuickFilter, AlignCenter, HeaderCssClass("align-center")]
     public bool Discontinued { get; set; }
     [EditLink(ItemType = "Demo.Northwind.Supplier"), QuickFilter]

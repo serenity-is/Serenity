@@ -1230,6 +1230,14 @@ input[type=checkbox],
   display: inline-block;
 }
 
+/* a boolean of a cell that can't be edited, see CheckboxFormatter, which is as wide as a check box, also while it is empty */
+.check-mark {
+  display: inline-block;
+  min-width: 1.4em;
+  min-height: 1em;
+  text-align: center;
+}
+
 input[type=radio] {
   border-radius: 50%;
 }
