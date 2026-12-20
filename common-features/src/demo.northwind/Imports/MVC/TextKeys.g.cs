@@ -752,6 +752,16 @@ public static partial class TextKeys
                 public const string TreeGrid = "Navigation.Samples/Grid Display/Tree Grid";
             }
 
+            /// <summary>The text keys under "Navigation.Samples.PageElements".</summary>
+            public static partial class PageElements
+            {
+                /// <summary>Page Elements</summary>
+                public const string TextKey = "Navigation.Samples/Page Elements";
+
+                /// <summary>Components</summary>
+                public const string Components = "Navigation.Samples/Page Elements/Components";
+            }
+
             /// <summary>The text keys under "Navigation.Samples.SleekGrid".</summary>
             public static partial class SleekGrid
             {
@@ -770,8 +780,6 @@ public static partial class TextKeys
 
             /// <summary>All Samples</summary>
             public const string All = "Navigation.Samples/All";
-            /// <summary>Page Elements</summary>
-            public const string PageElements = "Navigation.Samples/Page Elements";
         }
     }
 

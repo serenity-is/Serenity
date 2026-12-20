@@ -2751,8 +2751,10 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
 
         this.startPostProcessingCleanup();
 
-        vpi.virtualHeight = Math.max(this._options.rowHeight * numberOfRows,
-            Math.floor(tempViewportH - (this._bodyScroller ? 0 : this._scrollDims.height)));
+        // the rows fill the viewport at least, except with autoHeight, where the viewport gets the height of the rows, so it would
+        // keep the one it had when there were more of them
+        vpi.virtualHeight = this._options.autoHeight ? this._options.rowHeight * numberOfRows :
+            Math.max(this._options.rowHeight * numberOfRows, Math.floor(tempViewportH - (this._bodyScroller ? 0 : this._scrollDims.height)));
 
         if (this._activeCellNode && this._activeRow > l) {
             this.resetActiveCell();

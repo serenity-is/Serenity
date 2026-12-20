@@ -1,3 +1,13 @@
+## Unreleased
+
+### Features
+- New component gallery in the samples: *Page Elements / Components* shows each page component, e.g. cards, key figures, meters, charts, avatars, comments, client grids and the calendar, as a live example with the code that runs it, ready to copy (Demo.AdvancedSamples).
+- The components of the gallery are found by their names in the search box, e.g. *Ctrl+K, meter*, with the new `ComponentSearchProvider`, which the template registers in `Startup.cs` (Demo.AdvancedSamples, StartSharp).
+
+### Bugfixes
+- Fixed the first hover card on a page that is scrolled down, which opened far from the value it is for (Pro.Extensions).
+- Fixed the grids that are as high as their rows (`autoHeight`), e.g. the lists on a phone, which kept their height when they had fewer rows, e.g. after a search, and left an empty space under them (SleekGrid).
+
 ## 10.18.0 (2026-12-20)
 
 ### Features

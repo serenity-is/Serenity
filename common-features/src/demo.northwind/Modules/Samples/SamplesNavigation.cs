@@ -53,6 +53,8 @@ using Serenity.Demo.Northwind;
     Description = "Put columns under common headers, and keep rows and columns in view.")]
 [assembly: SampleTabs(130, SamplesNavigation.SleekUpdates, "SleekUpdates",
     Description = "Show data that changes all the time, e.g. prices.")]
+[assembly: SampleTabs(200, SamplesNavigation.Components, "Components",
+    Description = "The components that a page is made of, each with an example and its code.")]
 [assembly: SampleTabs(150, SamplesNavigation.Libraries, "Libraries",
     Description = "Use DataTables, or plain Razor pages with Bootstrap, in a Serenity application.")]
 
@@ -79,6 +81,8 @@ public static class SamplesNavigation
     public const string SleekGrid = Root + "/SleekGrid";
     /// <summary>The elements that pages are made of.</summary>
     public const string PageElements = Root + "/Page Elements";
+    /// <summary>The page of the samples for the components of a page.</summary>
+    public const string Components = PageElements + "/Components";
     /// <summary>The page of the samples for the values of a form.</summary>
     public const string Filling = Forms + "/Filling in a Form";
     /// <summary>The page of the samples for the buttons of a dialog.</summary>
