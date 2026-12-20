@@ -99,7 +99,7 @@ public class EmailSenderTests
             sender.Send(message, new EmailSendOptions { Uid = uid });
 
             var file = Assert.Single(System.IO.Directory.GetFiles(System.IO.Path.Combine(root, "App_Data", "Mail"), "*.eml"));
-            Assert.Equal(uid.ToString("N") + "@example.com", MimeMessage.Load(file).MessageId);
+            Assert.Equal(uid.ToString("N") + "@example.com", MimeMessage.Load(file, TestContext.Current.CancellationToken).MessageId);
         }
         finally
         {
