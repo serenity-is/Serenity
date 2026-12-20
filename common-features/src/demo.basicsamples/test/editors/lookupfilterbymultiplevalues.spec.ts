@@ -8,6 +8,7 @@ import initPage, {
     ProduceSeafoodCategoryEditor
 } from "../../Modules/Editors/LookupFilterByMultipleValues/LookupFilterByMultipleValuesPage";
 import { LookupFilterByMultipleForm } from "../../Modules/ServerTypes/Demo";
+import { mockSampleGrid } from "../mock-sample-grid";
 
 beforeAll(() => {
     mockAdmin();
@@ -31,10 +32,13 @@ afterEach(() => {
 });
 
 describe("LookupFilterByMultipleValuesPage", () => {
-    it("initializes the grid page", () => {
-        const spy = vi.spyOn(corelib, "gridPageInit").mockReturnValue({} as any);
+    it("initializes the grid page and opens the first record", () => {
+        const grid = mockSampleGrid();
+        const init = vi.spyOn(corelib, "gridPageInit").mockReturnValue(grid as any);
         initPage();
-        expect(spy).toHaveBeenCalledWith(LookupFilterByMultipleGrid);
+        expect(init).toHaveBeenCalledWith(LookupFilterByMultipleGrid);
+        expect(grid.openDialogsAsPanel).toBe(true);
+        expect(grid.editItem).toHaveBeenCalledWith(1);
     });
 });
 

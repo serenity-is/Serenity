@@ -1,8 +1,11 @@
 import { gridPageInit } from "@serenity-is/corelib";
-import { CustomerDialog, CustomerGrid, CustomerService } from "@serenity-is/demo.northwind";
+import { CustomerDialog, CustomerGrid, CustomerService, openSampleRecord } from "@serenity-is/demo.northwind";
 import { nsDemoBasicSamples } from "../../ServerTypes/Namespaces";
 
-export default () => gridPageInit(SerialAutoNumberGrid);
+export default () => {
+    const grid = gridPageInit(SerialAutoNumberGrid);
+    openSampleRecord(grid, { isNew: true });
+};
 
 /**
  * Subclass of CustomerGrid to override dialog type to SerialAutoNumberDialog
@@ -50,7 +53,14 @@ export class SerialAutoNumberDialog extends CustomerDialog {
                 Prefix: prefix,
                 Length: 5 // we want service to search for and return serials of 5 in length
             }, response => {
+                // the number that the dialog fills in is not a change of the user, so closing the dialog, or leaving the
+                // page, doesn't ask about it
+                const changed = this.getSaveState() != this["loadedState"];
                 this.form.CustomerID.value = response.Serial;
+                if (!changed) {
+                    this["loadedState"] = this.getSaveState();
+                    this.resetUnsavedChanges();
+                }
 
                 // this is to mark numerical part after prefix
                 (this.form.CustomerID.element[0] as any).setSelectionRange(prefix.length, response.Serial.length);

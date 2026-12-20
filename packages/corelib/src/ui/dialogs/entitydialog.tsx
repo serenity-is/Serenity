@@ -1571,7 +1571,8 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
             if (save) {
                 Object.assign(save, { placement: "footer", kind: "primary" } satisfies ToolButton);
                 const guard = !!this.useUnsavedChangesGuard?.();
-                buttons.splice(buttons.indexOf(save), 0, cancelToolButton({
+                // a static panel can't be closed
+                !this.isStaticPanel?.() && buttons.splice(buttons.indexOf(save), 0, cancelToolButton({
                     onClick: () => this.dialogClose("cancel"),
                     visible: () => !this.unsavedGuardShown
                 }));

@@ -35,7 +35,7 @@ describe("InlineImageInGrid", () => {
         expect(grid["getDialogType"]()).toBe(ProductDialog);
         expect(grid["getRowDefinition"]()).toBe(ProductRow);
         expect(grid["getService"]()).toBe(ProductService.baseUrl);
-        expect(grid["getSlickOptions"]().rowHeight).toBe(150);
+        expect(grid["getSlickOptions"]().rowHeight).toBe(135);
         grid.destroy();
     });
 });
@@ -45,6 +45,13 @@ describe("InlineImageFormatter", () => {
         const formatter = new InlineImageFormatter();
         expect(formatter.format(formatterContext({ value: null }))).toBe("");
         expect(formatter.format(formatterContext({ value: "" }))).toBe("");
+    });
+
+    it("shows the illustration of the category for a product without an image", () => {
+        const render = (item: ProductRow) => new InlineImageFormatter().format(formatterContext({ value: null, item }));
+        const img = render({ CategoryID: 8 }) as HTMLImageElement;
+        expect(img.getAttribute("src")).toContain("Serenity.Demo.BasicSamples/images/products/seafood.svg");
+        expect(render({ CategoryID: 99 })).toBe("");
     });
 
     it("renders a link and image for a file value", () => {
@@ -75,16 +82,16 @@ describe("InlineImageFormatter", () => {
     it("adds the referenced field to the column", () => {
         const column: any = {};
         new InlineImageFormatter({ fileProperty: "ProductImage" }).initializeColumn(column);
-        expect(column.referencedFields).toEqual(["ProductImage"]);
+        expect(column.referencedFields).toEqual(["CategoryID", "ProductImage"]);
 
         const existing: any = { referencedFields: ["Other"] };
         new InlineImageFormatter({ fileProperty: "ProductImage" }).initializeColumn(existing);
-        expect(existing.referencedFields).toEqual(["Other", "ProductImage"]);
+        expect(existing.referencedFields).toEqual(["Other", "CategoryID", "ProductImage"]);
     });
 
-    it("does nothing to the column when there is no fileProperty", () => {
+    it("only adds the category to the column when there is no fileProperty", () => {
         const column: any = {};
         new InlineImageFormatter().initializeColumn(column);
-        expect(column.referencedFields).toBeUndefined();
+        expect(column.referencedFields).toEqual(["CategoryID"]);
     });
 });

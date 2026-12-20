@@ -1,16 +1,17 @@
 import { gridPageInit, notifyInfo, notifySuccess, SaveInitiator, SaveResponse } from "@serenity-is/corelib";
-import { CategoryDialog, CategoryGrid, CategoryService } from "@serenity-is/demo.northwind";
+import { CategoryDialog, CategoryGrid, CategoryService, openSampleRecord } from "@serenity-is/demo.northwind";
 import { nsDemoBasicSamples } from "../../ServerTypes/Namespaces";
 import { SampleInfo } from "../../sample-info";
 
 export default () => {
-    gridPageInit(GetInsertedRecordIdGrid);
+    const grid = gridPageInit(GetInsertedRecordIdGrid);
+    openSampleRecord(grid, { isNew: true });
 
     return <SampleInfo>
         <p>You might need to get ID of inserted record from a dialog, show some message,
             or open another dialog for it. onSaveSuccess is a good place for this.</p>
-        <p>Insert a new category and we'll show a message about inserted record.
-            This will do nothing for updates.</p>
+        <p><b>Try it:</b> enter a name for the new category below and save it. A message shows its ID, and nothing is
+            shown when an existing one is saved.</p>
     </SampleInfo>
 }
 

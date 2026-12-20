@@ -3,6 +3,7 @@ import { CategoryDialog, CategoryGrid, CategoryService } from "@serenity-is/demo
 import { EntityDialogWrapper, mockAdmin, mockFetch, mockGridSize, unmockFetch } from "test-utils";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import initPage, { GetInsertedRecordIdDialog, GetInsertedRecordIdGrid } from "../../Modules/Dialogs/GetInsertedRecordId/GetInsertedRecordIdPage";
+import { mockSampleGrid } from "../mock-sample-grid";
 
 beforeAll(() => {
     mockAdmin();
@@ -20,10 +21,13 @@ afterEach(() => {
 });
 
 describe("GetInsertedRecordIdPage", () => {
-    it("initializes the grid page", () => {
-        const spy = vi.spyOn(corelib, "gridPageInit").mockReturnValue({} as any);
+    it("initializes the grid page and opens a new record", () => {
+        const grid = mockSampleGrid();
+        const init = vi.spyOn(corelib, "gridPageInit").mockReturnValue(grid as any);
         initPage();
-        expect(spy).toHaveBeenCalledWith(GetInsertedRecordIdGrid);
+        expect(init).toHaveBeenCalledWith(GetInsertedRecordIdGrid);
+        expect(grid.openDialogsAsPanel).toBe(true);
+        expect(grid.addButtonClick).toHaveBeenCalledOnce();
     });
 });
 

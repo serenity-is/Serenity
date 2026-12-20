@@ -3,6 +3,7 @@ import { SupplierDialog, SupplierGrid } from "@serenity-is/demo.northwind";
 import { EntityDialogWrapper, mockAdmin, mockFetch, mockGridSize, unmockFetch } from "test-utils";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import initPage, { ReadOnlyDialog, ReadOnlyGrid } from "../../Modules/Dialogs/ReadOnlyDialog/ReadOnlyDialogPage";
+import { mockSampleGrid } from "../mock-sample-grid";
 
 beforeAll(() => {
     mockAdmin();
@@ -20,10 +21,13 @@ afterEach(() => {
 });
 
 describe("ReadOnlyDialogPage", () => {
-    it("initializes the grid page", () => {
-        const spy = vi.spyOn(corelib, "gridPageInit").mockReturnValue({} as any);
+    it("initializes the grid page and opens the first record", () => {
+        const grid = mockSampleGrid();
+        const init = vi.spyOn(corelib, "gridPageInit").mockReturnValue(grid as any);
         initPage();
-        expect(spy).toHaveBeenCalledWith(ReadOnlyGrid);
+        expect(init).toHaveBeenCalledWith(ReadOnlyGrid);
+        expect(grid.openDialogsAsPanel).toBe(true);
+        expect(grid.editItem).toHaveBeenCalledWith(1);
     });
 });
 

@@ -1089,6 +1089,28 @@ export declare namespace SalesByCategoryService {
         readonly List: "Northwind/SalesByCategory/List";
     };
 }
+export interface SampleListItem {
+    Title?: string;
+    Topic?: string;
+    Description?: string;
+    Url?: string;
+    Since?: string;
+    IsNew?: boolean;
+    Edition?: string;
+}
+export interface SamplesPageOptions {
+    Samples?: SampleListItem[];
+}
+export declare const SamplesPageTexts: {
+    asKey(): typeof SamplesPageTexts;
+    asTry(): typeof SamplesPageTexts;
+    readonly AddedIn: string;
+    readonly All: string;
+    readonly New: string;
+    readonly NoMatch: string;
+    readonly PageTitle: string;
+    readonly SearchPlaceholder: string;
+};
 export interface ShipperRow {
     ShipperID?: number;
     CompanyName?: string;
@@ -1436,6 +1458,27 @@ export declare class RegionGrid<P = {}> extends EntityGrid<RegionRow, P> {
     protected getRowDefinition(): typeof RegionRow;
     protected getService(): string;
 }
+export interface SampleRecordOptions<TDialog> {
+    /** Opens the dialog of a new record, as the add button of the grid does, instead of the first one. */
+    isNew?: boolean;
+    /** Called after the dialog opens, e.g. to select the tab that the sample is about. Not for the ones the user opens. */
+    onOpen?: (dialog: TDialog) => void;
+}
+/**
+ * Opens a record of the grid of a sample as soon as its page opens, for the samples that are about the dialog of the
+ * records. It is not for use in applications, where the user opens the records.
+ * @param grid - The grid of the page.
+ * @param opt - Options for which record is opened, and what is done with its dialog.
+ */
+export declare function openSampleRecord<TDialog extends BaseDialog<any> = BaseDialog<any>>(grid: EntityGrid<any, any>, opt?: SampleRecordOptions<TDialog>): void;
+/**
+ * Changes the options of a dialog so that the page under it can be used while it is open, e.g. to go to another page
+ * from the menu. Call it from the `getDialogOptions` method of the dialog. It is for a dialog that opens by itself, as
+ * the user didn't ask for it.
+ * @param opt - The options of the dialog.
+ * @returns The same options.
+ */
+export declare function nonModalDialog(opt: DialogOptions): DialogOptions;
 export declare class CountryWithFlagFormatter implements Formatter, LazyLoadInclude {
     static [Symbol.typeInfo]: FormatterTypeInfo<"Serenity.Demo.Northwind.">;
     format(ctx: FormatterContext): FormatterResult;

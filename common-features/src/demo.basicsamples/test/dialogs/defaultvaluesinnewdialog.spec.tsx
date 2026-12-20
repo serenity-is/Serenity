@@ -3,6 +3,7 @@ import { EmployeeRow, OrderDialog, OrderGrid, ProductRow, ShipperRow } from "@se
 import { mockAdmin, mockFetch, mockGridSize, mockRowLookup, unmockFetch } from "test-utils";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import initPage, { DefaultValuesInNewGrid } from "../../Modules/Dialogs/DefaultValuesInNewDialog/DefaultValuesInNewDialogPage";
+import { mockSampleGrid } from "../mock-sample-grid";
 
 beforeAll(() => {
     mockAdmin();
@@ -30,10 +31,13 @@ afterEach(() => {
 });
 
 describe("DefaultValuesInNewDialogPage", () => {
-    it("initializes the grid page", () => {
-        const spy = vi.spyOn(corelib, "gridPageInit").mockReturnValue({} as any);
+    it("initializes the grid page and opens a new record", () => {
+        const grid = mockSampleGrid();
+        const init = vi.spyOn(corelib, "gridPageInit").mockReturnValue(grid as any);
         initPage();
-        expect(spy).toHaveBeenCalledWith(DefaultValuesInNewGrid);
+        expect(init).toHaveBeenCalledWith(DefaultValuesInNewGrid, { titleElement: expect.any(Function) });
+        expect(grid.openDialogsAsPanel).toBe(true);
+        expect(grid.addButtonClick).toHaveBeenCalledOnce();
     });
 });
 
@@ -42,8 +46,9 @@ describe("DefaultValuesInNewGrid", () => {
         const grid = new DefaultValuesInNewGrid({});
         expect(grid instanceof OrderGrid).toBe(true);
         const buttons = grid["getButtons"]();
-        expect(buttons.some((x: any) => x.cssClass == "add-button")).toBe(true);
-        expect(buttons.some((x: any) => x.cssClass == "add-note-button")).toBe(true);
+        for (const title of ["Add Order from the Queen", "Add Order with 5 Chai by Laura"])
+            expect(buttons.find(x => x.title == title)).toMatchObject({ icon: expect.any(String), kind: expect.any(String) });
+        expect(grid.domNode.querySelector(".quick-filter-item")).toBeNull();
         grid.destroy();
     });
 

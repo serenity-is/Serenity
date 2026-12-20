@@ -281,15 +281,24 @@ describe("ProductGrid", () => {
         grid.destroy();
     });
 
-    it("applies the category query string to quick filters", async () => {
+    it("filters by the category of the link, set before the rows are loaded", async () => {
         const grid = await setupGrid();
-        vi.spyOn(corelib, "parseQueryString").mockReturnValue({ cat: "1" } as any);
-        const setValue = vi.spyOn(corelib.EditorUtils, "setValue").mockImplementation(() => { });
-        const filters = grid["getQuickFilters"]();
-        const category = filters.find((x: any) => x.field === ProductRow.Fields.CategoryID);
-        expect(category).toBeTruthy();
-        category.init({ element: { tryGetWidget: () => ({}) } } as any);
-        expect(setValue).toHaveBeenCalled();
+        const filter = {};
+        const find = vi.spyOn(grid as any, "tryFindQuickFilter").mockReturnValue(filter);
+        const calls: string[] = [];
+        const setValue = vi.spyOn(corelib.EditorUtils, "setValue").mockImplementation(() => { calls.push("setValue"); });
+        vi.spyOn(grid.view, "populate").mockImplementation((() => { calls.push("populate"); }) as any);
+        const query = vi.spyOn(corelib, "parseQueryString").mockReturnValue({ cat: "3" } as any);
+        grid["initialPopulate"]();
+        expect(find).toHaveBeenCalledWith(corelib.Widget, "CategoryID");
+        expect(setValue).toHaveBeenCalledWith(filter, "3");
+        expect(calls).toEqual(["setValue", "populate"]);
+
+        // the filter is left alone without a category in the link
+        query.mockReturnValue({});
+        grid["initialPopulate"]();
+        expect(calls).toEqual(["setValue", "populate", "populate"]);
+        vi.restoreAllMocks();
         grid.destroy();
     });
 });

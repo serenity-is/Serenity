@@ -1,8 +1,14 @@
 import { Fluent, PropertyGrid, SaveResponse, TabsExtensions, Validator, getForm, gridPageInit, reloadLookup, toId, validateOptions } from "@serenity-is/corelib";
-import { CustomerForm, CustomerRow, CustomerService, OrderDialog, OrderGrid, OrderRow } from "@serenity-is/demo.northwind";
+import { CustomerForm, CustomerRow, CustomerService, openSampleRecord, OrderDialog, OrderGrid, OrderRow } from "@serenity-is/demo.northwind";
 import { nsDemoBasicSamples } from "../../ServerTypes/Namespaces";
 
-export default () => gridPageInit(OtherFormInTabOneBarGrid);
+export default () => {
+    const grid = gridPageInit(OtherFormInTabOneBarGrid);
+    openSampleRecord(grid, {
+        // the sample is about the second tab
+        onOpen: (dialog: OtherFormOneBarDialog) => TabsExtensions.selectTab(dialog["tabs"], "Customer")
+    });
+};
 
 /**
  * Subclass of OrderGrid to override dialog type to OtherFormInTabOneBarDialog
@@ -15,7 +21,7 @@ export class OtherFormInTabOneBarGrid extends OrderGrid {
 
 /**
  * Our custom order dialog subclass that will have a tab to display and edit selected customer details.
- * With single toolbar for all forms
+ * Saves both forms with the Save button of the dialog
  */
 export class OtherFormOneBarDialog<P = {}> extends OrderDialog<P> {
     static override[Symbol.typeInfo] = this.registerClass(nsDemoBasicSamples);

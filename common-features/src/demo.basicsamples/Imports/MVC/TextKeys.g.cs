@@ -7,6 +7,21 @@ namespace Serenity.Demo.BasicSamples.MVC;
 /// <summary>The local text keys of the project, a constant for each of their segments.</summary>
 public static partial class TextKeys
 {
+    /// <summary>The text keys under "Columns".</summary>
+    public static partial class Columns
+    {
+        /// <summary>The text keys under "Columns.BasicSamples".</summary>
+        public static partial class BasicSamples
+        {
+            /// <summary>The text keys under "Columns.BasicSamples.InlineImageInGrid".</summary>
+            public static partial class InlineImageInGrid
+            {
+                /// <summary>Thumbnail</summary>
+                public const string ProductThumbnail = "Columns.BasicSamples.InlineImageInGrid.ProductThumbnail";
+            }
+        }
+    }
+
     /// <summary>The text keys under "Forms".</summary>
     public static partial class Forms
     {
@@ -82,86 +97,84 @@ public static partial class TextKeys
     /// <summary>The text keys under "Navigation".</summary>
     public static partial class Navigation
     {
-        /// <summary>The text keys under "Navigation.BasicSamples".</summary>
-        public static partial class BasicSamples
+        /// <summary>The text keys under "Navigation.Samples".</summary>
+        public static partial class Samples
         {
-            /// <summary>Basic Samples</summary>
-            public const string TextKey = "Navigation.Basic Samples";
-
-            /// <summary>The text keys under "Navigation.BasicSamples.Dialogs".</summary>
-            public static partial class Dialogs
-            {
-                /// <summary>Dialogs</summary>
-                public const string TextKey = "Navigation.Basic Samples/Dialogs";
-
-                /// <summary>Another Form in a Tab</summary>
-                public const string AnotherFormInATab = "Navigation.Basic Samples/Dialogs/Another Form in a Tab";
-                /// <summary>Automatic Sequential Numbering</summary>
-                public const string AutomaticSequentialNumbering = "Navigation.Basic Samples/Dialogs/Automatic Sequential Numbering";
-                /// <summary>Chart in a Dialog</summary>
-                public const string ChartInADialog = "Navigation.Basic Samples/Dialogs/Chart in a Dialog";
-                /// <summary>Default Values in a New Dialog</summary>
-                public const string DefaultValuesInANewDialog = "Navigation.Basic Samples/Dialogs/Default Values in a New Dialog";
-                /// <summary>Dialog Boxes</summary>
-                public const string DialogBoxes = "Navigation.Basic Samples/Dialogs/Dialog Boxes";
-                /// <summary>Entity Dialog as Panel</summary>
-                public const string EntityDialogAsPanel = "Navigation.Basic Samples/Dialogs/Entity Dialog as Panel";
-                /// <summary>Entity Dialog with Duplicate Action</summary>
-                public const string EntityDialogWithDuplicateAction = "Navigation.Basic Samples/Dialogs/Entity Dialog with Duplicate Action";
-                /// <summary>Get Inserted Record ID</summary>
-                public const string GetInsertedRecordID = "Navigation.Basic Samples/Dialogs/Get Inserted Record ID";
-                /// <summary>Populate Linked Data</summary>
-                public const string PopulateLinkedData = "Navigation.Basic Samples/Dialogs/Populate Linked Data";
-                /// <summary>Read-Only Dialog</summary>
-                public const string ReadOnlyDialog = "Navigation.Basic Samples/Dialogs/Read-Only Dialog";
-                /// <summary>Two Forms, One Toolbar</summary>
-                public const string TwoFormsOneToolbar = "Navigation.Basic Samples/Dialogs/Two Forms, One Toolbar";
-            }
-
-            /// <summary>The text keys under "Navigation.BasicSamples.Editors".</summary>
+            /// <summary>The text keys under "Navigation.Samples.Editors".</summary>
             public static partial class Editors
             {
-                /// <summary>Editors</summary>
-                public const string TextKey = "Navigation.Basic Samples/Editors";
-
                 /// <summary>Customizing Lookup Display Text</summary>
-                public const string CustomizingLookupDisplayText = "Navigation.Basic Samples/Editors/Customizing Lookup Display Text";
+                public const string CustomizingLookupDisplayText = "Navigation.Samples/Editors/Customizing Lookup Display Text";
                 /// <summary>Filtered Lookup in Order Details</summary>
-                public const string FilteredLookupInOrderDetails = "Navigation.Basic Samples/Editors/Filtered Lookup in Order Details";
+                public const string FilteredLookupInOrderDetails = "Navigation.Samples/Editors/Filtered Lookup in Order Details";
                 /// <summary>Filtering a Lookup by Multiple Values</summary>
-                public const string FilteringALookupByMultipleValues = "Navigation.Basic Samples/Editors/Filtering a Lookup by Multiple Values";
+                public const string FilteringALookupByMultipleValues = "Navigation.Samples/Editors/Filtering a Lookup by Multiple Values";
                 /// <summary>Select with Hardcoded Values</summary>
-                public const string SelectWithHardcodedValues = "Navigation.Basic Samples/Editors/Select with Hardcoded Values";
+                public const string SelectWithHardcodedValues = "Navigation.Samples/Editors/Select with Hardcoded Values";
                 /// <summary>Static Text Block</summary>
-                public const string StaticTextBlock = "Navigation.Basic Samples/Editors/Static Text Block";
+                public const string StaticTextBlock = "Navigation.Samples/Editors/Static Text Block";
             }
 
-            /// <summary>The text keys under "Navigation.BasicSamples.Grids".</summary>
-            public static partial class Grids
+            /// <summary>The text keys under "Navigation.Samples.FormsDialogs".</summary>
+            public static partial class FormsDialogs
             {
-                /// <summary>Grids</summary>
-                public const string TextKey = "Navigation.Basic Samples/Grids";
+                /// <summary>Another Form in a Tab</summary>
+                public const string AnotherFormInATab = "Navigation.Samples/Forms & Dialogs/Another Form in a Tab";
+                /// <summary>Automatic Sequential Numbering</summary>
+                public const string AutomaticSequentialNumbering = "Navigation.Samples/Forms & Dialogs/Automatic Sequential Numbering";
+                /// <summary>Chart in a Dialog</summary>
+                public const string ChartInADialog = "Navigation.Samples/Forms & Dialogs/Chart in a Dialog";
+                /// <summary>Default Values in a New Dialog</summary>
+                public const string DefaultValuesInANewDialog = "Navigation.Samples/Forms & Dialogs/Default Values in a New Dialog";
+                /// <summary>Dialog Boxes</summary>
+                public const string DialogBoxes = "Navigation.Samples/Forms & Dialogs/Dialog Boxes";
+                /// <summary>Entity Dialog as Panel</summary>
+                public const string EntityDialogAsPanel = "Navigation.Samples/Forms & Dialogs/Entity Dialog as Panel";
+                /// <summary>Entity Dialog with Duplicate Action</summary>
+                public const string EntityDialogWithDuplicateAction = "Navigation.Samples/Forms & Dialogs/Entity Dialog with Duplicate Action";
+                /// <summary>Get Inserted Record ID</summary>
+                public const string GetInsertedRecordID = "Navigation.Samples/Forms & Dialogs/Get Inserted Record ID";
+                /// <summary>Populate Linked Data</summary>
+                public const string PopulateLinkedData = "Navigation.Samples/Forms & Dialogs/Populate Linked Data";
+                /// <summary>Read-Only Dialog</summary>
+                public const string ReadOnlyDialog = "Navigation.Samples/Forms & Dialogs/Read-Only Dialog";
+                /// <summary>Two Forms, One Save Button</summary>
+                public const string TwoFormsOneSaveButton = "Navigation.Samples/Forms & Dialogs/Two Forms, One Save Button";
+            }
 
-                /// <summary>Custom Links in a Grid</summary>
-                public const string CustomLinksInAGrid = "Navigation.Basic Samples/Grids/Custom Links in a Grid";
+            /// <summary>The text keys under "Navigation.Samples.GridDataActions".</summary>
+            public static partial class GridDataActions
+            {
                 /// <summary>Database View Without an ID</summary>
-                public const string DatabaseViewWithoutAnID = "Navigation.Basic Samples/Grids/Database View Without an ID";
+                public const string DatabaseViewWithoutAnID = "Navigation.Samples/Grid Data & Actions/Database View Without an ID";
                 /// <summary>Enabling Row Selection</summary>
-                public const string EnablingRowSelection = "Navigation.Basic Samples/Grids/Enabling Row Selection";
+                public const string EnablingRowSelection = "Navigation.Samples/Grid Data & Actions/Enabling Row Selection";
                 /// <summary>Grid Filtered by Criteria</summary>
-                public const string GridFilteredByCriteria = "Navigation.Basic Samples/Grids/Grid Filtered by Criteria";
-                /// <summary>Grouping and Summaries in a Grid</summary>
-                public const string GroupingAndSummariesInAGrid = "Navigation.Basic Samples/Grids/Grouping and Summaries in a Grid";
+                public const string GridFilteredByCriteria = "Navigation.Samples/Grid Data & Actions/Grid Filtered by Criteria";
                 /// <summary>Initial Values for Quick Filters</summary>
-                public const string InitialValuesForQuickFilters = "Navigation.Basic Samples/Grids/Initial Values for Quick Filters";
+                public const string InitialValuesForQuickFilters = "Navigation.Samples/Grid Data & Actions/Initial Values for Quick Filters";
                 /// <summary>Inline Action Buttons</summary>
-                public const string InlineActionButtons = "Navigation.Basic Samples/Grids/Inline Action Buttons";
+                public const string InlineActionButtons = "Navigation.Samples/Grid Data & Actions/Inline Action Buttons";
+            }
+
+            /// <summary>The text keys under "Navigation.Samples.GridDisplay".</summary>
+            public static partial class GridDisplay
+            {
+                /// <summary>Custom Links in a Grid</summary>
+                public const string CustomLinksInAGrid = "Navigation.Samples/Grid Display/Custom Links in a Grid";
+                /// <summary>Grouping and Summaries in a Grid</summary>
+                public const string GroupingAndSummariesInAGrid = "Navigation.Samples/Grid Display/Grouping and Summaries in a Grid";
                 /// <summary>Inline Images in a Grid</summary>
-                public const string InlineImagesInAGrid = "Navigation.Basic Samples/Grids/Inline Images in a Grid";
+                public const string InlineImagesInAGrid = "Navigation.Samples/Grid Display/Inline Images in a Grid";
                 /// <summary>Multiline Column Headers</summary>
-                public const string MultilineColumnHeaders = "Navigation.Basic Samples/Grids/Multiline Column Headers";
+                public const string MultilineColumnHeaders = "Navigation.Samples/Grid Display/Multiline Column Headers";
+            }
+
+            /// <summary>The text keys under "Navigation.Samples.PageElements".</summary>
+            public static partial class PageElements
+            {
                 /// <summary>Removing the Add Button</summary>
-                public const string RemovingTheAddButton = "Navigation.Basic Samples/Grids/Removing the Add Button";
+                public const string RemovingTheAddButton = "Navigation.Samples/Page Elements/Removing the Add Button";
             }
         }
     }

@@ -1,10 +1,16 @@
 import { Criteria, EntityGrid, ListRequest, Lookup, LookupEditorBase, LookupEditorOptions, gridPageInit } from "@serenity-is/corelib";
-import { CategoryRow, ProductColumns, ProductDialog, ProductRow, ProductService } from "@serenity-is/demo.northwind";
+import { CategoryRow, openSampleRecord, ProductColumns, ProductDialog, ProductRow, ProductService } from "@serenity-is/demo.northwind";
 import { LookupFilterByMultipleForm } from "../../ServerTypes/Demo";
 import { nsDemoBasicSamples } from "../../ServerTypes/Namespaces";
 import "./LookupFilterByMultipleValuesPage.css";
 
-export default () => gridPageInit(LookupFilterByMultipleGrid);
+export default () => {
+    const grid = gridPageInit(LookupFilterByMultipleGrid);
+    openSampleRecord(grid, {
+        // shows the items of the category editor
+        onOpen: (dialog: LookupFilterByMultipleDialog) => new LookupFilterByMultipleForm(dialog).CategoryID.openDropdown()
+    });
+};
 
 /**
  * Subclass of ProductGrid to override dialog type to CloneableEntityDialog

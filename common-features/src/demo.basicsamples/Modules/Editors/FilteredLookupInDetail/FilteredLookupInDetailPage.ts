@@ -1,10 +1,16 @@
 import { EntityDialog, Widget, gridPageInit, toId } from "@serenity-is/corelib";
-import { OrderDetailDialog, OrderDetailsEditor, OrderGrid, OrderRow, OrderService, ProductRow } from "@serenity-is/demo.northwind";
+import { nonModalDialog, openSampleRecord, OrderDetailDialog, OrderDetailsEditor, OrderGrid, OrderRow, OrderService, ProductRow } from "@serenity-is/demo.northwind";
 import { FilteredLookupInDetailForm } from "../../ServerTypes/Demo";
 import { nsDemoBasicSamples } from "../../ServerTypes/Namespaces";
 import "./FilteredLookupInDetailPage.css";
 
-export default () => gridPageInit(FilteredLookupInDetailGrid);
+export default () => {
+    const grid = gridPageInit(FilteredLookupInDetailGrid);
+    openSampleRecord(grid, {
+        // selects a category and adds a detail, as the user would do
+        onOpen: (dialog: FilteredLookupInDetailDialog) => dialog.addDetailOfCategory("8")
+    });
+};
 
 /**
  * Subclass of OrderGrid to override dialog type to FilteredLookupInDetailDialog
@@ -49,6 +55,17 @@ export class FilteredLookupOrderDetailDialog extends OrderDetailDialog {
     }
 
     declare public categoryID: number;
+
+    /** Shows the products of the category right away for a new detail */
+    protected override onDialogOpen() {
+        super.onDialogOpen();
+        this.isNew() && this.form.ProductID.openDropdown();
+    }
+
+    /** This dialog opens by itself in this sample, so it lets the page under it be used */
+    protected override getDialogOptions() {
+        return nonModalDialog(super.getDialogOptions());
+    }
 }
 
 /**
@@ -93,5 +110,12 @@ export class FilteredLookupInDetailDialog<P = {}> extends EntityDialog<OrderRow,
         this.form.CategoryID.change(e => {
             this.form.DetailList.categoryID = toId(this.form.CategoryID.value);
         });
+    }
+
+    /** Selects a category and opens the dialog of a new detail, whose product editor has only the ones in the category */
+    addDetailOfCategory(categoryID: string) {
+        this.form.CategoryID.value = categoryID;
+        this.form.DetailList.categoryID = toId(categoryID);
+        this.form.DetailList["addButtonClick"]();
     }
 }

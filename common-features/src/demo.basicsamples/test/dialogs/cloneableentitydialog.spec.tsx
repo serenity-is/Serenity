@@ -3,6 +3,7 @@ import { ProductColumns, ProductRow, ProductService } from "@serenity-is/demo.no
 import { EntityDialogWrapper, mockAdmin, mockFetch, mockGridSize, unmockFetch } from "test-utils";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import initPage, { CloneableEntityDialog, CloneableEntityGrid } from "../../Modules/Dialogs/CloneableEntityDialog/CloneableEntityDialogPage";
+import { mockSampleGrid } from "../mock-sample-grid";
 
 beforeAll(() => {
     mockAdmin();
@@ -20,10 +21,13 @@ afterEach(() => {
 });
 
 describe("CloneableEntityDialogPage", () => {
-    it("initializes the grid page", () => {
-        const spy = vi.spyOn(corelib, "gridPageInit").mockReturnValue({} as any);
+    it("initializes the grid page and opens the first record", () => {
+        const grid = mockSampleGrid();
+        const init = vi.spyOn(corelib, "gridPageInit").mockReturnValue(grid as any);
         initPage();
-        expect(spy).toHaveBeenCalledWith(CloneableEntityGrid);
+        expect(init).toHaveBeenCalledWith(CloneableEntityGrid);
+        expect(grid.openDialogsAsPanel).toBe(true);
+        expect(grid.editItem).toHaveBeenCalledWith(1);
     });
 });
 
@@ -77,6 +81,19 @@ describe("CloneableEntityDialog", () => {
         expect(wrapper.actual["toolbar"].isActionHidden("clone")).toBe(false);
         expect(wrapper.actual["cloneButton"].getNode().hidden).toBe(false);
         wrapper.actual.destroy();
+    });
+
+    it("has the clone button out of the actions menu", async () => {
+        corelib.EntityDialog.defaultOptions.buttonPlacement = true;
+        try {
+            const dialog = (await new EntityDialogWrapper(new CloneableEntityDialog()).initAsync()).actual;
+            expect(dialog["getToolbarButtons"]().find(x => x.action === "clone").inActionsMenu).toBe(false);
+            expect(dialog["cloneButton"].getNode().closest(".actions-menu-button")).toBeNull();
+            dialog.destroy();
+        }
+        finally {
+            corelib.EntityDialog.defaultOptions.buttonPlacement = null;
+        }
     });
 
     it("hides the clone button in new mode", () => {

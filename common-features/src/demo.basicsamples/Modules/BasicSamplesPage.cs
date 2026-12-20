@@ -36,7 +36,7 @@ public partial class BasicSamplesPage : Controller
 
     public ActionResult DialogBoxes()
     {
-        return this.PanelPage(ESM.DialogBoxesPage, "Dialog Box Types");
+        return this.PanelPage(ESM.DialogBoxesPage, "Dialog Boxes");
     }
 
     [PageAuthorize(Northwind.PermissionKeys.General)]
@@ -45,11 +45,14 @@ public partial class BasicSamplesPage : Controller
         return View(MVC.Views.Grids.EnablingRowSelection.Index);
     }
 
+    // the navigation link has no ID, so the menu shows this page as the active one for all orders
     [Route("{orderID?}")]
     [PageAuthorize(Northwind.PermissionKeys.General)]
-    public ActionResult EntityDialogAsPanel(int? orderID)
+    public ActionResult EntityDialogAsPanel(string orderID = "11077")
     {
-        return this.PanelPage(ESM.EntityDialogAsPanelPage, "Entity Dialog as Panel", options: orderID);
+        // an address that ends with "new" is for a new order
+        return this.PanelPage(ESM.EntityDialogAsPanelPage, "Entity Dialog as Panel",
+            options: int.TryParse(orderID, CultureInfo.InvariantCulture, out var id) ? id : null);
     }
 
     [PageAuthorize(Northwind.PermissionKeys.General)]
@@ -61,7 +64,7 @@ public partial class BasicSamplesPage : Controller
     [PageAuthorize(Northwind.PermissionKeys.General)]
     public ActionResult GetInsertedRecordId()
     {
-        return this.GridPage(ESM.GetInsertedRecordIdPage, "Get Inserted Record Id From Dialog");
+        return this.GridPage(ESM.GetInsertedRecordIdPage, "Get Inserted Record ID");
     }
 
     [PageAuthorize(Northwind.PermissionKeys.General)]

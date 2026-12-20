@@ -29,6 +29,9 @@ function setupDom() {
     creating.id = "CreatingOnInput";
     creating.innerHTML = "<input />";
     document.body.append(creating);
+    const inDialog = document.createElement("div");
+    inDialog.id = "InDialog";
+    document.body.append(inDialog);
 }
 
 describe("SelectWithHardcodedValuesPage", () => {
@@ -59,7 +62,7 @@ describe("HardcodedValuesDialog", () => {
         expect(wrapper.actual instanceof PropertyDialog).toBe(true);
         expect(wrapper.actual["getFormKey"]()).toBe(HardcodedValuesForm.formKey);
         expect(wrapper.actual["dialogTitle"]).toBe("Please select some value");
-        expect(wrapper.actual["getDialogOptions"]().modal).toBe(false);
+        expect(wrapper.actual["isStaticPanel"]()).toBe(true);
         wrapper.actual.destroy();
     });
 

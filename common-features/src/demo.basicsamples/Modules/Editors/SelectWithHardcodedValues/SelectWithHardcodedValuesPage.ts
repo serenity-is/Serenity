@@ -1,9 +1,12 @@
-import { ComboboxEditor, EditorProps, PropertyDialog, WidgetProps, notifySuccess } from "@serenity-is/corelib";
+import { Attributes, ComboboxEditor, EditorProps, PropertyDialog, WidgetProps, notifySuccess } from "@serenity-is/corelib";
 import { HardcodedValuesForm } from "../../ServerTypes/Demo";
 import { nsDemoBasicSamples } from "../../ServerTypes/Namespaces";
 
 export default async function pageInit() {
-    const dlg = await new HardcodedValuesDialog({}).initAsync();
+    const dlg = await new HardcodedValuesDialog({
+        // the panel hides the other contents of its container, so it has one of its own
+        element: el => document.querySelector("#InDialog").append(el)
+    }).initAsync();
     dlg.dialogOpen();
     dlg.element.findFirst('.field.SomeValue .editor').tryGetWidget(ComboboxEditor)?.openDropdown();
 
@@ -49,7 +52,7 @@ export class HardcodedValuesEditor<P = {}> extends ComboboxEditor<P, any> {
 }
 
 export class HardcodedValuesDialog<P = {}> extends PropertyDialog<any, P> {
-    static override[Symbol.typeInfo] = this.registerClass(nsDemoBasicSamples);
+    static override[Symbol.typeInfo] = this.registerClass(nsDemoBasicSamples, [Attributes.staticPanel]);
 
     protected override getFormKey() { return HardcodedValuesForm.formKey; }
 
@@ -67,11 +70,5 @@ export class HardcodedValuesDialog<P = {}> extends PropertyDialog<any, P> {
         this.form.SomeValue.changeSelect2(() => {
             notifySuccess("You selected item with key: " + this.form.SomeValue.value);
         });
-    }
-
-    protected override getDialogOptions() {
-        const opt = super.getDialogOptions();
-        opt.modal = false;
-        return opt;
     }
 }

@@ -1,8 +1,11 @@
 import { EditorUtils, ToolButton, gridPageInit, CommonActionKeys } from "@serenity-is/corelib";
-import { SupplierDialog, SupplierGrid } from "@serenity-is/demo.northwind";
+import { openSampleRecord, SupplierDialog, SupplierGrid } from "@serenity-is/demo.northwind";
 import { nsDemoBasicSamples } from "../../ServerTypes/Namespaces";
 
-export default () => gridPageInit(ReadOnlyGrid);
+export default () => {
+    const grid = gridPageInit(ReadOnlyGrid);
+    openSampleRecord(grid);
+};
 
 /**
  * A readonly grid that launches ReadOnlyDialog

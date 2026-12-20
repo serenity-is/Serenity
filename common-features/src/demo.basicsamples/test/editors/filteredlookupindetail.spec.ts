@@ -9,6 +9,7 @@ import initPage, {
     FilteredLookupOrderDetailDialog
 } from "../../Modules/Editors/FilteredLookupInDetail/FilteredLookupInDetailPage";
 import { FilteredLookupInDetailForm } from "../../Modules/ServerTypes/Demo";
+import { mockSampleGrid } from "../mock-sample-grid";
 
 beforeAll(() => {
     mockAdmin();
@@ -26,10 +27,13 @@ afterEach(() => {
 });
 
 describe("FilteredLookupInDetailPage", () => {
-    it("initializes the grid page", () => {
-        const spy = vi.spyOn(corelib, "gridPageInit").mockReturnValue({} as any);
+    it("initializes the grid page and opens the first record", () => {
+        const grid = mockSampleGrid();
+        const init = vi.spyOn(corelib, "gridPageInit").mockReturnValue(grid as any);
         initPage();
-        expect(spy).toHaveBeenCalledWith(FilteredLookupInDetailGrid);
+        expect(init).toHaveBeenCalledWith(FilteredLookupInDetailGrid);
+        expect(grid.openDialogsAsPanel).toBe(true);
+        expect(grid.editItem).toHaveBeenCalledWith(1);
     });
 });
 

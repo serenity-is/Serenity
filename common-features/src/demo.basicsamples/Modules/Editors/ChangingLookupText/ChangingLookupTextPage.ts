@@ -1,4 +1,4 @@
-import { ComboboxEditor, Lookup, LookupEditorBase, LookupEditorOptions, formatNumber, toId, tryGetWidget, CommonActionKeys } from "@serenity-is/corelib";
+import { Attributes, ComboboxEditor, Lookup, LookupEditorBase, LookupEditorOptions, formatNumber, toId, tryGetWidget, CommonActionKeys } from "@serenity-is/corelib";
 import { OrderDetailRow, ProductRow } from "@serenity-is/demo.northwind";
 import { GridEditorDialog } from "@serenity-is/extensions";
 import { ChangingLookupTextForm } from "../../ServerTypes/Demo";
@@ -31,7 +31,7 @@ export class ChangingLookupTextEditor extends LookupEditorBase<LookupEditorOptio
 }
 
 export class ChangingLookupTextDialog<P = {}> extends GridEditorDialog<OrderDetailRow, P> {
-    static override[Symbol.typeInfo] = this.registerClass(nsDemoBasicSamples);
+    static override[Symbol.typeInfo] = this.registerClass(nsDemoBasicSamples, [Attributes.staticPanel]);
 
     protected override getFormKey() { return ChangingLookupTextForm.formKey; }
     protected override getLocalTextPrefix() { return OrderDetailRow.localTextPrefix; }
@@ -61,11 +61,8 @@ export class ChangingLookupTextDialog<P = {}> extends GridEditorDialog<OrderDeta
         });
     }
 
-    protected override getDialogOptions() {
-        const opt = super.getDialogOptions();
-        opt.modal = false;
-        return opt;
-    }
+    // the form is only for trying the editor, so leaving the page doesn't ask about the changes in it
+    protected override useUnsavedChangesGuard() { return false; }
 
     protected override updateInterface() {
         super.updateInterface();

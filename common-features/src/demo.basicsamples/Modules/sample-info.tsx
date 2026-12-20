@@ -5,11 +5,12 @@ export function SampleInfo(props: {
 }): any {
     const samplePagePath = getSamplePagePath();
     const samplePageFile = (samplePagePath?.split('/').pop() ?? "UnknownPage");
-    // a grid that gridPageInit created may have put its title in the header of the page, which stays the heading
+    // a grid that gridPageInit created may have put its title, e.g. Orders, in the header of the page, where the name of the
+    // sample takes its place
     const pageHeader = document.querySelector("section.content > .s-page-header");
-    const title = pageHeader ? null : (props.contentTitle ?? document.title?.split(' - ').slice(0, -1).join(' - '));
+    const title = props.contentTitle ?? document.title?.split(' - ').slice(0, -1).join(' - ');
     const markup = (<>
-        {title && <section class="content-header">
+        {title && !pageHeader && <section class="content-header">
             <h1>{title}</h1>
         </section>}
         <div class="alert alert-info alert-dismissible s-sample-info">
@@ -26,8 +27,12 @@ export function SampleInfo(props: {
         </div>
     </>);
 
-    if (pageHeader)
+    if (pageHeader) {
+        const heading = pageHeader.querySelector("[role=heading], h1");
+        if (title && heading)
+            heading.textContent = title;
         pageHeader.after(markup);
+    }
     else
         document.querySelector("section.content")?.prepend(markup);
     return markup;

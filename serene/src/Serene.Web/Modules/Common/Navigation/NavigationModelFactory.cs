@@ -60,23 +60,40 @@ public class NavigationModelFactory(
     private void CalcActivePath(NavigationModel model)
     {
         var currentUrl = httpContextAccessor.HttpContext?.Request.GetEncodedPathAndQuery();
-        if (currentUrl == null)
-        {
-            model.ActiveItem = null;
-            return;
-        }
+        model.ActiveItem = currentUrl == null ? null : FindActiveItem(model.Items, currentUrl, ToAbsolute);
+    }
+
+    /// <summary>
+    /// Finds the link of the page with an address, or else the one of the page that the address is a part of, e.g. the link
+    /// "/Northwind/Order" for one of its records, "/Northwind/Order/11077".
+    /// </summary>
+    /// <param name="items">The navigation items</param>
+    /// <param name="currentUrl">The path and the query of the page</param>
+    /// <param name="toAbsolute">Converts an address like "~/Northwind/Order" to an absolute path</param>
+    public static NavigationItem? FindActiveItem(IEnumerable<NavigationItem> items, string currentUrl, Func<string?, string?> toAbsolute)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(currentUrl);
+        ArgumentNullException.ThrowIfNull(toAbsolute);
 
         string? bestMatch = null;
         int bestMatchLength = 0;
         NavigationItem? bestLink = null;
 
-        foreach (var item in model.Items)
-            SearchActivePath(item, currentUrl, ref bestMatch, ref bestMatchLength, ref bestLink);
+        foreach (var item in items)
+            SearchActivePath(item, currentUrl, toAbsolute, ref bestMatch, ref bestMatchLength, ref bestLink);
 
-        model.ActiveItem = bestLink;
+        if (bestLink != null)
+            return bestLink;
+
+        var currentPath = NormalizeUrl(currentUrl.Split('?')[0])!;
+        foreach (var item in items)
+            SearchParentPath(item, currentPath, toAbsolute, ref bestMatchLength, ref bestLink);
+
+        return bestLink;
     }
 
-    private void SearchActivePath(NavigationItem link, string currentUrl,
+    private static void SearchActivePath(NavigationItem link, string currentUrl, Func<string?, string?> toAbsolute,
         ref string? bestMatch, ref int bestMatchLength, ref NavigationItem? bestLink)
     {
         ArgumentNullException.ThrowIfNull(link);
@@ -85,7 +102,7 @@ public class NavigationModelFactory(
 
         if (url != null)
         {
-            url = ToAbsolute(url);
+            url = toAbsolute(url);
             url = NormalizeUrl(url);
             if (url!.StartsWith(currentUrl, StringComparison.OrdinalIgnoreCase) &&
                 string.Compare(NormalizeUrl(url.Split('?')[0]),
@@ -101,6 +118,23 @@ public class NavigationModelFactory(
         }
 
         foreach (var child in link.Children)
-            SearchActivePath(child, currentUrl, ref bestMatch, ref bestMatchLength, ref bestLink);
+            SearchActivePath(child, currentUrl, toAbsolute, ref bestMatch, ref bestMatchLength, ref bestLink);
+    }
+
+    private static void SearchParentPath(NavigationItem link, string currentPath, Func<string?, string?> toAbsolute,
+        ref int bestMatchLength, ref NavigationItem? bestLink)
+    {
+        // the longest link without a query whose path the page is under, but not the home page, which all pages are under
+        var url = NormalizeUrl(toAbsolute(link.Url));
+        if (url != null && url.Contains('/', StringComparison.Ordinal) && !url.Contains('?', StringComparison.Ordinal) &&
+            url != NormalizeUrl(toAbsolute("~/")) && url.Length > bestMatchLength &&
+            currentPath.StartsWith(url, StringComparison.OrdinalIgnoreCase))
+        {
+            bestMatchLength = url.Length;
+            bestLink = link;
+        }
+
+        foreach (var child in link.Children)
+            SearchParentPath(child, currentPath, toAbsolute, ref bestMatchLength, ref bestLink);
     }
 }

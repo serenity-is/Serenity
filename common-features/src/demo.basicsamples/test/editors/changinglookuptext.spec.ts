@@ -66,7 +66,7 @@ describe("ChangingLookupTextDialog", () => {
         expect(wrapper.actual instanceof GridEditorDialog).toBe(true);
         expect(wrapper.actual["getFormKey"]()).toBe(ChangingLookupTextForm.formKey);
         expect(wrapper.actual["getLocalTextPrefix"]()).toBe(OrderDetailRow.localTextPrefix);
-        expect(wrapper.actual["getDialogOptions"]().modal).toBe(false);
+        expect(wrapper.actual["isStaticPanel"]()).toBe(true);
         wrapper.actual.destroy();
     });
 

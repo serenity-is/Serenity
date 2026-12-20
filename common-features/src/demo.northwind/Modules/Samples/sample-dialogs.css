@@ -1,0 +1,59 @@
+/* A dialog that opens as a panel hides the other contents of the page. The name of a sample and the text that explains it
+   stay, so that they can be read along with the dialog. */
+section.content:has(> .s-sample-info) > .content-header[data-hiddenby] {
+    display: block !important;
+}
+
+section.content:has(> .s-sample-info) > .content-header.s-page-header[data-hiddenby] {
+    display: flex !important;
+}
+
+section.content > .s-sample-info[data-hiddenby] {
+    display: block !important;
+}
+
+/* the buttons of the list, e.g. the one that adds a record, go with it */
+.s-page-header[data-hiddenby] > .s-page-actions {
+    display: none;
+}
+
+/* the heading of the page is the name of the sample */
+section.content:has(> .s-sample-info) > .s-Panel > .panel-titlebar > .panel-titlebar-text.panel-titlebar-text.panel-titlebar-text {
+    font-size: 1.25rem;
+}
+
+/* A dialog that lets the page under it be used, see nonModalDialog */
+.modal.s-non-modal {
+    pointer-events: none;
+    --s-sample-dialog-shift: calc(var(--s-sample-dialog-step, 0) * 2rem);
+}
+
+/* the ones that are open at the same time are stacked, see getFreeStep */
+.modal.s-non-modal-step-1 { --s-sample-dialog-step: 1; }
+.modal.s-non-modal-step-2 { --s-sample-dialog-step: 2; }
+.modal.s-non-modal-step-3 { --s-sample-dialog-step: 3; }
+.modal.s-non-modal-step-4 { --s-sample-dialog-step: 4; }
+
+/* right under the text that explains the sample, so that it can be read along with the dialog, see placeUnderSampleInfo. Its
+   contents scroll when there is not enough room for them. */
+@media (min-width: 992px) {
+    .modal.s-non-modal > .modal-dialog:not(.modal-fullscreen, .dragged) {
+        align-items: flex-start;
+        min-height: 0;
+        margin-block: calc(var(--s-sample-dialog-top, 2rem) + var(--s-sample-dialog-shift)) 0;
+        margin-inline-end: calc(2.5rem + var(--s-sample-dialog-shift));
+    }
+
+    .modal.s-non-modal > .modal-dialog:not(.modal-fullscreen, .dragged) > .modal-content {
+        max-height: max(20rem, calc(100vh - var(--s-sample-dialog-top, 2rem) - var(--s-sample-dialog-shift) - 1rem));
+    }
+
+    .modal.s-non-modal > .modal-dialog:not(.modal-fullscreen, .dragged) > .modal-content > .modal-body {
+        overflow-y: auto;
+    }
+}
+
+body:has(> .modal.s-non-modal.show):not(:has(> .modal.show:not(.s-non-modal))) {
+    overflow: auto !important;
+    padding-right: 0 !important;
+}

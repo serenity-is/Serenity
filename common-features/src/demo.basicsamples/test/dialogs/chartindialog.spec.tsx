@@ -34,15 +34,16 @@ afterEach(() => {
 });
 
 describe("ChartInDialogPage", () => {
-    it("renders the launch button and opens the dialog on click", () => {
+    it("opens the dialog, and again with the launch button", () => {
         const panel = document.body.appendChild(document.createElement("div"));
         panel.id = "PanelDiv";
         const open = vi.spyOn(ChartInDialog.prototype, "dialogOpen").mockImplementation((() => ({})) as any);
         initPage();
         const button = panel.querySelector("button");
         expect(button).toBeTruthy();
+        expect(open).toHaveBeenCalledTimes(1);
         button.click();
-        expect(open).toHaveBeenCalled();
+        expect(open).toHaveBeenCalledTimes(2);
     });
 });
 
@@ -52,7 +53,8 @@ describe("ChartInDialog", () => {
         const opt = dialog["getDialogOptions"]();
         expect(opt.title).toBe("Orders by Shipper");
         expect(opt.modal).toBe(false);
-        expect(opt.backdrop).toBe(true);
+        expect(opt.dialogClass).toContain("s-non-modal");
+        expect(opt.providerOptions("bsmodal", opt)).toMatchObject({ backdrop: false, focus: false });
         dialog.destroy();
     });
 

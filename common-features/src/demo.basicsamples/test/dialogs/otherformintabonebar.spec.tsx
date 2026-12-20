@@ -3,6 +3,7 @@ import { CustomerRow, CustomerService, OrderDialog, OrderGrid } from "@serenity-
 import { EntityDialogWrapper, mockAdmin, mockFetch, mockGridSize, mockRowLookup, unmockFetch, waitForAjaxRequests } from "test-utils";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import initPage, { OtherFormInTabOneBarGrid, OtherFormOneBarDialog } from "../../Modules/Dialogs/OtherFormInTabOneBar/OtherFormInTabOneBarPage";
+import { mockSampleGrid } from "../mock-sample-grid";
 
 beforeAll(() => {
     mockAdmin();
@@ -39,10 +40,13 @@ function mockRetrieve() {
 }
 
 describe("OtherFormInTabOneBarPage", () => {
-    it("initializes the grid page", () => {
-        const spy = vi.spyOn(corelib, "gridPageInit").mockReturnValue({} as any);
+    it("initializes the grid page and opens the first record", () => {
+        const grid = mockSampleGrid();
+        const init = vi.spyOn(corelib, "gridPageInit").mockReturnValue(grid as any);
         initPage();
-        expect(spy).toHaveBeenCalledWith(OtherFormInTabOneBarGrid);
+        expect(init).toHaveBeenCalledWith(OtherFormInTabOneBarGrid);
+        expect(grid.openDialogsAsPanel).toBe(true);
+        expect(grid.editItem).toHaveBeenCalledWith(1);
     });
 });
 

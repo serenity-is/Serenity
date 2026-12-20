@@ -1,8 +1,14 @@
 import { EntityDialogTexts, Fluent, PropertyGrid, TabsExtensions, Toolbar, Validator, getForm, gridPageInit, notifySuccess, reloadLookup, toId, validateOptions } from "@serenity-is/corelib";
-import { CustomerForm, CustomerRow, CustomerService, OrderDialog, OrderGrid, OrderRow } from "@serenity-is/demo.northwind";
+import { CustomerForm, CustomerRow, CustomerService, openSampleRecord, OrderDialog, OrderGrid, OrderRow } from "@serenity-is/demo.northwind";
 import { nsDemoBasicSamples } from "../../ServerTypes/Namespaces";
 
-export default () => gridPageInit(OtherFormInTabGrid);
+export default () => {
+    const grid = gridPageInit(OtherFormInTabGrid);
+    openSampleRecord(grid, {
+        // the sample is about the second tab
+        onOpen: (dialog: OtherFormInTabDialog) => TabsExtensions.selectTab(dialog["tabs"], "Customer")
+    });
+};
 
 /**
  * Subclass of OrderGrid to override dialog type to OtherFormInTabDialog

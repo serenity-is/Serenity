@@ -1,4 +1,5 @@
 import { Attributes, BaseDialog } from "@serenity-is/corelib";
+import { nonModalDialog } from "@serenity-is/demo.northwind";
 import { BarController, BarElement, CategoryScale, Chart, Legend, LinearScale } from "chart.js";
 import { SampleInfo } from "../../sample-info";
 import { BasicSamplesService } from "../../ServerTypes/Demo";
@@ -17,9 +18,11 @@ export default () => {
     document.getElementById("PanelDiv").append(
         <button class="btn btn-block btn-primary" onClick={buttonClick}>Launch Dialog</button>);
 
+    buttonClick();
+
     return <SampleInfo sources={[".css"]}>
         <p>This sample demonstrates showing a resizable chart in a dialog. Chart data is populated from Northwind Orders with a service call.</p>
-        <p>Click button below to launch the dialog.</p>
+        <p>You can drag, resize and maximize it, and go on using the page under it. Click the button below to open more of them.</p>
     </SampleInfo>
 }
 
@@ -53,9 +56,7 @@ export class ChartInDialog<P = {}> extends BaseDialog<P> {
     protected override getDialogOptions() {
         const opt = super.getDialogOptions();
         opt.title = 'Orders by Shipper';
-        opt.modal = false;
-        opt.backdrop = true;
-        return opt;
+        return nonModalDialog(opt);
     }
 
     protected override initDialog() {

@@ -3,3 +3,4 @@
     Layout = "_Layout";
 }
 @Html.Stylesheet(ESM.BasicSamplesLayout)
+<script type="module" src="@Html.ResolveWithHash(ESM.BasicSamplesLayout)" nonce="@Html.CspNonce()"></script>

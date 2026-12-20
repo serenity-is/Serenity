@@ -76,6 +76,19 @@ describe("EntityDialogAsPanel", () => {
         dialog.destroy();
     });
 
+    it("has its save button in its own toolbar, as it has no footer", async () => {
+        corelib.EntityDialog.defaultOptions.buttonPlacement = true;
+        try {
+            const dialog = await new EntityDialogAsPanel({}).initAsync();
+            expect(dialog["footerTools"]).toBeUndefined();
+            expect(dialog["toolbar"].domNode.querySelector(".save-and-close-button")).not.toBeNull();
+            dialog.destroy();
+        }
+        finally {
+            corelib.EntityDialog.defaultOptions.buttonPlacement = null;
+        }
+    });
+
     it("shows the save success message on save success", () => {
         const dialog = new EntityDialogAsPanel({});
         const show = vi.spyOn(dialog as any, "showSaveSuccessMessage").mockImplementation((() => ({})) as any);

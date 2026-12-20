@@ -35,4 +35,17 @@ describe("RowSelectionGrid", () => {
         expect(grid["getService"]()).toBe(SupplierService.baseUrl);
         grid.destroy();
     });
+
+    it("selects the first row when the rows are loaded, and leaves the selection alone after that", async () => {
+        const grid = await new RowSelectionGrid({}).initAsync();
+        expect(grid.sleekGrid.getSelectedRows()).toEqual([]);
+        grid.view.setItems([{ SupplierID: 18 }, { SupplierID: 16 }], true);
+        grid.view.onDataLoaded.notify({} as any);
+        expect(grid.sleekGrid.getSelectedRows()).toEqual([0]);
+
+        grid.sleekGrid.setSelectedRows([1]);
+        grid.view.onDataLoaded.notify({} as any);
+        expect(grid.sleekGrid.getSelectedRows()).toEqual([1]);
+        grid.destroy();
+    });
 });

@@ -12,6 +12,16 @@ export class GridFilteredByCriteria<P = {}> extends EntityGrid<ProductRow, P> {
     protected override getRowDefinition() { return ProductRow; }
     protected override getService() { return ProductService.baseUrl; }
 
+    protected override createColumns() {
+        const columns = new ProductColumns(super.createColumns());
+
+        // hidden at first, so that the columns of the criteria, e.g. the units in stock, fit in the page
+        for (const column of [columns.ProductID, columns.SupplierCompanyName, columns.QuantityPerUnit])
+            column && (column.visible = false);
+
+        return columns.valueOf();
+    }
+
     protected override setViewParams() {
         super.setViewParams();
 

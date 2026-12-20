@@ -1,4 +1,4 @@
-import { Attributes, EditorUtils, EntityGrid, FormValidationTexts, Lookup, WidgetProps, deepClone, formatNumber, notifyError, parseDecimal, parseInteger, parseQueryString, serviceRequest, toId, CommonActionKeys } from "@serenity-is/corelib";
+import { Attributes, EditorUtils, EntityGrid, FormValidationTexts, Lookup, Widget, WidgetProps, deepClone, formatNumber, notifyError, parseDecimal, parseInteger, parseQueryString, serviceRequest, toId, CommonActionKeys } from "@serenity-is/corelib";
 import { ExcelExportHelper, PdfExportHelper } from "@serenity-is/extensions";
 import { Column, FormatterContext, FormatterResult, NonDataRow } from "@serenity-is/sleekgrid";
 import { CategoryRow, ProductColumns, ProductRow, ProductService, SupplierRow } from "../ServerTypes/Demo";
@@ -231,17 +231,13 @@ export class ProductGrid<P = {}> extends EntityGrid<ProductRow, P> {
         })();
     }
 
-    protected override getQuickFilters() {
-        const flt = super.getQuickFilters();
+    protected override initialPopulate() {
+        // a link can give the category, e.g. Northwind/Product?cat=3, like the ones of the dynamic navigation sample do. it is
+        // set just before the rows are loaded, as the saved filters of the user, which are restored by now, would replace it
+        const category = parseQueryString()["cat"];
+        const filter = category && this.tryFindQuickFilter(Widget, ProductRow.Fields.CategoryID);
+        filter && EditorUtils.setValue(filter, category);
 
-        const q = parseQueryString();
-        if (q["cat"]) {
-            const category = flt.find(x => x.field == ProductRow.Fields.CategoryID);
-            category && (category.init = e => {
-                EditorUtils.setValue(e.element.tryGetWidget(), q["cat"]);
-            });
-        }
-
-        return flt;
+        super.initialPopulate();
     }
 }

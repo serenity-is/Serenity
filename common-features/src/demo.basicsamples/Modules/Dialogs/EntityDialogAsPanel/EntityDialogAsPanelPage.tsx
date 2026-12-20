@@ -9,7 +9,7 @@ export default (model: number | OrderRow) => {
     // first create a new dialog, store it in globalThis, e.g. window so that sample can access it from outsite the module
     const myDialogAsPanel = new EntityDialogAsPanel();
 
-    // load a new entity if url doesn't contain an ID, or load order with ID specified in page URL
+    // load a new entity if url ends with "new" instead of an ID, or load order with ID specified in page URL
     // here we use done event in second parameter, to be sure operation succeeded before showing the panel
     myDialogAsPanel.load(model || {}, function () {
         // if we didn't reach here, probably there is no order with specified ID in url
@@ -22,7 +22,7 @@ export default (model: number | OrderRow) => {
         <p>This sample demonstrates how to use an entity dialog as an inline panel. Try operations below:</p>
         <br />
         <ul>
-            <li><a href={resolveUrl("~/BasicSamples/EntityDialogAsPanel/")}>Switch to new record mode by changing URL</a></li>
+            <li><a href={resolveUrl("~/BasicSamples/EntityDialogAsPanel/new")}>Switch to new record mode by changing URL</a></li>
             <li><a href={resolveUrl("~/BasicSamples/EntityDialogAsPanel/11068")}>Load Order with ID 11068 by changing URL</a></li>
             <li><a id="SwitchToNewRecordMode" role="button" class="link" onClick={() => {
                 myDialogAsPanel.load({}, function () { notifySuccess('Switched to new record mode'); });
@@ -40,6 +40,9 @@ export default (model: number | OrderRow) => {
  */
 export class EntityDialogAsPanel extends OrderDialog {
     static override[Symbol.typeInfo] = this.registerClass(nsDemoBasicSamples, [Attributes.panel]);
+
+    // it is a part of the page, without the title bar and the footer of a dialog, so its buttons are in its toolbar
+    protected override useButtonPlacement() { return false; }
 
     protected override updateInterface() {
         super.updateInterface();

@@ -3,6 +3,7 @@ import { CustomerDialog, CustomerGrid, CustomerService } from "@serenity-is/demo
 import { EntityDialogWrapper, mockAdmin, mockFetch, mockGridSize, unmockFetch, waitUntil } from "test-utils";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import initPage, { SerialAutoNumberDialog, SerialAutoNumberGrid } from "../../Modules/Dialogs/SerialAutoNumber/SerialAutoNumberPage";
+import { mockSampleGrid } from "../mock-sample-grid";
 
 beforeAll(() => {
     mockAdmin();
@@ -28,10 +29,13 @@ function lastCallSpy() {
 }
 
 describe("SerialAutoNumberPage", () => {
-    it("initializes the grid page", () => {
-        const spy = vi.spyOn(corelib, "gridPageInit").mockReturnValue({} as any);
+    it("initializes the grid page and opens a new record", () => {
+        const grid = mockSampleGrid();
+        const init = vi.spyOn(corelib, "gridPageInit").mockReturnValue(grid as any);
         initPage();
-        expect(spy).toHaveBeenCalledWith(SerialAutoNumberGrid);
+        expect(init).toHaveBeenCalledWith(SerialAutoNumberGrid);
+        expect(grid.openDialogsAsPanel).toBe(true);
+        expect(grid.addButtonClick).toHaveBeenCalledOnce();
     });
 });
 
@@ -61,6 +65,44 @@ describe("SerialAutoNumberDialog", () => {
         lastOnSuccess({ Serial: "C00001" });
         expect(wrapper.actual["form"].CustomerID.value).toBe("C00001");
         wrapper.actual.destroy();
+    });
+
+    it("doesn't take the number it fills in as a change of the user", async () => {
+        lastCallSpy();
+        const guard = corelib.EntityDialog.defaultOptions.unsavedChangesGuard;
+        corelib.EntityDialog.defaultOptions.unsavedChangesGuard = true;
+        try {
+            const dialog = new EntityDialogWrapper(new SerialAutoNumberDialog({})).actual;
+            dialog.loadNewAndOpenDialog();
+            await waitUntil(() => !!lastOnSuccess);
+            lastOnSuccess({ Serial: "C0001" });
+            expect(dialog.hasUnsavedChanges()).toBe(false);
+
+            dialog["form"].CompanyName.value = "Acme";
+            expect(dialog.hasUnsavedChanges()).toBe(true);
+            lastOnSuccess({ Serial: "C0002" });
+            expect(dialog.hasUnsavedChanges()).toBe(true);
+            dialog.destroy();
+        }
+        finally {
+            corelib.EntityDialog.defaultOptions.unsavedChangesGuard = guard;
+        }
+    });
+
+    it("doesn't ask about the number without the guard of the unsaved changes either", async () => {
+        lastCallSpy();
+        const dialog = new EntityDialogWrapper(new SerialAutoNumberDialog({})).actual;
+        dialog.loadNewAndOpenDialog();
+        await waitUntil(() => !!lastOnSuccess);
+        const leave = () => window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+        // only this one, as the dialogs of the other tests still listen to the window
+        vi.spyOn(corelib.Fluent, "isVisibleLike").mockImplementation(el => el === dialog.domNode);
+
+        lastOnSuccess({ Serial: "C0001" });
+        expect(leave()).toBe(true);
+        dialog["form"].CompanyName.value = "Acme";
+        expect(leave()).toBe(false);
+        dialog.destroy();
     });
 
     it("gets the next number when a letter key is pressed", async () => {

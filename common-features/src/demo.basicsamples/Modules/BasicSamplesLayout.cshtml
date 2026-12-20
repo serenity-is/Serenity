@@ -5,6 +5,7 @@
 }
 @section Head {
     @Html.Stylesheet(ESM.BasicSamplesLayout)
+    <script type="module" src="@Html.ResolveWithHash(ESM.BasicSamplesLayout)" nonce="@Html.CspNonce()"></script>
     <meta name="repository-blob-url" content="@(Html.GetRepositoryBlobUrl())" />
     @if (!string.IsNullOrEmpty(modulePageScript))
     {

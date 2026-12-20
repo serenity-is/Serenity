@@ -11,7 +11,7 @@ public class DynamicNavigationSample(ISqlConnections sqlConnections) : INavigati
     {
         var items = new List<NavigationItemAttribute>
         {
-            new NavigationMenuAttribute(7970, "Basic Samples/Dynamic Navigation")
+            new NavigationMenuAttribute(900, SamplesNavigation.PageElements + "/Dynamic Navigation")
         };
 
         // Add product categories as dynamic navigation items for demo purpose
@@ -19,8 +19,8 @@ public class DynamicNavigationSample(ISqlConnections sqlConnections) : INavigati
         {
             var categories = connection.List<CategoryRow>();
             foreach (var category in categories)
-                items.Add(new NavigationLinkAttribute(7970,
-                    path: "Basic Samples/Dynamic Navigation/" + 
+                items.Add(new NavigationLinkAttribute(900,
+                    path: SamplesNavigation.PageElements + "/Dynamic Navigation/" +
                         category.CategoryName!.Replace("/", "//", StringComparison.Ordinal),
                     url: "~/Northwind/Product?cat=" + category.CategoryID,
                     permission: PermissionKeys.General));

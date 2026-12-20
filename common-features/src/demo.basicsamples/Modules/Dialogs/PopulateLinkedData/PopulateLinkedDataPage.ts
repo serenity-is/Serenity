@@ -1,9 +1,12 @@
 ﻿import { EntityDialog, gridPageInit, toId } from "@serenity-is/corelib";
-import { CustomerRow, CustomerService, OrderGrid, OrderRow, OrderService } from "@serenity-is/demo.northwind";
+import { CustomerRow, CustomerService, openSampleRecord, OrderGrid, OrderRow, OrderService } from "@serenity-is/demo.northwind";
 import { PopulateLinkedDataForm } from "../../ServerTypes/Demo";
 import { nsDemoBasicSamples } from "../../ServerTypes/Namespaces";
 
-export default () => gridPageInit(PopulateLinkedDataGrid);
+export default () => {
+    const grid = gridPageInit(PopulateLinkedDataGrid);
+    openSampleRecord(grid);
+};
 
 /**
  * A subclass of OrderGrid that launches PopulateLinkedDataDialog

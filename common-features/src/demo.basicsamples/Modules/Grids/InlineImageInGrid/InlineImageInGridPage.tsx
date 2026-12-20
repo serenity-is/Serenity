@@ -6,6 +6,11 @@ import { nsDemoBasicSamples } from "../../ServerTypes/Namespaces";
 
 export default () => gridPageInit(InlineImageInGrid);
 
+/** The illustrations of the categories, by their IDs, for the products that have no image yet */
+const categoryImages: Record<number, string> = {
+    1: "beverages", 2: "condiments", 3: "confections", 4: "dairy", 5: "grains", 6: "meat", 7: "produce", 8: "seafood"
+};
+
 export class InlineImageFormatter implements Formatter, IInitializeColumn {
     static [Symbol.typeInfo] = formatterTypeInfo(nsDemoBasicSamples); static { registerType(this); }
 
@@ -15,8 +20,13 @@ export class InlineImageFormatter implements Formatter, IInitializeColumn {
     format(ctx: FormatterContext): FormatterResult {
 
         let file = (this.props?.fileProperty ? ctx.item[this.props.fileProperty] : ctx.value) as string;
-        if (!file || !file.length)
-            return "";
+        // thumbnails are smaller than the images
+        const style = { maxHeight: this.props?.thumb ? "75px" : "125px", maxWidth: "100%" };
+
+        if (!file || !file.length) {
+            const image = categoryImages[(ctx.item as ProductRow)?.CategoryID];
+            return image ? <img src={resolveUrl(`~/Serenity.Demo.BasicSamples/images/products/${image}.svg`)} alt="" style={style} /> : "";
+        }
 
         if (this.props?.thumb) {
             const parts = file.split('.');
@@ -24,14 +34,14 @@ export class InlineImageFormatter implements Formatter, IInitializeColumn {
         }
 
         return <a class="inline-image" target="_blank" href={resolveUrl("~/upload/" + file)}>
-            <img src={resolveUrl('~/upload/' + file)} style={{ maxHeight: "145px", maxWidth: "100%" }} /></a>;
+            <img src={resolveUrl('~/upload/' + file)} alt="" style={style} /></a>;
     }
 
     initializeColumn(column: Column): void {
-        if (this.props?.fileProperty) {
-            column.referencedFields = column.referencedFields || [];
+        column.referencedFields = column.referencedFields || [];
+        column.referencedFields.push(ProductRow.Fields.CategoryID);
+        if (this.props?.fileProperty)
             column.referencedFields.push(this.props.fileProperty);
-        }
     }
 }
 
@@ -45,7 +55,7 @@ export class InlineImageInGrid<P = {}> extends EntityGrid<ProductRow, P> {
 
     protected override getSlickOptions(): GridOptions {
         const opt = super.getSlickOptions();
-        opt.rowHeight = 150;
+        opt.rowHeight = 135;
         return opt;
     }
 }

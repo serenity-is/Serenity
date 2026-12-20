@@ -1,4 +1,4 @@
-﻿import { PropertyDialog, WidgetProps } from "@serenity-is/corelib";
+﻿import { Attributes, PropertyDialog, WidgetProps } from "@serenity-is/corelib";
 import { StaticTextBlockForm } from "../../ServerTypes/Demo";
 import { nsDemoBasicSamples } from "../../ServerTypes/Namespaces";
 
@@ -7,7 +7,7 @@ export default function pageInit() {
 }
 
 export class StaticTextBlockDialog<P = {}> extends PropertyDialog<any, P> {
-    static override[Symbol.typeInfo] = this.registerClass(nsDemoBasicSamples);
+    static override[Symbol.typeInfo] = this.registerClass(nsDemoBasicSamples, [Attributes.staticPanel]);
 
     protected override getFormKey() { return StaticTextBlockForm.formKey; }
 
@@ -27,12 +27,5 @@ export class StaticTextBlockDialog<P = {}> extends PropertyDialog<any, P> {
         this.propertyGrid.load({
             DisplayFieldValue: 'This content comes from <b>the value</b> of <em>DisplayFieldValue</em> field.'
         });
-    }
-
-    protected override getDialogOptions() {
-        const opt = super.getDialogOptions();
-        opt.width = 650;
-        opt.modal = false;
-        return opt;
     }
 }

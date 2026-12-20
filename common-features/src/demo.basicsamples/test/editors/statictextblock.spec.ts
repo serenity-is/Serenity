@@ -36,11 +36,12 @@ describe("StaticTextBlockDialog", () => {
         wrapper.actual.destroy();
     });
 
-    it("sets width and non modal dialog options", () => {
+    it("is a static panel of the page, without buttons", () => {
         const wrapper = new EntityDialogWrapper(new StaticTextBlockDialog({}) as any);
         const opt = wrapper.actual["getDialogOptions"]();
-        expect(opt.width).toBe(650);
-        expect(opt.modal).toBe(false);
+        expect(opt.preferPanel).toBe(true);
+        expect(opt.closeButton).toBe(false);
+        expect(opt.buttons).toEqual([]);
         wrapper.actual.destroy();
     });
 

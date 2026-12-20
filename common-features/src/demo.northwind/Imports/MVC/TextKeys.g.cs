@@ -669,6 +669,51 @@ public static partial class TextKeys
             /// <summary>Territories</summary>
             public const string Territories = "Navigation.Northwind/Territories";
         }
+
+        /// <summary>The text keys under "Navigation.Samples".</summary>
+        public static partial class Samples
+        {
+            /// <summary>Samples</summary>
+            public const string TextKey = "Navigation.Samples";
+
+            /// <summary>All Samples</summary>
+            public const string All = "Navigation.Samples/All";
+            /// <summary>Apps &amp; Integrations</summary>
+            public const string AppsIntegrations = "Navigation.Samples/Apps & Integrations";
+            /// <summary>Editors</summary>
+            public const string Editors = "Navigation.Samples/Editors";
+            /// <summary>Forms &amp; Dialogs</summary>
+            public const string FormsDialogs = "Navigation.Samples/Forms & Dialogs";
+            /// <summary>Grid Data &amp; Actions</summary>
+            public const string GridDataActions = "Navigation.Samples/Grid Data & Actions";
+            /// <summary>Grid Display</summary>
+            public const string GridDisplay = "Navigation.Samples/Grid Display";
+            /// <summary>Page Elements</summary>
+            public const string PageElements = "Navigation.Samples/Page Elements";
+            /// <summary>SleekGrid</summary>
+            public const string SleekGrid = "Navigation.Samples/SleekGrid";
+        }
+    }
+
+    /// <summary>The text keys under "Pages".</summary>
+    public static partial class Pages
+    {
+        /// <summary>The text keys under "Pages.Samples".</summary>
+        public static partial class Samples
+        {
+            /// <summary>Added in version {0}</summary>
+            public const string AddedIn = "Pages.Samples.AddedIn";
+            /// <summary>All</summary>
+            public const string All = "Pages.Samples.All";
+            /// <summary>New</summary>
+            public const string New = "Pages.Samples.New";
+            /// <summary>No samples match your search.</summary>
+            public const string NoMatch = "Pages.Samples.NoMatch";
+            /// <summary>Samples</summary>
+            public const string PageTitle = "Pages.Samples.PageTitle";
+            /// <summary>Search samples...</summary>
+            public const string SearchPlaceholder = "Pages.Samples.SearchPlaceholder";
+        }
     }
 
     /// <summary>The text keys under "Permission".</summary>

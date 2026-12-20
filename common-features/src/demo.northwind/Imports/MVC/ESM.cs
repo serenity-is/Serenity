@@ -19,6 +19,8 @@ public static partial class ESM
     public const string ProductPage = "~/Serenity.Demo.Northwind/esm/Modules/Product/ProductPage.js";
     /// <summary>The module path for the <c>RegionPage</c> entry point.</summary>
     public const string RegionPage = "~/Serenity.Demo.Northwind/esm/Modules/Region/RegionPage.js";
+    /// <summary>The module path for the <c>SamplesPage</c> entry point.</summary>
+    public const string SamplesPage = "~/Serenity.Demo.Northwind/esm/Modules/Samples/SamplesPage.js";
     /// <summary>The module path for the <c>ShipperPage</c> entry point.</summary>
     public const string ShipperPage = "~/Serenity.Demo.Northwind/esm/Modules/Shipper/ShipperPage.js";
     /// <summary>The module path for the <c>SupplierPage</c> entry point.</summary>
@@ -62,6 +64,13 @@ public static partial class ESM
         {
             /// <summary>The module path for the <c>RegionPage</c> entry point.</summary>
             public const string RegionPage = "~/Serenity.Demo.Northwind/esm/Modules/Region/RegionPage.js";
+        }
+
+        /// <summary>Provides module entry points in the <c>Modules/Samples</c> folder.</summary>
+        public static partial class Samples
+        {
+            /// <summary>The module path for the <c>SamplesPage</c> entry point.</summary>
+            public const string SamplesPage = "~/Serenity.Demo.Northwind/esm/Modules/Samples/SamplesPage.js";
         }
 
         /// <summary>Provides module entry points in the <c>Modules/ServerTypes</c> folder.</summary>

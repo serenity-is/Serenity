@@ -8,8 +8,8 @@ public class InlineImageInGridColumns
     public string? ProductID { get; set; }
     [EditLink, Width(250)]
     public string? ProductName { get; set; }
-    [InlineImageFormatter, Width(450)]
+    [InlineImageFormatter, Width(250)]
     public string? ProductImage { get; set; }
-    [NotMapped, InlineImageFormatter(FileProperty = "ProductImage", Thumb = true), Width(450)]
+    [DisplayText("Thumbnail"), NotMapped, InlineImageFormatter(FileProperty = "ProductImage", Thumb = true), Width(200)]
     public string? ProductThumbnail { get; set; }
 }

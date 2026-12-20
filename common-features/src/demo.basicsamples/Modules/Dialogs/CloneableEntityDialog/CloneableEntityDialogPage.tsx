@@ -1,14 +1,15 @@
 import { EntityGrid, gridPageInit, CommonActionKeys } from "@serenity-is/corelib";
-import { ProductColumns, ProductDialog, ProductRow, ProductService } from "@serenity-is/demo.northwind";
+import { openSampleRecord, ProductColumns, ProductDialog, ProductRow, ProductService } from "@serenity-is/demo.northwind";
 import { nsDemoBasicSamples } from "../../ServerTypes/Namespaces";
 import { SampleInfo } from "../../sample-info";
 
 export default () => {
-    gridPageInit(CloneableEntityGrid);
+    const grid = gridPageInit(CloneableEntityGrid);
+    openSampleRecord(grid);
 
     return <SampleInfo>
         <p>This product dialog shows the built-in Duplicate button, which is hidden by default.</p>
-        <p>Open an existing product and click Duplicate to create a copy.</p>
+        <p><b>Try it:</b> click Duplicate in the product below to create a copy.</p>
         <p>See CloneableEntityDialogPage.tsx for how to show the button and customize the copy.</p>
     </SampleInfo>
 }
@@ -24,6 +25,16 @@ export class CloneableEntityGrid<P = {}> extends EntityGrid<ProductRow, P> {
 
 export class CloneableEntityDialog extends ProductDialog {
     static override[Symbol.typeInfo] = this.registerClass(nsDemoBasicSamples);
+
+    protected override getToolbarButtons() {
+        const buttons = super.getToolbarButtons();
+
+        // a dialog with its buttons in the title bar and the footer has the clone button in its "..." menu, while
+        // this sample is about that button, so it is moved out of there
+        buttons.find(x => x.action === CommonActionKeys.Clone).inActionsMenu = false;
+
+        return buttons;
+    }
 
     protected override updateInterface() {
 

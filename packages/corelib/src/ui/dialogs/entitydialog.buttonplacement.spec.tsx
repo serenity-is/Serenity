@@ -46,6 +46,15 @@ describe("EntityDialog button placement", () => {
         dialog.destroy();
     });
 
+    it("has no cancel button in a static panel, which can't be closed", async () => {
+        EntityDialog.defaultOptions.buttonPlacement = true;
+        const isStatic = vi.spyOn(PlacedDialog.prototype as any, "isStaticPanel").mockReturnValue(true);
+        const dialog = await new PlacedDialog({}).initAsync();
+        expect(isStatic).toHaveBeenCalled();
+        expect(actions(dialog.footer)).toEqual([CommonActionKeys.SaveAndClose, CommonActionKeys.ApplyChanges]);
+        dialog.destroy();
+    });
+
     it("puts cancel and save in the footer, the toolbar in the title bar, and delete in the actions menu of a panel", async () => {
         EntityDialog.defaultOptions.buttonPlacement = true;
         const dialog = await new PlacedDialog({}).initAsync();

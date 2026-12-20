@@ -4,6 +4,7 @@ import { EntityDialogWrapper, mockAdmin, mockFetch, mockGridSize, mockRowLookup,
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import initPage, { PopulateLinkedDataDialog, PopulateLinkedDataGrid } from "../../Modules/Dialogs/PopulateLinkedData/PopulateLinkedDataPage";
 import { PopulateLinkedDataForm } from "../../Modules/ServerTypes/Demo";
+import { mockSampleGrid } from "../mock-sample-grid";
 
 beforeAll(() => {
     mockAdmin();
@@ -22,10 +23,13 @@ afterEach(() => {
 });
 
 describe("PopulateLinkedDataPage", () => {
-    it("initializes the grid page", () => {
-        const init = vi.spyOn(corelib, "gridPageInit").mockReturnValue({} as any);
+    it("initializes the grid page and opens the first record", () => {
+        const grid = mockSampleGrid();
+        const init = vi.spyOn(corelib, "gridPageInit").mockReturnValue(grid as any);
         initPage();
         expect(init).toHaveBeenCalledWith(PopulateLinkedDataGrid);
+        expect(grid.openDialogsAsPanel).toBe(true);
+        expect(grid.editItem).toHaveBeenCalledWith(1);
     });
 });
 

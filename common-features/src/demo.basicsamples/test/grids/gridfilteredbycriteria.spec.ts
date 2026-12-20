@@ -36,6 +36,16 @@ describe("GridFilteredByCriteria", () => {
         grid.destroy();
     });
 
+    it("hides some columns at first, to make room for the ones of the criteria", () => {
+        const columns = ["ProductID", "ProductName", "Discontinued", "SupplierCompanyName", "CategoryName", "QuantityPerUnit", "UnitsInStock"]
+            .map(field => ({ id: field, field }));
+        const grid = new GridFilteredByCriteria({});
+        vi.spyOn(corelib.EntityGrid.prototype as any, "createColumns").mockReturnValue(columns);
+        expect(grid["createColumns"]().filter(x => x.visible !== false).map(x => x.field)).toEqual(
+            ["ProductName", "Discontinued", "CategoryName", "UnitsInStock"]);
+        grid.destroy();
+    });
+
     it("adds a criteria to the list request", async () => {
         const grid = await new GridFilteredByCriteria({}).initAsync();
         grid["view"].params = {} as any;
