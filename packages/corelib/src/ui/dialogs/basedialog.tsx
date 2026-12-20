@@ -160,7 +160,8 @@ export class BaseDialog<P> extends Widget<P> {
             autoOpen: false,
             buttons: this.getDialogButtons(),
             closeButton: this.isStaticPanel() ? false : this.getCustomAttribute(CloseButtonAttribute)?.value,
-            dialogClass: (this.getCssClass() ?? "") + " flex-layout",
+            // the router leaves out the static panels by this class
+            dialogClass: (this.getCssClass() ?? "") + " flex-layout" + (this.isStaticPanel() ? " s-static-panel" : ""),
             element: this.domNode,
             size: "lg",
             onClose: (result) => {

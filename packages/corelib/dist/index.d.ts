@@ -6802,6 +6802,12 @@ export declare class ClassicRouter implements IClassicRouter {
     /** @inheritdoc */
     replaceLast(newHash: string, tryBack?: boolean): void;
     private isIgnoredDialog;
+    /**
+     * Whether a dialog is a static panel that the page opened by itself. As it can't be closed, it is a part of the page
+     * and not a step of the history, whose Back button would close it and leave the page empty. One that is opened with a
+     * route, e.g. for a record of a grid, is still a step.
+     */
+    private isPartOfPage;
     private isVisibleOrHiddenBy;
     private getVisibleOrHiddenByDialogs;
     private pendingDialogHash;

@@ -254,7 +254,20 @@ export class ClassicRouter implements IClassicRouter {
 
 
     private isIgnoredDialog(el: HTMLElement) {
-        return !!(el?.closest(ignoredSelector) || Dialog.getInstance(el)?.getContentNode()?.closest(ignoredSelector));
+        return !!(el?.closest(ignoredSelector) || Dialog.getInstance(el)?.getContentNode()?.closest(ignoredSelector)) ||
+            this.isPartOfPage(el);
+    }
+
+    /**
+     * Whether a dialog is a static panel that the page opened by itself. As it can't be closed, it is a part of the page
+     * and not a step of the history, whose Back button would close it and leave the page empty. One that is opened with a
+     * route, e.g. for a record of a grid, is still a step.
+     */
+    private isPartOfPage(el: HTMLElement): boolean {
+        const panel = el?.closest<HTMLElement>(".s-Panel");
+        return !!panel?.classList.contains("s-static-panel") &&
+            !(el.dataset.qroute ?? panel.querySelector<HTMLElement>(":scope > .panel-body")?.dataset.qroute) &&
+            !(this.pendingDialogElement && panel.contains(this.pendingDialogElement));
     }
 
     private isVisibleOrHiddenBy(el: HTMLElement): boolean {
@@ -297,7 +310,10 @@ export class ClassicRouter implements IClassicRouter {
 
         ownerEl = isArrayLike(ownerEl) ? ownerEl[0] : ownerEl;
         const ownerIsDialog = ownerEl?.matches(".ui-dialog-content, .panel-body, .modal-content");
-        const ownerDlgInst = Dialog.getInstance(ownerEl);
+        let ownerDlgInst = Dialog.getInstance(ownerEl);
+        // the route of what is in such a panel can't start with the one of the panel, so it has the full id of the owner
+        if (ownerDlgInst && this.isPartOfPage(ownerDlgInst.getEventsNode()))
+            ownerDlgInst = null;
         let value = dialogHash();
 
         let idPrefix: string;
@@ -560,10 +576,9 @@ export class ClassicRouter implements IClassicRouter {
         const dlg = e.target as HTMLElement;
         if (!dlg || this.isIgnoredDialog(dlg))
             return;
+        const tryBack = this.shouldTryBack(e);
         delete dlg.dataset.qroute;
         const prhash = dlg.dataset.qprhash;
-
-        let tryBack = this.shouldTryBack(e);
 
         if (prhash != null)
             this.replace(prhash, tryBack);

@@ -26,9 +26,10 @@
 - Boolean columns of grids now show a check mark for true and nothing for false, and a checkbox only in the cells that can be edited. If your own click handler changes a value without inline editing, keep its checkbox with `[CheckboxFormatter(ShowCheckbox = true)]` (Corelib).
 - The *Discontinued* column of the Northwind products shows a ban icon instead of a check mark, as an example of a column where true is not good news (Demo.Northwind).
 - New `isCellEditable` method of SleekGrid that tells a formatter whether the cell can be edited now (SleekGrid).
-- New **Samples** menu with all the samples by topic, instead of *Basic Samples*, *Advanced Samples*, *Application Samples* and *UI Elements*. Their addresses are the same. In an existing StartSharp project, use "Samples" instead of these names in the `Include` of *Demo Modules* in `NavigationItems.cs` (Demo.BasicSamples, Demo.AdvancedSamples).
+- New **Samples** menu with all the samples by topic, instead of *Basic Samples*, *Advanced Samples*, *Application Samples* and *UI Elements*. In an existing StartSharp project, use "Samples" instead of these names in the `Include` of *Demo Modules* in `NavigationItems.cs` (Demo.BasicSamples, Demo.AdvancedSamples).
 - New **All Samples** page that lists the samples with a search box and a sentence about each, and shows the ones added recently (Demo.Northwind).
 - The samples now show what they are about as soon as they open: the ones about a dialog open a record or a form right under their explanation, the *Product Picker* opens its picker, and you can go to another sample without closing anything (Demo.BasicSamples, Demo.AdvancedSamples).
+- The samples about the same subject are now in one page, e.g. *Filters*, *Lookups* or *Two Forms in One Dialog* with tabs, and *Checks, Switches & Flags* or *Maps* with a section for each. The grids only have the columns they need. Each sample keeps its own source code, and the old addresses open the new ones (Demo.BasicSamples, Demo.AdvancedSamples).
 - The *Inline Images in a Grid* sample has illustrations for the products without an image, so it shows something before you upload one (Demo.BasicSamples).
 - The *Card View* sample opens with its cards, which have a new look with portraits, the country with its flag and the phone (Demo.AdvancedSamples).
 - The grids of the samples no longer save your changes, e.g. hidden columns or filters, so a sample always opens the way it is meant to be. Your own pages and the Northwind ones still do (Demo.BasicSamples, Demo.AdvancedSamples).
@@ -43,6 +44,10 @@
 - Structured reports now show the days of a period like *This Month* beside it, on the page, in printouts and PDFs, and in scheduled emails, where every run shows its own days. A file you download is for the days on the screen, even if the month changes before you click. Implement `IReportDateRanges` in your own reports to get this; the Work Log and sample reports already do (Pro.Extensions, Pro.Apps).
 
 ### Bugfixes
+- Fix the title of a grid column being cut with `...` though it could fit, as the hidden menu button of the header kept its room. The title uses that room until you hover over the column (Pro.Extensions).
+- Fix the columns of the SleekGrid samples being narrower than their titles and values (Demo.AdvancedSamples).
+- Fix the Back button closing a static panel that a page opens by itself, which left the page empty. It is a part of the page now, so it no longer adds e.g. `#!1` to the address. One that is opened from a grid still has its route (Corelib).
+- Fix the `[GroupOrder]` columns of a grid with `DraggableGroupingMixin` not being grouped when the user has no saved settings, and the groups being in the order of the columns. A grid that has the attribute opens grouped now (Pro.Extensions).
 - Fix entity dialogs that are static panels having a **Cancel** button in their footer, though they can't be closed (Corelib).
 - Fix the menu losing the active item in the *Entity Dialog as Panel* sample when you open another order by its address, and its **Save** button not being shown. The menu of Serene now also highlights the item of a page under its link, e.g. of a record; copy `NavigationModelFactory.cs` from the template to get it (Demo.BasicSamples, Serene).
 - Fix the title and the explanation being hidden in the samples of *Enum Flags Editor*, *Multi Dates Picker*, *Input with Inline Buttons*, *Google Maps Editor* and *Leaflet Editor* (Demo.AdvancedSamples).
