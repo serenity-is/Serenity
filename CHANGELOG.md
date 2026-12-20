@@ -72,6 +72,7 @@
 - Fix the parameters of a structured report showing the ID of a lookup, e.g. "Category: 1" instead of "Category: Beverages", in PDFs, printouts, schedules and the recently run list (Pro.Extensions).
 - Fix an HTTP 400 in the background when you choose the connection of a new table, view or entity dataset before its table, view or entity (Pro.Dashboards).
 - Fix `sanitizeHtmlToFragment` and the Tiptap `HtmlContentEditor` freezing the page for seconds on HTML with many tags or comments that are not closed, e.g. a note with `<a` repeated many times; tags are found by a single pass over the HTML now instead of regular expressions (@serenity-is/corelib).
+- Fix the code generators failing now and then with "Operations that change non-concurrent collections must have exclusive access" when assemblies are resolved from several threads at once (Serenity.Net.CodeGenerator).
 
 ## 10.17.0 (2026-12-17)
 

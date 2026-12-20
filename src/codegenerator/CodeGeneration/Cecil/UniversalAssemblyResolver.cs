@@ -44,7 +44,9 @@ public class UniversalAssemblyResolver : IAssemblyResolver
     readonly List<string> directories = [];
     HashSet<string> targetFrameworkSearchPaths = null!;
     readonly List<string> gac_paths = GetGacPaths();
-    readonly Dictionary<string, AssemblyDefinition> cache = [];
+    // the resolver is used from several threads, e.g. by generators that share the static cache of the base classes
+    readonly System.Collections.Concurrent.ConcurrentDictionary<string, AssemblyDefinition> cache = [];
+    readonly object resolveLock = new();
 
     public void AddSearchDirectory(string directory)
     {
@@ -137,13 +139,20 @@ public class UniversalAssemblyResolver : IAssemblyResolver
         if (cache.TryGetValue(name.FullName, out var ad))
             return ad;
 
-        var result = Resolve(name, new ReaderParameters()
+        // one at a time, as finding the file changes the state of the resolver, and an assembly should only be read once
+        lock (resolveLock)
         {
-            AssemblyResolver = this,
-            MetadataResolver = MetadataResolver
-        });
-        cache[name.FullName] = result!;
-        return result;
+            if (cache.TryGetValue(name.FullName, out ad))
+                return ad;
+
+            var result = Resolve(name, new ReaderParameters()
+            {
+                AssemblyResolver = this,
+                MetadataResolver = MetadataResolver
+            });
+            cache[name.FullName] = result!;
+            return result;
+        }
     }
 
     public AssemblyDefinition? Resolve(AssemblyNameReference name, ReaderParameters parameters)
