@@ -1,0 +1,318 @@
+.s-Toolbar {
+  flex-wrap: wrap;
+}
+
+.s-Toolbar>* {
+  margin-bottom: var(--s-row-gap);
+  margin-right: var(--s-col-gap);
+}
+
+.s-Toolbar,
+.tool-group,
+.tool-group-like {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+}
+
+.s-Toolbar>.clear {
+  flex-basis: 100%;
+  margin-bottom: 0;
+}
+
+/* a select of a toolbar, e.g. a quick filter, single or checklist alike, fits what it shows, though a long text, or the
+   names of a summary, which keeps its count, are cut instead of pushing the toolbar out; a checklist keeps its width
+   while its dropdown is open, so that ticking an item does not move the controls after it */
+.s-Toolbar .select2-container {
+  min-width: 10em;
+  max-width: var(--s-quick-filter-max-width, 18rem);
+}
+
+.tool-group,
+.tool-group-like {
+  flex-wrap: wrap;
+  border-radius: var(--bs-border-radius);
+  color: var(--bs-body-color);
+  margin-right: var(--s-col-gap);
+}
+
+.tool-group-like {
+  border: 1px solid var(--s-button-border-color, var(--bs-border-color));
+}
+
+.tool-group:empty {
+  border-color: transparent;
+}
+
+.tool-button {
+  border: 1px solid var(--s-button-border-color, var(--bs-border-color));
+  padding: var(--s-input-padding-v) 0.75rem;
+  min-width: 2.4em;
+  user-select: none;
+  cursor: pointer;
+  text-align: center;
+}
+
+/* a toolbar with nothing to show, i.e. only groups with no button to show, is not shown */
+.grid-toolbar:not(:has(> :not(.tool-group, .clear, [hidden], .quick-filters-bar:empty), > .tool-group > :not([hidden], .separator))) {
+  display: none;
+}
+
+.tool-button.disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.button-inner {
+  line-height: 1.5rem;
+  display: flex;
+  column-gap: 4px;
+}
+
+.button-inner>i {
+  color: var(--s-tool-icon);
+  font-size: var(--s-tool-icon-size);
+  line-height: unset;
+}
+
+.button-inner:empty {
+  font-size: var(--s-tool-icon-size);
+  line-height: 1.5rem;
+}
+
+.tool-button.btn:not(.disabled):hover {
+  border-color: var(--bs-btn-hover-border-color);
+  background-color: var(--bs-btn-hover-bg);
+}
+
+.tool-button.btn .button-inner > i {
+  color: inherit;
+}
+
+/* a menu or split tool button, see ToolButton.type: its padding is on its parts, so that all of it opens the menu or
+   clicks the button, and its menu looks like any other dropdown menu, whatever the button looks like */
+.tool-button.menu-tool-button,
+.tool-button.split-tool-button {
+  padding: 0;
+}
+
+.tool-button.split-tool-button:not([hidden]) {
+  display: flex;
+}
+
+.menu-tool-button > .button-inner,
+.split-tool-button > .button-inner {
+  padding: var(--s-input-padding-v) 0.75rem;
+  align-items: center;
+}
+
+.split-tool-button > .button-inner {
+  flex: 1 1 auto;
+  padding-inline-end: 0.5rem;
+}
+
+.tool-button-caret {
+  display: flex;
+  align-items: center;
+  padding: 0 0.5rem;
+  border-inline-start: 1px solid color-mix(in srgb, currentcolor 25%, transparent);
+}
+
+.tool-button-caret.dropdown-toggle::after {
+  margin: 0;
+}
+
+.tool-button > .dropdown-menu {
+  cursor: default;
+  font-weight: normal;
+  text-align: start;
+}
+
+.tool-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tool-item > i {
+  flex: 0 0 1.25em;
+  text-align: center;
+}
+
+/* the color utility of an item with a kind, e.g. a danger one, wins over the color of a disabled dropdown item, so
+   a disabled item is faded like a disabled tool button is */
+.tool-item.disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  pointer-events: auto;
+}
+
+/* the hotkey of an item, see ToolButton.hotkey, at its end; it is not read as a part of its name */
+.tool-item[data-keys]::after {
+  content: attr(data-keys);
+  content: attr(data-keys) / "";
+  margin-inline-start: auto;
+  padding-inline-start: 1.5rem;
+  color: var(--bs-secondary-color);
+  font-size: 0.8125em;
+  font-weight: normal;
+  white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+  .tool-item[data-keys]::after {
+    display: none;
+  }
+}
+
+.tool-item.disabled:hover,
+.tool-item.disabled:focus {
+  background-color: transparent;
+}
+
+/* a toggle button that is pressed, see ToolButton.type, looks held down: a plain one like a hovered one with its border
+   on, and one with a kind like the active state of its kind */
+.tool-button.toggle-tool-button.pressed:not(.btn) {
+  background-color: var(--s-menu-item-hover-bg, var(--bs-tertiary-bg));
+  border-color: var(--s-button-border-color, var(--bs-border-color));
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.tool-button.toggle-tool-button.btn.pressed {
+  color: var(--bs-btn-active-color);
+  background-color: var(--bs-btn-active-bg);
+  border-color: var(--bs-btn-active-border-color);
+}
+
+/* a switch in a toolbar: the button is what is clicked, and its input only shows whether it is on */
+.switch-tool-button > .button-inner {
+  align-items: center;
+  column-gap: 0.5rem;
+}
+
+.switch-tool-button input.s-switch {
+  margin: 0;
+  pointer-events: none;
+}
+
+/* the check mark of a toggle or switch that is an item of a menu, at the end of the item while it is on */
+.tool-item-checkmark {
+  flex: none;
+  margin-inline-start: auto;
+  padding-inline-start: 1rem;
+  visibility: hidden;
+}
+
+.tool-item.checked > .tool-item-checkmark {
+  visibility: visible;
+}
+
+/* the include deleted toggle of a grid as a toolbar button: orange, and red while the deleted records are shown */
+.tool-button.s-IncludeDeletedToggle .button-inner > i,
+.tool-item.s-IncludeDeletedToggle > i:first-child {
+  color: var(--bs-warning);
+}
+
+.tool-button.s-IncludeDeletedToggle.pressed .button-inner > i,
+.tool-item.s-IncludeDeletedToggle.checked > i:first-child {
+  color: var(--bs-danger);
+}
+
+/* a button that is in the actions menu of its toolbar for now, and a menu none of whose items is shown */
+.tool-button.in-actions-menu,
+.menu-tool-button.no-items {
+  display: none !important;
+}
+
+/* a button that is also an item of the actions menu for a narrow place, see the "narrow" of ToolButtonInActionsMenu: its
+   item, and a divider or a menu button that is only there for such items, are not shown unless a rule for that place
+   shows them, e.g. the one for the title bar of a dialog */
+.tool-item-when-narrow,
+.menu-tool-button.no-items-when-wide {
+  display: none;
+}
+
+/* a split button none of whose items is shown has no arrow, so it is a button */
+.split-tool-button.no-items > .tool-button-caret {
+  display: none;
+}
+
+.split-tool-button.no-items > .button-inner {
+  padding-inline-end: 0.75rem;
+}
+
+.button-inner:empty:before,
+:not(.icon-tool-button) .button-inner:not(:empty):before {
+  display: inline-block;
+  color: var(--s-tool-icon);
+  font-style: normal;
+}
+
+.button-inner:empty:before {
+  content: "";
+}
+
+:not(.icon-tool-button) .button-inner:not(:empty):before {
+  font-size: var(--s-tool-icon-size);
+}
+
+.apply-changes-button:not(.icon-tool-button) .button-inner:before {
+    --s-ico: var(--s-icon-apply-changes-button-inner, var(--s-icon-save));
+}
+
+.export-csv-button:not(.icon-tool-button) .button-inner:before {
+    --s-ico: var(--s-icon-export-csv-button-inner, var(--s-icon-file-csv));
+}
+
+.export-docx-button:not(.icon-tool-button) .button-inner:before {
+    --s-ico: var(--s-icon-export-docx-button-inner, var(--s-icon-file-word));
+}
+
+.export-pdf-button:not(.icon-tool-button) .button-inner:before {
+    color: #d81b60;
+    --s-ico: var(--s-icon-export-pdf-button-inner, var(--s-icon-file-pdf));
+}
+
+.export-xlsx-button:not(.icon-tool-button) .button-inner:before {
+    color: #3d9970;
+    --s-ico: var(--s-icon-export-xlsx-button-inner, var(--s-icon-file-excel));
+}
+
+.localization-button:not(.icon-tool-button) .button-inner:before {
+    --s-ico: var(--s-icon-localization-button-inner, var(--s-icon-language));
+}
+
+.delete-button:not(.icon-tool-button) .button-inner:before {
+    color: var(--bs-red);
+    --s-ico: var(--s-icon-delete-button-inner, var(--s-icon-trash-alt));
+}
+
+.add-file-button:not(.icon-tool-button) .button-inner:before {
+    --s-ico: var(--s-icon-add-file-button-inner, var(--s-icon-upload));
+}
+
+/* the older include deleted toggle, which is not a toolbar button */
+.s-IncludeDeletedToggle:not(.tool-button, .tool-item) {
+  width: 2.35em;
+  height: 2.35em;
+  align-self: flex-end;
+  border: 1px solid var(--s-button-border-color, var(--bs-border-color));
+  border-radius: var(--bs-border-radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.s-IncludeDeletedToggle>a {
+  text-decoration: none;
+  color: var(--bs-warning);
+}
+
+.s-IncludeDeletedToggle.pressed>a {
+  color: var(--bs-danger);
+}
+
+.s-IncludeDeletedToggle>a::before {
+    font-size: 19px;
+    --s-ico: var(--s-icon-include-deleted-toggle, var(--s-icon-trash-restore));
+}

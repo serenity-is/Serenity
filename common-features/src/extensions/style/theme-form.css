@@ -1,0 +1,83 @@
+/*
+ * The inputs and the forms of the common theme that differ from the ones of the pro theme. It is imported before form.css,
+ * as some rules of that one, e.g. the ones of the read-only inputs, win over these by their order.
+ */
+
+input,
+select,
+textarea,
+.form-control {
+  background-color: var(--s-input-bg);
+  border-color: var(--s-input-border-color, var(--bs-border-color));
+  border-radius: var(--bs-border-radius);
+  border-style: solid;
+  border-width: 1px;
+  color: var(--s-input-text, currentcolor);
+  padding: var(--s-input-padding-v) 0.75rem;
+  transition: border-color 0.25s ease-in-out, box-shadow 0.25s ease-in-out;
+  background-clip: padding-box;
+}
+
+input[type=checkbox],
+.check-box {
+  margin-top: 0.2em;
+  width: 1em;
+  height: 1em;
+}
+
+input[type=radio] {
+  border-radius: 50%;
+}
+
+input[type=checkbox]:checked,
+input[type=radio]:checked,
+.check-box.checked {
+  background-color: var(--bs-primary);
+}
+
+input:checked[type=radio] {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%23fff'/%3e%3c/svg%3e");
+}
+
+input[type=checkbox].editor,
+.quick-filter-item>.quick-filter-label~input[type=checkbox]:last-child {
+  margin-top: 0.4em;
+  height: 1.5em;
+  width: 1.5em;
+}
+
+.quick-filter-item>.quick-filter-label~input[type=checkbox]:last-child {
+  margin-left: calc(50% - 0.75em);
+}
+
+.category>.category-title {
+  padding-left: 0.375rem;
+}
+
+.category-title {
+  font-weight: 500;
+  color: var(--bs-info-text-emphasis);
+}
+
+.category-title::before {
+  content: "";
+  width: 0.5em;
+  margin-right: 0.7rem;
+  border-bottom: 1px dashed rgba(var(--s-bright-rgb), 0.15);
+}
+
+.category-title::after {
+  content: "";
+  margin-left: 0.7em;
+  flex: 1 1 auto;
+  border-bottom: 1px dashed rgba(var(--s-bright-rgb), 0.15);
+}
+
+.category-title a {
+  color: var(--bs-info-text-emphasis);
+  font-weight: 500;
+}
+
+.s-Form.hidden {
+  display: none;
+}

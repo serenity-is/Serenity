@@ -1,0 +1,125 @@
+.s-sidebar {
+  position: fixed;
+  top: 48px;
+  left: 0;
+  bottom: 0;
+  transform: translateX(-100%);
+  z-index: 11;
+  display: flex;
+}
+
+.s-sidebar-expanded .s-sidebar {
+  transform: translateX(0);
+}
+
+.s-sidebar a:hover {
+  text-decoration: none;
+}
+
+.s-sidebar-pane {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.s-sidebar-icon {
+  line-height: 1;
+  text-align: center;
+  display: flex;
+  justify-content: center;
+  align-content: center;
+  flex: 0 0 1em;
+  vertical-align: middle;
+}
+
+.s-sidebar-link {
+  vertical-align: middle;
+  display: flex;
+  position: relative;
+  align-items: center;
+  text-decoration: none;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  margin: var(--s-sidebar-link-margin, 0);
+}
+
+/* hover and the item of the current page (not the groups above it that only expand) */
+.s-sidebar-link:hover {
+  background-color: var(--s-sidebar-link-hover-bg, transparent);
+}
+
+.s-sidebar-pane .active>.s-sidebar-link:not([data-bs-toggle]) {
+  background-color: var(--s-sidebar-link-active-bg, transparent);
+}
+
+.s-sidebar-menu .s-sidebar-menu {
+  margin-left: 1em;
+}
+
+.s-sidebar-menu .s-sidebar-menu .s-sidebar-link {
+  font-weight: 400;
+}
+
+.s-sidebar-link-text {
+  flex-grow: 1;
+}
+
+.s-sidebar-menu-toggle {
+  flex: 0 0 1em;
+  text-align: center;
+  transform-origin: 0.5em 50%;
+}
+
+.s-sidebar-toggler {
+  font-size: 32px;
+  line-height: 32px;
+  text-align: center;
+  border: none;
+  background: none;
+}
+
+.s-sidebar-toggler:focus,
+.s-sidebar-toggler:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+[aria-expanded=true]>.s-sidebar-menu-toggle {
+  transform: rotate(90deg);
+}
+
+.s-sidebar-search {
+  position: relative;
+}
+
+.s-sidebar-search-icon {
+  position: absolute;
+  left: 0.4em;
+  top: 0.4em;
+}
+
+.s-sidebar-search-input {
+  padding-left: 2.3rem;
+}
+
+.is-match>.s-sidebar-menu.collapse {
+  display: block;
+}
+
+.is-match.s-sidebar-group {
+  display: block;
+  margin-bottom: 1.5rem;
+}
+
+.s-sidebar-item.non-match,
+.s-sidebar-group.non-match {
+  display: none !important;
+}
+
+.s-sidebar-item.is-match.has-children>a {
+  pointer-events: none;
+}

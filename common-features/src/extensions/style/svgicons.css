@@ -1,0 +1,148 @@
+/*
+ * Generic SVG icon helper classes.
+ *
+ * Mask (sv-) - monotone icon that follows text color:
+ *
+ *   .sv-dashboard { --sv: url("data:image/svg+xml,..."); }
+ *   <i class="sv-dashboard"></i>
+ *
+ *   .my-icon { --sv: url("/icons/my-icon.svg"); }
+ *   <i class="sv my-icon"></i>
+ *
+ * Background (svbg-) - keeps the SVG's own colors (palette icons, two color icons):
+ *
+ *   .svbg-logo { --sv: url("..."); }
+ *   <i class="svbg-logo"></i>
+ *   <i class="svbg my-icon"></i>
+ *
+ * Content (svcontent-) - keeps colors, renders at the SVG's intrinsic width/height:
+ *
+ *   .svcontent-logo { --sv: url("..."); }
+ *   <i class="svcontent-logo"></i>
+ *   <i class="svcontent my-icon"></i>
+ *
+ * Accent (svaccent-) - two stacked layers, main layer follows text color while the
+ * accent layer uses its own color (e.g. a badge/dot that stays red on hover):
+ *
+ *   .svaccent-bell {
+ *       --sv: url("...bell shape...");
+ *       --svaccent: url("...dot shape...");
+ *       --svaccent-color: #e5484d;
+ *   }
+ *   <i class="svaccent-bell"></i>
+ *   <i class="svaccent my-accent"></i>
+ *
+ * Theme-specific variants are up to you, e.g.:
+ *
+ *   :root.dark .sv-dashboard { --sv: url("..."); }
+ *
+ * Notes:
+ * - Only mask mode follows `color`/`currentColor`. Background, content and the
+ *   accent layer use their own colors.
+ * - Content mode renders the image at the size stated in its width/height
+ *   attributes, it cannot be resized through CSS.
+ * - Use only one mode per element. The sv-, svbg-, svcontent- and svaccent-
+ *   class prefixes are reserved.
+ */
+
+.sv,
+.svbg,
+.svcontent,
+[class^="sv-"], [class*=" sv-"],
+[class^="svbg-"], [class*=" svbg-"],
+[class^="svcontent-"], [class*=" svcontent-"] {
+    display: inline-block;
+    font-style: normal;
+    line-height: 1;
+}
+
+.sv::before,
+[class^="sv-"]::before,
+[class*=" sv-"]::before {
+    content: "";
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.125em;
+    background-color: currentColor;
+    -webkit-mask-image: var(--sv, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3Cpath fill='none' d='M0 0h1v1H0z'/%3E%3C/svg%3E"));
+    mask-image: var(--sv, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3Cpath fill='none' d='M0 0h1v1H0z'/%3E%3C/svg%3E"));
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+}
+
+.svbg::before,
+[class^="svbg-"]::before,
+[class*=" svbg-"]::before {
+    content: "";
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.125em;
+    background-color: transparent;
+    background-image: var(--sv, none);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+
+.svcontent::before,
+[class^="svcontent-"]::before,
+[class*=" svcontent-"]::before {
+    content: var(--sv, "");
+    display: inline-block;
+    vertical-align: -0.125em;
+    background-color: transparent;
+    background-image: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+
+.svaccent,
+[class^="svaccent-"],
+[class*=" svaccent-"] {
+    display: inline-grid;
+    font-style: normal;
+    line-height: 1;
+    vertical-align: -0.125em;
+}
+
+.svaccent::before,
+[class^="svaccent-"]::before,
+[class*=" svaccent-"]::before,
+.svaccent::after,
+[class^="svaccent-"]::after,
+[class*=" svaccent-"]::after {
+    grid-area: 1 / 1;
+    content: "";
+    width: 1em;
+    height: 1em;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+}
+
+.svaccent::before,
+[class^="svaccent-"]::before,
+[class*=" svaccent-"]::before {
+    background-color: currentColor;
+    -webkit-mask-image: var(--sv, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3Cpath fill='none' d='M0 0h1v1H0z'/%3E%3C/svg%3E"));
+    mask-image: var(--sv, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3Cpath fill='none' d='M0 0h1v1H0z'/%3E%3C/svg%3E"));
+}
+
+.svaccent::after,
+[class^="svaccent-"]::after,
+[class*=" svaccent-"]::after {
+    background-color: var(--svaccent-color, currentColor);
+    -webkit-mask-image: var(--svaccent, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3Cpath fill='none' d='M0 0h1v1H0z'/%3E%3C/svg%3E"));
+    mask-image: var(--svaccent, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3Cpath fill='none' d='M0 0h1v1H0z'/%3E%3C/svg%3E"));
+}

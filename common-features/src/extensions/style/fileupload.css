@@ -1,0 +1,151 @@
+.fileinput-button {
+  position: relative;
+  overflow: hidden;
+}
+
+.fileinput-button input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+  opacity: 0;
+  direction: ltr;
+  cursor: pointer;
+}
+
+.file-items {
+  list-style: none;
+}
+
+.file-item {
+  border: 1px solid var(--s-card-border);
+  padding: 2px;
+  width: 132px;
+}
+
+.file-item .deleted {
+  text-decoration: overline;
+}
+
+.file-item .thumb {
+  background-repeat: no-repeat;
+  background-position: left top;
+  display: block;
+  width: 128px;
+  height: 96px;
+  text-decoration: none;
+}
+
+.file-item .download a::before {
+    --s-ico: var(--s-icon-file-item-download, var(--s-icon-download));
+}
+
+.file-item .filename {
+  position: relative;
+  white-space: nowrap;
+  padding-right: 16px;
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  text-align: center;
+  font-size: 0.9em;
+}
+
+.file-item.file-binary .thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48px;
+  text-decoration: none;
+}
+
+.file-item.file-binary .thumb::before {
+    --s-ico: var(--s-icon-file-item-binary-thumb, var(--s-icon-file));
+}
+
+.upload-progress {
+  width: 120px;
+  height: 11px;
+  margin: 4px 4px 0 0;
+  border: 1px solid #aaa;
+  padding: 2px;
+  background-color: #fff;
+  display: none;
+}
+
+.upload-progress div {
+  background-color: #ff7060;
+  height: 100%;
+}
+
+.s-ImageUploadEditor,
+.s-MultipleImageUploadEditor {
+  border: 1px solid var(--s-card-border);
+  box-shadow: var(--s-card-shadow);
+  border-radius: var(--bs-border-radius);
+  background-color: var(--s-card-bg);
+  padding: 0.5em;
+}
+
+.s-ImageUploadEditor ul.file-items,
+.s-MultipleImageUploadEditor ul.file-items {
+  padding: 6px 6px 8px 6px;
+  overflow-y: auto;
+  min-height: 116px;
+  margin-bottom: 0;
+}
+
+.s-ImageUploadEditor.error,
+.s-MultipleImageUploadEditor.error {
+  border: 1px solid var(--bs-danger);
+}
+
+.s-ImageUploadEditor.error ul.file-items,
+.s-MultipleImageUploadEditor.error ul.file-items {
+  background-color: rgba(var(--bs-danger-rgb), 0.1);
+}
+
+.s-MultipleImageUploadEditor .file-items > li {
+  float: left;
+  margin-right: 6px;
+  list-style: none;
+}
+
+.s-MultipleFileUploadEditor li .delete {
+  display: block;
+  position: absolute;
+  top: 2px;
+  right: 0px;
+  width: 16px;
+  height: 16px;
+  opacity: 0.5;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.s-MultipleFileUploadEditor li .delete:before {
+    color: var(--bs-danger);
+    --s-ico: var(--s-icon-multiple-image-upload-editor-li-delete, var(--s-icon-times));
+}
+
+.s-MultipleFileUploadEditor li .delete:hover {
+  opacity: 1;
+}
+
+.s-ImageUploadEditor.hide-original-name ul.file-items {
+  min-height: 100px;
+}
+
+.file-download-link {
+  display: inline-block;
+  padding-left: 22px;
+  min-height: 20px;
+  opacity: 0.5;
+  cursor: pointer;
+}
+
+.file-download-link:hover {
+  opacity: 1;
+}

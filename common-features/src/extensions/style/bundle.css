@@ -1,5 +1,27 @@
 @import "../../../../packages/sleekgrid/css/slick.base.css";
+@import "./tokens.css";
+@import "./svgicons.css";
+@import "./icon-masks.css";
+@import "./util.css";
+@import "./bootstrap-overrides.css";
+@import "./common.css";
+@import "./datagrid.css";
+@import "./dialog.css";
+@import "./fileupload.css";
+@import "./theme-form.css";
+@import "./form.css";
+@import "./jqueryui.css";
+@import "./panel.css";
+@import "./quickfilter.css";
+@import "./quicksearch.css";
+@import "./select2.css";
+@import "./slickgrid.css";
+@import "./toastr2.css";
+@import "./toolbar.css";
+@import "./sidebar.css";
+/* what only this theme has, or has in another way; the states of the rows and cells of a grid win over it by their order */
 @import "./theme.css";
+@import "./slickgrid-states.css";
 @import "./modal-layout.css";
 @import "./switch.css";
 @import "./segmented.css";

@@ -1,0 +1,101 @@
+.s-QuickSearchBar {
+  position: relative;
+}
+
+.s-QuickSearchInput {
+  padding-left: 2.3em;
+}
+
+.s-QuickSearchLoading,
+.s-QuickSearchLoading>input {
+  cursor: wait;
+}
+
+.s-QuickSearchInput {
+  width: 13em;
+}
+
+.s-QuickSearchInput.has-quick-search-fields {
+  width: 18em;
+}
+
+.quick-search-icon {
+  position: absolute;
+  left: 0.6rem;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  color: var(--s-input-text, currentcolor);
+  font-size: 1.215rem;
+  align-items: center;
+  transform: scale(-1, 1);
+}
+
+.quick-search-icon>i::before {
+    font-weight: 900;
+    font-style: normal;
+    --s-ico: var(--s-icon-quick-search-icon, var(--s-icon-search));
+}
+
+.quick-search-field {
+  position: absolute;
+  right: 0.3em;
+  width: 4em;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  color: var(--s-tool-icon);
+  font-size: 17px;
+  align-items: center;
+  justify-content: right;
+  background-color: transparent;
+  font-size: 0.9rem;
+  border: none;
+  line-height: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.quick-search-field>a {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--s-tool-icon);
+}
+
+.quick-search-field::after {
+    font-weight: 900;
+    font-style: normal;
+    margin-left: 2px;
+    --s-ico: var(--s-icon-quick-search-field, var(--s-icon-angle-down));
+}
+
+.s-shake-effect {
+  animation: s-shake-animation 0.82s cubic-bezier(.36, .07, .19, .97) both;
+  transform: translate3d(0, 0, 0);
+}
+
+@keyframes s-shake-animation {
+
+  10%,
+  90% {
+    transform: translate3d(-1px, 0, 0);
+  }
+
+  20%,
+  80% {
+    transform: translate3d(2px, 0, 0);
+  }
+
+  30%,
+  50%,
+  70% {
+    transform: translate3d(-4px, 0, 0);
+  }
+
+  40%,
+  60% {
+    transform: translate3d(4px, 0, 0);
+  }
+}

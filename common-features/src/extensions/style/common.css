@@ -1,0 +1,81 @@
+/*
+ * Generic SVG icon helper classes.
+ *
+ * Mask - monotone icon that follows text color:
+ *
+ *   .sv-dashboard { --sv: url("data:image/svg+xml,..."); }
+ *   <i class="sv-dashboard"></i>
+ *
+ *   .my-icon { --sv: url("/icons/my-icon.svg"); }
+ *   <i class="sv my-icon"></i>
+ *
+ * Background - keeps the SVG's own colors (palette icons, two color icons):
+ *
+ *   .svbg-logo { --sv: url("..."); }
+ *   <i class="svbg-logo"></i>
+ *   <i class="svbg my-icon"></i>
+ *
+ * Content - keeps colors, renders at the SVG's intrinsic width/height:
+ *
+ *   .svcontent-logo { --sv: url("..."); }
+ *   <i class="svcontent-logo"></i>
+ *   <i class="svcontent my-icon"></i>
+ *
+ * Accent - two stacked layers, main layer follows text color while the accent
+ * layer uses its own color (e.g. a badge/dot that stays red on hover):
+ *
+ *   .svaccent-bell {
+ *       --sv: url("...bell shape...");
+ *       --svaccent: url("...dot shape...");
+ *       --svaccent-color: #e5484d;
+ *   }
+ *   <i class="svaccent-bell"></i>
+ *   <i class="svaccent my-accent"></i>
+ *
+ * Theme-specific variants are up to you, e.g.:
+ *
+ *   :root.dark .sv-dashboard { --sv: url("..."); }
+ *
+ * Notes:
+ * - Only mask mode follows `color`/`currentColor`. Background, content and the
+ *   accent layer use their own colors.
+ * - Content mode renders the image at the size stated in its width/height
+ *   attributes, it cannot be resized through CSS.
+ * - Use only one mode per element. The sv-, svbg-,
+ *   svaccent- and svcontent- class prefixes are reserved.
+ */
+html {
+  font-size: var(--bs-body-font-size);
+}
+
+body {
+  min-width: 320px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "liga" 0;
+}
+
+section.content-header {
+  padding-bottom: var(--s-row-gap);
+}
+
+section.content {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 48px);
+}
+
+section.content>.s-Panel,
+section.content>.s-DataGrid {
+  flex: 1 1 auto;
+}
+
+@media (min-width: 768px) {
+  .full-height-page section.content {
+    height: calc(100vh - 48px);
+  }
+}
+
+section.content-header>h1 {
+  font-size: 1.75rem;
+}

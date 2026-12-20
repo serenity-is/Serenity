@@ -1,0 +1,666 @@
+::placeholder {
+  color: var(--s-placeholder);
+}
+
+.input-group-text {
+  border-color: var(--s-input-border-color, var(--bs-border-color));
+}
+
+input:focus,
+input:focus-visible,
+select:focus,
+select:focus-visible,
+textarea:focus,
+textarea:focus-visible,
+.form-control:focus,
+.form-control:focus-visible,
+input[type=checkbox]:focus,
+input[type=radio]:focus,
+.select2-container-active {
+  outline: 0;
+  box-shadow: 0 0 0 var(--bs-focus-ring-width, 1.5px) var(--s-input-outline);
+}
+
+input.error:focus,
+select.error:focus,
+textarea.error:focus,
+.select2-container-active.error {
+  box-shadow: 0 0 0 var(--bs-focus-ring-width, 1.5px) var(--s-input-outline-error);
+}
+
+input[type=checkbox],
+.check-box {
+  vertical-align: top;
+  background-color: var(--s-input-bg);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  border: 1px solid var(--s-input-border-color, var(--bs-border-color));
+  appearance: none;
+  padding: 0;
+  border-radius: 0.25em;
+}
+
+.check-box {
+  display: inline-block;
+}
+
+/* a boolean of a cell that can't be edited, see CheckboxFormatter, which is as wide as a check box, also while it is empty */
+.check-mark {
+  display: inline-block;
+  min-width: 1.4em;
+  min-height: 1em;
+  text-align: center;
+}
+
+input[type=checkbox]:active,
+input[type=radio]:active {
+  filter: brightness(90%);
+}
+
+input:checked[type=checkbox],
+.check-box.checked {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='M6 10l3 3l6-6'/%3e%3c/svg%3e");
+}
+
+input[type=checkbox]:indeterminate,
+.check-box.partial,
+.check-box.checked.partial {
+  background-color: var(--bs-primary);
+  border-color: var(--bs-primary);
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='M6 10h8'/%3e%3c/svg%3e");
+}
+
+.check-box.checked.grant {
+  background-color: var(--bs-success);
+  border-color: rgba(var(--bs-success-rgb), 0.8);
+}
+
+.check-box.checked.grant.partial {
+  background-color: var(--bs-primary);
+  border-color: rgba(var(--bs-primary-rgb), 0.8);
+}
+
+.check-box.checked.revoke,
+.check-box.checked.revoke.partial {
+  background-color: var(--bs-danger);
+  border-color: rgba(var(--bs-danger-rgb), 0.8);
+}
+
+.effective-permission {
+  cursor: default;
+}
+
+.effective-permission::before {
+  font-size: 19px;
+  vertical-align: -2px;
+}
+
+.effective-permission:not(:empty)::before {
+  margin-right: 0.4em;
+  min-width: 1em;
+}
+
+.effective-permission.allow::before {
+    color: var(--bs-success);
+    --s-ico: var(--s-icon-effective-permission-allow, var(--s-icon-check-circle));
+}
+
+.effective-permission.partial::before {
+    color: var(--bs-primary);
+    --s-ico: var(--s-icon-effective-permission-partial, var(--s-icon-minus-circle));
+}
+
+.effective-permission.deny::before {
+    color: var(--bs-danger);
+    --s-ico: var(--s-icon-effective-permission-deny, var(--s-icon-ban));
+}
+
+input[type=checkbox]:disabled {
+  pointer-events: none;
+  filter: none;
+  opacity: 0.5;
+}
+
+.inplace-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(var(--s-input-inner-height) + 2px);
+  width: calc(var(--s-input-inner-height) + 2px);
+  margin-left: 0.2rem;
+  border: 1px solid var(--s-button-border-color, var(--bs-border-color));
+  border-radius: var(--bs-border-radius);
+  background-clip: padding-box;
+  cursor: pointer;
+  text-decoration: none;
+  font-style: normal;
+  color: var(--s-tool-icon);
+}
+
+.inplace-button b {
+  font-size: 1.725rem;
+  line-height: 1.725rem;
+}
+
+.inplace-button b::before {
+  line-height: inherit;
+}
+
+.inplace-create b::before {
+    --s-ico: var(--s-icon-inplace-create, var(--s-icon-asterisk));
+}
+
+.inplace-create.edit b::before {
+    --s-ico: var(--s-icon-inplace-create-edit, var(--s-icon-edit));
+}
+
+.inplace-calc b::before {
+    --s-ico: var(--s-icon-inplace-calc, var(--s-icon-calculator));
+}
+
+.inplace-now b::before {
+    --s-ico: var(--s-icon-inplace-now, var(--s-icon-clock));
+}
+
+.mx-field {
+  margin-right: 0.75rem;
+  margin-left: 0.75rem;
+}
+
+.px-field {
+  padding-right: 0.75rem;
+  padding-left: 0.75rem;
+}
+
+.field {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  flex: 0 1 100%;
+  min-width: 0;
+  padding-right: 0.75rem;
+  padding-left: 0.75rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+.field .caption {
+  width: 150px;
+  flex-shrink: 0;
+  flex-grow: 0;
+  text-align: right;
+  margin-right: var(--s-col-gap);
+  line-height: calc(var(--s-input-inner-height) + 2px);
+}
+
+span.emailat {
+  line-height: calc(var(--s-input-inner-height) + 2px);
+  width: 1.5em;
+  text-align: center;
+}
+
+input.emaildomain {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* BooleanEditor with labelOnEnd: checkbox first, caption on its end side */
+.field:has(> input[type=checkbox].editor.label-on-end) > input.label-on-end {
+  order: -1;
+  flex: 0 0 auto;
+}
+
+.field:has(> input[type=checkbox].editor.label-on-end) > .caption {
+  width: auto;
+  flex: 0 1 auto;
+  text-align: start;
+  margin-inline: var(--s-col-gap) 0;
+}
+
+/* labelPosition EndAligned: an empty caption area before the checkbox, so it lines up with the other editors */
+.field:has(> input[type=checkbox].editor.label-on-end.align-with-editors)::before {
+  content: "";
+  order: -2;
+  flex: 0 0 150px;
+  margin-inline-end: var(--s-col-gap);
+}
+
+.s-vertical-form .field:has(> input[type=checkbox].editor.label-on-end.align-with-editors)::before,
+.s-labels-top .field:has(> input[type=checkbox].editor.label-on-end.align-with-editors)::before {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .field:has(> input[type=checkbox].editor.label-on-end.align-with-editors)::before {
+    display: none;
+  }
+}
+
+.s-EnumFlagsEditor.editor label,
+.s-RadioButtonEditor.editor label {
+  margin: 6px 10px 6px 0;
+}
+
+.s-EnumFlagsEditor.editor input,
+.s-RadioButtonEditor.editor input {
+  margin-right: 3px;
+}
+
+.slick-cell .check-box,
+.slick-header-column .select-all-items,
+.slick-cell input[type=checkbox] {
+  margin-top: 0.35em;
+  width: 1.4em;
+  height: 1.4em;
+  margin-right: 0.4em;
+}
+
+.slick-header-column .select-all-items {
+  margin-top: 0.25em;
+}
+
+.slick-cell .check-box:only-child,
+.slick-cell input[type=checkbox]:only-child {
+  margin-right: 0;
+}
+
+.field>.ui-datepicker-trigger {
+  margin-top: 0.1em;
+}
+
+html[dir=rtl] .category-links {
+  justify-content: left;
+}
+
+a.category-link {
+  color: var(--s-column-header);
+  text-decoration: none;
+}
+
+.category-links .separator {
+  margin: 0 6px;
+}
+
+.categories {
+  overflow-y: auto;
+}
+
+/* the pane of a dialog addon that is a tab, e.g. the history of a record, scrolls like the categories of a form tab,
+   instead of growing out of its dialog */
+.tab-pane.s-dialog-addon-pane {
+  overflow-y: auto;
+}
+
+.category-title {
+  flex-basis: 100%;
+  margin-right: 0.75rem;
+  display: flex;
+  align-items: center;
+}
+
+.category-title a {
+  text-decoration: none;
+  cursor: default;
+}
+
+.category {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  flex-direction: row;
+}
+
+.categories>.category:not(:first-child) {
+  margin-top: 1rem;
+}
+
+.category.collapsible .category-title {
+  cursor: pointer;
+}
+
+.category.collapsible .category-title>i.fa {
+  margin-left: auto;
+}
+
+.category.collapsed .field {
+  display: none !important;
+}
+
+.property-tabs {
+  padding-left: 8px;
+}
+
+.property-panes .tab-pane {
+  padding: var(--s-row-gap) 0;
+}
+
+.fieldset {
+  border-radius: 0px;
+}
+
+.caption sup {
+  color: var(--bs-red);
+  padding-right: 2px;
+  vertical-align: top;
+  font-size: 1em;
+  top: 0.8em;
+}
+
+.s-Form .value-box {
+  height: 13px;
+  background: transparent;
+  padding: 2px 1px 1px 1px;
+  float: left;
+  border: 1px solid #9bbdcf;
+}
+
+.s-Form .fieldset {
+  background: #f7fafc;
+  border-color: #d7d7d7;
+  border-radius: 3px;
+}
+
+.s-Form .s-BooleanYesNoEditor label {
+  margin-left: 4px;
+  margin-right: 14px;
+}
+
+.s-Form .s-BooleanYesNoEditor.readonly {
+  background-color: transparent;
+}
+
+.s-Form .s-ClickDown {
+  padding: 1px 16px 1px 1px;
+}
+
+.editor.readonly,
+.editor-like.readonly,
+input.readonly,
+textarea.readonly {
+  background-color: var(--s-input-readonly-bg);
+  cursor: default;
+}
+
+.s-Form .s-StaticTextBlock {
+  padding-top: 4px;
+}
+
+input.error,
+select.error,
+textarea.error,
+.error .select2-choice {
+  border-color: var(--bs-form-invalid-border-color);
+}
+
+.vx {
+  flex: 0 0 auto;
+  overflow: hidden;
+  height: calc(var(--s-input-inner-height) + 2px);
+  display: none;
+  align-items: center;
+  width: 1.5rem;
+}
+
+.vx label.error,
+.s-FilterPanel div.v span.error {
+  white-space: nowrap;
+  overflow: hidden;
+  display: flex !important;
+  align-items: center;
+  margin-left: 0.15em;
+  color: transparent;
+}
+
+.vx label.error::before,
+.s-FilterPanel div.v span.error::before {
+    line-height: 1;
+    font-size: 1.5em;
+    width: 1.5rem;
+    /* the icon has no content of its own, so it would shrink to nothing next to the text of the label */
+    flex: 0 0 auto;
+    color: var(--bs-form-invalid-border-color);
+    --s-ico: var(--s-icon-vx-label-error, var(--s-icon-exclamation-circle));
+}
+
+.vx label.checked {
+  display: none !important;
+}
+
+.vx label.checked::before {
+  content: none;
+}
+
+.error~.vx,
+.input-group:has(> .error)~.vx {
+  display: flex;
+}
+
+.s-Form .fieldset {
+  border: none;
+  background: none;
+  padding: 0;
+}
+
+.s-Form .inplace-calc b {
+  margin-top: 2px;
+}
+
+flex-layout .caption {
+  flex: 0 0 auto;
+}
+
+/*
+ * editor-like is for what takes the place of an editor in a field, e.g. the input group that wraps one to add addons, or the
+ * container select2 inserts before its input, so it has the width of an editor. It is not for finding the editor of a field,
+ * which is what the editor class is for, so it is only about the layout.
+ */
+.field .editor,
+.field .editor-like,
+.field .widget-wrapper {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* an input group of a field shares the row with the validation icon, instead of being as wide as the field */
+.field > .input-group {
+  flex: 1 1 0.01%;
+  min-width: 0;
+  width: auto;
+}
+
+.input-group>.editor,
+.input-group>.editor-like,
+.input-group>.widget-wrapper {
+  width: 1%;
+}
+
+.widget-wrapper {
+  display: flex;
+}
+
+.flex-layout input.editor[type=checkbox] {
+  flex: 0 0 auto;
+}
+
+.flex-layout .s-DateTimeEditor.dateQ {
+  flex: 1 1 50%;
+}
+
+.flex-layout .s-DateTimeEditor.time {
+  flex: 0 0 auto;
+  margin-left: 4px;
+}
+
+.flex-layout .s-EmailEditor.emailuser {
+  flex: 1 1 50%;
+}
+
+.flex-layout .s-DateTimeEditor.emaildomain {
+  flex: 0 0 auto;
+  margin-left: 4px;
+}
+
+.s-DialogContent,
+.panel-body,
+.s-Form,
+form,
+.fieldset,
+.ui-tabs-panel,
+.s-DataGrid,
+.property-panes,
+.tab-content,
+.tab-pane,
+.tab-content>.tab-pane.active,
+.s-PropertyGrid {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+
+.grid-container {
+  flex: 1 1 auto;
+}
+
+.s-DialogContent,
+.panel-body,
+.s-DataGrid,
+.s-Form,
+form,
+.fieldset,
+.ui-tabs-panel,
+.property-panes,
+.tab-content,
+.tab-pane,
+.s-PropertyGrid,
+.s-Panel {
+  min-height: 0;
+}
+
+.s-PropertyGrid .categories {
+  flex: 1 1 auto;
+}
+
+.s-vertical-form .field,
+.s-labels-top .field {
+  flex-wrap: wrap;
+}
+
+.s-vertical-form .field .select2-container,
+.s-labels-top .field .select2-container {
+  flex: 1 1 0.01%;
+}
+
+.s-vertical-form .field .caption,
+.s-labels-top .field .caption {
+  flex: 0 0 100%;
+  width: auto;
+}
+
+.s-vertical-form .field .caption,
+.s-labels-top .field .caption {
+  display: flex;
+  text-align: left;
+  padding-top: 0px;
+}
+
+.s-vertical-form .caption sup,
+.s-labels-top .caption sup {
+  order: 2;
+}
+
+@media (max-width: 760px) {
+  .field {
+    flex-wrap: wrap;
+  }
+
+  .field .select2-container {
+    flex-basis: 0.01%;
+  }
+
+  .field .caption {
+    flex: 0 0 100%;
+    width: auto;
+    display: flex;
+  }
+
+  .caption sup {
+    order: 2;
+  }
+
+  .field .caption {
+    text-align: left;
+    padding-top: 0px;
+    padding-bottom: 2px;
+  }
+
+  .category-links {
+    display: none;
+  }
+}
+
+.col-1.field,
+.col-2.field,
+.col-3.field,
+.col-4.field,
+.col-5.field,
+.col-6.field,
+.col-7.field,
+.col-8.field,
+.col-9.field,
+.col-10.field,
+.col-11.field,
+.col-12.field {
+  flex: 0 1 auto;
+}
+
+@media (min-width: 768px) {
+  .col-sm-1.field,
+  .col-sm-2.field,
+  .col-sm-3.field,
+  .col-sm-4.field,
+  .col-sm-5.field,
+  .col-sm-6.field,
+  .col-sm-7.field,
+  .col-sm-8.field,
+  .col-sm-9.field,
+  .col-sm-10.field,
+  .col-sm-11.field,
+  .col-sm-12.field {
+    flex: 0 1 auto;
+  }
+}
+
+@media (min-width: 992px) {
+  .col-md-1.field,
+  .col-md-2.field,
+  .col-md-3.field,
+  .col-md-4.field,
+  .col-md-5.field,
+  .col-md-6.field,
+  .col-md-7.field,
+  .col-md-8.field,
+  .col-md-9.field,
+  .col-md-10.field,
+  .col-md-11.field,
+  .col-md-12.field {
+    flex: 0 1 auto;
+  }
+}
+
+@media (min-width: 1200px) {
+  .col-lg-1.field,
+  .col-lg-2.field,
+  .col-lg-3.field,
+  .col-lg-4.field,
+  .col-lg-5.field,
+  .col-lg-6.field,
+  .col-lg-7.field,
+  .col-lg-8.field,
+  .col-lg-9.field,
+  .col-lg-10.field,
+  .col-lg-11.field,
+  .col-lg-12.field {
+    flex: 0 1 auto;
+  }
+}

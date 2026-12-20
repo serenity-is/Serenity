@@ -1,0 +1,52 @@
+.s-MessageDialog {
+  min-width: 310px;
+}
+
+.s-MessageDialog .ui-dialog-content,
+.s-MessageDialog .modal-body {
+  padding-left: 90px;
+}
+
+.s-MessageDialog .message {
+  white-space: pre-wrap;
+  margin-top: 4px;
+}
+
+.s-MessageDialog .ui-dialog-content::before,
+.s-MessageDialog .modal-body::before {
+  font-size: 60px;
+  line-height: 60px;
+  position: absolute;
+  top: 8px;
+  left: 14px;
+}
+
+.s-AlertDialog .ui-dialog-content::before,
+.s-AlertDialog .modal-body::before {
+    color: var(--bs-danger);
+    --s-ico: var(--s-icon-alert-dialog-ui-content, var(--s-icon-exclamation-circle));
+}
+
+.s-WarningDialog .ui-dialog-content::before,
+.s-WarningDialog .modal-body::before {
+    color: var(--bs-warning);
+    --s-ico: var(--s-icon-warning-dialog-ui-content, var(--s-icon-exclamation-triangle));
+}
+
+.s-ConfirmDialog .ui-dialog-content::before,
+.s-ConfirmDialog .modal-body::before {
+    color: var(--bs-primary);
+    --s-ico: var(--s-icon-confirm-dialog-ui-content, var(--s-icon-question-circle));
+}
+
+.s-InformationDialog .ui-dialog-content::before,
+.s-InformationDialog .modal-body::before {
+    color: var(--bs-info);
+    --s-ico: var(--s-icon-information-dialog-ui-content, var(--s-icon-info-circle));
+}
+
+.s-SuccessDialog .ui-dialog-content::before,
+.s-SuccessDialog .modal-body::before {
+    color: var(--bs-success);
+    --s-ico: var(--s-icon-success-dialog-ui-content, var(--s-icon-check-circle));
+}

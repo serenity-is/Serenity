@@ -1,0 +1,628 @@
+.select2-offscreen,
+.select2-offscreen:focus {
+  clip: rect(0 0 0 0) !important;
+  width: 1px !important;
+  height: 1px !important;
+  border: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  outline: 0 !important;
+}
+
+.select2-display-none {
+  display: none;
+}
+
+.select2-position-fixed {
+  position: fixed !important;
+}
+
+.select2-measure-scrollbar {
+  position: absolute;
+  top: -10000px;
+  left: -10000px;
+  width: 100px;
+  height: 100px;
+  overflow: scroll;
+}
+
+.select2-container {
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+  border-radius: var(--bs-border-radius);
+  border: 1px solid var(--s-input-border-color, var(--bs-border-color));
+  border-radius: var(--bs-border-radius);
+  /* the field background follows the inside of the border, whichever corners are rounded
+     (input groups and the open dropdown square some of them) */
+  overflow: clip;
+}
+
+.select2-default {
+  color: var(--s-placeholder) !important;
+}
+
+.select2-choice {
+  display: block;
+  height: var(--s-input-inner-height);
+  padding: 0 0 0 8px;
+  overflow: hidden;
+  position: relative;
+  white-space: nowrap;
+  line-height: var(--s-input-inner-height);
+  color: var(--s-input-text, currentcolor);
+  text-decoration: none;
+  background-color: var(--s-input-bg);
+  border-radius: 0;
+  background-clip: padding-box;
+  user-select: none;
+}
+
+.select2-choice:focus-visible {
+  outline: none;
+}
+
+.select2-choice:hover {
+  color: var(--s-input-text, currentcolor);
+}
+
+.select2-dropdown-open:not(.select2-drop-above) {
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.select2-dropdown-open.select2-drop-above {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.select2-container-disabled .select2-choice {
+  background-color: rgba(var(--s-bright-rgb), 0.02);
+  color: var(--s-disabled);
+  cursor: default;
+}
+
+.select2-container-disabled .select2-arrow {
+  opacity: 0.3;
+}
+
+.select2-chosen {
+  margin-right: 1.5rem;
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  float: none;
+  width: auto;
+}
+
+.select2-allowclear .select2-chosen {
+  margin-right: 3rem;
+}
+
+.select2-search-choice-close {
+  display: none;
+  position: absolute;
+  right: 1.5em;
+  top: 0;
+  width: 1em;
+  text-decoration: none;
+  border: 0;
+  cursor: pointer;
+  outline: 0;
+  background: transparent;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+.select2-search-choice-close,
+.select2-search-choice-close:hover {
+  color: var(--s-input-clear);
+}
+
+.select2-allowclear .select2-search-choice-close,
+.select2-choices .select2-search-choice-close {
+  display: flex;
+  cursor: pointer;
+}
+
+.select2-choices .select2-search-choice-close {
+  color: var(--s-input-text, currentcolor);
+  left: 3px;
+}
+
+.select2-search-choice-close::after {
+    line-height: 1;
+    --s-ico: var(--s-icon-select2-search-choice-close, var(--s-icon-times));
+}
+
+.select2-container-disabled .select2-search-choice-close {
+  display: none;
+}
+
+.select2-drop-mask {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  position: fixed;
+  left: 0;
+  top: 0;
+  min-height: 100%;
+  min-width: 100%;
+  height: auto;
+  width: auto;
+  opacity: 0;
+  z-index: 9998;
+}
+
+.select2-drop {
+  width: 100%;
+  margin-top: -1px;
+  position: absolute;
+  z-index: 9999;
+  top: 100%;
+  background: var(--s-popup-bg, var(--s-input-bg));
+  -webkit-backdrop-filter: var(--s-glass-filter, none);
+  backdrop-filter: var(--s-glass-filter, none);
+  color: var(--s-input-text, currentcolor);
+  border: 1px solid var(--bs-border-color);
+  border-top: 0;
+  border-radius: 0 0 var(--bs-border-radius) var(--bs-border-radius);
+  box-shadow: var(--s-popup-shadow);
+}
+
+.select2-drop.select2-drop-above {
+  margin-top: 1px;
+  border-bottom: 0;
+  border-radius: var(--bs-border-radius) var(--bs-border-radius) 0 0;
+  box-shadow: var(--s-popup-shadow-above);
+}
+
+.select2-drop-active {
+  border: 1px solid var(--bs-border-color);
+  border-top: none;
+}
+
+.select2-drop.select2-drop-above.select2-drop-active {
+  border-top: 1px solid var(--bs-border-color);
+}
+
+.select2-drop-auto-width {
+  border-top: 1px solid var(--bs-border-color);
+  width: auto;
+  /* the widest the dropdown grows to fit its results, which wrap beyond it, though never narrower than the control */
+  max-width: min(var(--s-select2-drop-max-width, 20rem), calc(100vw - 2rem));
+}
+
+.select2-drop-auto-width .select2-search {
+  padding-top: 4px;
+}
+
+.select2-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5em;
+  height: 100%;
+  position: absolute;
+  right: 0;
+  top: 0;
+  color: var(--bs-body-color);
+}
+
+.select2-arrow>b {
+  display: none;
+}
+
+.select2-arrow::after {
+    --s-ico: var(--s-icon-select2-arrow, var(--s-icon-angle-down));
+}
+
+.select2-dropdown-open .select2-arrow::after {
+    --s-ico: var(--s-icon-select2-dropdown-open-arrow, var(--s-icon-angle-up));
+}
+
+.select2-search {
+  display: inline-block;
+  width: 100%;
+  min-height: 26px;
+  margin: 0;
+  padding: 0;
+  position: relative;
+  z-index: 10000;
+  white-space: nowrap;
+}
+
+.select2-search input {
+  width: 100%;
+  height: auto !important;
+  min-height: 26px;
+  padding: 4px 18px 4px 8px;
+  margin: 0;
+  outline: 0;
+  border: none;
+  border-bottom: 1px solid var(--s-input-border-color, var(--bs-border-color));
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.select2-search::after {
+  --s-ico: var(--s-icon-select2-search, var(--s-icon-search));
+}
+
+.select2-search::after,
+.select2-search-field.select2-active::after,
+.select2-more-results.select2-active::after {
+  font-weight: 900;
+  font-style: normal;
+  color: var(--s-input-text, currentcolor);
+  position: absolute;
+  right: 4px;
+  top: 7px;
+}
+
+.select2-search.select2-active::after,
+.select2-search-field.select2-active::after,
+.select2-more-results.select2-active::after {
+    animation: spinner-border .75s linear infinite;
+    --s-ico: var(--s-icon-select2-search-active, var(--s-icon-spinner));
+}
+
+.select2-drop.select2-drop-above .select2-search input {
+  margin-top: 4px;
+}
+
+.select2-hidden-accessible {
+  border: 0;
+  clip: rect(0 0 0 0);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  width: 1px;
+}
+
+.select2-results {
+  max-height: 200px;
+  padding: 0;
+  margin: 0;
+  position: relative;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+}
+
+.select2-results ul.select2-result-sub {
+  margin: 0;
+  padding-left: 0;
+}
+
+.select2-results li {
+  list-style: none;
+  display: list-item;
+  background-image: none;
+}
+
+.select2-results li.select2-result-with-children>.select2-result-label {
+  font-weight: bold;
+}
+
+.select2-results .select2-result-label {
+  padding: 4px 8px;
+  margin: 0;
+  cursor: pointer;
+  min-height: 1em;
+  user-select: none;
+}
+
+.select2-results-dept-1 .select2-result-label {
+  padding-left: 20px;
+}
+
+.select2-results-dept-2 .select2-result-label {
+  padding-left: 40px;
+}
+
+.select2-results-dept-3 .select2-result-label {
+  padding-left: 60px;
+}
+
+.select2-results-dept-4 .select2-result-label {
+  padding-left: 80px;
+}
+
+.select2-results-dept-5 .select2-result-label {
+  padding-left: 100px;
+}
+
+.select2-results-dept-6 .select2-result-label {
+  padding-left: 110px;
+}
+
+.select2-results-dept-7 .select2-result-label {
+  padding-left: 120px;
+}
+
+.select2-results .select2-highlighted {
+  background: var(--s-option-highlight-bg);
+  color: var(--s-option-highlight-color);
+}
+
+.select2-results li em {
+  background: #feffde;
+  font-style: normal;
+}
+
+.select2-results .select2-highlighted em {
+  background: transparent;
+}
+
+.select2-results .select2-highlighted ul {
+  background: #fff;
+  color: #000;
+}
+
+.select2-results .select2-no-results,
+.select2-results .select2-searching,
+.select2-results .select2-ajax-error,
+.select2-results .select2-selection-limit {
+  display: list-item;
+  padding-left: 5px;
+  color: var(--s-no-results);
+}
+
+.select2-results .select2-disabled.select2-highlighted {
+  color: #666;
+  background: #f4f4f4;
+  display: list-item;
+  cursor: default;
+}
+
+.select2-results .select2-disabled {
+  background: #f4f4f4;
+  display: list-item;
+  cursor: default;
+}
+
+.select2-results .select2-selected {
+  display: none;
+}
+
+.select2-results .select2-ajax-error {
+  background: rgba(255, 50, 50, .2);
+}
+
+.select2-more-results {
+  display: list-item;
+}
+
+/* the choices wrap, and the search field takes the rest of the line after them, so the control keeps the width of its
+   field however much is typed, which it sizes on its own */
+.select2-choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  height: auto !important;
+  height: 1%;
+  margin: 0;
+  padding: 0 5px 0 0;
+  position: relative;
+  background-color: var(--s-input-bg);
+  background-clip: padding-box;
+  min-height: var(--s-input-inner-height);
+  border-radius: 0;
+  cursor: text;
+  overflow: hidden;
+}
+
+.select2-locked {
+  padding: 3px 5px 3px 5px !important;
+}
+
+.select2-choices li {
+  flex: none;
+  list-style: none;
+}
+
+.select2-choices .select2-search-field {
+  flex: 1 1 4em;
+  min-width: 4em;
+  margin: 0;
+  padding: 0;
+  white-space: nowrap;
+}
+
+.select2-choices .select2-input {
+  /* fills its field, without making the field wider than its line, as its own width would */
+  box-sizing: border-box;
+  width: 0;
+  min-width: 100%;
+  padding: calc(var(--s-input-padding-v) - 2px) 0.75rem;
+  margin: 2px 0;
+  color: var(--s-input-text, currentcolor);
+  outline: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent !important;
+}
+
+.select2-search-choice {
+  padding: calc(var(--s-input-padding-v) - 3px) 5px calc(var(--s-input-padding-v) - 3px) 18px;
+  margin: 2px 0 2px 5px;
+  position: relative;
+  cursor: default;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  background-clip: padding-box;
+  background-color: rgba(var(--s-bright-rgb), 0.02);
+  user-select: none;
+}
+
+.select2-container-disabled .select2-choices {
+  background-color: rgba(var(--s-bright-rgb), 0.02);
+  cursor: default;
+}
+
+.select2-container-disabled .select2-search-choice {
+  padding-left: 5px;
+  padding-right: 5px;
+  background-color: transparent;
+  color: var(--s-disabled);
+}
+
+.select2-choices .select2-chosen {
+  cursor: default;
+}
+
+.select2-search-choice-focus {
+  background-color: rgba(var(--s-bright-rgb), 0.1);
+}
+
+.select2-result-selectable .select2-match,
+.select2-result-unselectable .select2-match {
+  text-decoration: underline;
+}
+
+/* The checklist of a combobox editor, see the checkList option of ComboboxCommonOptions: a check box before each result,
+   an item that selects them all, and the selection as a summary instead of a choice for each item. */
+/* the check box of a result of a checklist, which follows the state of the item */
+.select2-results .select2-checkbox {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  margin-inline-end: 0.5em;
+  border: 1px solid var(--s-input-border-color, var(--bs-border-color));
+  border-radius: var(--bs-border-radius-sm);
+  background-color: var(--s-input-bg, var(--bs-body-bg));
+  vertical-align: -0.125em;
+}
+
+.select2-results .select2-selected .select2-checkbox,
+.select2-results .select2-select-all-checked .select2-checkbox {
+  border-color: var(--bs-primary);
+  background-color: var(--bs-primary);
+}
+
+.select2-results .select2-selected .select2-checkbox::after,
+.select2-results .select2-select-all-checked .select2-checkbox::after {
+  content: "";
+  position: absolute;
+  inset: 0.15em;
+  background-color: var(--s-btn-primary-color, var(--bs-body-bg));
+  --s-select2-checkbox-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+  -webkit-mask: var(--s-select2-checkbox-check) center / contain no-repeat;
+  mask: var(--s-select2-checkbox-check) center / contain no-repeat;
+}
+
+/* some of the results are selected, so the item that selects all of them clears them, which it shows with a dash */
+.select2-results .select2-select-all-partial .select2-checkbox {
+  border-color: var(--bs-primary);
+  background-color: color-mix(in oklab, var(--bs-primary) 20%, transparent);
+}
+
+.select2-results .select2-select-all-partial .select2-checkbox::after {
+  content: "";
+  position: absolute;
+  inset: 0.35em 0.15em;
+  background-color: var(--bs-primary);
+  border-radius: 1px;
+}
+
+/* the results of a checklist keep the items that are selected, which they show checked, so that a click can uncheck
+   them, unlike a combobox, where a selected item is replaced with a choice of its own */
+.select2-dropdown-checklist .select2-results .select2-selected {
+  display: list-item;
+}
+
+/* the text of a result of a checklist wraps beside its check box, instead of under it, which stays with the first line */
+.select2-dropdown-checklist .select2-results .select2-result-label {
+  display: flex;
+  align-items: flex-start;
+}
+
+.select2-dropdown-checklist .select2-results .select2-result-label .select2-checkbox {
+  margin-top: 0.2em;
+  margin-top: calc((1lh - 1em) / 2);
+}
+
+.select2-dropdown-checklist .select2-checklist-text,
+.select2-dropdown-checklist .select2-select-all-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* the item that selects all the results sits above them, and is told apart from them */
+.select2-results .select2-select-all {
+  margin-bottom: 2px;
+  border-bottom: 1px solid var(--s-cell-border, var(--bs-border-color));
+}
+
+.select2-results .select2-select-all .select2-result-label {
+  font-weight: 500;
+}
+
+/* a checklist shows its selection in one line, with the placeholder when nothing is selected, and looks like a single
+   select, with its caret, and its clear button when something is selected; its search box is in the dropdown, as the one
+   of a single select, and the input that has the focus while it is closed is offscreen */
+.select2-container-multi.select2-container-checklist .select2-choices {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.35em;
+  height: auto !important;
+  padding: 0 1.75rem 0 0.75rem;
+  /* nothing is typed in it, as in a single select, so a click is what it takes */
+  cursor: pointer;
+}
+
+.select2-container-multi.select2-container-checklist.select2-allowclear .select2-choices {
+  padding-right: 2.75rem;
+}
+
+.select2-container-multi.select2-container-checklist .select2-selection-summary {
+  flex: 1 1 auto;
+  min-width: 0;
+  list-style: none;
+}
+
+/* the names are cut when they do not fit, and not the count of the rest, e.g. "Beverages, Condim… +2" */
+.select2-container-multi.select2-container-checklist .select2-selection-summary-content {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.select2-container-multi.select2-container-checklist .select2-selection-summary-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.select2-container-multi.select2-container-checklist .select2-selection-summary-more {
+  flex: none;
+  margin-inline-start: 0.35em;
+  color: var(--bs-secondary-color);
+}
+
+.select2-container-multi.select2-container-checklist .select2-selection-placeholder {
+  color: var(--s-placeholder);
+}
+
+.select2-container-multi.select2-container-checklist .select2-selection-placeholder i {
+  margin-inline-end: 0.35em;
+}
+
+.select2-container-multi.select2-container-checklist .select2-search-field {
+  flex: none;
+  min-width: 0;
+}

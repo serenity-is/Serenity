@@ -1,0 +1,54 @@
+/* ── Row and cell states ──
+   The states of a grid have one meaning each, and one channel each, so they add up instead of competing:
+
+   - hover: the row under the mouse, a translucent layer (background-image of the cells) over any fill
+   - active: the cell that has the keyboard cursor, a ring (inset box shadow) without a fill, and its row,
+     the current row, which is filled only when the grid asks for it with the highlightActiveRow option
+   - selected: the cells that a selection model picks, whole rows (RowSelectionModel) or a range, filled
+   - checked: the rows ticked with their checkbox, which bulk actions act on and which survive paging,
+     filled and marked with a band at their start edge (a pseudo element of the row)
+
+   The fill of the cells (background-color) belongs to one state, by priority: the stripe of an odd row (see
+   slickgrid.css), the current row, a checked row, a selected cell, and a row that is being edited. The fill of
+   a state replaces the stripe, instead of being laid over it. The fills are on the cells, and not on the rows,
+   as a cell with a fill of its own covers the fill of its row; the stripe is on the cells too, so that a fill
+   replaces it.
+   The selectors weigh the same (one class, the rest is in :where), so their order below is their priority,
+   and the fill of a cell in another state, e.g. an editor, an invalid value or a flash, wins over them.
+
+   --s-stripes (1 or 0) turns the stripes on or off for the page or a grid, over the theme's --s-stripes-default */
+
+/* the current row: the row of the cell cursor, with the highlightActiveRow option, filled lightly */
+:where(.slick-highlight-active-row .slick-row.active) > .slick-cell {
+  background-color: var(--s-row-active-bg);
+}
+
+:where(.slick-row.checked-row) > .slick-cell {
+  background-color: var(--s-row-checked-bg, color-mix(in srgb, var(--bs-primary) 12%, transparent));
+}
+
+/* the row cursor (enableCellNavigation: "row") is what the keyboard acts on, so it is filled like the rows of a
+   selection model, also over a checked row, whose band still tells that it is checked */
+:where(.slick-row-navigation .slick-row.active) > .slick-cell {
+  background-color: var(--s-row-cursor-bg, var(--s-cell-selected-bg));
+}
+
+/* the selected cell css class of the grid, which the selection models set */
+.slick-cell:where(.selected) {
+  background-color: var(--s-cell-selected-bg);
+}
+
+:where(.slick-row.editing-item) > .slick-cell {
+  background-color: var(--s-row-editing-bg, rgba(var(--bs-success-rgb), 0.2));
+}
+
+/* a cell whose editor has an invalid value */
+.slick-cell.invalid {
+  background-color: #ff000040;
+  box-shadow: 0 0 0 1px rgba(255, 0, 0, 0.8);
+}
+
+/* the place of a column header that is dragged */
+.slick-sortable-placeholder {
+  background: var(--s-column-header-hover-bg);
+}

@@ -1,0 +1,143 @@
+.card {
+  --bs-card-bg: var(--s-card-bg);
+  --bs-card-border-color: var(--s-card-border);
+  --bs-card-border-radius: var(--s-card-radius, var(--bs-border-radius));
+  --bs-card-inner-border-radius: calc(var(--s-card-radius, var(--bs-border-radius)) - var(--bs-border-width));
+  box-shadow: var(--s-card-shadow);
+  -webkit-backdrop-filter: var(--s-glass-filter, none);
+  backdrop-filter: var(--s-glass-filter, none);
+}
+
+.card-header {
+  border-bottom-color: var(--s-card-border);
+}
+
+.card-header:first-child {
+  border-radius: var(--bs-border-radius) var(--bs-border-radius) 0 0;
+}
+
+.modal-content {
+  background-color: var(--s-card-bg);
+  border-color: var(--s-card-border);
+  box-shadow: var(--s-modal-shadow);
+  -webkit-backdrop-filter: var(--s-glass-filter, none);
+  backdrop-filter: var(--s-glass-filter, none);
+}
+
+.modal-header {
+  background-color: var(--s-modal-header-bg, var(--bs-body-bg));
+  border-bottom-color: var(--s-modal-header-border, var(--s-card-border));
+}
+
+.modal-footer {
+  border-top-color: var(--s-modal-footer-border, transparent);
+}
+
+.s-MessageDialog .modal-footer {
+  border-top-color: transparent;
+}
+
+/* the fallbacks are the ones of Bootstrap; a backdrop that blurs what is under it needs an opacity of 1, with the dimming
+   in its color, as the opacity would make the blur partial too */
+.modal-backdrop.show {
+  opacity: var(--s-modal-backdrop-opacity, var(--bs-backdrop-opacity));
+  background-color: var(--s-modal-backdrop-bg, var(--bs-backdrop-bg));
+  -webkit-backdrop-filter: var(--s-modal-backdrop-filter, none);
+  backdrop-filter: var(--s-modal-backdrop-filter, none);
+}
+
+.form-control:focus {
+  background-color: var(--s-input-bg);
+  color: var(--s-input-text, currentcolor);
+}
+
+.nav-tabs {
+  border-bottom-color: var(--s-tabs-border);
+}
+
+.nav-link {
+  color: var(--s-tabs-text);
+  font-weight: 500;
+}
+
+/* a disabled tab, e.g. one that needs a saved record */
+.nav-link.disabled,
+.nav-link:disabled {
+  color: var(--s-tabs-text-disabled, var(--bs-nav-link-disabled-color));
+  opacity: var(--s-tabs-disabled-opacity, 1);
+}
+
+.nav-tabs .nav-link:hover,
+.nav-tabs .nav-link:focus {
+  color: var(--s-tabs-text);
+  border-color: var(--s-tabs-border) var(--s-tabs-border) transparent var(--s-tabs-border);
+}
+
+.nav-tabs .nav-link.active,
+.nav-tabs .nav-item.show .nav-link {
+  background-color: var(--s-card-bg);
+  border-color: var(--s-tabs-border) var(--s-tabs-border) var(--s-card-bg) var(--s-tabs-border);
+  color: var(--s-tabs-text-active);
+}
+
+.nav-underline .nav-link.active {
+  color: var(--s-tabs-text-active);
+  border-bottom-color: var(--s-tabs-text-active);
+}
+
+.alert {
+  background-clip: padding-box;
+  border-top-width: 0.4em;
+  border-radius: 0 0 0.3em 0.3em;
+}
+
+.dropdown-menu {
+  --bs-dropdown-link-hover-bg: var(--s-menu-item-hover-bg);
+}
+
+/* lets themes restyle primary buttons, the fallbacks are the values compiled into Bootstrap */
+.btn-primary {
+  --bs-btn-color: var(--s-btn-primary-color, #fff);
+  --bs-btn-bg: var(--s-btn-primary-bg, #0d6efd);
+  --bs-btn-border-color: var(--s-btn-primary-bg, #0d6efd);
+  --bs-btn-hover-color: var(--s-btn-primary-color, #fff);
+  --bs-btn-hover-bg: var(--s-btn-primary-hover-bg, #0b5ed7);
+  --bs-btn-hover-border-color: var(--s-btn-primary-hover-bg, #0a58ca);
+  --bs-btn-active-color: var(--s-btn-primary-color, #fff);
+  --bs-btn-active-bg: var(--s-btn-primary-active-bg, #0a58ca);
+  --bs-btn-active-border-color: var(--s-btn-primary-active-bg, #0a53be);
+  --bs-btn-disabled-color: var(--s-btn-primary-color, #fff);
+  --bs-btn-disabled-bg: var(--s-btn-primary-bg, #0d6efd);
+  --bs-btn-disabled-border-color: var(--s-btn-primary-bg, #0d6efd);
+}
+
+/* the same for outline secondary buttons; a disabled one keeps the gray of Bootstrap */
+.btn-outline-secondary {
+  --bs-btn-color: var(--s-btn-outline-secondary-color, #6c757d);
+  --bs-btn-border-color: var(--s-btn-outline-secondary-border, #6c757d);
+}
+
+/* the size of checkboxes and radio buttons, and the room that the label of a form-check leaves for them, on its start side,
+   as the common theme has no file of its own for the right to left languages; the fallback is the size in Bootstrap. The
+   switches have a size of their own, see switch.css */
+.form-check-input {
+  width: var(--s-check-size, 1em);
+  height: var(--s-check-size, 1em);
+  margin-top: calc((1.5em - var(--s-check-size, 1em)) / 2);
+}
+
+.form-check:where(:not(.form-switch)) {
+  padding-inline-start: calc(var(--s-check-size, 1em) + 0.5em);
+}
+
+.form-check:where(:not(.form-switch)) .form-check-input {
+  margin-inline-start: calc(-1 * (var(--s-check-size, 1em) + 0.5em));
+}
+
+.form-check-reverse {
+  padding-inline: 0 calc(var(--s-check-size, 1em) + 0.5em);
+}
+
+.form-check-reverse .form-check-input {
+  margin-inline: 0 calc(-1 * (var(--s-check-size, 1em) + 0.5em));
+}

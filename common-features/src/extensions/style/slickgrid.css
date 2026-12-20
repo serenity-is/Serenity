@@ -1,0 +1,534 @@
+.slick-cell,
+td {
+  font-family: var(--s-tabular-font);
+}
+
+/* the start padding is the one of SleekGrid, --sg-padding-h, which a theme can set, as the indents of the grouped rows
+   of slick.base.css add to it too, while the end padding is not more than 6px, the default, so a width that a user
+   saved loses less of its room in such a theme; the grids of StartSharp widen their columns by the start padding
+   over 6px, and the menu button at the end of a header stays close to its edge */
+.slick-cell,
+.slick-header-column,
+.slick-group-header-column,
+.slick-headerrow-column,
+.slick-footerrow-column {
+  padding-block: 3px;
+  padding-inline: var(--sg-padding-h, 6px) min(var(--sg-padding-h, 6px), 6px);
+}
+
+.slick-header-group {
+  padding-inline: var(--sg-padding-h, 6px);
+  font-weight: 500;
+  color: var(--s-column-header);
+}
+
+/* the columns have no lines between them in a header, so the borders of a group show which ones it has, also the ones of the empty
+   cell over the columns without a group, and continue through the headers of the columns; their color comes from the one of the
+   text, as the border color of the header is almost the same as its background in some themes */
+.slick-header-group,
+.slick-header-column.slick-header-group-end {
+  border: 0 solid var(--s-column-group-border, color-mix(in srgb, var(--s-column-header) 25%, transparent));
+  border-inline-end-width: 1px;
+}
+
+.slick-header-group {
+  border-bottom-width: 1px;
+}
+
+.slick-header-column,
+.slick-group-header-column {
+  display: flex;
+  line-height: 26px;
+  font-weight: 500;
+  color: var(--s-column-header);
+}
+
+.slick-column-name {
+  flex-grow: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* the footer row of totals mirrors the header: its background and the line below it follow the header
+   chrome, so a plain grid has neither, while the line above it stays, like the line below a header; its
+   totals are told apart by their text color, so it does not read as empty space below the rows */
+.slick-footerrow {
+  --s-header-chrome-on: var(--s-header-chrome, var(--s-header-chrome-default, 1));
+  border-top: 1px solid var(--s-footer-row-border, var(--bs-border-color));
+  border-bottom: 1px solid color-mix(in srgb, var(--s-footer-row-border, var(--bs-border-color)) calc(var(--s-header-chrome-on) * 100%), transparent);
+  /* the fallback is the body background, as the band can sit over the rows where a theme has no header
+     background of its own, e.g. Glassy, and a see-through band would show the text behind it */
+  background-color: color-mix(in srgb, var(--s-footer-row-bg, var(--s-column-header-bg, var(--bs-body-bg))) calc(var(--s-header-chrome-on) * 100%), transparent);
+}
+
+/* the panes of the pinned columns and rows: a shadow that a pinned column pane casts over the columns that are
+   scrolled under it, which the grid tells with its sg-scrolled-start and sg-scrolled-end classes, and no line
+   between them and the scrolling panes by default; --s-pinned-border-style: solid, or dotted for the earlier look,
+   draws one, and --s-pinned-shadow: transparent turns the shadow off. The end pane covers the scrollbar of the main pane
+   when it has the scrollbar of the grid, so it takes the background of the grid (--sg-pane-bg). */
+.slick-container {
+  --sg-pane-bg: var(--s-card-bg, var(--bs-body-bg));
+}
+
+/* the line goes along the whole pane, from its header to its footer row */
+:is(.slick-header, .slick-headerrow, .slick-viewport, .slick-footerrow).sg-start {
+  border-right: 1px var(--s-pinned-border-style, none) var(--s-pinned-border, var(--bs-border-color));
+}
+
+:is(.slick-header, .slick-headerrow, .slick-viewport, .slick-footerrow).sg-end {
+  border-left: 1px var(--s-pinned-border-style, none) var(--s-pinned-border, var(--bs-border-color));
+}
+
+.slick-viewport.sg-top {
+  border-bottom: 1px var(--s-pinned-border-style, none) var(--s-pinned-border, var(--bs-border-color));
+}
+
+.slick-viewport.sg-bottom {
+  border-top: 1px var(--s-pinned-border-style, none) var(--s-pinned-border, var(--bs-border-color));
+}
+
+:is(.slick-header, .slick-headerrow, .slick-viewport, .slick-footerrow):is(.sg-start, .sg-end) {
+  position: relative;
+  z-index: 1;
+  transition: box-shadow 0.15s;
+}
+
+/* above the rows of its pane, so that its shadow below it is not covered by them, like the one of the main pane */
+.slick-header:is(.sg-start, .sg-end) {
+  z-index: 2;
+}
+
+.sg-scrolled-start > .sg-body-scroller > .slick-viewport.sg-start,
+.sg-scrolled-start > :is(.slick-header, .slick-headerrow, .slick-viewport, .slick-footerrow).sg-start {
+  box-shadow: 6px 0 8px -6px var(--s-pinned-shadow, color-mix(in srgb, var(--bs-body-color) 28%, transparent));
+}
+
+.sg-scrolled-end > .sg-body-scroller > .slick-viewport.sg-end,
+.sg-scrolled-end > :is(.slick-header, .slick-headerrow, .slick-viewport, .slick-footerrow).sg-end {
+  box-shadow: -6px 0 8px -6px var(--s-pinned-shadow, color-mix(in srgb, var(--bs-body-color) 28%, transparent));
+}
+
+/* a header keeps the shadow below it, which the theme gives in --s-column-header-shadow, under the one of the pane */
+.sg-scrolled-start > .slick-header.sg-start {
+  box-shadow: var(--s-column-header-shadow, 0 0 transparent),
+    6px 0 8px -6px var(--s-pinned-shadow, color-mix(in srgb, var(--bs-body-color) 28%, transparent));
+}
+
+.sg-scrolled-end > .slick-header.sg-end {
+  box-shadow: var(--s-column-header-shadow, 0 0 transparent),
+    -6px 0 8px -6px var(--s-pinned-shadow, color-mix(in srgb, var(--bs-body-color) 28%, transparent));
+}
+
+/* the totals read like the column headers, with tabular numbers so they line up under them */
+.slick-footerrow-column {
+  height: 1.4em;
+  line-height: 1.4em;
+  color: var(--s-column-footer);
+  font-weight: 500;
+  font-family: var(--s-tabular-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.slick-sort-indicator {
+  display: none;
+  font-size: 15px;
+  color: var(--s-header-text, currentcolor);
+}
+
+.slick-sort-indicator::before {
+  font-weight: 900;
+  line-height: 1;
+}
+
+.slick-sort-indicator-asc,
+.slick-sort-indicator-desc {
+  display: inline-block;
+}
+
+.slick-sort-indicator-asc::before {
+    --s-ico: var(--s-icon-slick-sort-indicator-asc, var(--s-icon-sort-amount-up-alt));
+}
+
+.slick-sort-indicator-desc::before {
+    --s-ico: var(--s-icon-slick-sort-indicator-desc, var(--s-icon-sort-amount-down));
+}
+
+.slick-resizable-handle-hover {
+  background-color: #ccc;
+}
+
+/* the stripes of the odd rows, which the states of a row or a cell replace, see slickgrid-states.css */
+:where(.slick-row.odd) > .slick-cell {
+  background-color: color-mix(in srgb, var(--s-alt-row-bg) calc(var(--s-stripes, var(--s-stripes-default, 1)) * 100%), transparent);
+}
+
+/* the grid adds the hover class to the row's nodes in all the panes when some columns are pinned */
+:where(.slick-row.hover:not(.slick-group, .slick-group-totals)) > .slick-cell:not(.editable) {
+  background-image: linear-gradient(var(--s-row-hover-bg, transparent), var(--s-row-hover-bg, transparent));
+}
+
+/* the cell that has the cursor gets a ring, which says where the cursor is without moving the cell, as a box
+   shadow does not take room; it has no fill, so the fill of its row or its selection shows through */
+.slick-cell.active {
+  box-shadow: inset 0 0 0 2px var(--s-cell-active-ring);
+}
+
+/* when the grid navigates rows, the cursor is the row, which its fill marks, so its cell has no ring */
+.slick-row-navigation .slick-cell.active:not(.editable) {
+  box-shadow: none;
+}
+
+/* the band of a checked row is drawn by a pseudo element of the row, and not as an inset shadow of the cell,
+   as a cell hides what overflows it and its bottom border would cut the band at every row. it goes at the
+   start of the row: in the pinned band when the grid has one, which its container tells with sg-has-start,
+   and in the main band otherwise, whatever band the cell of the checkbox is in */
+.sg-start .slick-row.checked-row::after,
+.slick-container:not(.sg-has-start) .sg-main .slick-row.checked-row::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 3px;
+  background-color: var(--s-row-checked-accent, var(--bs-primary));
+  pointer-events: none;
+}
+
+/* no stripes in a grid with this class, e.g. a check tree, like --s-stripes: 0 */
+.slick-no-odd-even {
+  --s-stripes: 0;
+}
+
+.slick-cell,
+.slick-headerrow-column,
+.slick-footerrow-column {
+  border: 1px solid transparent;
+}
+
+.slick-cell.has-dropdown {
+  overflow: visible;
+}
+
+/* --s-cell-borders (1 or 0) shows or hides the lines between rows for the page or a grid, over the theme's
+   --s-cell-borders-default; hidden lines are transparent, so the rows keep their height */
+.slick-cell {
+  border-style: none none solid none;
+  border-color: color-mix(in srgb, var(--s-cell-border) calc(var(--s-cell-borders, var(--s-cell-borders-default, 1)) * 100%), transparent);
+  line-height: 30px;
+}
+
+.slick-cell>input,
+.slick-cell>button,
+.slick-cell>select,
+.slick-cell>optgroup,
+.slick-cell>textarea {
+  line-height: 21px;
+}
+
+.slick-cell>input,
+.slick-cell>select,
+.slick-cell>textarea,
+.slick-cell>.form-control {
+  padding: 3px 0.75rem;
+  border-color: var(--s-cell-input-border);
+}
+
+.slick-cell a {
+  text-decoration: none;
+}
+
+/* an edit link to the record of its row that another one of the row repeats, see the editLinks option of
+   DataGrid: it looks like the text of the cell until the row is hovered (the grid marks both halves of a
+   row with pinned columns with the hover class) or the link has the focus */
+.slick-cell a.s-EditLink-quiet {
+  color: var(--s-edit-link-quiet-color, inherit);
+}
+
+.slick-row.hover a.s-EditLink-quiet,
+.slick-cell a.s-EditLink-quiet:focus-visible {
+  color: rgba(var(--bs-link-color-rgb), var(--bs-link-opacity, 1));
+}
+
+/* a cell that the grid flashes, e.g. after it changes; it wins over the fill of any state of the row */
+.slick-cell.highlighted {
+  background-color: var(--s-cell-flash-bg, rgba(var(--bs-primary-rgb), 0.25));
+  transition: background-color 0.5s;
+}
+
+.slick-cell.flashing {
+  border: 1px solid red !important;
+}
+
+.slick-reorder-proxy {
+  background: blue;
+}
+
+.slick-reorder-guide {
+  background: blue;
+}
+
+.slick-selection {
+  border: 2px dashed black;
+}
+
+.slick-top-panel,
+.slick-grouping-panel,
+.slick-headerrow-columns {
+  height: 30px;
+}
+
+/* the totals of a footer row are a single line, so it needs less room than the panels above */
+.slick-footerrow-columns {
+  height: 26px;
+}
+
+/* no lines between the rows or the header columns of a grid with this class, e.g. a check tree */
+.slick-no-cell-border {
+  --s-cell-borders: 0;
+}
+
+.slick-no-cell-border .grid-container .slick-header-column {
+  border-width: 0px;
+}
+
+.slick-hide-header .slick-header-columns {
+  height: 0px;
+}
+
+.slick-hide-header .slick-header-groups {
+  display: none;
+}
+
+.slick-hide-header .slick-header.ui-state-default {
+  border: none;
+}
+
+.slick-row.deleted {
+  text-decoration: none !important;
+}
+
+.grid-container {
+  min-height: 150px;
+}
+
+.slick-group-totals .slick-cell {
+  background-color: var(--s-group-totals-bg, #f7fcff);
+  border-top: 1px solid var(--s-group-totals-border, #AFC1C7);
+  color: var(--s-group-totals-text, #2A75AD);
+  font-weight: bold;
+}
+
+.slick-group {
+  background-color: var(--s-group-row-bg, rgba(139, 177, 205, 0.22));
+}
+
+/* the group title is always left aligned, but the cells of a group row that show the totals of a
+   summary column keep the alignment of their column */
+.slick-group .slick-group-cell {
+  text-align: left !important;
+}
+
+.slick-headerrow-column,
+.slick-footerrow-column {
+  border-bottom: 0;
+  border-right: none;
+  height: 100%;
+}
+
+.slick-group-totals {
+  color: gray;
+  background: var(--s-group-totals-bg, white);
+}
+
+.slick-pg {
+  margin-top: 7px;
+  color: var(--s-pager-text);
+  container-type: inline-size;
+}
+
+.slick-pg input,
+.slick-pg select {
+  color: var(--s-pager-text);
+  padding: 1px 3px;
+}
+
+.slick-pg-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+/* the status is at the start of the row, and the controls that change what it tells of are at the end,
+   in one cluster, which drops under the status when the row is too narrow for both */
+.slick-pg-info,
+.slick-pg-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.slick-pg-info {
+  gap: var(--s-col-gap);
+}
+
+.slick-pg-nav {
+  margin-inline-start: auto;
+}
+
+/* the extra content the grid or the view gives, e.g. totals, comes before the controls, and is the
+   first thing to drop when the row gets narrow, as the status already tells of the rows */
+.slick-pg-extra {
+  margin-inline-end: 4px;
+  color: var(--s-pager-text);
+}
+
+@container (max-width: 40em) {
+  .slick-pg-extra {
+    display: none;
+  }
+}
+
+/* the rows per page selector is told apart from the page buttons, and has no label of its own; it is as
+   wide as its widest choice, instead of a fixed width that leaves room when the rows per page is small */
+.slick-pg-size {
+  width: auto;
+  margin-inline-end: 4px;
+}
+
+.slick-pg-current {
+  text-align: center;
+}
+
+.slick-pg-control {
+  margin-right: 4px;
+}
+
+.slick-pg-btn>span:before {
+  font: normal 900 1rem "Font Awesome 5 Free";
+  font-size: 21px;
+  color: var(--pager-btn);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* the icon buttons are compact bordered squares, and the same height as the page box */
+/* the buttons must not start a text selection when clicked, which a div does by default */
+.slick-pg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  -webkit-user-select: none;
+  width: 1.75em;
+  height: 1.75em;
+  border: 1px solid var(--s-pager-btn-border, var(--bs-border-color));
+  border-radius: var(--s-pager-btn-radius, 0.375rem);
+  background: var(--s-pager-btn-bg, transparent);
+  color: var(--s-pager-icon);
+  cursor: pointer;
+}
+
+/* the icon is centered in its button, as it would otherwise sit at the top: an inline icon is placed on
+   the baseline, and the line box keeps more room below it for the descenders than above it for the icon */
+.slick-pg-btn > span {
+  display: flex;
+  justify-content: center;
+}
+
+.slick-pg-btn > span:before {
+  vertical-align: initial;
+  font-size: 1em;
+}
+
+.slick-pg-first>span:before {
+    --s-ico: var(--s-icon-slick-pg-first-span, var(--s-icon-angle-double-left));
+}
+
+.slick-pg-prev>span:before {
+    --s-ico: var(--s-icon-slick-pg-prev-span, var(--s-icon-angle-left));
+}
+
+.slick-pg-next>span:before {
+    --s-ico: var(--s-icon-slick-pg-next-span, var(--s-icon-angle-right));
+}
+
+.slick-pg-last>span:before {
+    --s-ico: var(--s-icon-slick-pg-last-span, var(--s-icon-angle-double-right));
+}
+
+/* the spacing around it comes from the gaps of the cluster it is in */
+.slick-pg-reload {
+  color: #3d9970;
+}
+
+.slick-pg-reload>span:before {
+    --s-ico: var(--s-icon-slick-pg-reload-span, var(--s-icon-sync));
+}
+
+.s-TreeToggle,
+.slick-group-toggle,
+.slick-group-expand-all,
+.slick-group-collapse-all {
+  display: inline-block;
+  margin-right: 0.2rem;
+  cursor: pointer;
+}
+
+.s-TreeToggle::before,
+.slick-group-toggle::before,
+.slick-group-expand-all::before,
+.slick-group-collapse-all::before {
+  content: "";
+  color: rgba(var(--s-bright-rgb), 1);
+}
+
+.s-TreeCollapse::before,
+.slick-group-toggle.expanded::before {
+    --s-ico: var(--s-icon-tree-collapse, var(--s-icon-angle-down));
+}
+
+.s-TreeExpand::before,
+.slick-group-toggle.collapsed::before {
+    --s-ico: var(--s-icon-tree-expand, var(--s-icon-angle-right));
+}
+
+.slick-group-collapse-all::before {
+    --s-ico: var(--s-icon-slick-group-collapse-all, var(--s-icon-minus-square));
+}
+
+.slick-group-expand-all::before {
+    --s-ico: var(--s-icon-slick-group-expand-all, var(--s-icon-plus-square));
+}
+
+.s-TreeIndent {
+  padding: 1px 0 0 0;
+  height: 1px;
+  display: inline-block;
+  text-decoration: none !important;
+}
+
+.s-group-name {
+  display: none;
+}
+
+.slick-cell.editable {
+  background-color: var(--s-card-bg);
+  display: flex;
+  flex-direction: row;
+  overflow: visible;
+}
+
+.slick-row.active .slick-cell-dirty:not(.editable) {
+  background-color: rgba(221, 142, 197, 0.2);
+}
+
+/* a button that is disabled stays in place, with its border, and only its icon is dimmed, so it reads as
+   disabled instead of missing, and the row does not jump when it is enabled */
+.slick-pg-btn.slick-pg-disabled {
+  opacity: 1;
+  pointer-events: none;
+}
+
+.slick-pg-btn.slick-pg-disabled > span {
+  opacity: 0.4;
+}

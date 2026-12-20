@@ -3,10 +3,13 @@
 ### Features
 - New component gallery in the samples: *Page Elements / Components* shows each page component, e.g. cards, key figures, meters, charts, avatars, comments, client grids and the calendar, as a live example with the code that runs it, ready to copy (Demo.AdvancedSamples).
 - The components of the gallery are found by their names in the search box, e.g. *Ctrl+K, meter*, with the new `ComponentSearchProvider`, which the template registers in `Startup.cs` (Demo.AdvancedSamples, StartSharp).
+- The common theme of Serene now takes more of the theme tokens of StartSharp, e.g. `--s-card-shadow`, `--s-card-radius`, `--s-glass-filter`, `--s-check-size` and the `--s-modal-` ones, with the same look while you don't set them. The `sv-` icons in grid cells have the size of the other icons there (Extensions).
 
 ### Bugfixes
 - Fixed the first hover card on a page that is scrolled down, which opened far from the value it is for (Pro.Extensions).
 - Fixed the grids that are as high as their rows (`autoHeight`), e.g. the lists on a phone, which kept their height when they had fewer rows, e.g. after a search, and left an empty space under them (SleekGrid).
+- Fixed the check box that is alone in a grid cell, e.g. of a boolean column, which was a bit to the left of the middle, as it kept the gap before a text (Extensions, Pro.Extensions).
+- Fixed the partly checked check boxes, which had the blue of Bootstrap instead of the primary color of the theme, and the place of a dragged grid column, which had no background, in the common theme (Extensions).
 
 ## 10.18.0 (2026-12-20)
 

@@ -1,0 +1,386 @@
+.s-DataGrid {
+  background-color: var(--s-card-bg);
+  border: 1px solid var(--s-card-border);
+  padding: 1rem;
+}
+
+@media (max-width: 767.98px) {
+  .s-DataGrid.s-narrow-fixed-height > .grid-container {
+    flex: none;
+    height: calc(100dvh - var(--s-narrow-grid-offset, 12rem));
+    min-height: 16rem;
+  }
+}
+
+.grid-title,
+.panel-titlebar {
+  font-size: 1.5rem;
+  font-weight: 500;
+  font-family: var(--header-font);
+  border: none;
+  padding: 0;
+  margin-bottom: 0.7rem;
+  display: flex;
+}
+
+/* a subtitle under the title, e.g. the counts of the records, see DataGrid.setSubtitle of corelib */
+.grid-title:has(> .subtitle-text) {
+  flex-wrap: wrap;
+}
+
+.grid-title > .subtitle-text {
+  flex-basis: 100%;
+  margin-top: 0.25rem;
+  font-family: var(--bs-body-font-family);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  color: var(--bs-secondary-color);
+}
+
+.inline-action {
+  cursor: pointer;
+}
+
+.s-FilterPanel .filter-line {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin-bottom: var(--s-row-gap);
+}
+
+.s-FilterPanel div.f .select2-container {
+  width: 200px;
+}
+
+.s-FilterPanel div.o .select2-container {
+  width: 150px;
+}
+
+.s-FilterPanel div.l {
+  width: 4.5em;
+  height: 1.5em !important;
+}
+
+.s-FilterPanel div.l .andor {
+  width: 2.9rem;
+  text-align: center;
+  display: inline-block;
+  padding: 1px;
+  margin-left: 1px;
+  text-decoration: none;
+}
+
+.s-FilterPanel div.l .leftparen,
+.s-FilterPanel div.l .rightparen {
+  width: 0.6rem !important;
+  text-align: center;
+  color: #000;
+  display: inline-block;
+  text-decoration: none;
+}
+
+.s-FilterPanel div.l .active {
+  color: var(--bs-blue);
+  opacity: 1;
+}
+
+.s-FilterPanel a.leftparen:hover,
+.s-FilterPanel a.rightparen:hover,
+.s-FilterPanel a.andor:hover {
+  opacity: 1;
+  text-decoration: none;
+}
+
+.s-FilterPanel div.paren-start {
+  margin-top: 0.725rem;
+  border-top: 1px solid dashed;
+}
+
+.s-FilterPanel div.paren-end {
+  margin-bottom: 0.725rem;
+}
+
+.s-FilterPanel div.f,
+.s-FilterPanel div.o {
+  margin-right: var(--s-col-gap);
+}
+
+.s-FilterPanel div.f select {
+  width: 14.5rem;
+}
+
+.s-FilterPanel div.o select {
+  width: 10.725rem;
+}
+
+.s-FilterPanel div.v {
+  flex: 1 1 auto;
+  display: flex;
+}
+
+.s-FilterPanel div.v input {
+  flex: 1 1 auto;
+  min-width: 6.45rem;
+}
+
+.s-FilterPanel div.v select {
+  flex: 1 1 auto;
+}
+
+.s-FilterPanel div.v .select2-container {
+  flex: 1 1 auto;
+}
+
+.s-FilterPanel div.v .hidden {
+  display: none;
+}
+
+.s-FilterPanel div.display {
+  color: #000080 !important;
+  padding: 2px 4px;
+  border: 1px solid #cccccc;
+  background-color: #fffff0;
+  margin-top: 4px;
+}
+
+.s-FilterPanel th {
+  font-weight: bold;
+  text-align: left;
+}
+
+.s-FilterPanel a.delete {
+  display: block;
+  margin-right: 8px;
+  color: var(--bs-danger);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.s-FilterPanel a.delete::before {
+    --s-ico: var(--s-icon-filter-panel-delete, var(--s-icon-minus-circle));
+}
+
+.s-FilterPanel a.delete:hover {
+  text-decoration: none;
+}
+
+.s-FilterPanel button {
+  float: left;
+  margin-right: 4px;
+}
+
+.s-FilterPanel div.v .ui-datepicker-trigger {
+  display: block;
+  float: left;
+}
+
+.s-FilterPanel div.v input.datepicker {
+  width: 7.65rem !important;
+}
+
+.s-FilterPanel div.v span.sep {
+  display: block;
+  float: left;
+  padding: 0px 2px;
+}
+
+.s-FilterPanel .groups {
+  padding: 4px 0px 4px 0px;
+}
+
+.s-FilterPanel .groups select {
+  float: left;
+  display: block;
+  margin-right: 4px;
+}
+
+.s-FilterPanel .groups a.apply-groups {
+  float: left;
+  display: block;
+  border: 1px solid #888;
+  background: #fff;
+  clear: right;
+  padding: 1px 3px;
+  color: #000;
+}
+
+.s-FilterPanel .groups a.clear-groups {
+  float: left;
+  display: block;
+  border: 1px solid #888;
+  background: #fff;
+  clear: right;
+  padding: 1px 3px;
+  margin-left: 4px;
+  color: #000;
+}
+
+.s-FilterPanel div.v input.s-ClickDown {
+  padding: 1px 16px 1px 1px;
+  float: left;
+}
+
+.s-FilterPanel div.v a.s-LinkDropDown {
+  margin: 2px 0 0 0;
+  min-width: 8.9rem;
+  max-width: 21.4rem;
+  float: left;
+}
+
+.s-FilterPanel div.v a.s-LinkDropDown .link-text {
+  padding: 1px 0px 1px 2px;
+}
+
+.s-FilterPanel div.v .s-editor-item-link {
+  float: left;
+  margin: 2px 0 0 0;
+  padding: 1px 0 0 0;
+}
+
+.s-FilterDialog>.size {
+  min-width: 980px;
+  width: 980px;
+  min-height: 450px;
+  height: 450px;
+}
+
+.s-FilterDialog .ui-dialog-buttonset button:first-child {
+  background-color: var(--bs-primary);
+}
+
+.s-FilterDisplayBar>div {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.s-FilterDisplayBar .cap {
+  margin-right: 4px;
+}
+
+.s-FilterDisplayBar .txt {
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.s-FilterDisplayBar .edit {
+  margin-left: auto;
+  order: 3;
+  text-decoration: none;
+  line-height: 1.4rem;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.s-FilterDisplayBar a.edit,
+.s-FilterDisplayBar a.edit:hover {
+  color: var(--s-tool-button, currentcolor);
+}
+
+.s-FilterDisplayBar .edit::before {
+    font-size: 1.35rem;
+    font-style: normal;
+    --s-ico: var(--s-icon-filter-display-bar-edit, var(--s-icon-filter));
+}
+
+.s-FilterDisplayBar .reset {
+  text-decoration: none;
+  margin-right: 4px;
+  color: var(--bs-red);
+  cursor: pointer;
+}
+
+.s-FilterDisplayBar .reset::before {
+    font-style: normal;
+    --s-ico: var(--s-icon-filter-display-bar-reset, var(--s-icon-times));
+}
+
+.s-ColumnPickerDialog > .size {
+    min-height: 250px;
+}
+
+.s-ColumnPickerDialog .modal-body {
+    padding: 0;
+}
+
+.s-ColumnPickerDialog .modal-footer {
+    display: none;
+}
+
+.s-ColumnPickerDialog .sortable-ghost {
+    opacity: 0.5;
+}
+
+.s-ColumnPickerDialog .search-bar {
+    padding: 7px 10px;
+    background-color: var(--s-column-header-bg, transparent);
+}
+
+.s-ColumnPickerDialog .search-bar input[type="text"] {
+    width: 100%;
+}
+
+.s-ColumnPickerDialog .search-sep {
+  content: "";
+  margin: 0 13px;
+  border-left: 1px solid var(--bs-border-color);
+  height: 1.5em;
+}
+
+.s-ColumnPickerDialog .form-check+.search-sep {
+  margin-left: 6px;
+}
+
+.s-ColumnPickerDialog .column-list {
+    max-height: 80vh;
+    overflow-y: auto;
+    padding: 5px 5px;
+}
+
+.s-ColumnPickerDialog .column-list ul {
+    padding-left: 0;
+    min-height: 3em;
+    flex-grow: 1;
+    margin-bottom: 0;
+}
+
+.s-ColumnPickerDialog li {
+    list-style: none;
+    padding: 3px 5px;
+    position: relative;
+}
+
+.s-ColumnPickerDialog .form-check-label {
+    cursor: move;
+    user-select: none;
+}
+
+.s-ColumnPickerDialog .drag-handle {
+    margin-right: 6px;
+    display: inline-block;
+    cursor: move;
+    color: var(--s-tool-icon);
+}
+
+/* the icons in the cells of a grid, of the icon fonts and the sv- ones */
+.slick-cell .icon,
+.slick-cell .bi,
+.slick-cell .fa,
+.slick-cell .fad,
+.slick-cell .fal,
+.slick-cell .far,
+.slick-cell .fas,
+.slick-cell .ti,
+.slick-cell .sv,
+.slick-cell .svbg,
+.slick-cell .svcontent,
+.slick-cell [class^="sv-"], .slick-cell [class*=" sv-"],
+.slick-cell [class^="svbg-"], .slick-cell [class*=" svbg-"],
+.slick-cell [class^="svcontent-"], .slick-cell [class*=" svcontent-"] {
+  font-size: 1.4rem;
+  font-style: normal;
+  line-height: inherit;
+  vertical-align: -2px;
+}

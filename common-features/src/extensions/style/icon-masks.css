@@ -1,0 +1,90 @@
+/*
+ * The icons of the framework that are drawn as SVG masks: a single rule for all of them, and each selector sets its
+ * own icon with --s-ico, in the file of its component. A selector that sets --s-ico must be in this list too.
+ */
+.s-IncludeDeletedToggle>a::before,
+.add-file-button:not(.icon-tool-button) .button-inner:before,
+.file-drop-icon::before,
+.file-menu-icon::before,
+.file-remove-icon::before,
+.file-replace-icon::before,
+.delete-button:not(.icon-tool-button) .button-inner:before,
+.localization-button:not(.icon-tool-button) .button-inner:before,
+.export-xlsx-button:not(.icon-tool-button) .button-inner:before,
+.export-pdf-button:not(.icon-tool-button) .button-inner:before,
+.export-docx-button:not(.icon-tool-button) .button-inner:before,
+.export-csv-button:not(.icon-tool-button) .button-inner:before,
+.apply-changes-button:not(.icon-tool-button) .button-inner:before,
+.slick-group-expand-all::before,
+.slick-group-collapse-all::before,
+.s-TreeExpand::before,
+.slick-group-toggle.collapsed::before,
+.s-TreeCollapse::before,
+.slick-group-toggle.expanded::before,
+.slick-pg-reload>span:before,
+.slick-pg-last>span:before,
+.slick-pg-next>span:before,
+.slick-pg-prev>span:before,
+.slick-pg-first>span:before,
+.slick-sort-indicator-desc::before,
+.slick-sort-indicator-asc::before,
+.select2-search.select2-active::after,
+.select2-search-field.select2-active::after,
+.select2-more-results.select2-active::after,
+.select2-search::after,
+.select2-dropdown-open .select2-arrow::after,
+.select2-arrow::after,
+.select2-search-choice-close::after,
+.quick-filters-clear::before,
+.quick-filters-toggle::before,
+.quick-filters-toggle::after,
+.quick-filters-toggle[aria-expanded=true]::after,
+.quick-search-field::after,
+.quick-search-icon>i::before,
+button.panel-titlebar-close::after,
+.ui-datepicker .ui-datepicker-next::after,
+.ui-datepicker .ui-datepicker-prev::after,
+button.ui-datepicker-trigger::before,
+.ui-icon-closethick::before,
+.vx label.error::before,
+.s-FilterPanel div.v span.error::before,
+.inplace-now b::before,
+.inplace-calc b::before,
+.inplace-create.edit b::before,
+.inplace-create b::before,
+.effective-permission.deny::before,
+.effective-permission.partial::before,
+.effective-permission.allow::before,
+.s-MultipleFileUploadEditor li .delete:before,
+.file-item.file-binary .thumb::before,
+.file-item .download a::before,
+.s-SuccessDialog .ui-dialog-content::before,
+.s-SuccessDialog .modal-body::before,
+.s-InformationDialog .ui-dialog-content::before,
+.s-InformationDialog .modal-body::before,
+.s-ConfirmDialog .ui-dialog-content::before,
+.s-ConfirmDialog .modal-body::before,
+.s-WarningDialog .ui-dialog-content::before,
+.s-WarningDialog .modal-body::before,
+.s-AlertDialog .ui-dialog-content::before,
+.s-AlertDialog .modal-body::before,
+.s-FilterDisplayBar .reset::before,
+.s-FilterDisplayBar .edit::before,
+.s-FilterPanel a.delete::before,
+.drag-helper.reject::before,
+.drag-helper::before {
+    content: "";
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.125em;
+    background-color: currentColor;
+    -webkit-mask-image: var(--s-ico, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3Cpath fill='none' d='M0 0h1v1H0z'/%3E%3C/svg%3E"));
+    mask-image: var(--s-ico, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3Cpath fill='none' d='M0 0h1v1H0z'/%3E%3C/svg%3E"));
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+}

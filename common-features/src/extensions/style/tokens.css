@@ -18,6 +18,26 @@
  *                              (default: --bs-border-color)
  *   --s-btn-primary-color, --s-btn-primary-bg, --s-btn-primary-hover-bg,
  *   --s-btn-primary-active-bg  primary buttons (default: Bootstrap's compiled colors)
+ *   --s-btn-outline-secondary-color, --s-btn-outline-secondary-border
+ *                              text and border of outline secondary buttons (default: Bootstrap's
+ *                              compiled gray)
+ *   --s-check-size             size of checkboxes and radio buttons with Bootstrap's classes, and in
+ *                              StartSharp of the other checkboxes too (default: 1em, 1.375em in
+ *                              StartSharp)
+ *   --s-tabs-text-disabled, --s-tabs-disabled-opacity
+ *                              text and opacity of disabled tabs (default: Bootstrap's color, and 1)
+ *   --s-card-radius            corner radius of cards and panels, when it should differ from the one
+ *                              of inputs and buttons (default: --bs-border-radius)
+ *   --s-glass-filter           backdrop-filter of translucent surfaces (cards, panels, dialogs and
+ *                              dropdown lists, and in StartSharp grids and the sidebar too), e.g.
+ *                              "blur(14px)", so what is behind them is blurred (default: none)
+ *   --s-modal-header-bg, --s-modal-header-border
+ *                              background and bottom line of the header of Bootstrap modals (default:
+ *                              --bs-body-bg and --s-card-border)
+ *   --s-modal-footer-border    line over the footer of Bootstrap modals (default: transparent)
+ *   --s-modal-backdrop-bg, --s-modal-backdrop-opacity, --s-modal-backdrop-filter
+ *                              color, opacity and backdrop-filter of the backdrop of Bootstrap modals
+ *                              (default: the ones of Bootstrap, with no filter)
  *   --s-logo                   site logo image, one of --s-logo-on-dark (for dark or brand
  *                              colored backgrounds) and --s-logo-on-light, which the application
  *                              defines next to its .s-site-logo-img rule (default: --s-logo-on-dark)
@@ -124,17 +144,20 @@
   --s-input-outline-error: rgba(203, 48, 48, 0.25);
   --s-input-readonly-bg: #f3f3f3;
   --s-placeholder: #777;
+  --s-input-clear: var(--bs-danger);
 
   /* dropdowns, menus and popups */
   --s-menu-item-hover-bg: rgba(var(--bs-primary-rgb), 0.35);
   --s-option-highlight-bg: #3875d7;
   --s-option-highlight-color: #fff;
+  --s-no-results: var(--bs-secondary);
   --s-popup-shadow: 0 4px 5px rgba(0, 0, 0, .15);
   --s-popup-shadow-above: 0 -4px 5px rgba(0, 0, 0, .15);
 
   /* cards, panels and dialogs */
   --s-card-bg: var(--bs-body-bg);
   --s-card-border: var(--bs-border-color-translucent);
+  --s-card-shadow: none;
   --s-category-title: #39a7b9;
   --s-modal-shadow: 0 0 6px 3px rgba(0, 0, 0, 0.10);
   /* where a Bootstrap modal that is not centered starts, so it grows downwards (the centered option of Dialog) */
