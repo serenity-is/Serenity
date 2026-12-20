@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
-    <SerenityVersion Condition="'$(SerenityVersion)' == ''">10.17.0</SerenityVersion>
-    <CFPackageVersion Condition="'$(CFPackageVersion)' == ''">10.17.0.0</CFPackageVersion>
-    <SereneTemplateVersion Condition="'$(SereneTemplateVersion)' == ''">10.17.0.0</SereneTemplateVersion>
+    <SerenityVersion Condition="'$(SerenityVersion)' == ''">10.18.0</SerenityVersion>
+    <CFPackageVersion Condition="'$(CFPackageVersion)' == ''">10.18.0.0</CFPackageVersion>
+    <SereneTemplateVersion Condition="'$(SereneTemplateVersion)' == ''">10.18.0.0</SereneTemplateVersion>
   </PropertyGroup>
 </Project>

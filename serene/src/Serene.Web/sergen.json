@@ -3,7 +3,7 @@
   "RootNamespace": "Serene",
   "UpgradeInfo": {
     "InitialType": "Community",
-    "InitialVersion": "10.17.0.0",
+    "InitialVersion": "10.18.0.0",
     "Features": "DemoModules"
   }
 }
