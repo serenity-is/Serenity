@@ -3,6 +3,8 @@
 ### Features
 - New component gallery in the samples: *Page Elements / Components* shows each page component, e.g. cards, key figures, meters, charts, avatars, comments, client grids and the calendar, as a live example with the code that runs it, ready to copy (Demo.AdvancedSamples).
 - The components of the gallery are found by their names in the search box, e.g. *Ctrl+K, meter*, with the new `ComponentSearchProvider`, which the template registers in `Startup.cs` (Demo.AdvancedSamples, StartSharp).
+- New `RelativeTime` component and `formatRelativeTime` function that show a time as *5 minutes ago*, *yesterday* or *in 2 hours* in the language of the user, with the exact time as its tooltip. It stays up to date while the page is open, and shows a date when the time is more than a week away (Pro.Extensions).
+- The comments, notifications, reports, background jobs, email queue, exception log, languages page and the activity widget of dashboards now use `RelativeTime`, so they all show times with the same rule. Comments and reports now show the date after a week, not *2 months ago*. The `relativeTime` function of the reports is now an obsolete name of `formatRelativeTime` (Pro.Extensions, Pro.Dashboards).
 - The common theme of Serene now takes more of the theme tokens of StartSharp, e.g. `--s-card-shadow`, `--s-card-radius`, `--s-glass-filter`, `--s-check-size` and the `--s-modal-` ones, with the same look while you don't set them. The `sv-` icons in grid cells have the size of the other icons there (Extensions).
 
 ### Bugfixes
