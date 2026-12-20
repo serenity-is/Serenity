@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Serenity.Demo.Northwind;
 
 /// <summary>
-/// Lists the samples that are declared with a <see cref="SampleLinkAttribute"/>.
+/// Lists the samples that are declared with a <see cref="SampleLinkAttribute"/> or a <see cref="SampleTabAttribute"/>.
 /// </summary>
 public static class SampleList
 {
@@ -14,7 +14,8 @@ public static class SampleList
     {
         ArgumentNullException.ThrowIfNull(typeSource);
 
-        return typeSource.GetAssemblyAttributes<SampleLinkAttribute>().Any();
+        return typeSource.GetAssemblyAttributes<SampleLinkAttribute>().Any() ||
+            typeSource.GetAssemblyAttributes<SampleTabAttribute>().Any();
     }
 
     /// <summary>
@@ -29,6 +30,9 @@ public static class SampleList
         ArgumentNullException.ThrowIfNull(serviceProvider);
 
         var items = new List<SampleListItem>();
+        var featureToggles = serviceProvider.GetService<IFeatureToggles>();
+
+        Dictionary<string, SampleTabsAttribute> pages;
 
         void collect(IEnumerable<NavigationItem> siblings, string? topic, Dictionary<string, SampleLinkAttribute> samples)
         {
@@ -47,6 +51,30 @@ public static class SampleList
                         IsNew = sample.IsNew,
                         Edition = sample.Edition
                     });
+                else if (item.Url != null && item.FullPath != null && pages.TryGetValue(item.FullPath, out var page))
+                {
+                    var tabs = SampleTabs.GetTabs(page, typeSource, permissions, featureToggles).ToList();
+                    var edition = tabs.Select(x => x.Edition).Distinct().Count() == 1 ? tabs[0].Edition : null;
+                    if (tabs.Count > 0)
+                        items.Add(new()
+                        {
+                            Title = title,
+                            Topic = topic,
+                            Description = tabs.Count == 1 ? tabs[0].Description : page.Description,
+                            Url = item.Url,
+                            IsNew = tabs.Any(x => x.IsNew),
+                            Edition = edition,
+                            Tabs = [.. tabs.Select(x => new SampleTabItem
+                            {
+                                Title = SampleTabs.GetTitle(x, localizer),
+                                Description = x.Description,
+                                Url = x.Address,
+                                Since = x.Since,
+                                IsNew = x.IsNew,
+                                Edition = edition is null ? x.Edition : null
+                            })]
+                        });
+                }
 
                 collect(item.Children, title, samples);
             }
@@ -55,10 +83,13 @@ public static class SampleList
         var samples = typeSource.GetAssemblyAttributes<SampleLinkAttribute>()
             .GroupBy(x => x.FullPath!, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(x => x.Key, x => x.First(), StringComparer.OrdinalIgnoreCase);
+        pages = typeSource.GetAssemblyAttributes<SampleTabsAttribute>()
+            .GroupBy(x => x.FullPath!, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(x => x.Key, x => x.First(), StringComparer.OrdinalIgnoreCase);
 
         // the menu checks the permissions and the features, and has the order of the samples
-        var featureToggles = serviceProvider.GetService<IFeatureToggles>();
         var links = NavigationHelper.ByCategory(typeSource.GetAssemblyAttributes<NavigationItemAttribute>()
+            .Concat(SampleTabs.GetLinks(typeSource))
             .Where(x => x.FullPath == SamplesNavigation.Root ||
                 x.FullPath?.StartsWith(SamplesNavigation.Root + "/", StringComparison.OrdinalIgnoreCase) == true)
             .Where(x => x.RequireFeatures is not { Length: > 0 } || featureToggles is null ||

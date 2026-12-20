@@ -1,0 +1,59 @@
+/* The tabs of the samples that share a page, see SampleTabs.cs */
+.s-sample-tabs {
+    margin-bottom: 0.75rem;
+}
+
+/* scrolls to the side on a narrow screen instead of wrapping, with no bar, as the tab that is cut tells there is more. The
+   line under the tabs is a shadow, so that the one of the current tab can cover it without being cut. */
+.s-sample-tabs > .nav-tabs {
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+    overflow: auto hidden;
+    scrollbar-width: none;
+    border-bottom: 0;
+    box-shadow: inset 0 -1px 0 var(--bs-border-color);
+}
+
+/* boxes that stand on the line, in all themes, as some of them have tabs that are only texts */
+.s-sample-tabs > .nav-tabs .nav-link {
+    margin: 0;
+    padding: 0.5rem 1rem;
+    white-space: nowrap;
+    color: var(--bs-secondary-color);
+    background-color: var(--bs-tertiary-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius, 0.375rem) var(--bs-border-radius, 0.375rem) 0 0;
+}
+
+.s-sample-tabs > .nav-tabs .nav-link:hover {
+    color: var(--bs-body-color);
+}
+
+/* open at its bottom, with a bar at its top */
+.s-sample-tabs > .nav-tabs .nav-link.active {
+    color: var(--bs-body-color);
+    font-weight: 600;
+    background-color: var(--s-card-bg, var(--bs-body-bg));
+    border-bottom-color: transparent;
+    box-shadow: inset 0 3px 0 var(--bs-primary);
+}
+
+/* the tabs stay along with the heading when a dialog opens as a panel, see sample-dialogs.css */
+section.content > .s-sample-tabs[data-hiddenby] {
+    display: block !important;
+}
+
+.sample-badge {
+    padding: 0 0.4rem;
+    font-size: 0.7rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    border: 1px solid var(--s-card-border, var(--bs-border-color));
+    border-radius: 0.25rem;
+}
+
+.sample-badge-new {
+    color: var(--bs-success-text-emphasis);
+    background-color: var(--bs-success-bg-subtle);
+    border-color: var(--bs-success-border-subtle);
+}

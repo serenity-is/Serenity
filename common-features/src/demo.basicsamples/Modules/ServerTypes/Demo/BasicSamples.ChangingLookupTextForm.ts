@@ -1,5 +1,5 @@
 ﻿import { DecimalEditor, initFormType, IntegerEditor, PrefixedContext } from "@serenity-is/corelib";
-import { ChangingLookupTextEditor } from "../../Editors/ChangingLookupText/ChangingLookupTextPage";
+import { ChangingLookupTextEditor } from "../../Editors/Lookups/ChangingLookupText/ChangingLookupTextPage";
 
 export interface ChangingLookupTextForm {
     ProductID: ChangingLookupTextEditor;

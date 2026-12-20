@@ -1,0 +1,9 @@
+.s-Demo-BasicSamples-WrappedHeadersGrid .slick-header-columns {
+  white-space: normal;
+  height: 5.5em;
+}
+
+.s-Demo-BasicSamples-WrappedHeadersGrid .slick-header-column.ui-state-default {
+  height: 100%;
+  line-height: 1.3em;
+}

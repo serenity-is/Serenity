@@ -676,22 +676,102 @@ public static partial class TextKeys
             /// <summary>Samples</summary>
             public const string TextKey = "Navigation.Samples";
 
+            /// <summary>The text keys under "Navigation.Samples.AppsIntegrations".</summary>
+            public static partial class AppsIntegrations
+            {
+                /// <summary>Apps &amp; Integrations</summary>
+                public const string TextKey = "Navigation.Samples/Apps & Integrations";
+
+                /// <summary>Other Libraries</summary>
+                public const string OtherLibraries = "Navigation.Samples/Apps & Integrations/Other Libraries";
+            }
+
+            /// <summary>The text keys under "Navigation.Samples.Editors".</summary>
+            public static partial class Editors
+            {
+                /// <summary>Editors</summary>
+                public const string TextKey = "Navigation.Samples/Editors";
+
+                /// <summary>Lookups</summary>
+                public const string Lookups = "Navigation.Samples/Editors/Lookups";
+                /// <summary>Select Items</summary>
+                public const string SelectItems = "Navigation.Samples/Editors/Select Items";
+            }
+
+            /// <summary>The text keys under "Navigation.Samples.FormsDialogs".</summary>
+            public static partial class FormsDialogs
+            {
+                /// <summary>Forms &amp; Dialogs</summary>
+                public const string TextKey = "Navigation.Samples/Forms & Dialogs";
+
+                /// <summary>Dialog Buttons</summary>
+                public const string DialogButtons = "Navigation.Samples/Forms & Dialogs/Dialog Buttons";
+                /// <summary>Dialog in the Page</summary>
+                public const string DialogInThePage = "Navigation.Samples/Forms & Dialogs/Dialog in the Page";
+                /// <summary>Filling in a Form</summary>
+                public const string FillingInAForm = "Navigation.Samples/Forms & Dialogs/Filling in a Form";
+                /// <summary>Messages &amp; Custom Dialogs</summary>
+                public const string MessagesCustomDialogs = "Navigation.Samples/Forms & Dialogs/Messages & Custom Dialogs";
+                /// <summary>Two Forms in One Dialog</summary>
+                public const string TwoFormsInOneDialog = "Navigation.Samples/Forms & Dialogs/Two Forms in One Dialog";
+            }
+
+            /// <summary>The text keys under "Navigation.Samples.GridDataActions".</summary>
+            public static partial class GridDataActions
+            {
+                /// <summary>Grid Data &amp; Actions</summary>
+                public const string TextKey = "Navigation.Samples/Grid Data & Actions";
+
+                /// <summary>Bulk &amp; Long Actions</summary>
+                public const string BulkLongActions = "Navigation.Samples/Grid Data & Actions/Bulk & Long Actions";
+                /// <summary>Filters</summary>
+                public const string Filters = "Navigation.Samples/Grid Data & Actions/Filters";
+                /// <summary>Inline Editing</summary>
+                public const string InlineEditing = "Navigation.Samples/Grid Data & Actions/Inline Editing";
+                /// <summary>Other Data Sources</summary>
+                public const string OtherDataSources = "Navigation.Samples/Grid Data & Actions/Other Data Sources";
+                /// <summary>Row Actions</summary>
+                public const string RowActions = "Navigation.Samples/Grid Data & Actions/Row Actions";
+                /// <summary>Selection</summary>
+                public const string Selection = "Navigation.Samples/Grid Data & Actions/Selection";
+            }
+
+            /// <summary>The text keys under "Navigation.Samples.GridDisplay".</summary>
+            public static partial class GridDisplay
+            {
+                /// <summary>Grid Display</summary>
+                public const string TextKey = "Navigation.Samples/Grid Display";
+
+                /// <summary>Cells</summary>
+                public const string Cells = "Navigation.Samples/Grid Display/Cells";
+                /// <summary>Columns</summary>
+                public const string Columns = "Navigation.Samples/Grid Display/Columns";
+                /// <summary>Grouping &amp; Summaries</summary>
+                public const string GroupingSummaries = "Navigation.Samples/Grid Display/Grouping & Summaries";
+                /// <summary>Tree Grid</summary>
+                public const string TreeGrid = "Navigation.Samples/Grid Display/Tree Grid";
+            }
+
+            /// <summary>The text keys under "Navigation.Samples.SleekGrid".</summary>
+            public static partial class SleekGrid
+            {
+                /// <summary>SleekGrid</summary>
+                public const string TextKey = "Navigation.Samples/SleekGrid";
+
+                /// <summary>Basics</summary>
+                public const string Basics = "Navigation.Samples/SleekGrid/Basics";
+                /// <summary>Editing</summary>
+                public const string Editing = "Navigation.Samples/SleekGrid/Editing";
+                /// <summary>Frozen &amp; Grouped Columns</summary>
+                public const string FrozenGroupedColumns = "Navigation.Samples/SleekGrid/Frozen & Grouped Columns";
+                /// <summary>Live Updates</summary>
+                public const string LiveUpdates = "Navigation.Samples/SleekGrid/Live Updates";
+            }
+
             /// <summary>All Samples</summary>
             public const string All = "Navigation.Samples/All";
-            /// <summary>Apps &amp; Integrations</summary>
-            public const string AppsIntegrations = "Navigation.Samples/Apps & Integrations";
-            /// <summary>Editors</summary>
-            public const string Editors = "Navigation.Samples/Editors";
-            /// <summary>Forms &amp; Dialogs</summary>
-            public const string FormsDialogs = "Navigation.Samples/Forms & Dialogs";
-            /// <summary>Grid Data &amp; Actions</summary>
-            public const string GridDataActions = "Navigation.Samples/Grid Data & Actions";
-            /// <summary>Grid Display</summary>
-            public const string GridDisplay = "Navigation.Samples/Grid Display";
             /// <summary>Page Elements</summary>
             public const string PageElements = "Navigation.Samples/Page Elements";
-            /// <summary>SleekGrid</summary>
-            public const string SleekGrid = "Navigation.Samples/SleekGrid";
         }
     }
 

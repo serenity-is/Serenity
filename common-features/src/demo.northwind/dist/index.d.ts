@@ -1089,6 +1089,14 @@ export declare namespace SalesByCategoryService {
         readonly List: "Northwind/SalesByCategory/List";
     };
 }
+export interface SampleTabItem {
+    Title?: string;
+    Description?: string;
+    Url?: string;
+    Since?: string;
+    IsNew?: boolean;
+    Edition?: string;
+}
 export interface SampleListItem {
     Title?: string;
     Topic?: string;
@@ -1097,6 +1105,7 @@ export interface SampleListItem {
     Since?: string;
     IsNew?: boolean;
     Edition?: string;
+    Tabs?: SampleTabItem[];
 }
 export interface SamplesPageOptions {
     Samples?: SampleListItem[];
@@ -1442,7 +1451,7 @@ export declare class ProductGrid<P = {}> extends EntityGrid<ProductRow, P> {
     private inputsChange;
     private setSaveButtonState;
     private saveClick;
-    protected getQuickFilters(): QuickFilter<Widget<any>, any>[];
+    protected initialPopulate(): void;
 }
 export declare class RegionDialog<P = {}> extends EntityDialog<RegionRow, P> implements LazyLoadInclude<"NorthwindDialogs"> {
     static [Symbol.typeInfo]: ClassTypeInfo<"Serenity.Demo.Northwind.">;
@@ -1474,11 +1483,24 @@ export declare function openSampleRecord<TDialog extends BaseDialog<any> = BaseD
 /**
  * Changes the options of a dialog so that the page under it can be used while it is open, e.g. to go to another page
  * from the menu. Call it from the `getDialogOptions` method of the dialog. It is for a dialog that opens by itself, as
- * the user didn't ask for it.
+ * the user didn't ask for it. The ones that are open at the same time are stacked.
  * @param opt - The options of the dialog.
  * @returns The same options.
  */
 export declare function nonModalDialog(opt: DialogOptions): DialogOptions;
+/**
+ * Gets the tabs of the page that the current sample is in, which the layout of the page renders in a template, see
+ * SampleTabs.cs, and the title of the page with the tabs, which is the heading of all of them. The tabs are links to the
+ * other samples.
+ * @returns null if the sample is not in a tab, or is the only one, e.g. as the others are in a package that the application
+ * does not have.
+ */
+export declare function getSampleTabs(): {
+    title: string;
+    tabs: HTMLElement;
+} | null;
+/** Scrolls the tabs to the current one, which may be out of the view on a narrow screen. */
+export declare function showCurrentTab(tabs: HTMLElement): void;
 export declare class CountryWithFlagFormatter implements Formatter, LazyLoadInclude {
     static [Symbol.typeInfo]: FormatterTypeInfo<"Serenity.Demo.Northwind.">;
     format(ctx: FormatterContext): FormatterResult;

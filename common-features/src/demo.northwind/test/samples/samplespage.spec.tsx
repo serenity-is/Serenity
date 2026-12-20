@@ -76,6 +76,41 @@ describe("SamplesView", () => {
     });
 });
 
+describe("a page with tabs", () => {
+    const tabs: SampleListItem = {
+        Title: "Columns", Topic: "Grids", Description: "All about columns", Url: "~/Samples/Columns", IsNew: true, Tabs: [
+            { Title: "Groups", Description: "Common headers", Url: "~/Samples/Columns/Groups", IsNew: true, Since: "10.18", Edition: "StartSharp" },
+            { Title: "Headers", Description: "Wrapped titles", Url: "~/Samples/Columns/Headers" }]
+    };
+
+    it("has a card with the links of its samples, and their badges", () => {
+        view = <SamplesView samples={[tabs]} /> as HTMLElement;
+        const card = view.querySelector(".sample-card");
+        expect(card.tagName).toBe("DIV");
+        expect(Array.from(card.querySelectorAll("a")).map(x => [x.textContent, x.getAttribute("href").replace(/^.*\/Samples/, "")]))
+            .toEqual([["Groups", "/Columns/Groups"], ["Headers", "/Columns/Headers"]]);
+        expect(card.querySelector(".sample-card-title .sample-badge")).toBeNull();
+        expect(Array.from(card.querySelectorAll("li")).map(x => Array.from(x.querySelectorAll(".sample-badge")).map(y => y.textContent)))
+            .toEqual([[SamplesPageTexts.New, "StartSharp"], []]);
+    });
+
+    it("is found by the texts of its samples, and is a new one if one of them is", () => {
+        view = <SamplesView samples={[...samples, tabs]} /> as HTMLElement;
+        search("wrapped");
+        expect(titles()).toEqual(["Columns"]);
+        search("");
+        filterButton(true).click();
+        expect(titles()).toEqual(["Éditeur HTML", "Columns"]);
+    });
+
+    it("has the card of a sample when it has a single one", () => {
+        view = <SamplesView samples={[{ ...tabs, Tabs: [tabs.Tabs[0]] }]} /> as HTMLElement;
+        const card = view.querySelector(".sample-card");
+        expect(card.tagName).toBe("A");
+        expect(card.querySelector<HTMLElement>(".sample-badge-new").title).toContain("10.18");
+    });
+});
+
 describe("the page", () => {
     it("shows the samples in its panel, and can be empty", () => {
         document.body.innerHTML = '<div id="PanelDiv"></div>';

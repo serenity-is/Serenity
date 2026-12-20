@@ -1,5 +1,5 @@
 ﻿import { initFormType, PrefixedContext } from "@serenity-is/corelib";
-import { HardcodedValuesEditor } from "../../Editors/SelectWithHardcodedValues/SelectWithHardcodedValuesPage";
+import { HardcodedValuesEditor } from "../../Editors/SelectItems/SelectWithHardcodedValues/SelectWithHardcodedValuesPage";
 
 export interface HardcodedValuesForm {
     SomeValue: HardcodedValuesEditor;

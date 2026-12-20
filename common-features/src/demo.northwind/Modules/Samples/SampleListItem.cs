@@ -26,4 +26,7 @@ public class SampleListItem
 
     /// <summary>The edition that the sample is only available in, if any.</summary>
     public string? Edition { get; set; }
+
+    /// <summary>The samples in the tabs of the page, if it has tabs.</summary>
+    public List<SampleTabItem>? Tabs { get; set; }
 }

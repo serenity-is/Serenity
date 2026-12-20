@@ -47,6 +47,7 @@ export * from "./Demo/Northwind.SalesByCategoryService";
 export * from "./Demo/Northwind.SampleListItem";
 export * from "./Demo/Northwind.SamplesPageOptions";
 export * from "./Demo/Northwind.SamplesPageTexts";
+export * from "./Demo/Northwind.SampleTabItem";
 export * from "./Demo/Northwind.ShipperColumns";
 export * from "./Demo/Northwind.ShipperForm";
 export * from "./Demo/Northwind.ShipperRow";

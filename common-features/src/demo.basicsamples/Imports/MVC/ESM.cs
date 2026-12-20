@@ -10,57 +10,57 @@ public static partial class ESM
     /// <summary>The module path for the <c>BasicSamplesLayout</c> entry point.</summary>
     public const string BasicSamplesLayout = "~/Serenity.Demo.BasicSamples/esm/Modules/BasicSamplesLayout.js";
     /// <summary>The module path for the <c>ChangingLookupTextPage</c> entry point.</summary>
-    public const string ChangingLookupTextPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Editors/ChangingLookupText/ChangingLookupTextPage.js";
+    public const string ChangingLookupTextPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Editors/Lookups/ChangingLookupText/ChangingLookupTextPage.js";
     /// <summary>The module path for the <c>ChartInDialogPage</c> entry point.</summary>
-    public const string ChartInDialogPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/ChartInDialog/ChartInDialogPage.js";
+    public const string ChartInDialogPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/CustomDialogs/ChartInDialog/ChartInDialogPage.js";
     /// <summary>The module path for the <c>CloneableEntityDialogPage</c> entry point.</summary>
-    public const string CloneableEntityDialogPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/CloneableEntityDialog/CloneableEntityDialogPage.js";
+    public const string CloneableEntityDialogPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/DialogButtons/CloneableEntityDialog/CloneableEntityDialogPage.js";
     /// <summary>The module path for the <c>CustomLinksInGridPage</c> entry point.</summary>
-    public const string CustomLinksInGridPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/CustomLinksInGrid/CustomLinksInGridPage.js";
+    public const string CustomLinksInGridPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/Cells/CustomLinksInGrid/CustomLinksInGridPage.js";
     /// <summary>The module path for the <c>DefaultValuesInNewDialogPage</c> entry point.</summary>
-    public const string DefaultValuesInNewDialogPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/DefaultValuesInNewDialog/DefaultValuesInNewDialogPage.js";
+    public const string DefaultValuesInNewDialogPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/Filling/DefaultValuesInNewDialog/DefaultValuesInNewDialogPage.js";
     /// <summary>The module path for the <c>DialogBoxesPage</c> entry point.</summary>
-    public const string DialogBoxesPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/DialogBoxes/DialogBoxesPage.js";
+    public const string DialogBoxesPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/CustomDialogs/DialogBoxes/DialogBoxesPage.js";
     /// <summary>The module path for the <c>EnablingRowSelectionPage</c> entry point.</summary>
-    public const string EnablingRowSelectionPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/EnablingRowSelection/EnablingRowSelectionPage.js";
+    public const string EnablingRowSelectionPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/Selection/EnablingRowSelection/EnablingRowSelectionPage.js";
     /// <summary>The module path for the <c>EntityDialogAsPanelPage</c> entry point.</summary>
-    public const string EntityDialogAsPanelPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/EntityDialogAsPanel/EntityDialogAsPanelPage.js";
+    public const string EntityDialogAsPanelPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/DialogInPage/EntityDialogAsPanel/EntityDialogAsPanelPage.js";
     /// <summary>The module path for the <c>FilteredLookupInDetailPage</c> entry point.</summary>
-    public const string FilteredLookupInDetailPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Editors/FilteredLookupInDetail/FilteredLookupInDetailPage.js";
+    public const string FilteredLookupInDetailPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Editors/Lookups/FilteredLookupInDetail/FilteredLookupInDetailPage.js";
     /// <summary>The module path for the <c>GetInsertedRecordIdPage</c> entry point.</summary>
-    public const string GetInsertedRecordIdPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/GetInsertedRecordId/GetInsertedRecordIdPage.js";
+    public const string GetInsertedRecordIdPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/Filling/GetInsertedRecordId/GetInsertedRecordIdPage.js";
     /// <summary>The module path for the <c>GridFilteredByCriteriaPage</c> entry point.</summary>
-    public const string GridFilteredByCriteriaPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/GridFilteredByCriteria/GridFilteredByCriteriaPage.js";
+    public const string GridFilteredByCriteriaPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/Filters/GridFilteredByCriteria/GridFilteredByCriteriaPage.js";
     /// <summary>The module path for the <c>GroupingAndSummariesInGridPage</c> entry point.</summary>
-    public const string GroupingAndSummariesInGridPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/GroupingAndSummariesInGrid/GroupingAndSummariesInGridPage.js";
+    public const string GroupingAndSummariesInGridPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/Grouping/GroupingAndSummariesInGrid/GroupingAndSummariesInGridPage.js";
     /// <summary>The module path for the <c>InitialValuesForQuickFiltersPage</c> entry point.</summary>
-    public const string InitialValuesForQuickFiltersPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/InitialValuesForQuickFilters/InitialValuesForQuickFiltersPage.js";
+    public const string InitialValuesForQuickFiltersPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/Filters/InitialValuesForQuickFilters/InitialValuesForQuickFiltersPage.js";
     /// <summary>The module path for the <c>InlineActionButtonsPage</c> entry point.</summary>
-    public const string InlineActionButtonsPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/InlineActionButtons/InlineActionButtonsPage.js";
+    public const string InlineActionButtonsPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/RowActions/InlineActionButtons/InlineActionButtonsPage.js";
     /// <summary>The module path for the <c>InlineImageInGridPage</c> entry point.</summary>
-    public const string InlineImageInGridPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/InlineImageInGrid/InlineImageInGridPage.js";
+    public const string InlineImageInGridPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/Cells/InlineImageInGrid/InlineImageInGridPage.js";
     /// <summary>The module path for the <c>LookupFilterByMultipleValuesPage</c> entry point.</summary>
-    public const string LookupFilterByMultipleValuesPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Editors/LookupFilterByMultipleValues/LookupFilterByMultipleValuesPage.js";
+    public const string LookupFilterByMultipleValuesPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Editors/Lookups/LookupFilterByMultipleValues/LookupFilterByMultipleValuesPage.js";
     /// <summary>The module path for the <c>OtherFormInTabOneBarPage</c> entry point.</summary>
-    public const string OtherFormInTabOneBarPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/OtherFormInTabOneBar/OtherFormInTabOneBarPage.js";
+    public const string OtherFormInTabOneBarPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/TwoForms/OtherFormInTabOneBar/OtherFormInTabOneBarPage.js";
     /// <summary>The module path for the <c>OtherFormInTabPage</c> entry point.</summary>
-    public const string OtherFormInTabPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/OtherFormInTab/OtherFormInTabPage.js";
+    public const string OtherFormInTabPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/TwoForms/OtherFormInTab/OtherFormInTabPage.js";
     /// <summary>The module path for the <c>PopulateLinkedDataPage</c> entry point.</summary>
-    public const string PopulateLinkedDataPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/PopulateLinkedData/PopulateLinkedDataPage.js";
+    public const string PopulateLinkedDataPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/Filling/PopulateLinkedData/PopulateLinkedDataPage.js";
     /// <summary>The module path for the <c>ReadOnlyDialogPage</c> entry point.</summary>
-    public const string ReadOnlyDialogPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/ReadOnlyDialog/ReadOnlyDialogPage.js";
+    public const string ReadOnlyDialogPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/DialogButtons/ReadOnlyDialog/ReadOnlyDialogPage.js";
     /// <summary>The module path for the <c>RemovingAddButtonPage</c> entry point.</summary>
     public const string RemovingAddButtonPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/RemovingAddButton/RemovingAddButtonPage.js";
     /// <summary>The module path for the <c>SelectWithHardcodedValuesPage</c> entry point.</summary>
-    public const string SelectWithHardcodedValuesPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Editors/SelectWithHardcodedValues/SelectWithHardcodedValuesPage.js";
+    public const string SelectWithHardcodedValuesPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Editors/SelectItems/SelectWithHardcodedValues/SelectWithHardcodedValuesPage.js";
     /// <summary>The module path for the <c>SerialAutoNumberPage</c> entry point.</summary>
-    public const string SerialAutoNumberPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/SerialAutoNumber/SerialAutoNumberPage.js";
+    public const string SerialAutoNumberPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/Filling/SerialAutoNumber/SerialAutoNumberPage.js";
     /// <summary>The module path for the <c>StaticTextBlockPage</c> entry point.</summary>
     public const string StaticTextBlockPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Editors/StaticTextBlock/StaticTextBlockPage.js";
     /// <summary>The module path for the <c>ViewWithoutIDPage</c> entry point.</summary>
-    public const string ViewWithoutIDPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/ViewWithoutID/ViewWithoutIDPage.js";
+    public const string ViewWithoutIDPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/DataSources/ViewWithoutID/ViewWithoutIDPage.js";
     /// <summary>The module path for the <c>WrappedHeadersPage</c> entry point.</summary>
-    public const string WrappedHeadersPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/WrappedHeaders/WrappedHeadersPage.js";
+    public const string WrappedHeadersPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/Columns/WrappedHeaders/WrappedHeadersPage.js";
 
     /// <summary>Provides module entry points in the <c>Modules</c> folder.</summary>
     public static partial class Modules
@@ -71,113 +71,141 @@ public static partial class ESM
         /// <summary>Provides module entry points in the <c>Modules/Dialogs</c> folder.</summary>
         public static partial class Dialogs
         {
-            /// <summary>Provides module entry points in the <c>Modules/Dialogs/ChartInDialog</c> folder.</summary>
-            public static partial class ChartInDialog
+            /// <summary>Provides module entry points in the <c>Modules/Dialogs/CustomDialogs</c> folder.</summary>
+            public static partial class CustomDialogs
             {
-                /// <summary>The module path for the <c>ChartInDialogPage</c> entry point.</summary>
-                public const string ChartInDialogPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/ChartInDialog/ChartInDialogPage.js";
+                /// <summary>Provides module entry points in the <c>Modules/Dialogs/CustomDialogs/ChartInDialog</c> folder.</summary>
+                public static partial class ChartInDialog
+                {
+                    /// <summary>The module path for the <c>ChartInDialogPage</c> entry point.</summary>
+                    public const string ChartInDialogPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/CustomDialogs/ChartInDialog/ChartInDialogPage.js";
+                }
+
+                /// <summary>Provides module entry points in the <c>Modules/Dialogs/CustomDialogs/DialogBoxes</c> folder.</summary>
+                public static partial class DialogBoxes
+                {
+                    /// <summary>The module path for the <c>DialogBoxesPage</c> entry point.</summary>
+                    public const string DialogBoxesPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/CustomDialogs/DialogBoxes/DialogBoxesPage.js";
+                }
             }
 
-            /// <summary>Provides module entry points in the <c>Modules/Dialogs/CloneableEntityDialog</c> folder.</summary>
-            public static partial class CloneableEntityDialog
+            /// <summary>Provides module entry points in the <c>Modules/Dialogs/DialogButtons</c> folder.</summary>
+            public static partial class DialogButtons
             {
-                /// <summary>The module path for the <c>CloneableEntityDialogPage</c> entry point.</summary>
-                public const string CloneableEntityDialogPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/CloneableEntityDialog/CloneableEntityDialogPage.js";
+                /// <summary>Provides module entry points in the <c>Modules/Dialogs/DialogButtons/CloneableEntityDialog</c> folder.</summary>
+                public static partial class CloneableEntityDialog
+                {
+                    /// <summary>The module path for the <c>CloneableEntityDialogPage</c> entry point.</summary>
+                    public const string CloneableEntityDialogPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/DialogButtons/CloneableEntityDialog/CloneableEntityDialogPage.js";
+                }
+
+                /// <summary>Provides module entry points in the <c>Modules/Dialogs/DialogButtons/ReadOnlyDialog</c> folder.</summary>
+                public static partial class ReadOnlyDialog
+                {
+                    /// <summary>The module path for the <c>ReadOnlyDialogPage</c> entry point.</summary>
+                    public const string ReadOnlyDialogPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/DialogButtons/ReadOnlyDialog/ReadOnlyDialogPage.js";
+                }
             }
 
-            /// <summary>Provides module entry points in the <c>Modules/Dialogs/DefaultValuesInNewDialog</c> folder.</summary>
-            public static partial class DefaultValuesInNewDialog
+            /// <summary>Provides module entry points in the <c>Modules/Dialogs/DialogInPage</c> folder.</summary>
+            public static partial class DialogInPage
             {
-                /// <summary>The module path for the <c>DefaultValuesInNewDialogPage</c> entry point.</summary>
-                public const string DefaultValuesInNewDialogPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/DefaultValuesInNewDialog/DefaultValuesInNewDialogPage.js";
+                /// <summary>Provides module entry points in the <c>Modules/Dialogs/DialogInPage/EntityDialogAsPanel</c> folder.</summary>
+                public static partial class EntityDialogAsPanel
+                {
+                    /// <summary>The module path for the <c>EntityDialogAsPanelPage</c> entry point.</summary>
+                    public const string EntityDialogAsPanelPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/DialogInPage/EntityDialogAsPanel/EntityDialogAsPanelPage.js";
+                }
             }
 
-            /// <summary>Provides module entry points in the <c>Modules/Dialogs/DialogBoxes</c> folder.</summary>
-            public static partial class DialogBoxes
+            /// <summary>Provides module entry points in the <c>Modules/Dialogs/Filling</c> folder.</summary>
+            public static partial class Filling
             {
-                /// <summary>The module path for the <c>DialogBoxesPage</c> entry point.</summary>
-                public const string DialogBoxesPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/DialogBoxes/DialogBoxesPage.js";
+                /// <summary>Provides module entry points in the <c>Modules/Dialogs/Filling/DefaultValuesInNewDialog</c> folder.</summary>
+                public static partial class DefaultValuesInNewDialog
+                {
+                    /// <summary>The module path for the <c>DefaultValuesInNewDialogPage</c> entry point.</summary>
+                    public const string DefaultValuesInNewDialogPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/Filling/DefaultValuesInNewDialog/DefaultValuesInNewDialogPage.js";
+                }
+
+                /// <summary>Provides module entry points in the <c>Modules/Dialogs/Filling/GetInsertedRecordId</c> folder.</summary>
+                public static partial class GetInsertedRecordId
+                {
+                    /// <summary>The module path for the <c>GetInsertedRecordIdPage</c> entry point.</summary>
+                    public const string GetInsertedRecordIdPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/Filling/GetInsertedRecordId/GetInsertedRecordIdPage.js";
+                }
+
+                /// <summary>Provides module entry points in the <c>Modules/Dialogs/Filling/PopulateLinkedData</c> folder.</summary>
+                public static partial class PopulateLinkedData
+                {
+                    /// <summary>The module path for the <c>PopulateLinkedDataPage</c> entry point.</summary>
+                    public const string PopulateLinkedDataPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/Filling/PopulateLinkedData/PopulateLinkedDataPage.js";
+                }
+
+                /// <summary>Provides module entry points in the <c>Modules/Dialogs/Filling/SerialAutoNumber</c> folder.</summary>
+                public static partial class SerialAutoNumber
+                {
+                    /// <summary>The module path for the <c>SerialAutoNumberPage</c> entry point.</summary>
+                    public const string SerialAutoNumberPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/Filling/SerialAutoNumber/SerialAutoNumberPage.js";
+                }
             }
 
-            /// <summary>Provides module entry points in the <c>Modules/Dialogs/EntityDialogAsPanel</c> folder.</summary>
-            public static partial class EntityDialogAsPanel
+            /// <summary>Provides module entry points in the <c>Modules/Dialogs/TwoForms</c> folder.</summary>
+            public static partial class TwoForms
             {
-                /// <summary>The module path for the <c>EntityDialogAsPanelPage</c> entry point.</summary>
-                public const string EntityDialogAsPanelPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/EntityDialogAsPanel/EntityDialogAsPanelPage.js";
-            }
+                /// <summary>Provides module entry points in the <c>Modules/Dialogs/TwoForms/OtherFormInTab</c> folder.</summary>
+                public static partial class OtherFormInTab
+                {
+                    /// <summary>The module path for the <c>OtherFormInTabPage</c> entry point.</summary>
+                    public const string OtherFormInTabPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/TwoForms/OtherFormInTab/OtherFormInTabPage.js";
+                }
 
-            /// <summary>Provides module entry points in the <c>Modules/Dialogs/GetInsertedRecordId</c> folder.</summary>
-            public static partial class GetInsertedRecordId
-            {
-                /// <summary>The module path for the <c>GetInsertedRecordIdPage</c> entry point.</summary>
-                public const string GetInsertedRecordIdPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/GetInsertedRecordId/GetInsertedRecordIdPage.js";
-            }
-
-            /// <summary>Provides module entry points in the <c>Modules/Dialogs/OtherFormInTab</c> folder.</summary>
-            public static partial class OtherFormInTab
-            {
-                /// <summary>The module path for the <c>OtherFormInTabPage</c> entry point.</summary>
-                public const string OtherFormInTabPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/OtherFormInTab/OtherFormInTabPage.js";
-            }
-
-            /// <summary>Provides module entry points in the <c>Modules/Dialogs/OtherFormInTabOneBar</c> folder.</summary>
-            public static partial class OtherFormInTabOneBar
-            {
-                /// <summary>The module path for the <c>OtherFormInTabOneBarPage</c> entry point.</summary>
-                public const string OtherFormInTabOneBarPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/OtherFormInTabOneBar/OtherFormInTabOneBarPage.js";
-            }
-
-            /// <summary>Provides module entry points in the <c>Modules/Dialogs/PopulateLinkedData</c> folder.</summary>
-            public static partial class PopulateLinkedData
-            {
-                /// <summary>The module path for the <c>PopulateLinkedDataPage</c> entry point.</summary>
-                public const string PopulateLinkedDataPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/PopulateLinkedData/PopulateLinkedDataPage.js";
-            }
-
-            /// <summary>Provides module entry points in the <c>Modules/Dialogs/ReadOnlyDialog</c> folder.</summary>
-            public static partial class ReadOnlyDialog
-            {
-                /// <summary>The module path for the <c>ReadOnlyDialogPage</c> entry point.</summary>
-                public const string ReadOnlyDialogPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/ReadOnlyDialog/ReadOnlyDialogPage.js";
-            }
-
-            /// <summary>Provides module entry points in the <c>Modules/Dialogs/SerialAutoNumber</c> folder.</summary>
-            public static partial class SerialAutoNumber
-            {
-                /// <summary>The module path for the <c>SerialAutoNumberPage</c> entry point.</summary>
-                public const string SerialAutoNumberPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/SerialAutoNumber/SerialAutoNumberPage.js";
+                /// <summary>Provides module entry points in the <c>Modules/Dialogs/TwoForms/OtherFormInTabOneBar</c> folder.</summary>
+                public static partial class OtherFormInTabOneBar
+                {
+                    /// <summary>The module path for the <c>OtherFormInTabOneBarPage</c> entry point.</summary>
+                    public const string OtherFormInTabOneBarPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Dialogs/TwoForms/OtherFormInTabOneBar/OtherFormInTabOneBarPage.js";
+                }
             }
         }
 
         /// <summary>Provides module entry points in the <c>Modules/Editors</c> folder.</summary>
         public static partial class Editors
         {
-            /// <summary>Provides module entry points in the <c>Modules/Editors/ChangingLookupText</c> folder.</summary>
-            public static partial class ChangingLookupText
+            /// <summary>Provides module entry points in the <c>Modules/Editors/Lookups</c> folder.</summary>
+            public static partial class Lookups
             {
-                /// <summary>The module path for the <c>ChangingLookupTextPage</c> entry point.</summary>
-                public const string ChangingLookupTextPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Editors/ChangingLookupText/ChangingLookupTextPage.js";
+                /// <summary>Provides module entry points in the <c>Modules/Editors/Lookups/ChangingLookupText</c> folder.</summary>
+                public static partial class ChangingLookupText
+                {
+                    /// <summary>The module path for the <c>ChangingLookupTextPage</c> entry point.</summary>
+                    public const string ChangingLookupTextPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Editors/Lookups/ChangingLookupText/ChangingLookupTextPage.js";
+                }
+
+                /// <summary>Provides module entry points in the <c>Modules/Editors/Lookups/FilteredLookupInDetail</c> folder.</summary>
+                public static partial class FilteredLookupInDetail
+                {
+                    /// <summary>The module path for the <c>FilteredLookupInDetailPage</c> entry point.</summary>
+                    public const string FilteredLookupInDetailPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Editors/Lookups/FilteredLookupInDetail/FilteredLookupInDetailPage.js";
+                }
+
+                /// <summary>Provides module entry points in the <c>Modules/Editors/Lookups/LookupFilterByMultipleValues</c> folder.</summary>
+                public static partial class LookupFilterByMultipleValues
+                {
+                    /// <summary>The module path for the <c>LookupFilterByMultipleValuesPage</c> entry point.</summary>
+                    public const string LookupFilterByMultipleValuesPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Editors/Lookups/LookupFilterByMultipleValues/LookupFilterByMultipleValuesPage.js";
+                }
             }
 
-            /// <summary>Provides module entry points in the <c>Modules/Editors/FilteredLookupInDetail</c> folder.</summary>
-            public static partial class FilteredLookupInDetail
+            /// <summary>Provides module entry points in the <c>Modules/Editors/SelectItems</c> folder.</summary>
+            public static partial class SelectItems
             {
-                /// <summary>The module path for the <c>FilteredLookupInDetailPage</c> entry point.</summary>
-                public const string FilteredLookupInDetailPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Editors/FilteredLookupInDetail/FilteredLookupInDetailPage.js";
-            }
-
-            /// <summary>Provides module entry points in the <c>Modules/Editors/LookupFilterByMultipleValues</c> folder.</summary>
-            public static partial class LookupFilterByMultipleValues
-            {
-                /// <summary>The module path for the <c>LookupFilterByMultipleValuesPage</c> entry point.</summary>
-                public const string LookupFilterByMultipleValuesPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Editors/LookupFilterByMultipleValues/LookupFilterByMultipleValuesPage.js";
-            }
-
-            /// <summary>Provides module entry points in the <c>Modules/Editors/SelectWithHardcodedValues</c> folder.</summary>
-            public static partial class SelectWithHardcodedValues
-            {
-                /// <summary>The module path for the <c>SelectWithHardcodedValuesPage</c> entry point.</summary>
-                public const string SelectWithHardcodedValuesPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Editors/SelectWithHardcodedValues/SelectWithHardcodedValuesPage.js";
+                /// <summary>Provides module entry points in the <c>Modules/Editors/SelectItems/SelectWithHardcodedValues</c> folder.</summary>
+                public static partial class SelectWithHardcodedValues
+                {
+                    /// <summary>The module path for the <c>SelectWithHardcodedValuesPage</c> entry point.</summary>
+                    public const string SelectWithHardcodedValuesPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Editors/SelectItems/SelectWithHardcodedValues/SelectWithHardcodedValuesPage.js";
+                }
             }
 
             /// <summary>Provides module entry points in the <c>Modules/Editors/StaticTextBlock</c> folder.</summary>
@@ -191,53 +219,73 @@ public static partial class ESM
         /// <summary>Provides module entry points in the <c>Modules/Grids</c> folder.</summary>
         public static partial class Grids
         {
-            /// <summary>Provides module entry points in the <c>Modules/Grids/CustomLinksInGrid</c> folder.</summary>
-            public static partial class CustomLinksInGrid
+            /// <summary>Provides module entry points in the <c>Modules/Grids/Cells</c> folder.</summary>
+            public static partial class Cells
             {
-                /// <summary>The module path for the <c>CustomLinksInGridPage</c> entry point.</summary>
-                public const string CustomLinksInGridPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/CustomLinksInGrid/CustomLinksInGridPage.js";
+                /// <summary>Provides module entry points in the <c>Modules/Grids/Cells/CustomLinksInGrid</c> folder.</summary>
+                public static partial class CustomLinksInGrid
+                {
+                    /// <summary>The module path for the <c>CustomLinksInGridPage</c> entry point.</summary>
+                    public const string CustomLinksInGridPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/Cells/CustomLinksInGrid/CustomLinksInGridPage.js";
+                }
+
+                /// <summary>Provides module entry points in the <c>Modules/Grids/Cells/InlineImageInGrid</c> folder.</summary>
+                public static partial class InlineImageInGrid
+                {
+                    /// <summary>The module path for the <c>InlineImageInGridPage</c> entry point.</summary>
+                    public const string InlineImageInGridPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/Cells/InlineImageInGrid/InlineImageInGridPage.js";
+                }
             }
 
-            /// <summary>Provides module entry points in the <c>Modules/Grids/EnablingRowSelection</c> folder.</summary>
-            public static partial class EnablingRowSelection
+            /// <summary>Provides module entry points in the <c>Modules/Grids/Columns</c> folder.</summary>
+            public static partial class Columns
             {
-                /// <summary>The module path for the <c>EnablingRowSelectionPage</c> entry point.</summary>
-                public const string EnablingRowSelectionPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/EnablingRowSelection/EnablingRowSelectionPage.js";
+                /// <summary>Provides module entry points in the <c>Modules/Grids/Columns/WrappedHeaders</c> folder.</summary>
+                public static partial class WrappedHeaders
+                {
+                    /// <summary>The module path for the <c>WrappedHeadersPage</c> entry point.</summary>
+                    public const string WrappedHeadersPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/Columns/WrappedHeaders/WrappedHeadersPage.js";
+                }
             }
 
-            /// <summary>Provides module entry points in the <c>Modules/Grids/GridFilteredByCriteria</c> folder.</summary>
-            public static partial class GridFilteredByCriteria
+            /// <summary>Provides module entry points in the <c>Modules/Grids/DataSources</c> folder.</summary>
+            public static partial class DataSources
             {
-                /// <summary>The module path for the <c>GridFilteredByCriteriaPage</c> entry point.</summary>
-                public const string GridFilteredByCriteriaPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/GridFilteredByCriteria/GridFilteredByCriteriaPage.js";
+                /// <summary>Provides module entry points in the <c>Modules/Grids/DataSources/ViewWithoutID</c> folder.</summary>
+                public static partial class ViewWithoutID
+                {
+                    /// <summary>The module path for the <c>ViewWithoutIDPage</c> entry point.</summary>
+                    public const string ViewWithoutIDPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/DataSources/ViewWithoutID/ViewWithoutIDPage.js";
+                }
             }
 
-            /// <summary>Provides module entry points in the <c>Modules/Grids/GroupingAndSummariesInGrid</c> folder.</summary>
-            public static partial class GroupingAndSummariesInGrid
+            /// <summary>Provides module entry points in the <c>Modules/Grids/Filters</c> folder.</summary>
+            public static partial class Filters
             {
-                /// <summary>The module path for the <c>GroupingAndSummariesInGridPage</c> entry point.</summary>
-                public const string GroupingAndSummariesInGridPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/GroupingAndSummariesInGrid/GroupingAndSummariesInGridPage.js";
+                /// <summary>Provides module entry points in the <c>Modules/Grids/Filters/GridFilteredByCriteria</c> folder.</summary>
+                public static partial class GridFilteredByCriteria
+                {
+                    /// <summary>The module path for the <c>GridFilteredByCriteriaPage</c> entry point.</summary>
+                    public const string GridFilteredByCriteriaPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/Filters/GridFilteredByCriteria/GridFilteredByCriteriaPage.js";
+                }
+
+                /// <summary>Provides module entry points in the <c>Modules/Grids/Filters/InitialValuesForQuickFilters</c> folder.</summary>
+                public static partial class InitialValuesForQuickFilters
+                {
+                    /// <summary>The module path for the <c>InitialValuesForQuickFiltersPage</c> entry point.</summary>
+                    public const string InitialValuesForQuickFiltersPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/Filters/InitialValuesForQuickFilters/InitialValuesForQuickFiltersPage.js";
+                }
             }
 
-            /// <summary>Provides module entry points in the <c>Modules/Grids/InitialValuesForQuickFilters</c> folder.</summary>
-            public static partial class InitialValuesForQuickFilters
+            /// <summary>Provides module entry points in the <c>Modules/Grids/Grouping</c> folder.</summary>
+            public static partial class Grouping
             {
-                /// <summary>The module path for the <c>InitialValuesForQuickFiltersPage</c> entry point.</summary>
-                public const string InitialValuesForQuickFiltersPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/InitialValuesForQuickFilters/InitialValuesForQuickFiltersPage.js";
-            }
-
-            /// <summary>Provides module entry points in the <c>Modules/Grids/InlineActionButtons</c> folder.</summary>
-            public static partial class InlineActionButtons
-            {
-                /// <summary>The module path for the <c>InlineActionButtonsPage</c> entry point.</summary>
-                public const string InlineActionButtonsPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/InlineActionButtons/InlineActionButtonsPage.js";
-            }
-
-            /// <summary>Provides module entry points in the <c>Modules/Grids/InlineImageInGrid</c> folder.</summary>
-            public static partial class InlineImageInGrid
-            {
-                /// <summary>The module path for the <c>InlineImageInGridPage</c> entry point.</summary>
-                public const string InlineImageInGridPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/InlineImageInGrid/InlineImageInGridPage.js";
+                /// <summary>Provides module entry points in the <c>Modules/Grids/Grouping/GroupingAndSummariesInGrid</c> folder.</summary>
+                public static partial class GroupingAndSummariesInGrid
+                {
+                    /// <summary>The module path for the <c>GroupingAndSummariesInGridPage</c> entry point.</summary>
+                    public const string GroupingAndSummariesInGridPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/Grouping/GroupingAndSummariesInGrid/GroupingAndSummariesInGridPage.js";
+                }
             }
 
             /// <summary>Provides module entry points in the <c>Modules/Grids/RemovingAddButton</c> folder.</summary>
@@ -247,18 +295,26 @@ public static partial class ESM
                 public const string RemovingAddButtonPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/RemovingAddButton/RemovingAddButtonPage.js";
             }
 
-            /// <summary>Provides module entry points in the <c>Modules/Grids/ViewWithoutID</c> folder.</summary>
-            public static partial class ViewWithoutID
+            /// <summary>Provides module entry points in the <c>Modules/Grids/RowActions</c> folder.</summary>
+            public static partial class RowActions
             {
-                /// <summary>The module path for the <c>ViewWithoutIDPage</c> entry point.</summary>
-                public const string ViewWithoutIDPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/ViewWithoutID/ViewWithoutIDPage.js";
+                /// <summary>Provides module entry points in the <c>Modules/Grids/RowActions/InlineActionButtons</c> folder.</summary>
+                public static partial class InlineActionButtons
+                {
+                    /// <summary>The module path for the <c>InlineActionButtonsPage</c> entry point.</summary>
+                    public const string InlineActionButtonsPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/RowActions/InlineActionButtons/InlineActionButtonsPage.js";
+                }
             }
 
-            /// <summary>Provides module entry points in the <c>Modules/Grids/WrappedHeaders</c> folder.</summary>
-            public static partial class WrappedHeaders
+            /// <summary>Provides module entry points in the <c>Modules/Grids/Selection</c> folder.</summary>
+            public static partial class Selection
             {
-                /// <summary>The module path for the <c>WrappedHeadersPage</c> entry point.</summary>
-                public const string WrappedHeadersPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/WrappedHeaders/WrappedHeadersPage.js";
+                /// <summary>Provides module entry points in the <c>Modules/Grids/Selection/EnablingRowSelection</c> folder.</summary>
+                public static partial class EnablingRowSelection
+                {
+                    /// <summary>The module path for the <c>EnablingRowSelectionPage</c> entry point.</summary>
+                    public const string EnablingRowSelectionPage = "~/Serenity.Demo.BasicSamples/esm/Modules/Grids/Selection/EnablingRowSelection/EnablingRowSelectionPage.js";
+                }
             }
         }
     }

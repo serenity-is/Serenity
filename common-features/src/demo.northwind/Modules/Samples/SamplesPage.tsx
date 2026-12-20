@@ -1,5 +1,6 @@
 import { resolveUrl, stringFormat } from "@serenity-is/corelib";
-import { SamplesPageTexts, type SampleListItem, type SamplesPageOptions } from "../ServerTypes/Demo";
+import { SamplesPageTexts, type SampleListItem, type SamplesPageOptions, type SampleTabItem } from "../ServerTypes/Demo";
+import "./sample-tabs.css";
 import "./SamplesPage.css";
 
 export default (opt: SamplesPageOptions) => {
@@ -73,15 +74,39 @@ export function SamplesView(props: { samples: SampleListItem[] }) {
 }
 
 function SampleCard({ sample }: { sample: SampleListItem }) {
+    const description = sample.Description && <span class="sample-card-description">{sample.Description}</span>;
+    const edition = sample.Edition && <span class="sample-badge">{sample.Edition}</span>;
+
+    // the samples in the tabs of the page have links of their own, and the badge is on the ones that are new
+    if (sample.Tabs?.length > 1)
+        return <div class="sample-card">
+            <span class="sample-card-title">
+                <span>{sample.Title}</span>
+                {edition}
+            </span>
+            {description}
+            <ul class="sample-card-tabs">
+                {sample.Tabs.map(tab => <li>
+                    <a href={resolveUrl(tab.Url)} title={tab.Description}>{tab.Title}</a>
+                    {tab.IsNew && <NewBadge sample={tab} />}
+                    {tab.Edition && <span class="sample-badge">{tab.Edition}</span>}
+                </li>)}
+            </ul>
+        </div>;
+
     return <a class="sample-card" href={resolveUrl(sample.Url)}>
         <span class="sample-card-title">
             <span>{sample.Title}</span>
-            {sample.IsNew && <span class="sample-badge sample-badge-new"
-                title={stringFormat(SamplesPageTexts.AddedIn, sample.Since)}>{SamplesPageTexts.New}</span>}
-            {sample.Edition && <span class="sample-badge">{sample.Edition}</span>}
+            {sample.IsNew && <NewBadge sample={sample.Tabs?.[0] ?? sample} />}
+            {edition}
         </span>
-        {sample.Description && <span class="sample-card-description">{sample.Description}</span>}
+        {description}
     </a>;
+}
+
+function NewBadge({ sample }: { sample: SampleListItem | SampleTabItem }) {
+    return <span class="sample-badge sample-badge-new"
+        title={stringFormat(SamplesPageTexts.AddedIn, sample.Since)}>{SamplesPageTexts.New}</span>;
 }
 
 function groupByTopic(samples: SampleListItem[]): SampleTopic[] {
@@ -97,7 +122,8 @@ function groupByTopic(samples: SampleListItem[]): SampleTopic[] {
 }
 
 function searchText(sample: SampleListItem) {
-    return normalize([sample.Title, sample.Topic, sample.Description].filter(Boolean).join(" "));
+    return normalize([sample.Title, sample.Topic, sample.Description,
+        ...(sample.Tabs ?? []).flatMap(x => [x.Title, x.Description])].filter(Boolean).join(" "));
 }
 
 function normalize(text: string) {

@@ -54,8 +54,8 @@
     display: none;
 }
 
-.sample-card:hover,
-.sample-card:focus-visible {
+a.sample-card:hover,
+a.sample-card:focus-visible {
     color: inherit;
     border-color: var(--bs-primary);
 }
@@ -73,17 +73,21 @@
     opacity: 0.8;
 }
 
-.sample-badge {
-    padding: 0 0.4rem;
-    font-size: 0.7rem;
-    font-weight: 500;
-    line-height: 1.25rem;
-    border: 1px solid var(--s-card-border, var(--bs-border-color));
-    border-radius: 0.25rem;
+/* the samples in the tabs of a page, whose card is a box with links instead of a link */
+.sample-card-tabs {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0.35rem 0 0;
+    list-style: none;
+    font-size: 0.9em;
 }
 
-.sample-badge-new {
-    color: var(--bs-success-text-emphasis);
-    background-color: var(--bs-success-bg-subtle);
-    border-color: var(--bs-success-border-subtle);
+.sample-card-tabs > li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
 }

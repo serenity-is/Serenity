@@ -66,6 +66,16 @@ describe("SampleInfo", () => {
         expect(section.querySelector("h1")).toBeNull();
         expect(section.querySelector(".s-sample-info")).toBeTruthy();
     });
+
+    it("has the title of the page as the heading, and the tabs under it, for a sample in a tab", () => {
+        document.body.innerHTML = '<section class="content"><template id="SampleTabs" data-title="Filters"><nav class="s-sample-tabs">' +
+            '<a class="nav-link">One</a><a class="nav-link">Two</a></nav></template><div id="GridDiv"></div></section>';
+        document.title = "One - Site";
+        SampleInfo({ children: "Content" });
+        const section = document.querySelector("section.content");
+        expect(section.querySelector("h1").textContent).toBe("Filters");
+        expect(Array.from(section.children).slice(0, 3).map(x => x.className.split(" ")[0])).toEqual(["content-header", "s-sample-tabs", "alert"]);
+    });
 });
 
 describe("SampleSourceLink", () => {

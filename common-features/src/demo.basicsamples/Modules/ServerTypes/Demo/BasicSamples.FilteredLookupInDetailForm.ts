@@ -1,6 +1,6 @@
 ﻿import { DateEditor, initFormType, LookupEditor, PrefixedContext } from "@serenity-is/corelib";
 import { CustomerEditor } from "@serenity-is/demo.northwind";
-import { FilteredLookupDetailEditor } from "../../Editors/FilteredLookupInDetail/FilteredLookupInDetailPage";
+import { FilteredLookupDetailEditor } from "../../Editors/Lookups/FilteredLookupInDetail/FilteredLookupInDetailPage";
 
 export interface FilteredLookupInDetailForm {
     CustomerID: CustomerEditor;

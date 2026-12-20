@@ -1,3 +1,5 @@
+import { getSampleTabs } from "@serenity-is/demo.northwind";
+
 export function SampleInfo(props: {
     children?: any;
     contentTitle?: string;
@@ -8,11 +10,14 @@ export function SampleInfo(props: {
     // a grid that gridPageInit created may have put its title, e.g. Orders, in the header of the page, where the name of the
     // sample takes its place
     const pageHeader = document.querySelector("section.content > .s-page-header");
-    const title = props.contentTitle ?? document.title?.split(' - ').slice(0, -1).join(' - ');
+    // the samples in the tabs of a page have its title as their heading
+    const page = getSampleTabs();
+    const title = props.contentTitle ?? page?.title ?? document.title?.split(' - ').slice(0, -1).join(' - ');
     const markup = (<>
         {title && !pageHeader && <section class="content-header">
             <h1>{title}</h1>
         </section>}
+        {page?.tabs}
         <div class="alert alert-info alert-dismissible s-sample-info">
             <button type="button" class=" btn-close" data-dismiss="alert" data-bs-dismiss="alert" aria-hidden="true"></button>
             {props.children}
