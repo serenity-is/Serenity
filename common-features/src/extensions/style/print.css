@@ -18,7 +18,8 @@
     .quick-filters-bar,
     .slick-pager,
     .slick-pg,
-    .btn,
+    .btn:not(.btn-check + .btn),
+    .btn-check:not(:checked) + .btn,
     .btn-close,
     .panel-titlebar-close,
     .ui-dialog-titlebar-close,
@@ -31,6 +32,15 @@
   html,
   body {
     background: #fff !important;
+  }
+
+  /* the chosen option of a segmented field, e.g. a RadioButtonEditor, as its value, which the other options leave */
+  .btn-check:checked + .btn {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-weight: inherit;
   }
 
   :root:not(#s-print) .s-main {

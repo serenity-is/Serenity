@@ -242,3 +242,28 @@ describe("SleekGrid jQuery mouse boundary bindings", () => {
         grid.destroy();
     });
 });
+
+describe("SleekGrid keys on the controls of cells", () => {
+    it("leaves Enter to a button in a cell, so it clicks it, and handles it on the cell itself", () => {
+        const container = document.createElement("div");
+        container.style.height = "300px";
+        document.body.append(container);
+        const grid = new SleekGrid(container, [{ value: "one" }], [{ id: "value", field: "value", name: "Value",
+            format: () => Object.assign(document.createElement("button"), { type: "button", className: "in-cell", textContent: "Open" }) }], { renderAllRows: true, renderAllCells: true });
+        try {
+            const button = container.querySelector<HTMLButtonElement>("button.in-cell");
+            const onButton = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+            button.dispatchEvent(onButton);
+            expect(onButton.defaultPrevented).toBe(false);
+
+            grid.setActiveCell(0, 0);
+            const onCell = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+            grid.getCellNode(0, 0).dispatchEvent(onCell);
+            expect(onCell.defaultPrevented).toBe(true);
+        }
+        finally {
+            grid.destroy();
+            container.remove();
+        }
+    });
+});

@@ -3827,6 +3827,11 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
                     if (this._options.enableTabKeyNavigation)
                         handled = this.navigateNext();
                 } else if (e.key === "Enter") {
+                    // a button, a link or a field of its own in a cell, e.g. a button of a formatter, does what Enter
+                    // does on it, unless it is the editor of the cell
+                    if (!this._currentEditor && (e.target as HTMLElement)?.closest?.(
+                        "a[href], button, input, select, textarea, [contenteditable=true], [role=button], [role=link]"))
+                        return;
                     if (this._options.editable) {
                         if (this._currentEditor) {
                             // adding new row
