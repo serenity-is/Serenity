@@ -103,7 +103,9 @@ public class BaseUserRetrieveServiceTests
     [Fact]
     public void Missing_Users_Do_Not_Stay_In_The_Cache()
     {
-        var cache = new TestTwoLevelCache();
+        // the generation of the group has to be kept, so that only the missing user is loaded again
+        var cache = new TwoLevelCache(new MemoryCache(new MemoryCacheOptions()),
+            new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())));
         var service = new TestUserRetrieveService(cache) { MissingUserCacheDuration = TimeSpan.FromMilliseconds(1) };
         var user = new MockUserDefinition("1", "user1");
         service.LoadByUsernameFunc = username => username == "user1" ? user : null;
