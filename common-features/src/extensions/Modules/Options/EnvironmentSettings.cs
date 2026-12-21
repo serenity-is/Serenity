@@ -21,8 +21,8 @@ public class EnvironmentSettings
 
     /// <summary>
     /// The externally accessible, public url of the web site, used for link generation in emails etc.
-    /// The default implementation for ISiteAbsoluteUrl.GetExternalUrl() uses this value only when
-    /// an HTTP request is not available
+    /// The default implementation for ISiteAbsoluteUrl.GetExternalUrl() uses the URL of the current request
+    /// only when this is not set. Set it in production, as the sender of a request can choose its host.
     /// </summary>
     public string? SiteExternalUrl { get; set; }
 
@@ -30,8 +30,8 @@ public class EnvironmentSettings
     /// <summary>
     /// The internally accessible, local network url of the web site, used for URL generation for report
     /// tools to call back into the web site locally. If set, the default implementation for
-    /// ISiteAbsoluteUrl.GetInternalUrl() will prefer this over the current request's base uri,
-    /// and external URL setting.
+    /// ISiteAbsoluteUrl.GetInternalUrl() will prefer this over the external URL setting,
+    /// and the current request's base uri.
     /// </summary>
     public string? SiteInternalUrl { get; set; }
 

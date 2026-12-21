@@ -13,8 +13,8 @@ public interface ISiteAbsoluteUrl
     /// used to generate URLs for report tools like WKHTML, Puppeteer etc.
     /// The default implementation builds it from one of these in this order: 
     /// 1) EnvironmentSettings:SiteInternalUrl setting, 
-    /// 2) The current http request base url if available, 
-    /// 3) EnvironmentSettings:SiteExternalUrl setting
+    /// 2) EnvironmentSettings:SiteExternalUrl setting,
+    /// 3) The current http request base url if available
     /// </summary>
     string GetInternalUrl();
 
@@ -22,8 +22,8 @@ public interface ISiteAbsoluteUrl
     /// Returns the absolute external/public url of the current site,
     /// used to generate links for activation emails etc. 
     /// The default implementation builds it from one of these in this order:
-    /// 1) The current http request base url if available, 
-    /// 2) EnvironmentSettings:SiteExternalUrl setting
+    /// 1) EnvironmentSettings:SiteExternalUrl setting,
+    /// 2) The current http request base url if available
     /// </summary>
     string GetExternalUrl();
 }

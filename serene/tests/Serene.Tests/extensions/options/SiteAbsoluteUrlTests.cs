@@ -24,15 +24,50 @@ public class SiteAbsoluteUrlTests
     }
 
     [Fact]
-    public void GetExternalUrl_Prefers_HttpContext_BaseUri()
+    public void Prefers_SiteExternalUrl_Over_The_Host_Of_The_Request()
+    {
+        // the host of a request is what its sender says, e.g. to get a password reset link to their site
+        var settings = new EnvironmentSettings { SiteExternalUrl = " https://external.example.com " };
+        var siteUrl = new SiteAbsoluteUrl(new MockOptionsMonitor<EnvironmentSettings>(settings), RequestTo("request.example.com"));
+        Assert.Equal("https://external.example.com", siteUrl.GetExternalUrl());
+        Assert.Equal("https://external.example.com", siteUrl.GetInternalUrl());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void GetExternalUrl_Uses_The_Request_Without_SiteExternalUrl(string? externalUrl)
+    {
+        var settings = new EnvironmentSettings { SiteExternalUrl = externalUrl };
+        var siteUrl = new SiteAbsoluteUrl(new MockOptionsMonitor<EnvironmentSettings>(settings), RequestTo("request.example.com"));
+        Assert.Equal("https://request.example.com/", siteUrl.GetExternalUrl());
+    }
+
+    [Theory]
+    [InlineData("request.example.com", null, 1)]
+    [InlineData("request.example.com", "*", 1)]
+    [InlineData("request.example.com", "request.example.com", 0)]
+    [InlineData("localhost", null, 0)]
+    public void Warns_Once_When_It_Uses_A_Host_That_Anyone_Can_Choose(string host, string? allowedHost, int expected)
+    {
+        var logger = new MockLogger<SiteAbsoluteUrl>();
+        var hosts = new HostFilteringOptions { AllowedHosts = allowedHost is null ? [] : [allowedHost] };
+        var siteUrl = new SiteAbsoluteUrl(new MockOptionsMonitor<EnvironmentSettings>(new EnvironmentSettings()), RequestTo(host),
+            new MockOptionsMonitor<HostFilteringOptions>(hosts), logger);
+
+        siteUrl.GetExternalUrl();
+        siteUrl.GetExternalUrl();
+
+        Assert.Equal(expected, logger.Logs.Count);
+    }
+
+    private static MockHttpContextAccessor RequestTo(string host)
     {
         var context = new DefaultHttpContext();
         context.Request.Scheme = "https";
-        context.Request.Host = new HostString("request.example.com");
-        var accessor = new MockHttpContextAccessor { HttpContext = context };
-        var settings = new EnvironmentSettings { SiteExternalUrl = "https://external.example.com" };
-        var siteUrl = new SiteAbsoluteUrl(new MockOptionsMonitor<EnvironmentSettings>(settings), accessor);
-        Assert.Equal("https://request.example.com/", siteUrl.GetExternalUrl());
+        context.Request.Host = new HostString(host);
+        return new MockHttpContextAccessor { HttpContext = context };
     }
 
     [Fact]
