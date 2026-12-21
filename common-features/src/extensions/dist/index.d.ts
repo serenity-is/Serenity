@@ -408,6 +408,44 @@ export declare abstract class GridEditorBase<TEntity, P = {}> extends EntityGrid
      */
     protected checkDialogType(dlg: any): GridEditorDialog<TEntity>;
 }
+/** How hard a password is to guess, see estimatePasswordStrength. */
+export declare const enum PasswordStrengthLevel {
+    None = 0,
+    Weak = 1,
+    Fair = 2,
+    Good = 3,
+    Strong = 4
+}
+/**
+ * Estimates how hard a password is to guess, from what somebody who guesses would try first: words that many passwords
+ * have, also with look-alikes such as "p4ssw0rd", what the user typed in the other fields, years, keyboard rows, repeated
+ * characters, and letters that read like a word. It is an estimate to nudge people to a better password, and not a rule.
+ * @param password - The password.
+ * @param userInputs - What is easy to find out about the user, e.g. the username and the email address.
+ */
+export declare function estimatePasswordStrength(password: string, userInputs?: (string | null | undefined)[]): PasswordStrengthLevel;
+/** The options of the indicator of a password field, see addPasswordStrengthIndicator. */
+export interface PasswordStrengthIndicatorOptions {
+    /** The field where the password is typed again, which adds a line that tells whether they are the same. */
+    confirm?: PasswordEditor;
+    /** What is easy to find out about the user, e.g. the username and the email, which make a password weak. */
+    userInputs?: () => (string | null | undefined)[];
+}
+/** The element of the indicator of a password field. */
+export interface PasswordStrengthIndicatorElement extends HTMLElement {
+    /** Shows the current password again, after something other than typing changes it, or whether it is required. */
+    update(): void;
+}
+/**
+ * Shows what a new password needs under its field, before the form is submitted, and how strong it is: the rules that the
+ * application has, each with a check mark once the password meets it, and a bar for its strength. The rules are only shown;
+ * addPasswordStrengthValidation is what enforces them. A password that can be left empty, e.g. of an existing user, has no
+ * indicator until something is typed.
+ * @param password - The field of the new password.
+ * @param options - The options.
+ * @returns The indicator.
+ */
+export declare function addPasswordStrengthIndicator(password: PasswordEditor, options?: PasswordStrengthIndicatorOptions): PasswordStrengthIndicatorElement;
 export interface PasswordStrengthRules {
     MinPasswordLength?: number;
     RequireDigit?: boolean;
@@ -416,6 +454,20 @@ export interface PasswordStrengthRules {
     RequireUppercase?: boolean;
 }
 export declare function getPasswordStrengthRules(): Promise<PasswordStrengthRules>;
+/** A rule that the application has for passwords, see getPasswordRequirements. */
+export interface PasswordRequirement {
+    /** The rule in a few words, for a list, e.g. "At least 8 characters". */
+    text: string;
+    /** What a password that doesn't meet it is told, e.g. "The password must contain at least 8 characters.". */
+    message: string;
+    /** Whether a password meets it. */
+    isMet: (password: string) => boolean;
+}
+/**
+ * The rules that are on, in the order of a list. They are the ones that PasswordStrengthValidator checks at the server.
+ * @param rules - The rules of the application, see getPasswordStrengthRules.
+ */
+export declare function getPasswordRequirements(rules: PasswordStrengthRules): PasswordRequirement[];
 export declare function addPasswordStrengthValidation(passwordEditor: PasswordEditor, uniqueName?: string): void;
 export declare class ReportDialog<P extends ReportDialogOptions = ReportDialogOptions> extends BaseDialog<P> {
     #private;
@@ -625,6 +677,24 @@ export declare const ExtensionsTexts: {
     Controls: {
         asKey(): typeof ExtensionsTexts.Controls;
         asTry(): typeof ExtensionsTexts.Controls;
+        PasswordStrength: {
+            asKey(): typeof ExtensionsTexts.Controls.PasswordStrength;
+            asTry(): typeof ExtensionsTexts.Controls.PasswordStrength;
+            readonly Confirmed: string;
+            readonly Digit: string;
+            readonly Fair: string;
+            readonly Good: string;
+            readonly Lowercase: string;
+            readonly MinLength: string;
+            readonly RuleMet: string;
+            readonly RuleNotMet: string;
+            readonly Rules: string;
+            readonly Strength: string;
+            readonly Strong: string;
+            readonly Symbol: string;
+            readonly Uppercase: string;
+            readonly Weak: string;
+        };
         PdfExport: {
             asKey(): typeof ExtensionsTexts.Controls.PdfExport;
             asTry(): typeof ExtensionsTexts.Controls.PdfExport;
@@ -838,6 +908,24 @@ export declare const MyAccountTexts: {
     readonly ChangePasswordRequired: string;
     readonly PasswordTitle: string;
     readonly SetPasswordDescription: string;
+};
+export declare const PasswordStrengthIndicatorTexts: {
+    asKey(): typeof PasswordStrengthIndicatorTexts;
+    asTry(): typeof PasswordStrengthIndicatorTexts;
+    readonly Confirmed: string;
+    readonly Digit: string;
+    readonly Fair: string;
+    readonly Good: string;
+    readonly Lowercase: string;
+    readonly MinLength: string;
+    readonly RuleMet: string;
+    readonly RuleNotMet: string;
+    readonly Rules: string;
+    readonly Strength: string;
+    readonly Strong: string;
+    readonly Symbol: string;
+    readonly Uppercase: string;
+    readonly Weak: string;
 };
 export declare const PasswordStrengthValidationTexts: {
     asKey(): typeof PasswordStrengthValidationTexts;

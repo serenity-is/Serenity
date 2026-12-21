@@ -10,6 +10,39 @@ public static partial class TextKeys
     /// <summary>The text keys under "Controls".</summary>
     public static partial class Controls
     {
+        /// <summary>The text keys under "Controls.PasswordStrength".</summary>
+        public static partial class PasswordStrength
+        {
+            /// <summary>Both passwords match</summary>
+            public const string Confirmed = "Controls.PasswordStrength.Confirmed";
+            /// <summary>A digit (0–9)</summary>
+            public const string Digit = "Controls.PasswordStrength.Digit";
+            /// <summary>Fair</summary>
+            public const string Fair = "Controls.PasswordStrength.Fair";
+            /// <summary>Good</summary>
+            public const string Good = "Controls.PasswordStrength.Good";
+            /// <summary>A lowercase letter (a–z)</summary>
+            public const string Lowercase = "Controls.PasswordStrength.Lowercase";
+            /// <summary>At least {0} characters</summary>
+            public const string MinLength = "Controls.PasswordStrength.MinLength";
+            /// <summary>done</summary>
+            public const string RuleMet = "Controls.PasswordStrength.RuleMet";
+            /// <summary>missing</summary>
+            public const string RuleNotMet = "Controls.PasswordStrength.RuleNotMet";
+            /// <summary>The password needs</summary>
+            public const string Rules = "Controls.PasswordStrength.Rules";
+            /// <summary>Strength: {0}</summary>
+            public const string Strength = "Controls.PasswordStrength.Strength";
+            /// <summary>Strong</summary>
+            public const string Strong = "Controls.PasswordStrength.Strong";
+            /// <summary>A symbol, e.g. ! or #</summary>
+            public const string Symbol = "Controls.PasswordStrength.Symbol";
+            /// <summary>An uppercase letter (A–Z)</summary>
+            public const string Uppercase = "Controls.PasswordStrength.Uppercase";
+            /// <summary>Weak</summary>
+            public const string Weak = "Controls.PasswordStrength.Weak";
+        }
+
         /// <summary>The text keys under "Controls.PdfExport".</summary>
         public static partial class PdfExport
         {

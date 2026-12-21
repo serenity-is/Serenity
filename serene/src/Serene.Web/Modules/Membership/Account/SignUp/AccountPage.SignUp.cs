@@ -20,6 +20,7 @@ public partial class AccountPage : Controller
         [FromServices] IEmailSender emailSender,
         [FromServices] IOptions<EnvironmentSettings> environmentOptions,
         [FromServices] IPermissionKeyLister permissionKeyLister,
+        [FromServices] IPasswordStrengthValidator passwordStrengthValidator,
         [FromServices] IUserRetrieveService userRetriever)
     {
         return this.UseConnection(UserRow.Fields.ConnectionKey, connection =>
@@ -28,7 +29,7 @@ public partial class AccountPage : Controller
             ArgumentException.ThrowIfNullOrWhiteSpace(request.Email);
             ArgumentException.ThrowIfNullOrEmpty(request.Password);
 
-            UserHelper.ValidatePassword(request.Password, Localizer);
+            passwordStrengthValidator.Validate(request.Password);
             ArgumentException.ThrowIfNullOrWhiteSpace(request.DisplayName);
 
             if (connection.Exists<UserRow>(

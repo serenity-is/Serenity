@@ -4,6 +4,24 @@ export const ExtensionsTexts: {
     Controls: {
         asKey(): typeof ExtensionsTexts.Controls;
         asTry(): typeof ExtensionsTexts.Controls;
+        PasswordStrength: {
+            asKey(): typeof ExtensionsTexts.Controls.PasswordStrength;
+            asTry(): typeof ExtensionsTexts.Controls.PasswordStrength;
+            readonly Confirmed: string;
+            readonly Digit: string;
+            readonly Fair: string;
+            readonly Good: string;
+            readonly Lowercase: string;
+            readonly MinLength: string;
+            readonly RuleMet: string;
+            readonly RuleNotMet: string;
+            readonly Rules: string;
+            readonly Strength: string;
+            readonly Strong: string;
+            readonly Symbol: string;
+            readonly Uppercase: string;
+            readonly Weak: string;
+        };
         PdfExport: {
             asKey(): typeof ExtensionsTexts.Controls.PdfExport;
             asTry(): typeof ExtensionsTexts.Controls.PdfExport;
@@ -179,6 +197,7 @@ export const ExtensionsTexts: {
     };
 } = /*#__PURE__*/ proxyTexts({}, '', {
     Controls: {
+        PasswordStrength: {},
         PdfExport: {}
     },
     Db: {

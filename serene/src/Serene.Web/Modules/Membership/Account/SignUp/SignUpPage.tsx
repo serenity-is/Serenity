@@ -1,4 +1,5 @@
 import { getWindowLocation, informationDialog, PropertyPanel, resolveUrl, serviceCall } from "@serenity-is/corelib";
+import { addPasswordStrengthIndicator, addPasswordStrengthValidation } from "@serenity-is/extensions";
 import { MembershipValidationTexts, SignUpForm, SignUpRequest, SignUpResponse } from "../../../ServerTypes/Membership";
 import { SignUpFormTexts } from "../../../ServerTypes/Texts/SignUpFormTexts";
 import { AccountPanelTitle } from "../AccountPanelTitle";
@@ -18,11 +19,18 @@ class SignUpPanel extends PropertyPanel<SignUpRequest, any> {
 
         this.form.Email.element.attr("autocomplete", "off");
         this.form.Password.element.attr("autocomplete", "new-password");
+        this.form.ConfirmPassword.element.attr("autocomplete", "new-password");
 
         this.form.ConfirmEmail.addValidationRule(this.uniqueName, e => {
             if (this.form.ConfirmEmail.value !== this.form.Email.value) {
                 return MembershipValidationTexts.EmailConfirm;
             }
+        });
+
+        addPasswordStrengthValidation(this.form.Password, this.uniqueName);
+        addPasswordStrengthIndicator(this.form.Password, {
+            confirm: this.form.ConfirmPassword,
+            userInputs: () => [this.form.DisplayName.value, this.form.Email.value]
         });
 
         this.form.ConfirmPassword.addValidationRule(this.uniqueName, e => {

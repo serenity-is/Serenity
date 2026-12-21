@@ -26,6 +26,7 @@
 @import "./switch.css";
 @import "./segmented.css";
 @import "./stepper.css";
+@import "./password-strength.css";
 @import "./busy-button.css";
 @import "./upload-drop.css";
 @import "./accessibility.css";

@@ -1,4 +1,5 @@
 import * as corelib from "@serenity-is/corelib";
+import { setScriptData } from "@serenity-is/corelib";
 import { mockDynamicData, typeText } from "test-utils";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import pageInit from "../../../../Modules/Membership/Account/SignUp/SignUpPage";
@@ -8,6 +9,7 @@ let calls: any[];
 
 beforeAll(() => {
     mockDynamicData();
+    setScriptData("RemoteData.PasswordStrengthRules", { MinPasswordLength: 6 });
 });
 
 beforeEach(() => {

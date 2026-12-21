@@ -4,10 +4,13 @@ namespace Serene.Administration;
 
 public interface IUserSaveHandler : ISaveHandlerAsync<MyRow> { }
 
-public class UserSaveHandler(IRequestContext context, IOptions<EnvironmentSettings> environmentOptions)
+public class UserSaveHandler(IRequestContext context, IPasswordStrengthValidator passwordStrengthValidator,
+    IOptions<EnvironmentSettings> environmentOptions)
     : SaveRequestHandlerAsync<MyRow>(context), IUserSaveHandler
 {
     private string? password;
+    private readonly IPasswordStrengthValidator passwordStrengthValidator = passwordStrengthValidator ??
+        throw new ArgumentNullException(nameof(passwordStrengthValidator));
     private readonly IOptions<EnvironmentSettings> environmentOptions = environmentOptions ??
         throw new ArgumentNullException(nameof(environmentOptions));
 
@@ -74,7 +77,8 @@ public class UserSaveHandler(IRequestContext context, IOptions<EnvironmentSettin
                 throw new ValidationError("PasswordConfirmMismatch", "PasswordConfirm",
                     ChangePasswordValidationTexts.PasswordConfirmMismatch.ToString(Localizer));
 
-            password = Row.Password = UserHelper.ValidatePassword(Row.Password!, Localizer);
+            passwordStrengthValidator.Validate(Row.Password!);
+            password = Row.Password;
         }
     }
 

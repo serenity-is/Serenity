@@ -4,6 +4,7 @@ import { ChangePasswordFormTexts } from "../../ServerTypes/Extensions/ChangePass
 import { ChangePasswordRequest } from "../../ServerTypes/Extensions/ChangePasswordRequest";
 import { ChangePasswordValidationTexts } from "../../ServerTypes/Extensions/ChangePasswordValidationTexts";
 import { AccountSetupTexts } from "../../ServerTypes/Extensions/AccountSetupTexts";
+import { addPasswordStrengthIndicator } from "../PasswordStrength/PasswordStrengthIndicator";
 import { addPasswordStrengthValidation } from "../PasswordStrength/PasswordStrengthValidation";
 
 export interface ChangePasswordPageOptions {
@@ -27,7 +28,10 @@ class ChangePasswordPanel<P extends ChangePasswordPageOptions = ChangePasswordPa
     protected override async deferredInit() {
         await super.deferredInit();
 
+        this.form.NewPassword.domNode.setAttribute("autocomplete", "new-password");
+        this.form.ConfirmPassword.domNode.setAttribute("autocomplete", "new-password");
         addPasswordStrengthValidation(this.form.NewPassword, this.uniqueName);
+        addPasswordStrengthIndicator(this.form.NewPassword, { confirm: this.form.ConfirmPassword });
 
         this.form.ConfirmPassword.addValidationRule(this.uniqueName, () => {
             if (this.form.ConfirmPassword.value !== this.form.NewPassword.value) {
@@ -55,17 +59,17 @@ class ChangePasswordPanel<P extends ChangePasswordPageOptions = ChangePasswordPa
     protected override renderContents(): any {
         const id = this.useIdPrefix();
         return (
-            <div class="s-container-tight">
+            <div class="s-container-tight s-new-password-page">
                 <div class="s-Panel p-4">
-                    <h5 class="text-center mb-4">{ChangePasswordFormTexts.FormTitle}</h5>
+                    <h5 class="mb-4">{ChangePasswordFormTexts.FormTitle}</h5>
                     {this.options.passwordChangeRequired ? <div class="alert alert-warning s-password-change-required" role="alert">
                         <b>{AccountSetupTexts.PasswordChangeRequiredTitle}</b>
                         <p class="mb-0">{AccountSetupTexts.PasswordChangeRequiredHint}</p>
                     </div> : null}
                     <form id={id.Form} action="">
                         <div id={id.PropertyGrid}></div>
-                        <div class="px-field mt-4">
-                            <button id={id.SubmitButton} type="submit" class="btn btn-primary w-100"
+                        <div class="s-new-password-footer">
+                            <button id={id.SubmitButton} type="submit" class="btn btn-primary"
                                 onClick={e => { e.preventDefault(); this.submitClick() }}>
                                 {ChangePasswordFormTexts.SubmitButton}
                             </button>

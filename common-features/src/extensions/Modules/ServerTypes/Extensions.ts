@@ -22,6 +22,7 @@ export * from "./Extensions/GetNextNumberRequest";
 export * from "./Extensions/GetNextNumberResponse";
 export * from "./Extensions/ImpersonationTexts";
 export * from "./Extensions/MyAccountTexts";
+export * from "./Extensions/PasswordStrengthIndicatorTexts";
 export * from "./Extensions/PasswordStrengthRules";
 export * from "./Extensions/PasswordStrengthValidationTexts";
 export * from "./Extensions/PdfExportTexts";

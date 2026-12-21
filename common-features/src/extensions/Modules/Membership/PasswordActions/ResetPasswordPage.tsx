@@ -6,6 +6,7 @@ import { ResetPasswordRequest } from "../../ServerTypes/Extensions/ResetPassword
 import { ResetPasswordResponse } from "../../ServerTypes/Extensions/ResetPasswordResponse";
 import { nsExtensions } from "../../ServerTypes/Namespaces";
 import { AccountPanelTitle } from "../AccountPanelTitle";
+import { addPasswordStrengthIndicator } from "../PasswordStrength/PasswordStrengthIndicator";
 import { addPasswordStrengthValidation } from "../PasswordStrength/PasswordStrengthValidation";
 
 export default function pageInit(opt: ResetPasswordOptions) {
@@ -27,7 +28,10 @@ export class ResetPasswordPanel extends PropertyPanel<ResetPasswordRequest, Rese
     protected override async deferredInit() {
         await super.deferredInit();
 
+        this.form.NewPassword.domNode.setAttribute("autocomplete", "new-password");
+        this.form.ConfirmPassword.domNode.setAttribute("autocomplete", "new-password");
         addPasswordStrengthValidation(this.form.NewPassword, this.uniqueName);
+        addPasswordStrengthIndicator(this.form.NewPassword, { confirm: this.form.ConfirmPassword });
 
         this.form.ConfirmPassword.addValidationRule(this.uniqueName, e => {
             if (this.form.ConfirmPassword.value !== this.form.NewPassword.value)
@@ -58,7 +62,7 @@ export class ResetPasswordPanel extends PropertyPanel<ResetPasswordRequest, Rese
     protected override renderContents(): any {
         const id = this.useIdPrefix();
         return (
-            <div class="s-container-tight">
+            <div class="s-container-tight s-new-password-page">
                 <AccountPanelTitle />
                 <div class="s-Panel p-4">
                     <h5 class="text-center mb-4">{ResetPasswordFormTexts.FormTitle}</h5>

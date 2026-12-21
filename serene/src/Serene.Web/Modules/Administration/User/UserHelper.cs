@@ -20,18 +20,6 @@ public static class UserHelper
         return displayName.TrimToNull() ?? throw DataValidation.RequiredError(Fld.DisplayName, localizer);
     }
 
-    public static string ValidatePassword(string? password, ITextLocalizer localizer)
-    {
-        password = password.TrimToNull();
-
-        if (password == null ||
-            password.Length < 6)
-            throw new ValidationError("PasswordLength", "Password",
-                string.Format(CultureInfo.CurrentCulture, PasswordStrengthValidationTexts.MinRequiredPasswordLength.ToString(localizer), 6));
-
-        return password;
-    }
-
     public static string CalculateHash(string password, string salt)
     {
         return SiteMembershipProvider.ComputeSHA512(password + salt);
