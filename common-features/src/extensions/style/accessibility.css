@@ -1,0 +1,94 @@
+/* Rules for the keyboard, for less motion, for the high contrast mode of Windows and for touch screens, for all pages. */
+
+/* one focus ring, for what the keyboard reaches and that has no ring of its own; inputs and buttons of Bootstrap keep
+   their shadow ring */
+:where(:focus-visible) {
+  outline: var(--s-focus-outline, 2px solid var(--bs-primary));
+  outline-offset: var(--s-focus-outline-offset, 2px);
+}
+
+/* the content that the skip link moves the focus to doesn't need a ring around all of it */
+.s-skip-target:focus {
+  outline: none;
+}
+
+/* the first thing the Tab key reaches: a link that skips the navigation, which shows only when it has the focus */
+.s-skip-link {
+  position: fixed;
+  z-index: 2000;
+  top: 0.5rem;
+  inset-inline-start: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--bs-border-radius);
+  background: var(--bs-body-bg);
+  box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 0.2);
+  color: var(--bs-link-color);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(calc(-100% - 1rem));
+}
+
+.s-skip-link:focus {
+  transform: none;
+}
+
+/* less motion: animations end at once and transitions take no time, so events like transitionend still come. Spinners
+   keep turning, as they tell that something goes on, and the busy tool buttons have a slower one, see busy-button.css */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --s-duration-fast: 0ms;
+    --s-duration-base: 0ms;
+    --s-duration-slow: 0ms;
+  }
+
+  :where(:not(.fa-spin, .fa-pulse, .spinner-border, .spinner-grow)),
+  :where(:not(.tool-button[aria-busy="true"]))::after,
+  ::before {
+    animation-delay: 0s !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-delay: 0s !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* the high contrast mode of Windows takes away backgrounds and shadows, so focus rings that are shadows and states that
+   are only a background get a line of the color of the system */
+@media (forced-colors: active) {
+  :focus-visible,
+  :is(.form-control, .form-select, .form-check-input, .select2-selection):focus,
+  .select2-container--focus .select2-selection {
+    outline: 2px solid Highlight !important;
+    outline-offset: 1px;
+  }
+
+  /* checkboxes and switches as the system draws them, as their marks are images of a color */
+  .form-check-input {
+    appearance: auto;
+  }
+
+  .slick-cell:is(.selected, .active),
+  .s-sidebar-item.active > .s-sidebar-link,
+  .nav-link.active,
+  .dropdown-item:is(.active, :active),
+  .list-group-item.active,
+  .select2-results__option--highlighted,
+  .s-segmented > .btn-check:checked + .btn,
+  [aria-current]:not([aria-current="false"]) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .badge {
+    border: 1px solid;
+  }
+}
+
+/* iOS zooms into a field with a text smaller than 16px when it gets the focus, so on touch screens fields have at least
+   that */
+@media (pointer: coarse) {
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea) {
+    font-size: max(16px, 1em) !important;
+  }
+}

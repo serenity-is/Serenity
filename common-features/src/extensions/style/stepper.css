@@ -44,7 +44,7 @@
 }
 
 .tool-step:focus-visible {
-  outline: 2px solid var(--bs-primary);
+  outline: var(--s-focus-outline, 2px solid var(--bs-primary));
   outline-offset: -2px;
 }
 

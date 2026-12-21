@@ -114,10 +114,22 @@
  *   --s-group-totals-bg, --s-group-totals-border, --s-group-totals-text
  *                              background, top border and text of the group totals rows of grids
  *                              (default: a light blue background with blue text)
+ *   --s-focus-outline          the ring of what has the keyboard focus and no ring of its own, see
+ *                              accessibility.css (default: 2px solid --bs-primary)
+ *   --s-focus-outline-offset   the gap between that ring and what it is around (default: 2px)
  *   --s-brand-card-bg          background of cards in the brand color with light text, like
  *                              the dashboard's visitors card (default: the card background)
  */
 :root {
+  /* motion: how long a change takes, short for small things like a hover, longer for what moves far, e.g. a panel; all
+     are zero when the user asks for less motion, see accessibility.css */
+  --s-duration-fast: 120ms;
+  --s-duration-base: 200ms;
+  --s-duration-slow: 320ms;
+  /* what comes in slows down at its end; what moves from one place to another speeds up and slows down */
+  --s-ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --s-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
   /* layout */
   --s-col-gap: 0.7rem;
   --s-row-gap: 1rem;

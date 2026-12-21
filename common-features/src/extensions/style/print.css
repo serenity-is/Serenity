@@ -1,0 +1,69 @@
+/* Printed pages and records: only the content, in light colors, with no navigation, toolbars, pagers or buttons. A grid
+   prints the rows that it shows; to print a whole list, export it. The layout of the templates also switches a dark
+   theme to the light one while printing. */
+@media print {
+  /* the id that no element has makes the rule win over the ones that show a header at all widths */
+  :root:not(#s-print) :is(
+    .s-skip-link,
+    #PageBackground,
+    .s-sidebar,
+    .s-app-header,
+    .s-mobile-header,
+    .s-Toolbar,
+    .s-page-toolbar,
+    .s-page-actions,
+    .tool-button,
+    .s-QuickSearchBar,
+    .quick-filters-bar,
+    .slick-pager,
+    .slick-pg,
+    .btn,
+    .btn-close,
+    .panel-titlebar-close,
+    .ui-dialog-titlebar-close,
+    .ui-dialog-buttonpane,
+    .s-dialog-footer-tools,
+    #toast-container) {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  :root:not(#s-print) .s-main {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: none !important;
+    transition: none !important;
+  }
+
+  * {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  /* the heads of tables are on each page, and rows, pictures and small cards are not cut in two */
+  thead {
+    display: table-header-group;
+  }
+
+  tr,
+  img,
+  svg,
+  .s-kpi,
+  .s-key-values {
+    break-inside: avoid;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  .card-header {
+    break-after: avoid;
+  }
+}

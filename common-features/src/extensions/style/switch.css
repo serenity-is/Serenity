@@ -74,9 +74,3 @@ input[type=checkbox].s-switch:checked {
   margin-top: calc((var(--s-input-inner-height, 1.5rem) + 2px - var(--s-switch-height, 1.375em)) / 2);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .form-switch .form-check-input,
-  input[type=checkbox].s-switch {
-    transition: none;
-  }
-}
