@@ -29,6 +29,22 @@ public interface ISqlDialect
         throw new NotSupportedException($"{GetType().Name} does not support a custom comparer.");
 
     /// <summary>
+    /// Gets the version of the database server, or null when it is not known, e.g. when the connection settings don't
+    /// set one. Some capabilities depend on it, e.g. <see cref="CanUseRowNumber"/> of MySQL, which is true only from 8.0.
+    /// Dialects that take a version override this and <see cref="WithServerVersion"/>.
+    /// </summary>
+    public Version? ServerVersion => null;
+
+    /// <summary>
+    /// Returns a copy of this dialect for a server of the specified version. Dialects that take a version override this
+    /// method; the default throws.
+    /// </summary>
+    /// <param name="version">The version of the server, or null when it is not known.</param>
+    /// <returns>The dialect for that version.</returns>
+    public ISqlDialect WithServerVersion(Version? version) =>
+        throw new NotSupportedException($"{GetType().Name} does not support a server version.");
+
+    /// <summary>
     /// Gets a value indicating whether the server supports the CONCAT() function
     /// (used by <c>ConcatAttribute</c> to decide between <c>CONCAT(...)</c>
     /// and an infix operator). This does not imply <see cref="ConcatOperator"/>

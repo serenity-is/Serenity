@@ -23,6 +23,17 @@ public class SqlServer2000Dialect : ISqlDialect
     }
 
     /// <inheritdoc/>
+    public Version? ServerVersion { get; private set; }
+
+    /// <inheritdoc/>
+    public ISqlDialect WithServerVersion(Version? version)
+    {
+        var clone = (SqlServer2000Dialect)MemberwiseClone();
+        clone.ServerVersion = version;
+        return clone;
+    }
+
+    /// <inheritdoc/>
     public virtual bool CanUseConcat => false;
 
     /// <inheritdoc/>

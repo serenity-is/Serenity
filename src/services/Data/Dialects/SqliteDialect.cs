@@ -23,13 +23,27 @@ public class SqliteDialect : ISqlDialect
     }
 
     /// <inheritdoc/>
+    public Version? ServerVersion { get; private set; }
+
+    /// <inheritdoc/>
+    public ISqlDialect WithServerVersion(Version? version)
+    {
+        var clone = (SqliteDialect)MemberwiseClone();
+        clone.ServerVersion = version;
+        return clone;
+    }
+
+    /// <inheritdoc/>
     public virtual bool CanUseConcat => false;
 
     /// <inheritdoc/>
     public virtual bool CanUseOffsetFetch => true;
 
-    /// <inheritdoc/>
-    public virtual bool CanUseRowNumber => false;
+    /// <summary>
+    /// True when the <see cref="ServerVersion"/> is known and has ROW_NUMBER() and the other window functions, from
+    /// SQLite 3.25. The paging of queries doesn't use it, as OFFSET or SKIP come first.
+    /// </summary>
+    public virtual bool CanUseRowNumber => ServerVersion >= new Version(3, 25);
 
     /// <inheritdoc/>
     public virtual bool CanUseSkipKeyword => false;

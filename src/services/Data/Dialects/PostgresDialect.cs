@@ -23,10 +23,24 @@ public class PostgresDialect : ISqlDialect
     }
 
     /// <inheritdoc/>
-    public virtual bool CanUseOffsetFetch => true;
+    public Version? ServerVersion { get; private set; }
 
     /// <inheritdoc/>
-    public virtual bool CanUseRowNumber => false;
+    public ISqlDialect WithServerVersion(Version? version)
+    {
+        var clone = (PostgresDialect)MemberwiseClone();
+        clone.ServerVersion = version;
+        return clone;
+    }
+
+    /// <inheritdoc/>
+    public virtual bool CanUseOffsetFetch => true;
+
+    /// <summary>
+    /// True when the <see cref="ServerVersion"/> is known and has ROW_NUMBER() and the other window functions, from
+    /// PostgreSQL 8.4. The paging of queries doesn't use it, as OFFSET or SKIP come first.
+    /// </summary>
+    public virtual bool CanUseRowNumber => ServerVersion >= new Version(8, 4);
 
     /// <inheritdoc/>
     public virtual bool CanUseSkipKeyword => false;

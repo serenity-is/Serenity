@@ -52,6 +52,13 @@ public class DefaultConnectionStrings(IOptions<ConnectionStringOptions> options,
         if (comparer is not null)
             dialect = dialect.WithComparer(comparer);
 
+        if (!string.IsNullOrWhiteSpace(entry.ServerVersion) && !ServerVersionParser.IsAuto(entry.ServerVersion))
+        {
+            var version = ServerVersionParser.Parse(entry.ServerVersion) ?? throw new ArgumentException(
+                $"Server version {entry.ServerVersion} specified for connection {connectionKey} is not a version, e.g. 8.0, or {ServerVersionParser.Auto}!");
+            dialect = dialect.WithServerVersion(version);
+        }
+
         return dialect;
     }
     /// <summary>
@@ -84,7 +91,8 @@ public class DefaultConnectionStrings(IOptions<ConnectionStringOptions> options,
         {
             Collation = entry.Collation,
             Comparer = entry.Comparer,
-            PartialContainment = entry.PartialContainment
+            PartialContainment = entry.PartialContainment,
+            DetectServerVersion = ServerVersionParser.IsAuto(entry.ServerVersion)
         };
 
         return byKey.GetOrAdd(resolvedKey, info);

@@ -23,10 +23,24 @@ public class MySqlDialect : ISqlDialect
     }
 
     /// <inheritdoc/>
-    public virtual bool CanUseOffsetFetch => true;
+    public Version? ServerVersion { get; private set; }
 
     /// <inheritdoc/>
-    public virtual bool CanUseRowNumber => false;
+    public ISqlDialect WithServerVersion(Version? version)
+    {
+        var clone = (MySqlDialect)MemberwiseClone();
+        clone.ServerVersion = version;
+        return clone;
+    }
+
+    /// <inheritdoc/>
+    public virtual bool CanUseOffsetFetch => true;
+
+    /// <summary>
+    /// True when the <see cref="ServerVersion"/> is known and has ROW_NUMBER() and the other window functions, from
+    /// MySQL 8.0 and MariaDB 10.2. The paging of queries doesn't use it, as OFFSET or SKIP come first.
+    /// </summary>
+    public virtual bool CanUseRowNumber => ServerVersion?.Major >= 8;
 
     /// <inheritdoc/>
     public virtual bool CanUseSkipKeyword => false;

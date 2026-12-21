@@ -22,6 +22,17 @@ public class FirebirdDialect : ISqlDialect
         return clone;
     }
 
+    /// <inheritdoc/>
+    public Version? ServerVersion { get; private set; }
+
+    /// <inheritdoc/>
+    public ISqlDialect WithServerVersion(Version? version)
+    {
+        var clone = (FirebirdDialect)MemberwiseClone();
+        clone.ServerVersion = version;
+        return clone;
+    }
+
     private static readonly HashSet<string> keywords = new(StringComparer.OrdinalIgnoreCase)
     {
         "!<", "^<", "^=", "^>", ",", ":=", "!=", "!>", "(", ")", "<", "<=", "<>", "=", ">", ">=", "||", "~<", "~=", "~>",
@@ -62,8 +73,11 @@ public class FirebirdDialect : ISqlDialect
     /// <inheritdoc/>
     public virtual bool CanUseOffsetFetch => false;
 
-    /// <inheritdoc/>
-    public virtual bool CanUseRowNumber => false;
+    /// <summary>
+    /// True when the <see cref="ServerVersion"/> is known and has ROW_NUMBER() and the other window functions, from
+    /// Firebird 3.0. The paging of queries doesn't use it, as OFFSET or SKIP come first.
+    /// </summary>
+    public virtual bool CanUseRowNumber => ServerVersion >= new Version(3, 0);
 
     /// <inheritdoc/>
     public virtual bool CanUseSkipKeyword => true;

@@ -118,7 +118,51 @@ public class DefaultSqlConnections(IConnectionStrings connectionStrings, IConnec
     public virtual IDbConnection NewByKey(string connectionKey)
     {
         var info = connectionStrings.TryGetConnectionString(connectionKey) ?? throw new InvalidOperationException(string.Format("No connection string with key {0} in configuration file!", connectionKey));
-        return New(info.ConnectionString, info.ProviderName, info.Dialect);
+        var connection = New(info.ConnectionString, info.ProviderName, info.Dialect);
+        if (info is ConnectionStringInfo { DetectServerVersion: true, ServerVersionDetected: false } detect)
+            DetectServerVersionOnOpen(connection, detect);
+        return connection;
+    }
+
+    /// <summary>
+    /// Reads the version of the server when the connection is opened, for a connection key whose ServerVersion setting
+    /// is "auto". It is read once for the key, as the provider gives it after opening without a query, and the connection
+    /// and the later ones of the key get the dialect for that version. Queries that the connection made before it was
+    /// opened use the dialect without a version.
+    /// </summary>
+    /// <param name="connection">The new connection.</param>
+    /// <param name="info">The connection string of its key.</param>
+    protected virtual void DetectServerVersionOnOpen(IDbConnection connection, ConnectionStringInfo info)
+    {
+        ArgumentNullException.ThrowIfNull(info);
+        if (connection is not DbConnection dbConnection)
+            return;
+
+        void onStateChange(object sender, StateChangeEventArgs e)
+        {
+            if (e.CurrentState != ConnectionState.Open)
+                return;
+
+            dbConnection.StateChange -= onStateChange;
+            if (info.ServerVersionDetected)
+                return;
+
+            Version? version = null;
+            try
+            {
+                version = ServerVersionParser.Parse(dbConnection.ServerVersion);
+            }
+            catch (Exception ex) when (ex is NotSupportedException or InvalidOperationException or NotImplementedException)
+            {
+                // the provider doesn't tell it, which is not asked again
+            }
+
+            if (info.SetDetectedServerVersion(version) && connection is WrappedConnection wrapped &&
+                wrapped.Dialect.ServerVersion == null)
+                wrapped.Dialect = info.Dialect;
+        }
+
+        dbConnection.StateChange += onStateChange;
     }
 
     /// <summary>

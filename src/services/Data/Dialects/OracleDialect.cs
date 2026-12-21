@@ -41,6 +41,17 @@ public class OracleDialect : ISqlDialect
     }
 
     /// <inheritdoc/>
+    public Version? ServerVersion { get; private set; }
+
+    /// <inheritdoc/>
+    public ISqlDialect WithServerVersion(Version? version)
+    {
+        var clone = (OracleDialect)MemberwiseClone();
+        clone.ServerVersion = version;
+        return clone;
+    }
+
+    /// <inheritdoc/>
     public virtual bool CanUseOffsetFetch => false;
 
     /// <inheritdoc/>

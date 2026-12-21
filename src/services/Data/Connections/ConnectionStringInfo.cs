@@ -58,4 +58,33 @@ public class ConnectionStringInfo(string connectionKey, string? connectionString
     /// is created as a partially contained database, if it is created by the application.
     /// </summary>
     public bool PartialContainment { get; init; }
+
+    private int serverVersionDetected;
+
+    /// <summary>
+    /// Gets a value indicating whether the version of the server is read from the server when a connection is opened
+    /// for the first time, as the ServerVersion setting of the connection is "auto".
+    /// </summary>
+    public bool DetectServerVersion { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the version of the server was read already, or tried, so it is not read again.
+    /// </summary>
+    public bool ServerVersionDetected => Volatile.Read(ref serverVersionDetected) != 0;
+
+    /// <summary>
+    /// Sets the version that was read from the server, once: the <see cref="Dialect"/> becomes a copy for that version.
+    /// The later calls do nothing.
+    /// </summary>
+    /// <param name="version">The version, or null when the server didn't tell it, which is not asked again.</param>
+    /// <returns>True for the first call.</returns>
+    public bool SetDetectedServerVersion(Version? version)
+    {
+        if (Interlocked.Exchange(ref serverVersionDetected, 1) != 0)
+            return false;
+
+        if (version != null)
+            Dialect = Dialect.WithServerVersion(version);
+        return true;
+    }
 }
