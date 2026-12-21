@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.HostFiltering;
+
 namespace Serenity.Extensions;
 
 public class SiteAbsoluteUrlTests
@@ -51,7 +53,7 @@ public class SiteAbsoluteUrlTests
     [InlineData("localhost", null, 0)]
     public void Warns_Once_When_It_Uses_A_Host_That_Anyone_Can_Choose(string host, string? allowedHost, int expected)
     {
-        var logger = new MockLogger<SiteAbsoluteUrl>();
+        var logger = new SiteAbsoluteUrlTestLogger();
         var hosts = new HostFilteringOptions { AllowedHosts = allowedHost is null ? [] : [allowedHost] };
         var siteUrl = new SiteAbsoluteUrl(new MockOptionsMonitor<EnvironmentSettings>(new EnvironmentSettings()), RequestTo(host),
             new MockOptionsMonitor<HostFilteringOptions>(hosts), logger);
@@ -59,7 +61,7 @@ public class SiteAbsoluteUrlTests
         siteUrl.GetExternalUrl();
         siteUrl.GetExternalUrl();
 
-        Assert.Equal(expected, logger.Logs.Count);
+        Assert.Equal(expected, logger.Entries.Count);
     }
 
     private static MockHttpContextAccessor RequestTo(string host)
