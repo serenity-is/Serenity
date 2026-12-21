@@ -97,6 +97,8 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     /** Whether the canvas is being resized for the auto height, after the row count changed, see updateRowCount. */
     declare private _autoHeightResizing: boolean;
     declare private _on: OmitThisParameter<typeof addListener>;
+    /** The render options that the grid had before it drew all its rows for printing, see the printRowLimit option. */
+    declare private _printRestore: { renderAllRows: boolean, renderAllCells: boolean } | null;
     declare private _off: OmitThisParameter<typeof removeListener>;
     declare private _options: GridOptions<TItem>;
     declare private _signals: GridSignals;
@@ -447,6 +449,8 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
 
         const boundThis = bindThis(this);
         this._on(this._container, "resize", boundThis.resizeCanvas);
+        window.addEventListener("beforeprint", boundThis.beforePrint, { signal: this._eventDisposer?.signal });
+        window.addEventListener("afterprint", boundThis.afterPrint, { signal: this._eventDisposer?.signal });
 
         const scrollContainerX = this.getScrollContainerX();
         const bodyScroller = this._bodyScroller;
@@ -2433,6 +2437,44 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     /**
      * Invalidates and re-renders the entire grid (rows and totals).
      */
+    /**
+     * Draws all the rows and cells before the page is printed, when there are no more of them than the printRowLimit
+     * option and all of them are loaded, and no cell is being edited. Otherwise the printout has the rows that are shown.
+     */
+    protected beforePrint(): void {
+        const limit = this._options.printRowLimit ?? 0;
+        if (this._printRestore || limit <= 0 || !this._initialized || !this._container?.isConnected ||
+            this.getEditorLock().isActive())
+            return;
+
+        const length = this.getDataLength();
+        if (length > limit)
+            return;
+        // e.g. the rows of a virtual scroll view that are not loaded
+        for (let i = 0; i < length; i++)
+            if (this.getDataItem(i) == null)
+                return;
+
+        this._printRestore = { renderAllRows: this._options.renderAllRows, renderAllCells: this._options.renderAllCells };
+        this._options.renderAllRows = true;
+        this._options.renderAllCells = true;
+        this._container.classList.add("sg-printing");
+        this.invalidate();
+    }
+
+    /** Goes back to drawing the rows in the viewport after the page is printed. */
+    protected afterPrint(): void {
+        const restore = this._printRestore;
+        if (!restore)
+            return;
+        this._printRestore = null;
+        this._options.renderAllRows = restore.renderAllRows;
+        this._options.renderAllCells = restore.renderAllCells;
+        this._container?.classList.remove("sg-printing");
+        if (this._initialized)
+            this.invalidate();
+    }
+
     invalidate(): void {
         this.updateRowCount();
         this.invalidateAllRows();

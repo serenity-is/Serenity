@@ -1,5 +1,6 @@
 /* Printed pages and records: only the content, in light colors, with no navigation, toolbars, pagers or buttons. A grid
-   prints the rows that it shows; to print a whole list, export it. The layout of the templates also switches a dark
+   prints all the rows of its page, up to the printRowLimit of SleekGrid, and else the rows that it shows; to print a
+   whole list, export it. The layout of the templates also switches a dark
    theme to the light one while printing. */
 @media print {
   /* the id that no element has makes the rule win over the ones that show a header at all widths */
@@ -42,6 +43,23 @@
   * {
     box-shadow: none !important;
     text-shadow: none !important;
+  }
+
+  /* a grid that draws all its rows while printing (see the printRowLimit option of SleekGrid), and what it is in, grow
+     to its rows, instead of scrolling them */
+  :has(.sg-printing),
+  .sg-printing,
+  .sg-printing :is(.sg-body-scroller, .slick-viewport) {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  /* the columns are cut where the grid and each of its panes end, as on the screen, so that the main one doesn't cover
+     the pinned ones */
+  .sg-printing,
+  .sg-printing :is(.sg-body-scroller, .slick-viewport) {
+    overflow-x: clip !important;
   }
 
   /* the heads of tables are on each page, and rows, pictures and small cards are not cut in two */

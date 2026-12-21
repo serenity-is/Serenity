@@ -145,6 +145,17 @@ describe("runtimeErrorHandler", function () {
         expect(setTimeoutSpy).not.toHaveBeenCalled();
     });
 
+    it("ignores the ResizeObserver loop messages of the browser, which are not errors of the code", function () {
+        const setTimeoutSpy = vi.spyOn(window, "setTimeout").mockImplementation((f) => (f as any)());
+        vi.spyOn(ErrorHandling, "isDevelopmentMode").mockImplementation(() => true);
+
+        ErrorHandling.runtimeErrorHandler("ResizeObserver loop completed with undelivered notifications.", "http://localhost/Northwind/Order", 0, 0);
+        ErrorHandling.runtimeErrorHandler({ preventDefault() { }, message: "ResizeObserver loop limit exceeded", filename: "", lineno: 0, colno: 0, error: null } as any);
+
+        expect(notifyError).not.toHaveBeenCalled();
+        expect(setTimeoutSpy).not.toHaveBeenCalled();
+    });
+
     it("displayed text contains the passed error details", function () {
         const setTimeoutSpy = vi.spyOn(window, "setTimeout").mockImplementation((f) => (f as any)());
         vi.spyOn(ErrorHandling, "isDevelopmentMode").mockImplementation(() => true);

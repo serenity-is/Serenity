@@ -1403,6 +1403,14 @@ export interface GridOptions<TItem = any> {
      */
     renderAllCells?: boolean;
     /**
+     * The most rows that the grid draws all of while the page is printed, so that the printout has them all and not only
+     * the ones in the viewport, e.g. the rows of the current page of a pager. A grid with more rows, or with rows that are
+     * not loaded yet, e.g. of a virtual scroll view, prints the ones that it shows. Default is `1000`, and `0` turns it
+     * off. The print styles of the theme let the viewport grow to the rows while printing, see the `sg-printing` class
+     * that the container has then.
+     */
+    printRowLimit?: number;
+    /**
      * Defaults to `false`. If `true`, renders all rows in the viewport, at the cost of higher memory usage and reduced performance.
      * When both renderAllCells and renderAllRows are true, all cells in the grid are rendered (e.g. virtualization is disabled),
      * which can be very slow for large datasets, but may be desired to keep all rows and cells in the DOM for accessibility purposes,
@@ -2974,6 +2982,8 @@ export declare class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     /** Whether the canvas is being resized for the auto height, after the row count changed, see updateRowCount. */
     private _autoHeightResizing;
     private _on;
+    /** The render options that the grid had before it drew all its rows for printing, see the printRowLimit option. */
+    private _printRestore;
     private _off;
     private _options;
     private _signals;
@@ -3522,6 +3532,13 @@ export declare class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     /**
      * Invalidates and re-renders the entire grid (rows and totals).
      */
+    /**
+     * Draws all the rows and cells before the page is printed, when there are no more of them than the printRowLimit
+     * option and all of them are loaded, and no cell is being edited. Otherwise the printout has the rows that are shown.
+     */
+    protected beforePrint(): void;
+    /** Goes back to drawing the rows in the viewport after the page is printed. */
+    protected afterPrint(): void;
     invalidate(): void;
     /**
      * Invalidates all cached rows, forcing a full re-render of visible rows.

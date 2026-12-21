@@ -381,6 +381,15 @@ export interface GridOptions<TItem = any> {
     renderAllCells?: boolean;
 
     /**
+     * The most rows that the grid draws all of while the page is printed, so that the printout has them all and not only
+     * the ones in the viewport, e.g. the rows of the current page of a pager. A grid with more rows, or with rows that are
+     * not loaded yet, e.g. of a virtual scroll view, prints the ones that it shows. Default is `1000`, and `0` turns it
+     * off. The print styles of the theme let the viewport grow to the rows while printing, see the `sg-printing` class
+     * that the container has then.
+     */
+    printRowLimit?: number;
+
+    /**
      * Defaults to `false`. If `true`, renders all rows in the viewport, at the cost of higher memory usage and reduced performance.
      * When both renderAllCells and renderAllRows are true, all cells in the grid are rendered (e.g. virtualization is disabled),
      * which can be very slow for large datasets, but may be desired to keep all rows and cells in the DOM for accessibility purposes,
@@ -517,6 +526,7 @@ export const gridDefaults: GridOptions = {
     autoEdit: true,
     autoHeight: false,
     cellFlashingCssClass: "flashing",
+    printRowLimit: 1000,
     dataItemColumnValueExtractor: null,
     defaultColumnWidth: 80,
     defaultFormat: defaultColumnFormat,

@@ -73,13 +73,20 @@ export namespace ErrorHandling {
 
             const isEvent = typeof messageOrEvent === "object" && "preventDefault" in (messageOrEvent as any);
             error = isEvent ? (messageOrEvent as ErrorEvent).error : error;
+            const message = isEvent ? (messageOrEvent as ErrorEvent).message : messageOrEvent as string;
+
+            // the browser tells this when a ResizeObserver changes the size of what it observes, e.g. a toolbar that
+            // moves its buttons into a menu, or a page that grows while it is printed; it is not an error of the code, as
+            // the changes are seen in the next frame
+            if (!error && typeof message === "string" && message.startsWith("ResizeObserver loop"))
+                return;
 
             reportScriptError({
                 error,
                 filename: isEvent ? (messageOrEvent as ErrorEvent).filename : filename,
                 lineno: isEvent ? (messageOrEvent as ErrorEvent).lineno : lineno,
                 colno: isEvent ? (messageOrEvent as ErrorEvent).colno : colno,
-                message: isEvent ? (messageOrEvent as ErrorEvent).message : messageOrEvent as string
+                message
             });
         }
         catch {
