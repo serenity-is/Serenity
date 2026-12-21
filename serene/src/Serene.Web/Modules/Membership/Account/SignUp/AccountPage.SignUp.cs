@@ -15,7 +15,7 @@ public partial class AccountPage : Controller
         return View(MVC.Views.Membership.Account.SignUp.SignUpPage);
     }
 
-    [HttpPost, JsonRequest]
+    [HttpPost, JsonRequest, RequestSizeLimit(64 * 1024)]
     public Result<SignUpResponse> SignUp(SignUpRequest request,
         [FromServices] IEmailSender emailSender,
         [FromServices] IOptions<EnvironmentSettings> environmentOptions,

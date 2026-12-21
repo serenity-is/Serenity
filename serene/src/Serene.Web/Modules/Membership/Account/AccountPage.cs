@@ -31,7 +31,7 @@ public partial class AccountPage(ITwoLevelCache cache, ITextLocalizer localizer)
         return View(MVC.Views.Errors.AccessDenied, (object)returnURL);
     }
 
-    [HttpPost, JsonRequest]
+    [HttpPost, JsonRequest, RequestSizeLimit(64 * 1024)]
     public Result<ServiceResponse> Login(LoginRequest request,
         [FromServices] IUserPasswordValidator passwordValidator,
         [FromServices] IUserClaimCreator userClaimCreator)

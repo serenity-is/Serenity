@@ -6,6 +6,11 @@ namespace Serenity.Extensions;
 /// <param name="cache">Cache</param>
 public abstract class BaseUserRetrieveService(ITwoLevelCache cache) : IUserRetrieveService, IRemoveCachedUser, IRemoveAll
 {
+    /// <summary>
+    /// The longest user ID or username that is looked up when the size of the column is not known.
+    /// </summary>
+    protected const int DefaultMaxKeyLength = 256;
+
     private readonly ITwoLevelCache cache = cache ?? throw new ArgumentNullException(nameof(cache));
 
     /// <summary>
@@ -69,6 +74,12 @@ public abstract class BaseUserRetrieveService(ITwoLevelCache cache) : IUserRetri
     protected virtual TimeSpan GetCacheDuration() => TimeSpan.Zero;
 
     /// <summary>
+    /// Gets how long it is remembered that there is no user with an ID or a username. It is short by default, as anyone
+    /// can try to log in with any number of usernames, and each of them would otherwise stay in the memory.
+    /// </summary>
+    protected virtual TimeSpan GetMissingUserCacheDuration() => TimeSpan.FromMinutes(1);
+
+    /// <summary>
     /// Gets the cache group key for user retrieval.
     /// </summary>
     protected abstract string GetCacheGroupKey();
@@ -91,8 +102,7 @@ public abstract class BaseUserRetrieveService(ITwoLevelCache cache) : IUserRetri
     /// <param name="id">User ID</param>
     protected virtual IUserDefinition? GetCachedById(string id)
     {
-        return cache.GetLocalStoreOnly(GetIdCacheKey(id), GetCacheDuration(), GetCacheGroupKey(),
-            () => LoadById(id));
+        return GetCached(GetIdCacheKey(id), () => LoadById(id));
     }
 
     /// <summary>
@@ -101,21 +111,49 @@ public abstract class BaseUserRetrieveService(ITwoLevelCache cache) : IUserRetri
     /// <param name="username">Username</param>
     protected virtual IUserDefinition? GetCachedByUsername(string username)
     {
-        return cache.GetLocalStoreOnly(GetUsernameCacheKey(username), GetCacheDuration(), GetCacheGroupKey(),
-            () => LoadByUsername(username));
+        return GetCached(GetUsernameCacheKey(username), () => LoadByUsername(username));
+    }
+
+    private IUserDefinition? GetCached(string cacheKey, Func<IUserDefinition?> loader)
+    {
+        var missing = false;
+        var user = cache.GetLocalStoreOnly(cacheKey, GetCacheDuration(), GetCacheGroupKey(), () =>
+        {
+            var loaded = loader();
+            missing = loaded is null;
+            return loaded;
+        });
+
+        if (missing)
+        {
+            // add the same entries again, so that they expire
+            var generationKey = cacheKey + TwoLevelCache.GenerationSuffix;
+            if (cache.Memory.TryGetValue(generationKey, out object? generation) && generation is not null)
+            {
+                var duration = GetMissingUserCacheDuration();
+                cache.Memory.Add<object>(cacheKey, DBNull.Value, duration);
+                cache.Memory.Add(generationKey, generation, duration);
+            }
+        }
+
+        return user;
     }
 
     /// <summary>
-    /// Checks if the specified user ID is valid. By default, it checks if it is not null or empty.
+    /// Checks if the specified user ID is valid. By default, it checks if it is not null or empty, and not longer
+    /// than <see cref="DefaultMaxKeyLength"/>.
     /// </summary>
     /// <param name="userId">User ID</param>
-    protected virtual bool IsValidUserId(string? userId) => !string.IsNullOrEmpty(userId);
+    protected virtual bool IsValidUserId(string? userId) =>
+        !string.IsNullOrEmpty(userId) && userId.Length <= DefaultMaxKeyLength;
 
     /// <summary>
-    /// Checks if the specified username is valid. By default, it checks if it is not null or empty.
+    /// Checks if the specified username is valid. By default, it checks if it is not null or empty, and not longer
+    /// than <see cref="DefaultMaxKeyLength"/>.
     /// </summary>
     /// <param name="username">Username</param>
-    protected virtual bool IsValidUsername(string? username) => !string.IsNullOrEmpty(username);
+    protected virtual bool IsValidUsername(string? username) =>
+        !string.IsNullOrEmpty(username) && username.Length <= DefaultMaxKeyLength;
 
     /// <summary>
     /// Loads the user by the specified ID from database.

@@ -67,7 +67,7 @@ public class BaseUserRetrieveServiceTTests
     {
         [IdProperty]
         public int? Id { get => fields.Id[this]; set => fields.Id[this] = value; }
-        [NameProperty]
+        [NameProperty, Size(100)]
         public string? Name { get => fields.Name[this]; set => fields.Name[this] = value; }
         public string? NormalizedName { get => fields.NormalizedName[this]; set => fields.NormalizedName[this] = value; }
 
@@ -93,6 +93,7 @@ public class BaseUserRetrieveServiceTTests
         public IUserDefinition? LoadByUsernameExposed(string username) => LoadByUsername(username);
         public IUserDefinition? LoadByCriteriaExposed(IDbConnection connection, BaseCriteria criteria) =>
             LoadByCriteria(connection, criteria);
+        public bool IsValidUsernameExposed(string? username) => IsValidUsername(username);
         public string CacheGroupKeyExposed() => GetCacheGroupKey();
         public string UsernameCacheKeyExposed(string username) => GetUsernameCacheKey(username);
 
@@ -148,6 +149,22 @@ public class BaseUserRetrieveServiceTTests
 
         Assert.True(service.IsValidUserIdExposed("abc"));
         Assert.False(service.IsValidUserIdExposed(""));
+    }
+
+    [Fact]
+    public void IsValidUsername_Rejects_Usernames_Longer_Than_The_Column()
+    {
+        var sized = new TestService<NormalizedUserRow>(new TestTwoLevelCache(), new NullSqlConnections(), _ => null);
+        Assert.True(sized.IsValidUsernameExposed(new string('a', 100)));
+        Assert.False(sized.IsValidUsernameExposed(new string('a', 101)));
+        Assert.False(sized.IsValidUsernameExposed(""));
+        Assert.False(sized.IsValidUsernameExposed(null));
+
+        // the size of the column is not known
+        var other = new TestService<IntUserRow>(new TestTwoLevelCache(), new NullSqlConnections(), _ => null);
+        Assert.True(other.IsValidUsernameExposed(new string('a', 256)));
+        Assert.False(other.IsValidUsernameExposed(new string('a', 257)));
+        Assert.False(other.IsValidUsernameExposed(null));
     }
 
     [Fact]

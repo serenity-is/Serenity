@@ -69,6 +69,19 @@ public abstract class BaseUserRetrieveService<TRow>(ITwoLevelCache cache, ISqlCo
     }
 
     /// <summary>
+    /// Checks if the specified username is valid, i.e. not empty, and not longer than the username column.
+    /// </summary>
+    /// <param name="username">Username</param>
+    protected override bool IsValidUsername(string? username)
+    {
+        nameField ??= new TRow().NameField!;
+
+        return nameField is StringField { Size: > 0 }
+            ? !string.IsNullOrEmpty(username) && username.Length <= nameField.Size
+            : base.IsValidUsername(username);
+    }
+
+    /// <summary>
     /// Loads the user by the specified ID from database.
     /// </summary>
     /// <param name="id">User ID</param>

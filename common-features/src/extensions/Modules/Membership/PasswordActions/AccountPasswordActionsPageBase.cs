@@ -208,7 +208,7 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
     /// <param name="cache">The two level cache.</param>
     /// <param name="localizer">The text localizer.</param>
     /// <returns>The service response.</returns>
-    [HttpPost, JsonRequest]
+    [HttpPost, JsonRequest, RequestSizeLimit(64 * 1024)]
     public virtual Result<ServiceResponse> ForgotPassword(ForgotPasswordRequest request,
         [FromServices] IEmailSender emailSender,
         [FromServices] ISiteAbsoluteUrl siteAbsoluteUrl,
@@ -402,7 +402,7 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
     /// <param name="environmentOptions">The environment settings.</param>
     /// <param name="membershipOptions">The membership settings.</param>
     /// <returns>The reset password response.</returns>
-    [HttpPost, JsonRequest]
+    [HttpPost, JsonRequest, RequestSizeLimit(64 * 1024)]
     public virtual Result<ResetPasswordResponse> ResetPassword(ResetPasswordRequest request,
         [FromServices] ITwoLevelCache cache,
         [FromServices] ISqlConnections sqlConnections,

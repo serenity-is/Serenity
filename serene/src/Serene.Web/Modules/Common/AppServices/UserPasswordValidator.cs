@@ -21,6 +21,10 @@ public class UserPasswordValidator(ITwoLevelCache cache, ISqlConnections sqlConn
 
         username = username.TrimToEmpty();
 
+        // no user can have it, and it would stay in the cache as the key of the throttler
+        if (username.Length > UserRow.Fields.Username.Size)
+            return PasswordValidationResult.Invalid;
+
         if (userRetriever.ByUsername(username) is UserDefinition user)
             return ValidateExistingUser(ref username, password, user);
 
