@@ -133,6 +133,7 @@
   "Validation.PermissionGrant.NotHeld": "Bạn không thể cấp hoặc thu hồi {0} vì bạn không có quyền đó.",
   "Validation.PermissionGrant.NotListed": "{0} không phải là quyền có thể cấp.",
   "Validation.PermissionGrant.SuperAdminOnly": "Chỉ quản trị viên cấp cao mới có thể cấp hoặc thu hồi {0}.",
+  "Validation.PermissionGrant.SuperAdminUsername": "Chỉ quản trị viên cấp cao mới có thể gán tên đăng nhập “{0}” cho người dùng vì tên này được chỉ định trong phần cài đặt là tên đăng nhập của quản trị viên cấp cao.",
   "Validation.PermissionGrant.UserNotHeld": "Bạn không thể thay đổi tài khoản của {0}, người có các quyền bạn không thể cấp.",
   "Validation.PermissionGrant.UserSuperAdmin": "Chỉ quản trị viên cấp cao mới có thể thay đổi tài khoản của {0}.",
   "Validation.TooManyRequests": "Quá nhiều lần thử. Vui lòng đợi một lúc rồi thử lại."

@@ -39,6 +39,20 @@ public class AccountPasswordActionsPageBaseTests
         }
     }
 
+    private class StubElevationHandler : IElevationHandler
+    {
+        public bool IsElevated { get; set; }
+
+        public void AppendElevationTokenToCookies() => throw new NotImplementedException();
+        public void DeleteToken() => throw new NotImplementedException();
+
+        public void ValidateElevationToken()
+        {
+            if (!IsElevated)
+                throw new ValidationError("RequiresElevation", "Token not found");
+        }
+    }
+
     private class PasswordUserDefinition : MockUserDefinition, IHasPassword
     {
         public bool HasPassword { get; set; }
@@ -104,10 +118,11 @@ public class AccountPasswordActionsPageBaseTests
         public TestTwoLevelCache Cache = new();
         public MockUserRetrieveService UserRetrieve = new();
         public DefaultHttpContext HttpContext = new();
+        public StubElevationHandler Elevation = new();
     }
 
     private static Ctx CreateContext(IUserDefinition? userDefinition = null, MockUserRow? connectionUser = null,
-        bool loggedIn = true)
+        bool loggedIn = true, bool withElevation = true)
     {
         var ctx = new Ctx();
         ctx.Connection.InterceptManipulateRow(_ => 1);
@@ -134,6 +149,8 @@ public class AccountPasswordActionsPageBaseTests
         services.AddSingleton<ITempDataProvider>(new FakeTempDataProvider());
         services.AddSingleton<IModelMetadataProvider>(new EmptyModelMetadataProvider());
         services.AddSingleton<IHttpContextAccessor>(new MockHttpContextAccessor { HttpContext = ctx.HttpContext });
+        if (withElevation)
+            services.AddSingleton<IElevationHandler>(ctx.Elevation);
         ctx.HttpContext.RequestServices = services.BuildServiceProvider();
 
         ctx.Page = new TestPage
@@ -358,20 +375,34 @@ public class AccountPasswordActionsPageBaseTests
     }
 
     [Fact]
-    public void ChangePassword_Post_Skips_OldPassword_For_Users_Without_Password()
+    public void ChangePassword_Post_Needs_An_Elevation_For_Users_Without_Password()
     {
-        var ctx = CreateContext(new PasswordUserDefinition { Id = "1", Username = "user", HasPassword = false });
-        var result = ctx.Page.ChangePassword(new ChangePasswordRequest
-        {
-            OldPassword = "old",
-            NewPassword = "Abcd1234!",
-            ConfirmPassword = "Abcd1234!"
-        }, ctx.Cache, ctx.PasswordValidator, new NullPasswordStrengthValidator(), ctx.UserRetrieve,
-            Options.Create(new MembershipSettings()), Options.Create(new EnvironmentSettings()),
-            NullTextLocalizer.Instance);
+        static ServiceError? SetPassword(Ctx ctx, string confirm = "Abcd1234!") =>
+            ctx.Page.ChangePassword(new ChangePasswordRequest
+            {
+                NewPassword = "Abcd1234!",
+                ConfirmPassword = confirm
+            }, ctx.Cache, ctx.PasswordValidator, new NullPasswordStrengthValidator(), ctx.UserRetrieve,
+                Options.Create(new MembershipSettings()), Options.Create(new EnvironmentSettings()),
+                NullTextLocalizer.Instance).Data.Error;
 
-        Assert.Null(result.Data.Error);
+        var user = new PasswordUserDefinition { Id = "1", Username = "user", HasPassword = false };
+        var ctx = CreateContext(user);
+        Assert.Equal("RequiresElevation", SetPassword(ctx)?.Code);
+        Assert.Empty(ctx.Connection.ManipulateRowCalls);
+
+        ctx.Elevation.IsElevated = true;
+        Assert.Equal("PasswordConfirmMismatch", SetPassword(ctx, "Other1234!")?.Code);
+        Assert.Empty(ctx.Connection.ManipulateRowCalls);
+
+        Assert.Null(SetPassword(ctx));
+        Assert.Single(ctx.Connection.ManipulateRowCalls);
         Assert.Equal(0, ctx.PasswordValidator.Calls);
+
+        // an application without elevation only has the link of the email
+        ctx = CreateContext(user, withElevation: false);
+        Assert.Equal("RequiresElevation", SetPassword(ctx)?.Code);
+        Assert.Empty(ctx.Connection.ManipulateRowCalls);
     }
 
     [Fact]

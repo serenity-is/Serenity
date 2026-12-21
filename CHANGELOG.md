@@ -35,6 +35,15 @@
 - Security: images with more than 50 million pixels are not loaded, as a small file can take gigabytes of memory. Set `MaxPixels` of `SkiaSharpImageProcessor` to change the limit (Serene, StartSharp).
 - Security: setting up two-factor authentication by email checks the address, and a long one no longer keeps a processor busy. The login page shows the address as *n•••@example.com* (Pro.Extensions).
 - Security: sending an email with a broken image address of a replied message no longer keeps a processor busy forever (Pro.EmailClient).
+- Security: a role can't have the key or name another role is known by, ignoring case, as the permissions of a role are loaded by it. Only a user who could grant the permissions of a role can change its key, or its name when it has no key (Serene, StartSharp).
+- Security: the wrong two-factor codes of a user are counted together, not only for each code that is asked for. After 10 of them in 15 minutes, codes are refused for the rest of that time. See the new `2FA:MaxFailedCodes` and `2FA:FailedCodeMinutes` settings (Pro.Extensions).
+- Security: the account rate limiter counts the addresses of an IPv6 /64 network together, and `Throttler` counts the attempts that are made at the same time one by one (Serenity.Extensions, Serenity.Net.Core).
+- Security: setting a first password on an account without one needs an elevation, or the link of the password email, as the *Set Password* page does (Serenity.Extensions).
+- Security: on the background jobs page, only a super admin can choose another user as the one a schedule runs as, or change the parameters of such a schedule. The new `BackgroundJobs:AssignOwnerPermission` setting gives it to others, for users whose permissions they could grant. The audit log of a scheduled report tells who changed the schedule last and who started it (Pro.Extensions).
+- Security: only a super admin can give a user a username of `PermissionService:SuperAdmins`, and nobody can sign up with one (Serene, StartSharp).
+- Security: two-factor codes by email go to the address that was verified for them, not to the one of the account when they differ (Pro.Extensions).
+- Security: setting up two-factor authentication by SMS checks the phone number, and the method is only available when the application has an `ISMSService`. The template registers `FakeSMSService`, which writes the messages to files, only in development (Pro.Extensions, StartSharp).
+- Security: an impersonated session ends when the user who impersonates is deactivated (Serenity.Extensions).
 - The sign up pages of the templates, and the user dialog and the sign up service of Serene, didn't check the password rules of the `Membership` settings as changing a password does; Serene only asked for six characters (Serene, StartSharp).
 - The password validation in the browser took a digit as the symbol that `RequireNonAlphanumeric` asks for, which the server then refused (Serenity.Extensions).
 - The message for too many wrong two-factor codes on the login page showed `{0}` instead of the number of attempts (StartSharp).

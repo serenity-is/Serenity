@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.DependencyInjection;
+using System.Net;
+using System.Net.Sockets;
 using System.Threading.RateLimiting;
 
 namespace Serenity.Extensions.DependencyInjection;
@@ -13,7 +15,7 @@ public static class AccountRateLimiterServiceCollectionExtensions
 {
     /// <summary>
     /// Adds a global rate limiter that limits POST requests to account actions like
-    /// login, forgot password and sign up per client IP address and path, see
+    /// login, forgot password and sign up per client IP address (the /64 network of an IPv6 one) and path, see
     /// <see cref="AccountRateLimitOptions"/>. Other requests are not limited.
     /// Call <c>app.UseRateLimiter()</c> in the request pipeline to activate it.
     /// If the application is behind a proxy, make sure forwarded headers are configured,
@@ -54,7 +56,7 @@ public static class AccountRateLimiterServiceCollectionExtensions
             return RateLimitPartition.GetNoLimiter(string.Empty);
 
         var windowSeconds = Math.Max(1, pathOptions?.WindowSeconds ?? options.WindowSeconds);
-        var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        var ip = GetClientKey(context.Connection.RemoteIpAddress);
         // limit and window are part of the key, so a configuration change applies to new requests
         var key = ip + "|" + path.ToLowerInvariant() + "|" + permitLimit.ToString(CultureInfo.InvariantCulture) + "/" +
             windowSeconds.ToString(CultureInfo.InvariantCulture);
@@ -65,6 +67,25 @@ public static class AccountRateLimiterServiceCollectionExtensions
             Window = TimeSpan.FromSeconds(windowSeconds),
             QueueLimit = 0
         });
+    }
+
+    /// <summary>
+    /// The address of a client, or the /64 network of an IPv6 one, as a client usually has all the addresses of it.
+    /// </summary>
+    private static string GetClientKey(IPAddress? address)
+    {
+        if (address is null)
+            return "unknown";
+
+        if (address.IsIPv4MappedToIPv6)
+            return address.MapToIPv4().ToString();
+
+        if (address.AddressFamily != AddressFamily.InterNetworkV6)
+            return address.ToString();
+
+        var bytes = address.GetAddressBytes();
+        Array.Clear(bytes, 8, 8);
+        return new IPAddress(bytes) + "/64";
     }
 
     private static bool TryGetPathOptions(Dictionary<string, AccountRateLimitPathOptions> paths, string path,

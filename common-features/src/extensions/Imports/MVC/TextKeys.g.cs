@@ -385,6 +385,8 @@ public static partial class TextKeys
             public const string NotListed = "Validation.PermissionGrant.NotListed";
             /// <summary>Only a super admin can grant or revoke {0}.</summary>
             public const string SuperAdminOnly = "Validation.PermissionGrant.SuperAdminOnly";
+            /// <summary>Only a super admin can give a user the username {0}, which the settings have as a super admin.</summary>
+            public const string SuperAdminUsername = "Validation.PermissionGrant.SuperAdminUsername";
             /// <summary>You can't change the account of {0}, who has permissions that you can't grant.</summary>
             public const string UserNotHeld = "Validation.PermissionGrant.UserNotHeld";
             /// <summary>Only a super admin can change the account of {0}.</summary>

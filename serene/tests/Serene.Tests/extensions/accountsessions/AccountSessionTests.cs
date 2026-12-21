@@ -99,6 +99,7 @@ public class AccountSessionTests
         public MemoryStore Store { get; } = new();
         public TestTime Time { get; } = new();
         public User Nancy { get; } = new("5", "nancy");
+        public User Admin { get; } = new("1", "admin");
         public Revoker Revoker { get; } = new();
         public Publisher Publisher { get; } = new();
         public SignOuts SignOuts { get; } = new();
@@ -111,7 +112,7 @@ public class AccountSessionTests
             var options = new TestOptionsMonitor<AccountSessionOptions>(Options);
             var cookie = new TestOptionsMonitor<CookieAuthenticationOptions>(new CookieAuthenticationOptions { ExpireTimeSpan = TimeSpan.FromMinutes(30) });
             Manager = new AccountSessionManager(options, cookie, [Revoker], Store, Publisher, Time);
-            Validator = new AccountSessionCookieValidator(options, new Users(Nancy), Manager, Store, timeProvider: Time);
+            Validator = new AccountSessionCookieValidator(options, new Users(Nancy, Admin), Manager, Store, timeProvider: Time);
         }
 
         public HttpContext Http(ClaimsPrincipal? user = null)
@@ -206,6 +207,23 @@ public class AccountSessionTests
         Assert.Null(context.Principal);
         Assert.Equal(AccountSessionEndReason.Deactivated, setup.Store.Sessions[other.GetSessionId()!].EndReason);
         Assert.Equal(AccountSessionEndReason.RevokedByAdmin, setup.Store.Sessions[sessionId].EndReason);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)] // a cookie of before the sessions
+    public void An_Impersonation_Is_Signed_Out_When_The_Impersonator_Is_Deactivated(bool withSession)
+    {
+        var setup = new Setup();
+        var principal = withSession ? setup.SignIn() : Setup.Principal("nancy", "5");
+        ((ClaimsIdentity)principal.Identity!).Actor = (ClaimsIdentity)Setup.Principal("admin", "1").Identity!;
+
+        Assert.NotNull(setup.Validate(principal, validated: null).Principal);
+
+        setup.Admin.IsActive = 0;
+        Assert.Null(setup.Validate(principal, validated: null).Principal);
+        Assert.Equal(1, setup.SignOuts.Count);
+        Assert.Equal(AccountSessionEndReason.Deactivated, Assert.Single(setup.Store.Sessions.Values).EndReason);
     }
 
     [Fact]

@@ -20,4 +20,7 @@ public static class PermissionGrantTexts
 
     /// <summary>The account of a user with more rights.</summary>
     public static readonly LocalText UserNotHeld = "You can't change the account of {0}, who has permissions that you can't grant.";
+
+    /// <summary>The message for giving the username of a super admin to a user.</summary>
+    public static readonly LocalText SuperAdminUsername = "Only a super admin can give a user the username {0}, which the settings have as a super admin.";
 }

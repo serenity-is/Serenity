@@ -104,7 +104,8 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
     }
 
     /// <summary>
-    /// Changes the password of the current user after validating the old password and strength.
+    /// Changes the password of the current user after validating the old password and strength. A user without a password
+    /// needs an elevation (see <see cref="IElevationHandler"/>) in place of the old one.
     /// </summary>
     /// <param name="request">The change password request.</param>
     /// <param name="cache">The two level cache.</param>
@@ -130,7 +131,6 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
         return this.InTransaction(connectionKey, uow =>
         {
             ArgumentNullException.ThrowIfNull(request);
-            ArgumentException.ThrowIfNullOrEmpty(request.OldPassword);
             ArgumentNullException.ThrowIfNull(passwordValidator);
 
             var username = User.Identity?.Name ?? "";
@@ -140,12 +140,22 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
             if (userDefinition is not IHasPassword hasPassword ||
                 hasPassword.HasPassword)
             {
+                ArgumentException.ThrowIfNullOrEmpty(request.OldPassword);
                 if (passwordValidator.Validate(ref username, request.OldPassword) != PasswordValidationResult.Valid)
                     throw new ValidationError("CurrentPasswordMismatch", localizer.Get("Validation.CurrentPasswordMismatch"));
-
-                if (request.ConfirmPassword != request.NewPassword)
-                    throw new ValidationError("PasswordConfirmMismatch", localizer.Get("Validation.PasswordConfirm"));
             }
+            else
+            {
+                // there is no password to prove that it is the user, not someone who found the session open, so it needs an
+                // elevation, e.g. with the external provider; the set password page sends an email with a link instead
+                var elevation = HttpContext.RequestServices.GetService<IElevationHandler>() ??
+                    throw new ValidationError(DefaultElevationHandler.RequiresElevationCode, DefaultElevationHandler.NoPasswordArgument,
+                        SetPasswordFormTexts.ElevatedActionsMessage.ToString(localizer));
+                elevation.ValidateElevationToken();
+            }
+
+            if (request.ConfirmPassword != request.NewPassword)
+                throw new ValidationError("PasswordConfirmMismatch", localizer.Get("Validation.PasswordConfirm"));
 
             request.NewPassword ??= "";
             passwordStrengthValidator.Validate(request.NewPassword);

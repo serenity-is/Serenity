@@ -5,7 +5,7 @@ namespace Serene.Administration;
 public interface IUserSaveHandler : ISaveHandlerAsync<MyRow> { }
 
 public class UserSaveHandler(IRequestContext context, IPasswordStrengthValidator passwordStrengthValidator,
-    IOptions<EnvironmentSettings> environmentOptions)
+    IOptions<EnvironmentSettings> environmentOptions, IOptions<PermissionServiceOptions>? permissionOptions = null)
     : SaveRequestHandlerAsync<MyRow>(context), IUserSaveHandler
 {
     private string? password;
@@ -80,6 +80,23 @@ public class UserSaveHandler(IRequestContext context, IPasswordStrengthValidator
             passwordStrengthValidator.Validate(Row.Password!);
             password = Row.Password;
         }
+
+        ValidateSuperAdminUsername();
+    }
+
+    /// <summary>
+    /// Checks that only a super admin gives a user the username of a super admin, which the settings may have for a user
+    /// who is not there, e.g. renamed or deleted, as whoever has it gets every permission.
+    /// </summary>
+    protected virtual void ValidateSuperAdminUsername()
+    {
+        if (IsUpdate && string.Equals(Row.Username, Old!.Username, StringComparison.Ordinal))
+            return;
+
+        var options = permissionOptions?.Value ?? new();
+        if (options.IsSuperAdmin(Row.Username) && !options.IsSuperAdmin(User?.Identity?.Name))
+            throw new ValidationError("PermissionGrantDenied", nameof(MyRow.Username), string.Format(CultureInfo.CurrentCulture,
+                PermissionGrantTexts.SuperAdminUsername.ToString(Localizer), Row.Username));
     }
 
     protected override async Task SetInternalFieldsAsync(CancellationToken cancellationToken = default)

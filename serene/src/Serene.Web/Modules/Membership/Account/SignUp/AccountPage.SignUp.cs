@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.DependencyInjection;
 using Serene.Administration;
 using System.IO;
 
@@ -14,6 +15,12 @@ public partial class AccountPage : Controller
     {
         return View(MVC.Views.Membership.Account.SignUp.SignUpPage);
     }
+
+    /// <summary>
+    /// Checks whether the settings have the username as a super admin, which nobody can take by signing up.
+    /// </summary>
+    private bool IsSuperAdminUsername(string? username) =>
+        (HttpContext.RequestServices.GetService<IOptions<PermissionServiceOptions>>()?.Value ?? new()).IsSuperAdmin(username);
 
     [HttpPost, JsonRequest, RequestSizeLimit(64 * 1024)]
     public Result<SignUpResponse> SignUp(SignUpRequest request,
@@ -32,7 +39,7 @@ public partial class AccountPage : Controller
             passwordStrengthValidator.Validate(request.Password);
             ArgumentException.ThrowIfNullOrWhiteSpace(request.DisplayName);
 
-            if (connection.Exists<UserRow>(
+            if (IsSuperAdminUsername(request.Email) || connection.Exists<UserRow>(
                     UserRow.Fields.NormalizedUsername == BaseUserRetrieveService.NormalizeUsername(request.Email) |
                     UserRow.Fields.NormalizedEmail == BaseUserRetrieveService.NormalizeEmail(request.Email)))
             {

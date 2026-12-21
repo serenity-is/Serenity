@@ -11,7 +11,7 @@ namespace Serenity.Extensions;
 /// <summary>
 /// Ties the sign-in cookies to the sessions of the users (<see cref="IAccountSessionStore"/>): a sign-in starts a session,
 /// whose ID the cookie has as a claim; the session is checked at most every <see cref="AccountSessionOptions.ValidationMinutes"/>,
-/// and a cookie of a session that ended, or of a user who is no longer active, is signed out; a sign-out ends the session.
+/// and a cookie of a session that ended, or of a user (or an impersonator) who is no longer active, is signed out; a sign-out ends the session.
 /// A cookie of before the sessions gets one when it is checked. <see cref="AccountSessionCookieSetup"/> calls it from the
 /// events of the cookie scheme.
 /// </summary>
@@ -164,6 +164,13 @@ public class AccountSessionCookieValidator(IOptionsMonitor<AccountSessionOptions
             return false;
         }
 
+        // nor does it go on when the impersonator is not active anymore
+        if (!AreImpersonatorsActive(identity))
+        {
+            store.End(sessionId, AccountSessionEndReason.Deactivated, now);
+            return false;
+        }
+
         // the cookie is of the user of the session, who is still active
         var userId = identity.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         var user = userRetriever.ById(session.UserId);
@@ -184,6 +191,22 @@ public class AccountSessionCookieValidator(IOptionsMonitor<AccountSessionOptions
     }
 
     /// <summary>
+    /// Checks that the user who impersonates the one of an identity, if any, is still active.
+    /// </summary>
+    private bool AreImpersonatorsActive(ClaimsIdentity identity)
+    {
+        for (var actor = identity.Actor; actor != null; actor = actor.Actor)
+        {
+            var user = actor.FindFirst(ClaimTypes.NameIdentifier)?.Value is { Length: > 0 } actorId ? userRetriever.ById(actorId) :
+                string.IsNullOrEmpty(actor.Name) ? null : userRetriever.ByUsername(actor.Name);
+            if (user == null || user.IsActive != 1)
+                return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// Starts a session for a cookie of before the sessions, so it is tracked from now on without signing in again.
     /// </summary>
     /// <returns>True when the cookie is fine, false when its user is not there or not active.</returns>
@@ -192,7 +215,7 @@ public class AccountSessionCookieValidator(IOptionsMonitor<AccountSessionOptions
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(identity);
         var user = string.IsNullOrEmpty(identity.Name) ? null : userRetriever.ByUsername(identity.Name);
-        if (user == null || user.IsActive != 1)
+        if (user == null || user.IsActive != 1 || !AreImpersonatorsActive(identity))
             return false;
 
         if (context.HttpContext.IsPassiveRequest())

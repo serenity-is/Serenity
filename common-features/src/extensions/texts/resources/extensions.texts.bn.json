@@ -133,6 +133,7 @@
   "Validation.PermissionGrant.NotHeld": "আপনি {0} প্রদান বা প্রত্যাহার করতে পারবেন না, কারণ এটি আপনার নেই।",
   "Validation.PermissionGrant.NotListed": "{0} এমন অনুমতি নয় যা প্রদান করা যায়।",
   "Validation.PermissionGrant.SuperAdminOnly": "কেবল একজন সুপার অ্যাডমিন {0} প্রদান বা প্রত্যাহার করতে পারেন।",
+  "Validation.PermissionGrant.SuperAdminUsername": "সেটিংসে ব্যবহারকারীর নাম ‘{0}’ সুপার অ্যাডমিনের জন্য নির্ধারিত। কেবল একজন সুপার অ্যাডমিন কোনো ব্যবহারকারীকে এই নাম দিতে পারেন।",
   "Validation.PermissionGrant.UserNotHeld": "আপনি {0}-এর অ্যাকাউন্ট পরিবর্তন করতে পারবেন না, যাঁর এমন অনুমতি আছে যা আপনি প্রদান করতে পারেন না।",
   "Validation.PermissionGrant.UserSuperAdmin": "কেবল একজন সুপার অ্যাডমিন {0}-এর অ্যাকাউন্ট পরিবর্তন করতে পারেন।",
   "Validation.TooManyRequests": "অনেকবার চেষ্টা করা হয়েছে। অনুগ্রহ করে কিছুক্ষণ অপেক্ষা করে আবার চেষ্টা করুন।"

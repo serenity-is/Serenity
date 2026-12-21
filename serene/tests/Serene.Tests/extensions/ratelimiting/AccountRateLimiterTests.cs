@@ -57,6 +57,22 @@ public class AccountRateLimiterTests
     }
 
     [Fact]
+    public void The_Addresses_Of_An_IPv6_Network_Share_A_Limit()
+    {
+        var services = CreateServices(o => o.PermitLimit = 3);
+        var limiter = GetLimiter(services);
+
+        var next = 0;
+        Assert.Equal(3, CountAcquired(limiter, () => Request(services, "/Account/Login", ip: $"2001:db8:1:2:{++next:x}::{next:x}"), 5));
+        // another network has its own limit
+        Assert.Equal(3, CountAcquired(limiter, () => Request(services, "/Account/Login", ip: "2001:db8:1:3::1"), 5));
+        // an IPv4 address is the same one when it comes as an IPv6 one, and not in a network with the others
+        Assert.Equal(3, CountAcquired(limiter, () => Request(services, "/Account/Login", ip: "::ffff:10.0.0.1"), 5));
+        Assert.Equal(0, CountAcquired(limiter, () => Request(services, "/Account/Login", ip: "10.0.0.1"), 5));
+        Assert.Equal(3, CountAcquired(limiter, () => Request(services, "/Account/Login", ip: "::ffff:10.0.0.2"), 5));
+    }
+
+    [Fact]
     public void Each_Path_Has_Its_Own_Limit_And_Matching_Ignores_Case_And_Trailing_Slash()
     {
         var services = CreateServices(o => o.PermitLimit = 2);

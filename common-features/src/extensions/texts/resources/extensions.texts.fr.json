@@ -133,6 +133,7 @@
   "Validation.PermissionGrant.NotHeld": "Vous ne pouvez pas accorder ni retirer {0}, car vous ne l’avez pas.",
   "Validation.PermissionGrant.NotListed": "{0} n’est pas une autorisation qui peut être accordée.",
   "Validation.PermissionGrant.SuperAdminOnly": "Seul un superadministrateur peut accorder ou retirer {0}.",
+  "Validation.PermissionGrant.SuperAdminUsername": "Seul un superadministrateur peut attribuer à un utilisateur le nom d’utilisateur « {0} », défini dans les paramètres comme celui d’un superadministrateur.",
   "Validation.PermissionGrant.UserNotHeld": "Vous ne pouvez pas modifier le compte de {0}, qui a des autorisations que vous ne pouvez pas accorder.",
   "Validation.PermissionGrant.UserSuperAdmin": "Seul un superadministrateur peut modifier le compte de {0}.",
   "Validation.TooManyRequests": "Trop de tentatives. Veuillez patienter un instant puis réessayer."

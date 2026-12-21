@@ -133,6 +133,7 @@
   "Validation.PermissionGrant.NotHeld": "Nemůžete přidělit ani odebrat {0}, protože je nemáte.",
   "Validation.PermissionGrant.NotListed": "{0} není oprávnění, které lze přidělit.",
   "Validation.PermissionGrant.SuperAdminOnly": "Pouze super administrátor může přidělit nebo odebrat {0}.",
+  "Validation.PermissionGrant.SuperAdminUsername": "Uživatelské jméno „{0}“ je v nastavení uvedeno jako jméno super administrátora. Uživateli ho může přidělit pouze super administrátor.",
   "Validation.PermissionGrant.UserNotHeld": "Nemůžete změnit účet {0}, který má oprávnění, jež nemůžete přidělit.",
   "Validation.PermissionGrant.UserSuperAdmin": "Pouze super administrátor může změnit účet {0}.",
   "Validation.TooManyRequests": "Příliš mnoho pokusů. Počkejte prosím chvíli a zkuste to znovu."

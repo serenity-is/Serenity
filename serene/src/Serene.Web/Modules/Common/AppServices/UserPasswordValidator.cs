@@ -3,7 +3,8 @@ using Serene.Administration;
 namespace Serene.AppServices;
 
 public class UserPasswordValidator(ITwoLevelCache cache, ISqlConnections sqlConnections, IUserRetrieveService userRetriever,
-    ILogger<UserPasswordValidator>? log = null, IDirectoryService? directoryService = null) : IUserPasswordValidator
+    ILogger<UserPasswordValidator>? log = null, IDirectoryService? directoryService = null,
+    IOptions<PermissionServiceOptions>? permissionOptions = null) : IUserPasswordValidator
 {
     protected readonly ITwoLevelCache cache = cache ?? throw new ArgumentNullException(nameof(cache));
     protected readonly ISqlConnections sqlConnections = sqlConnections ?? throw new ArgumentNullException(nameof(sqlConnections));
@@ -168,6 +169,15 @@ public class UserPasswordValidator(ITwoLevelCache cache, ISqlConnections sqlConn
             var displayName = entry.FirstName + " " + entry.LastName;
             var email = entry.Email.TrimToNull() ?? (username + "@yourdefaultdomain.com");
             username = entry.Username.TrimToNull() ?? username;
+
+            // the default one is a name that a directory may have for someone else, unlike the ones in the settings
+            var superAdmins = permissionOptions?.Value ?? new();
+            if (superAdmins.SuperAdmins is null && superAdmins.IsSuperAdmin(username))
+            {
+                Log?.LogError("Directory user {username} has the username of the default super admin, so it is not imported. " +
+                    "If it should be a super admin, set PermissionService:SuperAdmins in the settings.", username);
+                return PasswordValidationResult.Invalid;
+            }
 
             using var connection = sqlConnections.NewFor<UserRow>();
             using var uow = new UnitOfWork(connection);

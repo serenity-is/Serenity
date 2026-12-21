@@ -41,6 +41,22 @@ public class ThrottlerTests
     }
 
     [Fact]
+    public void Check_CountsEveryAttempt_MadeAtTheSameTime()
+    {
+        var cache = NewMemoryCache();
+        for (var round = 0; round < 50; round++)
+        {
+            var allowed = 0;
+            System.Threading.Tasks.Parallel.For(0, 200, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 8 }, _ =>
+            {
+                if (new Throttler(cache, "user" + round, TimeSpan.FromMinutes(1), 10).Check())
+                    System.Threading.Interlocked.Increment(ref allowed);
+            });
+            Assert.Equal(10, allowed);
+        }
+    }
+
+    [Fact]
     public void Check_IsolatedBetweenKeys()
     {
         var cache = NewMemoryCache();

@@ -28,6 +28,7 @@ export const PasswordStrengthValidationTexts: {
         readonly NotHeld: string;
         readonly NotListed: string;
         readonly SuperAdminOnly: string;
+        readonly SuperAdminUsername: string;
         readonly UserNotHeld: string;
         readonly UserSuperAdmin: string;
     };

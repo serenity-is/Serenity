@@ -68,6 +68,9 @@ public class Throttler
     /// </summary>
     public string CacheKey { get; private set; }
 
+    // of all the throttlers, as each one is created for a single check; what is done in it takes almost no time
+    private static readonly object memorySync = new();
+
     private class HitInfo
     {
         public HitInfo()
@@ -83,6 +86,16 @@ public class Throttler
     /// </summary>
     /// <returns><c>true</c> if the attempt is within the allowed limit; <c>false</c> if throttled.</returns>
     public bool Check()
+    {
+        if (cache is null)
+            return CheckInternal();
+
+        // else the attempts that are made at the same time could be counted as one
+        lock (memorySync)
+            return CheckInternal();
+    }
+
+    private bool CheckInternal()
     {
         var hit = cache?.TryGet<HitInfo>(CacheKey) ?? distributedCache?.GetAutoJson<HitInfo>(CacheKey);
 

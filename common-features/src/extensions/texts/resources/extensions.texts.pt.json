@@ -133,6 +133,7 @@
   "Validation.PermissionGrant.NotHeld": "Não pode conceder nem revogar {0}, porque não a tem.",
   "Validation.PermissionGrant.NotListed": "{0} não é uma permissão que possa ser concedida.",
   "Validation.PermissionGrant.SuperAdminOnly": "Apenas um superadministrador pode conceder ou revogar {0}.",
+  "Validation.PermissionGrant.SuperAdminUsername": "Apenas um superadministrador pode atribuir a um utilizador o nome de utilizador «{0}», indicado nas definições como nome de superadministrador.",
   "Validation.PermissionGrant.UserNotHeld": "Não pode alterar a conta de {0}, que tem permissões que não pode conceder.",
   "Validation.PermissionGrant.UserSuperAdmin": "Apenas um superadministrador pode alterar a conta de {0}.",
   "Validation.TooManyRequests": "Demasiadas tentativas. Aguarde um momento e tente novamente."
