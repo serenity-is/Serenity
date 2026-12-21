@@ -28,4 +28,24 @@ public class DialectQuoteEscapingTests
         Assert.Equal("\"\"\"\"", FirebirdDialect.Instance.QuoteIdentifier("\""));
         Assert.Equal("\"\"\"\"", OracleDialect.Instance.QuoteIdentifier("\""));
     }
+
+    [Theory]
+    [InlineData("a'b", "'a''b'")]
+    [InlineData("a\\b", "'a\\\\b'")]
+    [InlineData("\\", "'\\\\'")]
+    [InlineData("\\' OR 1=1 -- ", "'\\\\'' OR 1=1 -- '")]
+    [InlineData("", "''")]
+    public void MySql_QuoteUnicodeString_Escapes_Backslashes_And_Quotes(string value, string expected)
+    {
+        // MySQL reads \' as a quote in the string, so escaping only the quotes would let the value end the string
+        Assert.Equal(expected, MySqlDialect.Instance.QuoteUnicodeString(value));
+    }
+
+    [Fact]
+    public void Other_Dialects_Keep_Backslashes()
+    {
+        Assert.Equal("N'a\\''b'", SqlServer2012Dialect.Instance.QuoteUnicodeString("a\\'b"));
+        Assert.Equal("'a\\''b'", PostgresDialect.Instance.QuoteUnicodeString("a\\'b"));
+        Assert.Equal("'a\\''b'", SqliteDialect.Instance.QuoteUnicodeString("a\\'b"));
+    }
 }

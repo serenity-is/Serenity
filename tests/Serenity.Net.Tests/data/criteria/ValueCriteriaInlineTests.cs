@@ -218,4 +218,16 @@ public class ValueCriteriaInlineTests
     }
 
     // Note: above cases cover long / lazy lists and their supported literal types.
+
+    [Fact]
+    public void ToString_Long_String_List_Cannot_End_Its_String_With_A_Backslash_On_MySql()
+    {
+        var query = new SqlQuery().Dialect(MySqlDialect.Instance);
+        var values = Enumerable.Repeat<object>("a", 65100).ToArray();
+        values[0] = "\\') OR 1=1 -- ";
+
+        var result = new ValueCriteria(values).ToString(query);
+
+        Assert.StartsWith("('\\\\'') OR 1=1 -- ','a',", result);
+    }
 }

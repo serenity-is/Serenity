@@ -99,10 +99,9 @@ public class MySqlDialect : ISqlDialect
     /// <inheritdoc/>
     public virtual string QuoteUnicodeString(string s)
     {
-        if (s.IndexOf('\'') >= 0)
-            return "'" + s.Replace("'", "''") + "'";
-
-        return "'" + s + "'";
+        // a backslash is an escape character in the strings of MySQL, so e.g. \' would not end the escaping of the quote
+        return "'" + s.Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("'", "''", StringComparison.Ordinal) + "'";
     }
 
     /// <inheritdoc/>
