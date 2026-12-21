@@ -6,8 +6,10 @@ public class DefaultSensitiveTableRegistryTests
     [InlineData(null, "aud_Events", true)]
     [InlineData("dbo", "AUD_Changes", true)]
     [InlineData("public", "aud_Events", true)]
-    // a pattern without a schema is a table of the default schema, or of a database without schemas
-    [InlineData("sales", "aud_Events", false)]
+    // a pattern without a schema is a table of any schema, e.g. of the one of the user in Oracle
+    [InlineData("APP", "AUD_EVENTS", true)]
+    [InlineData("sales", "aud_Events", true)]
+    [InlineData("APP", "AUDITS", false)]
     [InlineData("dbo", "Audits", false)]
     [InlineData("dbo", "Log1", true)]
     [InlineData("dbo", "Log12", false)]

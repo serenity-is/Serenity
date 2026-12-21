@@ -32,7 +32,10 @@ public class AccountRateLimitOptions
         ["/Account/ForgotPassword"] = new(),
         ["/Account/ResetPassword"] = new(),
         ["/Account/SignUp"] = new(),
-        ["/Account/Elevate"] = new()
+        ["/Account/Elevate"] = new(),
+        // the token endpoint of an OpenID server, whose password grant checks a password too. It has a higher limit, as the
+        // apps also refresh their tokens there
+        ["/connect/token"] = new() { PermitLimit = 60 }
     };
 
     /// <summary>

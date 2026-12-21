@@ -82,6 +82,16 @@ public class AccountRateLimiterTests
         Assert.Equal(2, CountAcquired(limiter, () => Request(services, "/Account/ForgotPassword"), 4));
     }
 
+    [Fact]
+    public void Limits_The_Token_Endpoint_With_A_Higher_Limit()
+    {
+        var services = CreateServices();
+        var limiter = GetLimiter(services);
+
+        Assert.Equal(60, CountAcquired(limiter, () => Request(services, "/connect/token"), 70));
+        Assert.Equal(20, CountAcquired(limiter, () => Request(services, "/Account/Login"), 70));
+    }
+
     [Theory]
     [InlineData("GET", "/Account/Login")]
     [InlineData("POST", "/Account/AccessDenied")]
@@ -141,7 +151,7 @@ public class AccountRateLimiterTests
         var options = new AccountRateLimitOptions();
         configuration.GetSection(AccountRateLimitOptions.SectionKey).Bind(options);
 
-        Assert.Equal(6, options.Paths.Count);
+        Assert.Equal(7, options.Paths.Count);
         Assert.Equal(5, options.Paths["/account/signup"].PermitLimit);
         Assert.Null(options.Paths["/Account/Login"].PermitLimit);
         Assert.Equal(30, options.Paths["/Custom/Action"].WindowSeconds);

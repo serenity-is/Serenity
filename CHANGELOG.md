@@ -44,6 +44,15 @@
 - Security: two-factor codes by email go to the address that was verified for them, not to the one of the account when they differ (Pro.Extensions).
 - Security: setting up two-factor authentication by SMS checks the phone number, and the method is only available when the application has an `ISMSService`. The template registers `FakeSMSService`, which writes the messages to files, only in development (Pro.Extensions, StartSharp).
 - Security: an impersonated session ends when the user who impersonates is deactivated (Serenity.Extensions).
+- Security: a user gets at most 3 password reset emails in 15 minutes, whoever asks for them, and the link of the last one keeps working. The response is the same. Override `ForgotPasswordLimit` and `ForgotPasswordLimitDuration` of the password actions page to change it (Serenity.Extensions).
+- Security: an access token of the OpenID server stops working when it is revoked, or when its user is deactivated or renamed, and not only when it expires. Each request with a token now reads its record from the database (Pro.OpenIddict).
+- Security: an application can't be authorized while the user is impersonated, as its tokens would outlive the impersonation (Pro.OpenIddict).
+- Security: the account rate limiter also limits the `/connect/token` path of an OpenID server, to 60 requests per minute from an IP address (Serenity.Extensions).
+- Security: `web.config` of the Serene template no longer sets the `Development` environment, which it kept when the application was published to IIS. **Remove it from the one of your application too** (Serene).
+- Security: the AI assistant doesn't send the filter of a list to the provider when it is by a field that the assistant can't read. The model is only told that the list is filtered (Pro.BusinessExtensions).
+- Security: the history of a record ignores the filters and the sorting by the fields that the user can't see there, e.g. the IP address, as the result would tell their values (Pro.Extensions).
+- Security: the tables that Data Explorer hides by default, and the ones that the modules declare as sensitive without a schema, are hidden in any schema, not only in `dbo` and `public`. Set `UseDefaultExcludeTables` to `false` to choose them yourself (Pro.DataExplorer, Serenity.Net.Services).
+- Security: the File Explorer sample no longer lists files out of its root folder (Demo.AdvancedSamples).
 - The sign up pages of the templates, and the user dialog and the sign up service of Serene, didn't check the password rules of the `Membership` settings as changing a password does; Serene only asked for six characters (Serene, StartSharp).
 - The password validation in the browser took a digit as the symbol that `RequireNonAlphanumeric` asks for, which the server then refused (Serenity.Extensions).
 - The message for too many wrong two-factor codes on the login page showed `{0}` instead of the number of attempts (StartSharp).

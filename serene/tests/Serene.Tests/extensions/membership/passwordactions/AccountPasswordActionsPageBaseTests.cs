@@ -272,6 +272,32 @@ public class AccountPasswordActionsPageBaseTests
     }
 
     [Fact]
+    public void ForgotPassword_Sends_Only_Some_Emails_To_A_User_And_Keeps_The_Last_Link_Working()
+    {
+        var user = CreateUser();
+        var ctx = CreateContext(connectionUser: user);
+
+        // whether an email is sent, where the response is the same
+        bool Request()
+        {
+            ctx.EmailSender = new();
+            var updates = ctx.Connection.ManipulateRowCalls.Count;
+            var response = ctx.Page.ForgotPassword(new ForgotPasswordRequest { Email = "user@example.com" },
+                ctx.EmailSender, ctx.SiteUrl, ctx.Cache, NullTextLocalizer.Instance).Data;
+            Assert.Null(response.Error);
+            // the update date, which the links have, is only changed with an email
+            Assert.Equal(ctx.EmailSender.Message != null, ctx.Connection.ManipulateRowCalls.Count > updates);
+            return ctx.EmailSender.Message != null;
+        }
+
+        Assert.Equal([true, true, true, false, false], Enumerable.Range(0, 5).Select(_ => Request()));
+
+        // each user has a limit
+        user.UserId = 2;
+        Assert.True(Request());
+    }
+
+    [Fact]
     public void ForgotPassword_Compares_Email_When_Row_Has_No_Normalized_Field()
     {
         var ctx = CreateContext();

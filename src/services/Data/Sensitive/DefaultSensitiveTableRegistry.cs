@@ -3,14 +3,15 @@ namespace Serenity.Data;
 /// <summary>
 /// The default <see cref="ISensitiveTableRegistry"/>, with the tables of the rows with <see cref="SensitiveTableAttribute"/>
 /// and the patterns of the <see cref="SensitiveTablesAttribute"/>s of the assemblies of the type source. A pattern
-/// without a schema matches a table in the default schema (dbo, public) or in a database without schemas, case
-/// insensitively.
+/// without a schema matches the table in any schema, or in a database without schemas, case insensitively, as the schema
+/// may be the name of the user or the database, e.g. in Oracle.
 /// </summary>
 public class DefaultSensitiveTableRegistry : ISensitiveTableRegistry
 {
     /// <summary>
-    /// The schemas that a pattern without a schema matches, besides none.
+    /// The schemas that a pattern without a schema matched before. It matches any schema now.
     /// </summary>
+    [Obsolete("Not used anymore, as a pattern without a schema matches any schema.")]
     public static readonly IReadOnlySet<string> DefaultSchemas = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "dbo", "public" };
 
     private readonly (SensitiveTablePattern Pattern, WildcardPattern Name)[] patterns;
@@ -73,12 +74,7 @@ public class DefaultSensitiveTableRegistry : ISensitiveTableRegistry
 
         foreach (var (pattern, name) in patterns)
         {
-            if (pattern.Schema == null)
-            {
-                if (!string.IsNullOrEmpty(schema) && !DefaultSchemas.Contains(schema))
-                    continue;
-            }
-            else if (!string.Equals(pattern.Schema, schema, StringComparison.OrdinalIgnoreCase))
+            if (pattern.Schema != null && !string.Equals(pattern.Schema, schema, StringComparison.OrdinalIgnoreCase))
                 continue;
 
             if (name.IsMatch(table))

@@ -3,7 +3,7 @@ namespace Serenity.Data;
 /// <summary>
 /// A name or a pattern of sensitive tables, see <see cref="ISensitiveTableRegistry"/>.
 /// </summary>
-/// <param name="Schema">The schema, or null for the default schema (dbo, public) or a database without schemas.</param>
+/// <param name="Schema">The schema, or null for any schema or a database without schemas.</param>
 /// <param name="Name">The table name, which may have the wildcards * and ?.</param>
 public sealed record SensitiveTablePattern(string? Schema, string Name)
 {

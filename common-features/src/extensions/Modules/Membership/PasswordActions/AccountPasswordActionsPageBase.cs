@@ -210,7 +210,9 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
     }
 
     /// <summary>
-    /// Sends a reset password email to the user with the specified email address.
+    /// Sends a reset password email to the user with the specified email address, up to
+    /// <see cref="ForgotPasswordLimit"/> times in <see cref="ForgotPasswordLimitDuration"/>. The response doesn't tell
+    /// whether an email is sent.
     /// </summary>
     /// <param name="request">The forgot password request.</param>
     /// <param name="emailSender">The email sender.</param>
@@ -236,6 +238,12 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
                 ? normalizedEmailRow.NormalizedEmailField == BaseUserRetrieveService.NormalizeEmail(request.Email)
                 : fieldsRow.EmailField == request.Email);
             if (user == null)
+                return new ServiceResponse();
+
+            // before the update date is changed, so the link of the last email keeps working
+            if (ForgotPasswordLimit > 0 && !new Throttler(cache.Memory, "ForgotPassword:" +
+                    Convert.ToString(user.GetIdField().AsObject(user), CultureInfo.InvariantCulture),
+                    ForgotPasswordLimitDuration, ForgotPasswordLimit).Check())
                 return new ServiceResponse();
 
             var updateRow = new TUserRow();
@@ -316,6 +324,17 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
             UserId = userId
         }, uow);
     }
+
+    /// <summary>
+    /// How many reset password emails a user can get in <see cref="ForgotPasswordLimitDuration"/>, whoever asks for them,
+    /// 3 by default. Zero or less means no limit.
+    /// </summary>
+    protected virtual int ForgotPasswordLimit => 3;
+
+    /// <summary>
+    /// The duration of <see cref="ForgotPasswordLimit"/>, 15 minutes by default.
+    /// </summary>
+    protected virtual TimeSpan ForgotPasswordLimitDuration => TimeSpan.FromMinutes(15);
 
     /// <summary>
     /// How long a reset password link works, 3 hours by default.
