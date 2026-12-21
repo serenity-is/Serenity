@@ -14,6 +14,12 @@ public class SkiaSharpImageProcessor : IImageProcessor
 {
     private static readonly SKSamplingOptions Sampling = new(SKFilterMode.Linear, SKMipmapMode.Linear);
 
+    /// <summary>
+    /// The largest image that is loaded, in pixels, 50 million by default. An image takes 4 bytes of memory per pixel
+    /// when it is loaded, while its file can be very small.
+    /// </summary>
+    public long MaxPixels { get; set; } = 50_000_000;
+
     /// <inheritdoc/>
     public (int width, int height) GetImageSize(object image)
     {
@@ -37,6 +43,11 @@ public class SkiaSharpImageProcessor : IImageProcessor
         using var data = SKData.Create(source);
         using var codec = SKCodec.Create(data)
             ?? throw new ArgumentException("Invalid or unsupported image format.", nameof(source));
+
+        // the codec only reads the header, so the size is known before the memory for the pixels is taken
+        if ((long)codec.Info.Width * codec.Info.Height > MaxPixels)
+            throw new ArgumentException($"The image has {codec.Info.Width} x {codec.Info.Height} pixels, which is more than " +
+                $"the limit of {MaxPixels} pixels.", nameof(source));
 
         var bitmap = SKBitmap.Decode(data)
             ?? throw new ArgumentException("Error loading image.", nameof(source));

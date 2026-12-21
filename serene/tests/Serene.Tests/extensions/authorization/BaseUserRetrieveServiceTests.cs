@@ -110,7 +110,7 @@ public class BaseUserRetrieveServiceTests
 
         Assert.Same(user, service.ByUsername("user1"));
         Assert.Null(service.ByUsername("nobody"));
-        Thread.Sleep(50);
+        System.Threading.Thread.Sleep(50);
 
         Assert.False(cache.Memory.TryGetValue("UserByName_nobody", out _));
         Assert.False(cache.Memory.TryGetValue("UserByName_nobody" + TwoLevelCache.GenerationSuffix, out _));
