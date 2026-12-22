@@ -11,7 +11,7 @@ public partial class AccountPage(ITwoLevelCache cache, ITextLocalizer localizer)
     protected ITwoLevelCache Cache { get; } = cache ?? throw new ArgumentNullException(nameof(cache));
     protected ITextLocalizer Localizer { get; } = localizer ?? throw new ArgumentNullException(nameof(localizer));
 
-    [HttpGet]
+    [HttpGet, AllowDuringAccountSetup]
     public ActionResult Login(int? denied, string activated, string returnUrl)
     {
         if (denied == 1)
@@ -23,7 +23,7 @@ public partial class AccountPage(ITwoLevelCache cache, ITextLocalizer localizer)
         return View(MVC.Views.Membership.Account.Login.LoginPage);
     }
 
-    [HttpGet]
+    [HttpGet, AllowDuringAccountSetup]
     public ActionResult AccessDenied(string returnURL)
     {
         ViewData["HideLeftNavigation"] = !User.IsLoggedIn();
@@ -31,7 +31,7 @@ public partial class AccountPage(ITwoLevelCache cache, ITextLocalizer localizer)
         return View(MVC.Views.Errors.AccessDenied, (object)returnURL);
     }
 
-    [HttpPost, JsonRequest, RequestSizeLimit(64 * 1024)]
+    [HttpPost, JsonRequest, AllowDuringAccountSetup, RequestSizeLimit(64 * 1024)]
     public Result<ServiceResponse> Login(LoginRequest request,
         [FromServices] IUserPasswordValidator passwordValidator,
         [FromServices] IUserClaimCreator userClaimCreator)
@@ -71,11 +71,13 @@ public partial class AccountPage(ITwoLevelCache cache, ITextLocalizer localizer)
         return View(MVC.Views.Errors.ValidationError, new ValidationError(message));
     }
 
+    [AllowDuringAccountSetup]
     public string KeepAlive()
     {
         return "OK";
     }
 
+    [AllowDuringAccountSetup]
     public ActionResult Signout()
     {
         HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);

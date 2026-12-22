@@ -48,7 +48,7 @@
   "Emails.ResetPassword.Intro": "Nous avons reçu une demande de changement du mot de passe de votre compte sur {0}. Utilisez le bouton ci-dessous pour en définir un nouveau.",
   "Emails.ResetPassword.IntroNoSite": "Nous avons reçu une demande de changement du mot de passe de votre compte. Utilisez le bouton ci-dessous pour en définir un nouveau.",
   "Forms.Membership.AccountSetup.PasswordChangeRequired": "Changez votre mot de passe pour continuer.",
-  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "Votre mot de passe a été défini par un administrateur. Choisissez-en un nouveau pour continuer vers l’application.",
+  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "Vous avez utilisé le mot de passe qui vous a été fourni pour vous connecter. Choisissez votre propre mot de passe pour accéder à l’application.",
   "Forms.Membership.AccountSetup.PasswordChangeRequiredTitle": "Changez votre mot de passe",
   "Forms.Membership.ChangePassword.ConfirmPassword": "Confirmer le mot de passe",
   "Forms.Membership.ChangePassword.FormTitle": "Changer le mot de passe",

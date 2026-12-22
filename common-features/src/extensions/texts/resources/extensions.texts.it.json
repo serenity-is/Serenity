@@ -48,7 +48,7 @@
   "Emails.ResetPassword.Intro": "Abbiamo ricevuto una richiesta di modifica della password del tuo account su {0}. Usa il pulsante qui sotto per impostarne una nuova.",
   "Emails.ResetPassword.IntroNoSite": "Abbiamo ricevuto una richiesta di modifica della password del tuo account. Usa il pulsante qui sotto per impostarne una nuova.",
   "Forms.Membership.AccountSetup.PasswordChangeRequired": "Cambia la password per continuare.",
-  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "La tua password è stata impostata da un amministratore. Scegline una nuova per continuare verso l’applicazione.",
+  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "Hai effettuato l’accesso con una password che ti è stata fornita. Scegli una password personale per accedere all’applicazione.",
   "Forms.Membership.AccountSetup.PasswordChangeRequiredTitle": "Cambia la password",
   "Forms.Membership.ChangePassword.ConfirmPassword": "Conferma password",
   "Forms.Membership.ChangePassword.FormTitle": "Cambia password",

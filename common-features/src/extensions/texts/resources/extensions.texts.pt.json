@@ -48,7 +48,7 @@
   "Emails.ResetPassword.Intro": "Recebemos um pedido para alterar a palavra-passe da sua conta em {0}. Use o botão abaixo para definir uma nova.",
   "Emails.ResetPassword.IntroNoSite": "Recebemos um pedido para alterar a palavra-passe da sua conta. Use o botão abaixo para definir uma nova.",
   "Forms.Membership.AccountSetup.PasswordChangeRequired": "Altere a sua palavra-passe para continuar.",
-  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "A sua palavra-passe foi definida por um administrador. Escolha uma nova para continuar para a aplicação.",
+  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "Iniciou sessão com uma palavra-passe que lhe foi fornecida. Escolha a sua própria palavra-passe para aceder à aplicação.",
   "Forms.Membership.AccountSetup.PasswordChangeRequiredTitle": "Altere a sua palavra-passe",
   "Forms.Membership.ChangePassword.ConfirmPassword": "Confirmar palavra-passe",
   "Forms.Membership.ChangePassword.FormTitle": "Alterar palavra-passe",

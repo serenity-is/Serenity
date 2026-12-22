@@ -49,7 +49,7 @@
   "Emails.ResetPassword.Intro": "We received a request to change the password of your account on {0}. Use the button below to set a new one.",
   "Emails.ResetPassword.IntroNoSite": "We received a request to change the password of your account. Use the button below to set a new one.",
   "Forms.Membership.AccountSetup.PasswordChangeRequired": "Change your password to continue.",
-  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "Your password was set by an administrator. Choose a new one to continue to the application.",
+  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "You signed in with a password that was given to you. Choose your own to continue to the application.",
   "Forms.Membership.AccountSetup.PasswordChangeRequiredTitle": "Change your password",
   "Forms.Membership.ChangePassword.ConfirmPassword": "Confirm Password",
   "Forms.Membership.ChangePassword.FormTitle": "Change Password",

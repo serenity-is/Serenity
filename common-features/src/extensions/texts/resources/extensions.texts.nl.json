@@ -48,7 +48,7 @@
   "Emails.ResetPassword.Intro": "We hebben een verzoek ontvangen om het wachtwoord van je account op {0} te wijzigen. Gebruik de knop hieronder om een nieuw wachtwoord in te stellen.",
   "Emails.ResetPassword.IntroNoSite": "We hebben een verzoek ontvangen om het wachtwoord van je account te wijzigen. Gebruik de knop hieronder om een nieuw wachtwoord in te stellen.",
   "Forms.Membership.AccountSetup.PasswordChangeRequired": "Wijzig je wachtwoord om door te gaan.",
-  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "Je wachtwoord is door een beheerder ingesteld. Kies een nieuw wachtwoord om door te gaan naar de toepassing.",
+  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "U hebt zich aangemeld met een wachtwoord dat u hebt gekregen. Kies uw eigen wachtwoord om door te gaan naar de toepassing.",
   "Forms.Membership.AccountSetup.PasswordChangeRequiredTitle": "Wijzig je wachtwoord",
   "Forms.Membership.ChangePassword.ConfirmPassword": "Wachtwoord bevestigen",
   "Forms.Membership.ChangePassword.FormTitle": "Wachtwoord wijzigen",

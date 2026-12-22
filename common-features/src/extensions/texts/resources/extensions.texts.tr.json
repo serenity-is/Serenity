@@ -48,7 +48,7 @@
   "Emails.ResetPassword.Intro": "{0} üzerindeki hesabınızın şifresini değiştirme isteği aldık. Yeni bir şifre belirlemek için aşağıdaki düğmeyi kullanın.",
   "Emails.ResetPassword.IntroNoSite": "Hesabınızın şifresini değiştirme isteği aldık. Yeni bir şifre belirlemek için aşağıdaki düğmeyi kullanın.",
   "Forms.Membership.AccountSetup.PasswordChangeRequired": "Devam etmek için şifrenizi değiştirin.",
-  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "Şifreniz bir yönetici tarafından belirlendi. Uygulamaya devam etmek için yeni bir şifre seçin.",
+  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "Size verilen şifreyle oturum açtınız. Uygulamaya devam etmek için kendi şifrenizi belirleyin.",
   "Forms.Membership.AccountSetup.PasswordChangeRequiredTitle": "Şifrenizi değiştirin",
   "Forms.Membership.ChangePassword.ConfirmPassword": "Şifreyi Onayla",
   "Forms.Membership.ChangePassword.FormTitle": "Şifre Değiştir",

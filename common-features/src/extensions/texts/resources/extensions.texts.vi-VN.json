@@ -48,7 +48,7 @@
   "Emails.ResetPassword.Intro": "Chúng tôi nhận được yêu cầu đổi mật khẩu tài khoản của bạn trên {0}. Hãy dùng nút bên dưới để đặt mật khẩu mới.",
   "Emails.ResetPassword.IntroNoSite": "Chúng tôi nhận được yêu cầu đổi mật khẩu tài khoản của bạn. Hãy dùng nút bên dưới để đặt mật khẩu mới.",
   "Forms.Membership.AccountSetup.PasswordChangeRequired": "Đổi mật khẩu để tiếp tục.",
-  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "Mật khẩu của bạn do quản trị viên đặt. Hãy chọn mật khẩu mới để tiếp tục vào ứng dụng.",
+  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "Bạn đã đăng nhập bằng mật khẩu được cấp. Hãy tự chọn mật khẩu để tiếp tục vào ứng dụng.",
   "Forms.Membership.AccountSetup.PasswordChangeRequiredTitle": "Đổi mật khẩu",
   "Forms.Membership.ChangePassword.ConfirmPassword": "Xác nhận mật khẩu",
   "Forms.Membership.ChangePassword.FormTitle": "Thay đổi mật khẩu",

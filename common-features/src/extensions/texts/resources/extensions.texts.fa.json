@@ -48,7 +48,7 @@
   "Emails.ResetPassword.Intro": "درخواستی برای تغییر گذرواژه حساب شما در {0} دریافت کردیم. برای تعیین گذرواژه جدید از دکمه زیر استفاده کنید.",
   "Emails.ResetPassword.IntroNoSite": "درخواستی برای تغییر گذرواژه حساب شما دریافت کردیم. برای تعیین گذرواژه جدید از دکمه زیر استفاده کنید.",
   "Forms.Membership.AccountSetup.PasswordChangeRequired": "برای ادامه گذرواژه خود را تغییر دهید.",
-  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "گذرواژه شما توسط یک مدیر تعیین شده است. برای ادامه به برنامه گذرواژه جدیدی انتخاب کنید.",
+  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "با رمز عبوری که در اختیارتان قرار گرفته بود وارد شدید. برای ورود به برنامه، رمز عبور دلخواه خود را انتخاب کنید.",
   "Forms.Membership.AccountSetup.PasswordChangeRequiredTitle": "گذرواژه خود را تغییر دهید",
   "Forms.Membership.ChangePassword.ConfirmPassword": "تأیید رمز عبور",
   "Forms.Membership.ChangePassword.FormTitle": "تغییر رمز عبور",

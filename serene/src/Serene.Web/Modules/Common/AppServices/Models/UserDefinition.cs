@@ -1,7 +1,7 @@
 namespace Serene;
 
 [Serializable]
-public class UserDefinition : IUserDefinition, IHasPassword
+public class UserDefinition : IUserDefinition, IHasPassword, IHasPasswordChangeRequired
 {
     public string Id { get { return UserId.ToInvariant(); } }
     public string DisplayName { get => field ?? Username; set; }
@@ -16,4 +16,5 @@ public class UserDefinition : IUserDefinition, IHasPassword
     public DateTime? UpdateDate { get; set; }
     public DateTime? LastDirectoryUpdate { get; set; }
     public bool HasPassword => PasswordSalt != "unassigned";
+    public bool PasswordChangeRequired { get; set; }
 }

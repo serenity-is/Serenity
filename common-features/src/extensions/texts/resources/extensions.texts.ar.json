@@ -48,7 +48,7 @@
   "Emails.ResetPassword.Intro": "تلقّينا طلبًا لتغيير كلمة مرور حسابك على {0}. استخدم الزر أدناه لتعيين كلمة مرور جديدة.",
   "Emails.ResetPassword.IntroNoSite": "تلقّينا طلبًا لتغيير كلمة مرور حسابك. استخدم الزر أدناه لتعيين كلمة مرور جديدة.",
   "Forms.Membership.AccountSetup.PasswordChangeRequired": "غيّر كلمة المرور للمتابعة.",
-  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "تم تعيين كلمة المرور الخاصة بك بواسطة مسؤول. اختر كلمة مرور جديدة للمتابعة إلى التطبيق.",
+  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "سجّلت الدخول باستخدام كلمة مرور أُعطيت لك. حدّد كلمة مرور خاصة بك للمتابعة إلى التطبيق.",
   "Forms.Membership.AccountSetup.PasswordChangeRequiredTitle": "غيّر كلمة المرور",
   "Forms.Membership.ChangePassword.ConfirmPassword": "تأكيد كلمة المرور",
   "Forms.Membership.ChangePassword.FormTitle": "تغيير كلمة المرور",

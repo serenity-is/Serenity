@@ -48,7 +48,7 @@
   "Emails.ResetPassword.Intro": "{0} のアカウントのパスワード変更リクエストを受け付けました。以下のボタンから新しいパスワードを設定してください。",
   "Emails.ResetPassword.IntroNoSite": "アカウントのパスワード変更リクエストを受け付けました。以下のボタンから新しいパスワードを設定してください。",
   "Forms.Membership.AccountSetup.PasswordChangeRequired": "続行するにはパスワードを変更してください。",
-  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "パスワードは管理者によって設定されました。アプリケーションに進むには新しいパスワードを選んでください。",
+  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "配布されたパスワードでサインインしました。アプリケーションに進むには、ご自身でパスワードを設定してください。",
   "Forms.Membership.AccountSetup.PasswordChangeRequiredTitle": "パスワードを変更",
   "Forms.Membership.ChangePassword.ConfirmPassword": "パスワードを確認する",
   "Forms.Membership.ChangePassword.FormTitle": "パスワードの変更",

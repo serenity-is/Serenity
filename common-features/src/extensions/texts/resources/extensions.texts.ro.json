@@ -48,7 +48,7 @@
   "Emails.ResetPassword.Intro": "Am primit o solicitare de schimbare a parolei contului dumneavoastră pe {0}. Folosiți butonul de mai jos pentru a seta una nouă.",
   "Emails.ResetPassword.IntroNoSite": "Am primit o solicitare de schimbare a parolei contului dumneavoastră. Folosiți butonul de mai jos pentru a seta una nouă.",
   "Forms.Membership.AccountSetup.PasswordChangeRequired": "Schimbați parola pentru a continua.",
-  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "Parola dumneavoastră a fost setată de un administrator. Alegeți una nouă pentru a continua în aplicație.",
+  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "V-ați autentificat cu o parolă care v-a fost furnizată. Alegeți o parolă proprie pentru a accesa aplicația.",
   "Forms.Membership.AccountSetup.PasswordChangeRequiredTitle": "Schimbați parola",
   "Forms.Membership.ChangePassword.ConfirmPassword": "Confirmați parola",
   "Forms.Membership.ChangePassword.FormTitle": "Schimbați parola",

@@ -48,7 +48,7 @@
   "Emails.ResetPassword.Intro": "我們收到一項變更您在 {0} 上帳戶密碼的請求。請使用下方按鈕設定新密碼。",
   "Emails.ResetPassword.IntroNoSite": "我們收到一項變更您帳戶密碼的請求。請使用下方按鈕設定新密碼。",
   "Forms.Membership.AccountSetup.PasswordChangeRequired": "請變更密碼以繼續。",
-  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "您的密碼由管理員設定。請選擇新密碼以繼續進入應用程式。",
+  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "您已使用收到的密碼登入。請自行設定密碼以進入應用程式。",
   "Forms.Membership.AccountSetup.PasswordChangeRequiredTitle": "變更您的密碼",
   "Forms.Membership.ChangePassword.ConfirmPassword": "確認密碼",
   "Forms.Membership.ChangePassword.FormTitle": "更改密碼",

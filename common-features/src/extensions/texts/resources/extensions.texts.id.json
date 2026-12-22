@@ -48,7 +48,7 @@
   "Emails.ResetPassword.Intro": "Kami menerima permintaan untuk mengubah kata sandi akun Anda di {0}. Gunakan tombol di bawah untuk mengatur yang baru.",
   "Emails.ResetPassword.IntroNoSite": "Kami menerima permintaan untuk mengubah kata sandi akun Anda. Gunakan tombol di bawah untuk mengatur yang baru.",
   "Forms.Membership.AccountSetup.PasswordChangeRequired": "Ubah kata sandi Anda untuk melanjutkan.",
-  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "Kata sandi Anda diatur oleh administrator. Pilih yang baru untuk melanjutkan ke aplikasi.",
+  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "Anda masuk dengan kata sandi yang diberikan kepada Anda. Pilih kata sandi sendiri untuk melanjutkan ke aplikasi.",
   "Forms.Membership.AccountSetup.PasswordChangeRequiredTitle": "Ubah kata sandi Anda",
   "Forms.Membership.ChangePassword.ConfirmPassword": "Konfirmasi Kata Sandi",
   "Forms.Membership.ChangePassword.FormTitle": "Ganti Kata Sandi",

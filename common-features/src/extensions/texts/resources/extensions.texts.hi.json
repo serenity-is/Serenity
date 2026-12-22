@@ -48,7 +48,7 @@
   "Emails.ResetPassword.Intro": "हमें {0} पर आपके खाते का पासवर्ड बदलने का अनुरोध मिला। नया पासवर्ड सेट करने के लिए नीचे दिया बटन उपयोग करें।",
   "Emails.ResetPassword.IntroNoSite": "हमें आपके खाते का पासवर्ड बदलने का अनुरोध मिला। नया पासवर्ड सेट करने के लिए नीचे दिया बटन उपयोग करें।",
   "Forms.Membership.AccountSetup.PasswordChangeRequired": "जारी रखने के लिए अपना पासवर्ड बदलें।",
-  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "आपका पासवर्ड किसी एडमिन ने सेट किया है। एप्लिकेशन पर जाने के लिए नया पासवर्ड चुनें।",
+  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "आपने दिए गए पासवर्ड से साइन इन किया है। एप्लिकेशन में आगे बढ़ने के लिए अपनी पसंद का पासवर्ड चुनें।",
   "Forms.Membership.AccountSetup.PasswordChangeRequiredTitle": "अपना पासवर्ड बदलें",
   "Forms.Membership.ChangePassword.ConfirmPassword": "पासवर्ड की पुष्टि करें",
   "Forms.Membership.ChangePassword.FormTitle": "पासवर्ड बदलें",

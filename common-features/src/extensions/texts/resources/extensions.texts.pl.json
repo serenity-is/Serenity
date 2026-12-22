@@ -48,7 +48,7 @@
   "Emails.ResetPassword.Intro": "Otrzymaliśmy prośbę o zmianę hasła do konta w serwisie {0}. Aby ustawić nowe hasło, proszę użyć poniższego przycisku.",
   "Emails.ResetPassword.IntroNoSite": "Otrzymaliśmy prośbę o zmianę hasła do konta. Aby ustawić nowe hasło, proszę użyć poniższego przycisku.",
   "Forms.Membership.AccountSetup.PasswordChangeRequired": "Aby kontynuować, należy zmienić hasło.",
-  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "Hasło zostało ustawione przez administratora. Aby przejść do aplikacji, należy wybrać nowe hasło.",
+  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "Do logowania użyto otrzymanego hasła. Aby przejść do aplikacji, należy wybrać własne hasło.",
   "Forms.Membership.AccountSetup.PasswordChangeRequiredTitle": "Zmiana hasła",
   "Forms.Membership.ChangePassword.ConfirmPassword": "Potwierdź hasło",
   "Forms.Membership.ChangePassword.FormTitle": "Zmień hasło",

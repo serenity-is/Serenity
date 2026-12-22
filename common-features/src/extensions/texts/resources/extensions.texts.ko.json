@@ -48,7 +48,7 @@
   "Emails.ResetPassword.Intro": "{0}의 계정 비밀번호 변경 요청을 받았습니다. 아래 버튼으로 새 비밀번호를 설정하세요.",
   "Emails.ResetPassword.IntroNoSite": "계정 비밀번호 변경 요청을 받았습니다. 아래 버튼으로 새 비밀번호를 설정하세요.",
   "Forms.Membership.AccountSetup.PasswordChangeRequired": "계속하려면 비밀번호를 변경하세요.",
-  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "비밀번호가 관리자에 의해 설정되었습니다. 응용 프로그램으로 계속하려면 새 비밀번호를 선택하세요.",
+  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "제공받은 비밀번호로 로그인했습니다. 애플리케이션으로 이동하려면 비밀번호를 직접 설정하세요.",
   "Forms.Membership.AccountSetup.PasswordChangeRequiredTitle": "비밀번호 변경",
   "Forms.Membership.ChangePassword.ConfirmPassword": "비밀번호 확인",
   "Forms.Membership.ChangePassword.FormTitle": "비밀번호 변경",

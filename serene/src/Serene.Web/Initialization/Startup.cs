@@ -99,6 +99,8 @@ public partial class Startup
             .AddCssAndScriptBundling();
         services.AddEmailSender();
         services.AddElevationHandler();
+        // keeps a user who must change the password, e.g. an admin with the default one, to the page that does it
+        services.AddAccountSetup();
         services.AddHttpContextItemsAccessor();
         services.AddLocalTextInitializer();
         services.AddPasswordStrengthValidator();
@@ -151,6 +153,7 @@ public partial class Startup
         });
 
         app.ApplicationServices.GetRequiredService<IDataMigrations>().Initialize();
+        AppServices.DefaultPassword.WarnIfInUse(app.ApplicationServices);
     }
 
     public static void RegisterDataProviders()

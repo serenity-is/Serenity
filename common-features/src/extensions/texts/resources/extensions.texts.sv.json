@@ -48,7 +48,7 @@
   "Emails.ResetPassword.Intro": "Vi har fått en begäran om att ändra lösenordet för ditt konto på {0}. Använd knappen nedan för att ange ett nytt.",
   "Emails.ResetPassword.IntroNoSite": "Vi har fått en begäran om att ändra lösenordet för ditt konto. Använd knappen nedan för att ange ett nytt.",
   "Forms.Membership.AccountSetup.PasswordChangeRequired": "Byt lösenord för att fortsätta.",
-  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "Ditt lösenord angavs av en administratör. Välj ett nytt för att fortsätta till programmet.",
+  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "Du loggade in med ett lösenord som du fick. Välj ett eget lösenord för att gå vidare till programmet.",
   "Forms.Membership.AccountSetup.PasswordChangeRequiredTitle": "Byt lösenord",
   "Forms.Membership.ChangePassword.ConfirmPassword": "Bekräfta lösenord",
   "Forms.Membership.ChangePassword.FormTitle": "Byta lösenord",

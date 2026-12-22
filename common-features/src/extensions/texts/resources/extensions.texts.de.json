@@ -48,7 +48,7 @@
   "Emails.ResetPassword.Intro": "Wir haben eine Anfrage erhalten, das Kennwort Ihres Kontos auf {0} zu ändern. Verwenden Sie die Schaltfläche unten, um ein neues festzulegen.",
   "Emails.ResetPassword.IntroNoSite": "Wir haben eine Anfrage erhalten, das Kennwort Ihres Kontos zu ändern. Verwenden Sie die Schaltfläche unten, um ein neues festzulegen.",
   "Forms.Membership.AccountSetup.PasswordChangeRequired": "Ändern Sie Ihr Kennwort, um fortzufahren.",
-  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "Ihr Kennwort wurde von einer Administration gesetzt. Wählen Sie ein neues, um mit der Anwendung fortzufahren.",
+  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "Sie haben sich mit einem vorgegebenen Passwort angemeldet. Wählen Sie ein eigenes Passwort, um zur Anwendung zu gelangen.",
   "Forms.Membership.AccountSetup.PasswordChangeRequiredTitle": "Kennwort ändern",
   "Forms.Membership.ChangePassword.ConfirmPassword": "Passwort bestätigen",
   "Forms.Membership.ChangePassword.FormTitle": "Passwort ändern",

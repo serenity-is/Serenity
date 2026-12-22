@@ -48,7 +48,7 @@
   "Emails.ResetPassword.Intro": "Obdrželi jsme žádost o změnu hesla k vašemu účtu na {0}. Pomocí tlačítka níže nastavte nové.",
   "Emails.ResetPassword.IntroNoSite": "Obdrželi jsme žádost o změnu hesla k vašemu účtu. Pomocí tlačítka níže nastavte nové.",
   "Forms.Membership.AccountSetup.PasswordChangeRequired": "Pro pokračování změňte heslo.",
-  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "Vaše heslo nastavil správce. Pro pokračování do aplikace si zvolte nové.",
+  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "K přihlášení jste použili přidělené heslo. Pro vstup do aplikace si zvolte vlastní heslo.",
   "Forms.Membership.AccountSetup.PasswordChangeRequiredTitle": "Změňte heslo",
   "Forms.Membership.ChangePassword.ConfirmPassword": "Potvrzení hesla",
   "Forms.Membership.ChangePassword.FormTitle": "Změnit heslo",

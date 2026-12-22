@@ -160,7 +160,7 @@ public static partial class TextKeys
             {
                 /// <summary>Change your password to continue.</summary>
                 public const string PasswordChangeRequired = "Forms.Membership.AccountSetup.PasswordChangeRequired";
-                /// <summary>Your password was set by an administrator. Choose a new one to continue to the application.</summary>
+                /// <summary>You signed in with a password that was given to you. Choose your own to continue to the application.</summary>
                 public const string PasswordChangeRequiredHint = "Forms.Membership.AccountSetup.PasswordChangeRequiredHint";
                 /// <summary>Change your password</summary>
                 public const string PasswordChangeRequiredTitle = "Forms.Membership.AccountSetup.PasswordChangeRequiredTitle";

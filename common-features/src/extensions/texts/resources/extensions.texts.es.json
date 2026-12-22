@@ -48,7 +48,7 @@
   "Emails.ResetPassword.Intro": "Recibimos una solicitud para cambiar la contraseña de su cuenta en {0}. Use el botón de abajo para establecer una nueva.",
   "Emails.ResetPassword.IntroNoSite": "Recibimos una solicitud para cambiar la contraseña de su cuenta. Use el botón de abajo para establecer una nueva.",
   "Forms.Membership.AccountSetup.PasswordChangeRequired": "Cambie su contraseña para continuar.",
-  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "Un administrador estableció su contraseña. Elija una nueva para continuar a la aplicación.",
+  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "Ha iniciado sesión con una contraseña que se le proporcionó. Elija su propia contraseña para acceder a la aplicación.",
   "Forms.Membership.AccountSetup.PasswordChangeRequiredTitle": "Cambie su contraseña",
   "Forms.Membership.ChangePassword.ConfirmPassword": "Confirmar contraseña",
   "Forms.Membership.ChangePassword.FormTitle": "Cambiar contraseña",

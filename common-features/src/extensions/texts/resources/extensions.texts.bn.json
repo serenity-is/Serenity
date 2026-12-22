@@ -48,7 +48,7 @@
   "Emails.ResetPassword.Intro": "{0}-এ আপনার অ্যাকাউন্টের পাসওয়ার্ড পরিবর্তনের অনুরোধ পেয়েছি। নতুন পাসওয়ার্ড নির্ধারণে নিচের বোতাম ব্যবহার করুন।",
   "Emails.ResetPassword.IntroNoSite": "আপনার অ্যাকাউন্টের পাসওয়ার্ড পরিবর্তনের অনুরোধ পেয়েছি। নতুন পাসওয়ার্ড নির্ধারণে নিচের বোতাম ব্যবহার করুন।",
   "Forms.Membership.AccountSetup.PasswordChangeRequired": "চালিয়ে যেতে আপনার পাসওয়ার্ড পরিবর্তন করুন।",
-  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "আপনার পাসওয়ার্ড একজন অ্যাডমিন নির্ধারণ করেছেন। অ্যাপ্লিকেশনে যেতে নতুন একটি বেছে নিন।",
+  "Forms.Membership.AccountSetup.PasswordChangeRequiredHint": "আপনাকে দেওয়া পাসওয়ার্ড দিয়ে আপনি সাইন ইন করেছেন। অ্যাপ্লিকেশনে যেতে নিজের পছন্দের পাসওয়ার্ড বেছে নিন।",
   "Forms.Membership.AccountSetup.PasswordChangeRequiredTitle": "আপনার পাসওয়ার্ড পরিবর্তন করুন",
   "Forms.Membership.ChangePassword.ConfirmPassword": "পাসওয়ার্ড নিশ্চিত করুন",
   "Forms.Membership.ChangePassword.FormTitle": "পাসওয়ার্ড পরিবর্তন করুন",
