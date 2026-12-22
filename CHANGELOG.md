@@ -87,6 +87,7 @@
 - Fixed the grids that are as high as their rows (`autoHeight`), e.g. the lists on a phone, which kept their height when they had fewer rows, e.g. after a search, and left an empty space under them (SleekGrid).
 - Fixed the check box that is alone in a grid cell, e.g. of a boolean column, which was a bit to the left of the middle, as it kept the gap before a text (Extensions, Pro.Extensions).
 - Fixed the partly checked check boxes, which had the blue of Bootstrap instead of the primary color of the theme, and the place of a dragged grid column, which had no background, in the common theme (Extensions).
+- Fixed the *Run now* button of the Background Jobs page, whose edge was cut off on laptop screens, and by much more in languages with longer texts, e.g. German. The column is now as wide as its buttons (Pro.Extensions).
 
 ## 10.18.0 (2026-12-20)
 
