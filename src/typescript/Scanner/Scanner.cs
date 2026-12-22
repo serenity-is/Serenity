@@ -564,7 +564,7 @@ public partial class Scanner
                     sb.Append('\0');
                     return;
                 }
-                goto label_characterCodes_8_9;
+                goto case CharacterCodes._3;
 
             // '\01', '\011'
             // falls through
@@ -576,7 +576,7 @@ public partial class Scanner
                 {
                     pos++;
                 }
-                goto label_characterCodes_8_9;
+                goto case CharacterCodes._7;
 
             // '\17', '\177'
             // falls through
@@ -591,7 +591,7 @@ public partial class Scanner
                 }
                 // '\47'
                 tokenFlags |= TokenFlags.ContainsInvalidEscape;
-                if (flags.HasFlag(EscapeSequenceScanningFlags.ReportInvalidEscapeErrors))
+                if ((flags & EscapeSequenceScanningFlags.ReportInvalidEscapeErrors) != 0)
                 {
                     var code = Convert.ToUInt32(text[(start + 1)..pos], 8);
                     if (flags.HasFlag(EscapeSequenceScanningFlags.RegularExpression) &&
@@ -614,10 +614,9 @@ public partial class Scanner
 
             case CharacterCodes._8:
             case CharacterCodes._9:
-            label_characterCodes_8_9:
                 // the invalid '\8' and '\9'
                 tokenFlags |= TokenFlags.ContainsInvalidEscape;
-                if (flags.HasFlag(EscapeSequenceScanningFlags.ReportInvalidEscapeErrors))
+                if ((flags & EscapeSequenceScanningFlags.ReportInvalidEscapeErrors) != 0)
                 {
                     if (flags.HasFlag(EscapeSequenceScanningFlags.RegularExpression) &&
                         !flags.HasFlag(EscapeSequenceScanningFlags.AtomEscape))
@@ -671,11 +670,11 @@ public partial class Scanner
                 {
                     // '\u{DDDDDD}'
                     pos -= 2;
-                    var result = ScanExtendedUnicodeEscape(flags.HasFlag(EscapeSequenceScanningFlags.ReportInvalidEscapeErrors));
-                    if (!flags.HasFlag(EscapeSequenceScanningFlags.AllowExtendedUnicodeEscape))
+                    var result = ScanExtendedUnicodeEscape((flags & EscapeSequenceScanningFlags.ReportInvalidEscapeErrors) != 0);
+                    if ((flags & EscapeSequenceScanningFlags.AllowExtendedUnicodeEscape) == 0)
                     {
                         tokenFlags |= TokenFlags.ContainsInvalidEscape;
-                        if (flags.HasFlag(EscapeSequenceScanningFlags.ReportInvalidEscapeErrors))
+                        if ((flags & EscapeSequenceScanningFlags.ReportInvalidEscapeErrors) != 0)
                         {
                             Error(Diagnostics.Unicode_escape_sequences_are_only_available_when_the_Unicode_u_flag_or_the_Unicode_Sets_v_flag_is_set, start, pos - start);
                         }
@@ -689,7 +688,7 @@ public partial class Scanner
                     if (!(pos < end && IsHexDigit(text[pos])))
                     {
                         tokenFlags |= TokenFlags.ContainsInvalidEscape;
-                        if (flags.HasFlag(EscapeSequenceScanningFlags.ReportInvalidEscapeErrors))
+                        if ((flags & EscapeSequenceScanningFlags.ReportInvalidEscapeErrors) != 0)
                         {
                             Error(Diagnostics.Hexadecimal_digit_expected);
                         }
@@ -737,7 +736,7 @@ public partial class Scanner
                     if (!(pos < end && IsHexDigit(text[pos])))
                     {
                         tokenFlags |= TokenFlags.ContainsInvalidEscape;
-                        if (flags.HasFlag(EscapeSequenceScanningFlags.ReportInvalidEscapeErrors))
+                        if ((flags & EscapeSequenceScanningFlags.ReportInvalidEscapeErrors) != 0)
                         {
                             Error(Diagnostics.Hexadecimal_digit_expected);
                         }
@@ -1779,14 +1778,9 @@ public partial class Scanner
      * Returns the char code for the character at the given position within `text`. If
      * `pos` is outside the bounds set for `text`, `CharacterCodes.EOF` is returned instead.
      */
-    char CharCodeChecked(int pos)
+    int CharCodeChecked(int pos)
     {
-        if (pos >= 0 && pos < end)
-            return text[pos];
-        unchecked
-        {
-            return (char)(short)-1;
-        }
+        return pos >= 0 && pos < end ? text[pos] : CharacterCodes.EOF;
     }
 
     public SyntaxKind ReScanSlashToken(bool reportErrors)
@@ -1977,7 +1971,7 @@ public partial class Scanner
         /** Grammar parameter */
         var unicodeSetsMode = regExpFlags.HasFlag(RegularExpressionFlags.UnicodeSets);
         /** Grammar parameter */
-        var anyUnicodeMode = regExpFlags.HasFlag(RegularExpressionFlags.AnyUnicodeMode);
+        var anyUnicodeMode = (regExpFlags & RegularExpressionFlags.AnyUnicodeMode) != 0;
 
         // Regular expressions are checked more strictly when either in 'u' or 'v' mode, or
         // when not using the looser interpretation of the syntax from ECMA-262 Annex B.
@@ -2051,7 +2045,7 @@ public partial class Scanner
             {
                 var start = pos;
                 var ch = CharCodeChecked(pos);
-                switch ((int)ch)
+                switch (ch)
                 {
                     case CharacterCodes.EOF:
                         return;
@@ -2062,7 +2056,7 @@ public partial class Scanner
                         break;
                     case CharacterCodes.Backslash:
                         pos++;
-                        switch ((int)CharCodeChecked(pos))
+                        switch (CharCodeChecked(pos))
                         {
                             case CharacterCodes.b:
                             case CharacterCodes.B:
@@ -2080,7 +2074,7 @@ public partial class Scanner
                         if (CharCodeChecked(pos) == CharacterCodes.Question)
                         {
                             pos++;
-                            switch ((int)CharCodeChecked(pos))
+                            switch (CharCodeChecked(pos))
                             {
                                 case CharacterCodes.Equals:
                                 case CharacterCodes.Exclamation:
@@ -2091,7 +2085,7 @@ public partial class Scanner
                                 case CharacterCodes.LessThan:
                                     var groupNameStart = pos;
                                     pos++;
-                                    switch ((int)CharCodeChecked(pos))
+                                    switch (CharCodeChecked(pos))
                                     {
                                         case CharacterCodes.Equals:
                                         case CharacterCodes.Exclamation:
@@ -2158,7 +2152,7 @@ public partial class Scanner
                                 }
                                 else
                                 {
-                                    Error(Diagnostics.Unexpected_0_Did_you_mean_to_escape_it_with_backslash, start, 1, ch);
+                                    Error(Diagnostics.Unexpected_0_Did_you_mean_to_escape_it_with_backslash, start, 1, (char)ch);
                                     isPreviousTermQuantifiable = true;
                                     break;
                                 }
@@ -2173,7 +2167,7 @@ public partial class Scanner
                         {
                             if (anyUnicodeModeOrNonAnnexB)
                             {
-                                Error(Diagnostics.Unexpected_0_Did_you_mean_to_escape_it_with_backslash, start, 1, ch);
+                                Error(Diagnostics.Unexpected_0_Did_you_mean_to_escape_it_with_backslash, start, 1, (char)ch);
                             }
                             isPreviousTermQuantifiable = true;
                             break;
@@ -2238,7 +2232,7 @@ public partial class Scanner
                     closeBracketBrace:
                         if (anyUnicodeModeOrNonAnnexB || ch == CharacterCodes.CloseParen)
                         {
-                            Error(Diagnostics.Unexpected_0_Did_you_mean_to_escape_it_with_backslash, pos, 1, ch);
+                            Error(Diagnostics.Unexpected_0_Did_you_mean_to_escape_it_with_backslash, pos, 1, (char)ch);
                         }
                         pos++;
                         isPreviousTermQuantifiable = true;
@@ -2274,7 +2268,7 @@ public partial class Scanner
                 {
                     Error(Diagnostics.Duplicate_regular_expression_flag, pos, size);
                 }
-                else if (flag.Value.HasFlag(RegularExpressionFlags.Modifiers))
+                else if ((flag.Value & RegularExpressionFlags.Modifiers) == 0)
                 {
                     Error(Diagnostics.This_regular_expression_flag_cannot_be_toggled_within_a_subpattern, pos, size);
                 }
@@ -2296,7 +2290,7 @@ public partial class Scanner
         void scanAtomEscape()
         {
             Debug.Assert(CharCodeUnchecked(pos - 1) == CharacterCodes.Backslash);
-            switch ((int)CharCodeChecked(pos))
+            switch (CharCodeChecked(pos))
             {
                 case CharacterCodes.k:
                     pos++;
@@ -2323,7 +2317,8 @@ public partial class Scanner
                 default:
                     // The scanEscapeSequence call in scanCharacterEscape must return non-empty strings
                     // since there must not be line breaks in a regex literal
-                    Debug.Assert(scanCharacterClassEscape() || scanDecimalEscape() || !string.IsNullOrEmpty(scanCharacterEscape(atomEscape: true)));
+                    var escapeScanned = scanCharacterClassEscape() || scanDecimalEscape() || !string.IsNullOrEmpty(scanCharacterEscape(atomEscape: true));
+                    Debug.Assert(escapeScanned);
                     break;
             }
         }
@@ -2337,7 +2332,7 @@ public partial class Scanner
             {
                 var start = pos;
                 ScanDigits();
-                (decimalEscapes ??= []).Append(new() { Pos = start, End = pos, Value = decimal.Parse(TokenValueAsString, CultureInfo.InvariantCulture) });
+                (decimalEscapes ??= []).Add(new() { Pos = start, End = pos, Value = decimal.TryParse(TokenValueAsString, NumberStyles.None, CultureInfo.InvariantCulture, out var value) ? value : decimal.MaxValue });
                 return true;
             }
             return false;
@@ -2353,7 +2348,7 @@ public partial class Scanner
         string scanCharacterEscape(bool atomEscape)
         {
             Debug.Assert(CharCodeUnchecked(pos - 1) == CharacterCodes.Backslash);
-            var ch = (int)CharCodeChecked(pos);
+            var ch = CharCodeChecked(pos);
             switch (ch)
             {
                 case CharacterCodes.EOF:
@@ -2479,7 +2474,7 @@ public partial class Scanner
                         Error(Diagnostics.A_character_class_range_must_not_be_bounded_by_another_character_class, maxStart, pos - maxStart);
                         continue;
                     }
-                    if (string.IsNullOrEmpty(minCharacter))
+                    if (string.IsNullOrEmpty(minCharacter) || string.IsNullOrEmpty(maxCharacter))
                     {
                         continue;
                     }
@@ -2521,7 +2516,7 @@ public partial class Scanner
                 isCharacterComplement = true;
             }
             var expressionMayContainStrings = false;
-            var ch = (int)CharCodeChecked(pos);
+            var ch = CharCodeChecked(pos);
             if (isClassContentExit(ch))
             {
                 return;
@@ -2539,7 +2534,7 @@ public partial class Scanner
                     operand = scanClassSetOperand();
                     break;
             }
-            switch ((int)CharCodeChecked(pos))
+            switch (CharCodeChecked(pos))
             {
                 case CharacterCodes.Minus:
                     if (CharCodeChecked(pos + 1) == CharacterCodes.Minus)
@@ -2689,7 +2684,7 @@ public partial class Scanner
                     break;
                 }
                 // Provide user-friendly diagnostic messages
-                switch ((int)ch)
+                switch (ch)
                 {
                     case CharacterCodes.Minus:
                         pos++;
@@ -2717,13 +2712,13 @@ public partial class Scanner
                             }
                             if (CharCodeChecked(pos) == CharacterCodes.Ampersand)
                             {
-                                Error(Diagnostics.Unexpected_0_Did_you_mean_to_escape_it_with_backslash, pos, 1, ch);
+                                Error(Diagnostics.Unexpected_0_Did_you_mean_to_escape_it_with_backslash, pos, 1, (char)ch);
                                 pos++;
                             }
                         }
                         else
                         {
-                            Error(Diagnostics.Unexpected_0_Did_you_mean_to_escape_it_with_backslash, pos - 1, 1, ch);
+                            Error(Diagnostics.Unexpected_0_Did_you_mean_to_escape_it_with_backslash, pos - 1, 1, (char)ch);
                         }
                         break;
                     default:
@@ -2761,7 +2756,7 @@ public partial class Scanner
         string scanClassSetOperand()
         {
             mayContainStrings = false;
-            switch ((int)CharCodeChecked(pos))
+            switch (CharCodeChecked(pos))
             {
                 case CharacterCodes.EOF:
                     return "";
@@ -2776,7 +2771,7 @@ public partial class Scanner
                     {
                         return "";
                     }
-                    else if (CharCodeChecked(pos) == CharacterCodes.Q)
+                    else if (CharCodeChecked(pos) == CharacterCodes.q)
                     {
                         pos++;
                         if (CharCodeChecked(pos) == CharacterCodes.OpenBrace)
@@ -2808,7 +2803,7 @@ public partial class Scanner
             while (true)
             {
                 var ch = CharCodeChecked(pos);
-                switch ((int)ch)
+                switch (ch)
                 {
                     case CharacterCodes.EOF:
                         return;
@@ -2849,7 +2844,7 @@ public partial class Scanner
             {
                 pos++;
                 ch = CharCodeChecked(pos);
-                switch ((int)ch)
+                switch (ch)
                 {
                     case CharacterCodes.b:
                         pos++;
@@ -2869,14 +2864,14 @@ public partial class Scanner
                     case CharacterCodes.Backtick:
                     case CharacterCodes.Tilde:
                         pos++;
-                        return ch.ToString();
+                        return ((char)ch).ToString();
                     default:
                         return scanCharacterEscape(atomEscape: false).ToString();
                 }
             }
             else if (ch == CharCodeChecked(pos + 1))
             {
-                switch ((int)ch)
+                switch (ch)
                 {
                     case CharacterCodes.Ampersand:
                     case CharacterCodes.Exclamation:
@@ -2900,7 +2895,7 @@ public partial class Scanner
                         return text[(pos - 2)..pos];
                 }
             }
-            switch ((int)ch)
+            switch (ch)
             {
                 case CharacterCodes.Slash:
                 case CharacterCodes.OpenParen:
@@ -2911,9 +2906,9 @@ public partial class Scanner
                 case CharacterCodes.CloseBrace:
                 case CharacterCodes.Minus:
                 case CharacterCodes.Bar:
-                    Error(Diagnostics.Unexpected_0_Did_you_mean_to_escape_it_with_backslash, pos, 1, ch);
+                    Error(Diagnostics.Unexpected_0_Did_you_mean_to_escape_it_with_backslash, pos, 1, (char)ch);
                     pos++;
-                    return ch.ToString();
+                    return ((char)ch).ToString();
             }
             return scanSourceCharacter();
         }
@@ -2932,14 +2927,14 @@ public partial class Scanner
             {
                 pos++;
                 var ch = CharCodeChecked(pos);
-                switch ((int)ch)
+                switch (ch)
                 {
                     case CharacterCodes.b:
                         pos++;
                         return "\b";
                     case CharacterCodes.Minus:
                         pos++;
-                        return ch.ToString();
+                        return ((char)ch).ToString();
                     default:
                         if (scanCharacterClassEscape())
                         {
@@ -2963,7 +2958,7 @@ public partial class Scanner
             var isCharacterComplement = false;
             var start = pos - 1;
             var ch = CharCodeChecked(pos);
-            switch ((int)ch)
+            switch (ch)
             {
                 case CharacterCodes.d:
                 case CharacterCodes.D:
@@ -3060,7 +3055,7 @@ public partial class Scanner
                     }
                     else if (anyUnicodeModeOrNonAnnexB)
                     {
-                        Error(Diagnostics._0_must_be_followed_by_a_Unicode_property_value_expression_enclosed_in_braces, pos - 2, 2, ch);
+                        Error(Diagnostics._0_must_be_followed_by_a_Unicode_property_value_expression_enclosed_in_braces, pos - 2, 2, (char)ch);
                     }
                     else
                     {
@@ -3082,7 +3077,7 @@ public partial class Scanner
                 {
                     break;
                 }
-                value += ch;
+                value += (char)ch;
                 pos++;
             }
             return value;
@@ -3111,7 +3106,7 @@ public partial class Scanner
 
         groupNameReferences?.ForEach(reference =>
         {
-            if (!groupSpecifiers?.Contains(reference.Name!) != true)
+            if (groupSpecifiers?.Contains(reference.Name!) != true)
             {
                 Error(Diagnostics.There_is_no_capturing_group_named_0_in_this_regular_expression, reference.Pos, Math.Max(0, reference.End - reference.Pos), reference.Name);
                 if (groupSpecifiers != null)

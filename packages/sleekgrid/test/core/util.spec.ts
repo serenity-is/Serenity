@@ -424,6 +424,35 @@ describe("basicDOMSanitizer", () => {
         expect(basicDOMSanitizer(safe)).toBe(safe);
     });
 
+    it("should remove SVG animations, which can change an attribute after it is checked", () => {
+        for (const tag of ["animate", "animateTransform", "animateMotion", "set"]) {
+            const dirty = `<svg><a href="#x"><${tag} attributeName="href" to="https://example.com"></${tag}><text>Link</text></a></svg>`;
+            expect(basicDOMSanitizer(dirty)).toBe('<svg><a href="#x"><text>Link</text></a></svg>');
+        }
+    });
+
+    it("should remove elements that change the page around them", () => {
+        for (const tag of ['<base href="https://example.com/">', '<meta http-equiv="refresh" content="0">', '<link rel="stylesheet" href="/x.css">', '<title>Other</title>']) {
+            expect(basicDOMSanitizer(`<p>Before</p>${tag}<p>After</p>`)).toBe('<p>Before</p><p>After</p>');
+            // alone, or at the start, the parser puts it into the head
+            expect(basicDOMSanitizer(tag)).toBe('');
+        }
+    });
+
+    it("should remove elements whose content is not parsed the same way each time", () => {
+        for (const tag of ["noscript", "noembed", "noframes", "xmp", "template"])
+            expect(basicDOMSanitizer(`<p>Before</p><${tag}><b>x</b></${tag}><p>After</p>`)).toBe('<p>Before</p><p>After</p>');
+    });
+
+    it("should keep static SVG pictures with their tooltip", () => {
+        const safe = '<svg viewBox="0 0 16 16"><title>Edit</title><g fill="red"><path d="M0 0h16"></path></g><linearGradient id="g"></linearGradient></svg>';
+        expect(basicDOMSanitizer(safe)).toBe(safe);
+    });
+
+    it("should ignore line breaks and tabs when it looks for scripts in an attribute", () => {
+        expect(basicDOMSanitizer('<div data-x="java\tscript:x" title="Java and scripts">Content</div>')).toBe('<div title="Java and scripts">Content</div>');
+    });
+
     it("should validate URLs with improved pattern", () => {
         // Should allow safe protocols
         expect(basicDOMSanitizer('<a href="https://example.com">HTTPS</a>')).toBe('<a href="https://example.com">HTTPS</a>');

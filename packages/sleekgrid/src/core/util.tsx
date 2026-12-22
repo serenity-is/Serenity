@@ -57,8 +57,8 @@ export function escapeHtml(s: any): string {
 const maybeHtmlRegex = /<|>|&|"|'/;
 
 /**
- * Lightweight HTML sanitizer using `DOMParser`. Strips scripts, iframes, event handlers
- * and dangerous URL protocols; falls back to {@link escapeHtml} when `DOMParser` is unavailable.
+ * Lightweight HTML sanitizer using `DOMParser`. Strips scripts, iframes, SVG animations,
+ * event handlers and dangerous URL protocols; falls back to {@link escapeHtml} when `DOMParser` is unavailable.
  * Prefer the grid's injected `sanitizer` (DOMPurify when present) for production; this is a safe default.
  * @param dirtyHtml - Raw HTML string to sanitize.
  * @returns Sanitized HTML string safe to assign to `innerHTML`.
@@ -84,6 +84,11 @@ export function basicDOMSanitizer(dirtyHtml: string): string {
     // Based on Bootstrap's implementation but extended to block more dangerous protocols
     const SAFE_URL_PATTERN = /^(?!javascript:|data:|vbscript:)(?:[a-z0-9+.-]+:|[^&:/?#]*(?:[/?#]|$))/i;
 
+    // Elements that are removed with their content: the ones that run or load something, inputs, the ones that change the page
+    // around them (base, link, meta, style), SVG animations, which can set the address of a link after it is checked, and
+    // the ones whose content can be read differently when the result is parsed again
+    const UNSAFE_ELEMENT_PATTERN = /^(?:script|i?frame|frameset|object|embed|applet|form|input|button|textarea|select|style|link|base|meta|title|template|noscript|noembed|noframes|xmp|plaintext|set|animate[a-z]*)$/i;
+
     try {
         // Use DOMParser for safer HTML parsing than innerHTML
         const parser = new DOMParser();
@@ -108,8 +113,11 @@ export function basicDOMSanitizer(dirtyHtml: string): string {
         }
 
         // Remove potentially dangerous elements completely
-        const dangerousElements = targetElement.querySelectorAll('script, iframe, object, embed, form, input, button, textarea, select, style, link');
-        dangerousElements.forEach(el => el.remove());
+        targetElement.querySelectorAll('*').forEach(el => {
+            // the title of an SVG picture is only its tooltip
+            if (UNSAFE_ELEMENT_PATTERN.test(el.localName) && !(el.localName === 'title' && el.namespaceURI === 'http://www.w3.org/2000/svg'))
+                el.remove();
+        });
 
         // Remove dangerous attributes from remaining elements
         const allElements = targetElement.querySelectorAll('*');
@@ -134,8 +142,8 @@ export function basicDOMSanitizer(dirtyHtml: string): string {
                     }
                 }
 
-                // Remove any attribute containing javascript anywhere in its value
-                if (value.toLowerCase().indexOf('javascript') >= 0) {
+                // Remove any attribute containing javascript anywhere in its value. Browsers ignore tabs and line breaks in URLs
+                if (value.replace(/[\t\n\r]/g, '').toLowerCase().indexOf('javascript') >= 0) {
                     element.removeAttribute(attr.name);
                 }
             });

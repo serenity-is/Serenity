@@ -126,6 +126,7 @@
   "Validation.ListExport.UnknownFormat": "একটি তালিকা \"{0}\" হিসেবে রপ্তানি করা যায় না।",
   "Validation.MinRequiredPasswordLength": "প্রবেশ করা পাসওয়ার্ডে যথেষ্ট অক্ষর নেই (ন্যূনতম {0})!",
   "Validation.PasswordConfirmMismatch": "পাসওয়ার্ড মিলছে না!",
+  "Validation.PasswordManagedByDirectory": "আপনি আপনার প্রতিষ্ঠানের পাসওয়ার্ড দিয়ে সাইন ইন করেন, তাই এখানে সেটি পরিবর্তন করা যায় না।",
   "Validation.PasswordStrengthRequireDigit": "পাসওয়ার্ডে একটি সংখ্যা (0-9) অবশ্যই থাকতে হবে।",
   "Validation.PasswordStrengthRequireLowercase": "পাসওয়ার্ডে একটি ছোট হাতের (a-z) অক্ষর থাকতে হবে।",
   "Validation.PasswordStrengthRequireNonAlphanumeric": "পাসওয়ার্ডে একটি অ্যালফানিউমেরিক নয় এমন চিহ্ন থাকতে হবে।",

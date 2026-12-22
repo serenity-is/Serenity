@@ -107,6 +107,13 @@ public class AccountPasswordActionsPageBaseTests
         }
     }
 
+    private sealed class DirectoryPolicy : IPasswordChangePolicy
+    {
+        public const string Email = "user@directory.test";
+        public const string Message = "managed by the directory";
+        public string? GetDenial(IUserDefinition user) => user.Email == Email ? Message : null;
+    }
+
     private sealed class Ctx
     {
         public TestPage Page = null!;
@@ -153,6 +160,8 @@ public class AccountPasswordActionsPageBaseTests
             services.AddSingleton<IElevationHandler>(ctx.Elevation);
         if (passwordHash != null)
             services.AddSingleton(passwordHash);
+        services.AddSingleton<IUserRetrieveService>(ctx.UserRetrieve);
+        services.AddSingleton<IPasswordChangePolicy, DirectoryPolicy>();
         ctx.HttpContext.RequestServices = services.BuildServiceProvider();
 
         ctx.Page = new TestPage
@@ -251,6 +260,60 @@ public class AccountPasswordActionsPageBaseTests
         Assert.NotNull(result.Data);
         Assert.Null(result.Data.Error);
         Assert.NotNull(ctx.EmailSender.Message);
+    }
+
+    [Fact]
+    public void A_User_That_A_Policy_Refuses_Is_Told_Why_By_Each_Password_Page()
+    {
+        var user = CreateUser();
+        var ctx = CreateContext(new PasswordUserDefinition { Id = "1", Username = "user", Email = DirectoryPolicy.Email, HasPassword = true }, user);
+        var connections = new MockSqlConnections { OnNewByKey = _ => ctx.Connection };
+        var saved = 0;
+        ctx.Connection.InterceptManipulateRow(_ => { saved++; return 1; });
+        var token = ctx.Page.GenerateResetPasswordTokenExposed(user);
+
+        static void IsError(IActionResult result) =>
+            Assert.Equal(DirectoryPolicy.Message, Assert.IsType<ValidationError>(Assert.IsType<ViewResult>(result).Model).Message);
+        static void IsRefused(ServiceError? error)
+        {
+            Assert.Equal(PasswordChangePolicyExtensions.PasswordChangeDeniedCode, error?.Code);
+            Assert.Equal(DirectoryPolicy.Message, error?.Message);
+        }
+
+        IsError(ctx.Page.ChangePassword(ctx.UserRetrieve));
+        IsError(ctx.Page.SetPassword());
+        IsError(ctx.Page.ResetPassword(token, connections, NullTextLocalizer.Instance, Options.Create(new MembershipSettings())));
+
+        IsRefused(Assert.IsType<Result<SendResetPasswordResponse>>(ctx.Page.SendResetPassword(ctx.UserRetrieve, ctx.EmailSender,
+            ctx.SiteUrl, ctx.Cache, NullTextLocalizer.Instance)).Data.Error);
+        IsRefused(ctx.Page.ChangePassword(new ChangePasswordRequest
+        {
+            OldPassword = "old",
+            NewPassword = "Abcd1234!",
+            ConfirmPassword = "Abcd1234!"
+        }, ctx.Cache, ctx.PasswordValidator, new NullPasswordStrengthValidator(), ctx.UserRetrieve,
+            Options.Create(new MembershipSettings()), Options.Create(new EnvironmentSettings()), NullTextLocalizer.Instance).Data.Error);
+        IsRefused(ctx.Page.ResetPassword(new ResetPasswordRequest
+        {
+            Token = token,
+            NewPassword = "Abcd1234!",
+            ConfirmPassword = "Abcd1234!"
+        }, ctx.Cache, connections, NullTextLocalizer.Instance, new NullPasswordStrengthValidator(),
+            Options.Create(new EnvironmentSettings()), Options.Create(new MembershipSettings())).Data.Error);
+
+        Assert.Equal(0, ctx.PasswordValidator.Calls);
+        Assert.Null(ctx.EmailSender.Message);
+        Assert.Equal(0, saved);
+    }
+
+    [Fact]
+    public void ForgotPassword_Does_Not_Tell_Which_Users_A_Policy_Refuses()
+    {
+        var ctx = CreateContext(new PasswordUserDefinition { Id = "1", Username = "user", Email = DirectoryPolicy.Email },
+            CreateUser(), loggedIn: false);
+        var result = ctx.Page.ForgotPassword(new ForgotPasswordRequest { Email = "user@example.com" },
+            ctx.EmailSender, ctx.SiteUrl, ctx.Cache, NullTextLocalizer.Instance);
+        Assert.Null(result.Data.Error);
     }
 
     [Fact]

@@ -399,6 +399,8 @@ public static partial class TextKeys
         public const string MinRequiredPasswordLength = "Validation.MinRequiredPasswordLength";
         /// <summary>The passwords you entered don't match!</summary>
         public const string PasswordConfirmMismatch = "Validation.PasswordConfirmMismatch";
+        /// <summary>You sign in with the password of your organization, so it can't be changed here.</summary>
+        public const string PasswordManagedByDirectory = "Validation.PasswordManagedByDirectory";
         /// <summary>Password must contain a digit (0-9).</summary>
         public const string PasswordStrengthRequireDigit = "Validation.PasswordStrengthRequireDigit";
         /// <summary>The password must contain at least one lowercase letter (a–z).</summary>

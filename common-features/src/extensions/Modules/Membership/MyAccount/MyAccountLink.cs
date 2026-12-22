@@ -21,7 +21,7 @@ public class MyAccountLink
     /// <summary>What it is for, localized.</summary>
     public string? Description { get; set; }
 
-    /// <summary>The address of the page, e.g. "~/Account/ChangePassword".</summary>
+    /// <summary>The address of the page, e.g. "~/Account/ChangePassword", or null when there is nothing to manage here.</summary>
     public string? Url { get; set; }
 
     /// <summary>The state, which the badge shows, see <see cref="StateText"/>.</summary>

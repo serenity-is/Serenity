@@ -126,6 +126,7 @@
   "Validation.ListExport.UnknownFormat": "列表无法以 \"{0}\" 格式导出。",
   "Validation.MinRequiredPasswordLength": "输入的密码字符不足（最小{0}）！",
   "Validation.PasswordConfirmMismatch": "输入的密码不匹配！",
+  "Validation.PasswordManagedByDirectory": "您使用组织的密码登录，因此无法在此处更改密码。",
   "Validation.PasswordStrengthRequireDigit": "密码必须包含一个数字（0-9）。",
   "Validation.PasswordStrengthRequireLowercase": "密码必须包含一个小写字母（a-z）。",
   "Validation.PasswordStrengthRequireNonAlphanumeric": "密码必须包含一个非字母数字字符。",

@@ -126,6 +126,7 @@
   "Validation.ListExport.UnknownFormat": "リストを「{0}」としてエクスポートすることはできません。",
   "Validation.MinRequiredPasswordLength": "入力されたパスワードに十分な文字がありません（最小{0}）！",
   "Validation.PasswordConfirmMismatch": "入力されたパスワードが一致しません！",
+  "Validation.PasswordManagedByDirectory": "組織のパスワードでサインインしているため、ここではパスワードを変更できません。",
   "Validation.PasswordStrengthRequireDigit": "パスワードには数字（0-9）を含める必要があります。",
   "Validation.PasswordStrengthRequireLowercase": "パスワードには小文字（a-z）を含める必要があります。",
   "Validation.PasswordStrengthRequireNonAlphanumeric": "パスワードには非英数字文字を含める必要があります。",

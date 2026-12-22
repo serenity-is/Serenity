@@ -126,6 +126,7 @@
   "Validation.ListExport.UnknownFormat": "Seznam nelze exportovat jako „{0}“.",
   "Validation.MinRequiredPasswordLength": "Zadané heslo nemá dostatečný počet znaků (min {0})!",
   "Validation.PasswordConfirmMismatch": "Hesla nejsou stejná!",
+  "Validation.PasswordManagedByDirectory": "Přihlašujete se heslem své organizace, proto ho zde nelze změnit.",
   "Validation.PasswordStrengthRequireDigit": "Heslo musí obsahovat číslici (0-9).",
   "Validation.PasswordStrengthRequireLowercase": "Heslo musí obsahovat malé písmeno (a-z).",
   "Validation.PasswordStrengthRequireNonAlphanumeric": "Heslo musí obsahovat znak, který není alfanumerický.",

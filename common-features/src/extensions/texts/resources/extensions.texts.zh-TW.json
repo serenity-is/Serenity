@@ -126,6 +126,7 @@
   "Validation.ListExport.UnknownFormat": "清單無法以 \"{0}\" 格式匯出。",
   "Validation.MinRequiredPasswordLength": "輸入的密碼字元不足（最小{0}）！",
   "Validation.PasswordConfirmMismatch": "輸入的密碼不相符！",
+  "Validation.PasswordManagedByDirectory": "您使用組織的密碼登入，因此無法在此變更密碼。",
   "Validation.PasswordStrengthRequireDigit": "密碼必須包含數字（0-9）。",
   "Validation.PasswordStrengthRequireLowercase": "密碼必須包含至少一個小寫字母（a-z）。",
   "Validation.PasswordStrengthRequireNonAlphanumeric": "密碼必須包含至少一個非英數字元。",

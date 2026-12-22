@@ -29,6 +29,7 @@ public sealed class PasswordSignUpActivationTests : IDisposable
             .AddLogging()
             .AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider())
             .AddSingleton<IAuthenticationService>(signIns)
+            .AddSingleton<IPasswordHashService>(passwordHash)
             .BuildServiceProvider();
         db.CreateTable<UserRow.RowFields>();
         var (hash, salt) = passwordHash.Hash(Password);

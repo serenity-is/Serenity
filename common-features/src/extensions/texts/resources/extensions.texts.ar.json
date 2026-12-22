@@ -126,6 +126,7 @@
   "Validation.ListExport.UnknownFormat": "لا يمكن تصدير قائمة بصيغة \"{0}\".",
   "Validation.MinRequiredPasswordLength": "طول كلمة المرور المطلوبة الأدنى {0}!",
   "Validation.PasswordConfirmMismatch": "لا تتطابق كلمات المرور المدخلة!",
+  "Validation.PasswordManagedByDirectory": "تسجّل الدخول باستخدام كلمة مرور مؤسستك، لذا لا يمكنك تغييرها هنا.",
   "Validation.PasswordStrengthRequireDigit": "يجب أن تحتوي كلمة المرور على رقم (0-9).",
   "Validation.PasswordStrengthRequireLowercase": "يجب أن تحتوي كلمة المرور على حرف صغير (a-z).",
   "Validation.PasswordStrengthRequireNonAlphanumeric": "يجب أن تحتوي كلمة المرور على حرف غير أبجدي رقمي.",

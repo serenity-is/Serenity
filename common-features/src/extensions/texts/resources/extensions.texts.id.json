@@ -126,6 +126,7 @@
   "Validation.ListExport.UnknownFormat": "Daftar tidak dapat diekspor sebagai \"{0}\".",
   "Validation.MinRequiredPasswordLength": "Kata sandi yang dimasukkan tidak memiliki karakter yang cukup (min {0})!",
   "Validation.PasswordConfirmMismatch": "Kata sandi yang dimasukkan tidak cocok!",
+  "Validation.PasswordManagedByDirectory": "Anda masuk dengan kata sandi organisasi Anda, sehingga kata sandi tersebut tidak dapat diubah di sini.",
   "Validation.PasswordStrengthRequireDigit": "Kata sandi harus mengandung angka (0-9).",
   "Validation.PasswordStrengthRequireLowercase": "Kata sandi harus mengandung huruf kecil (a-z).",
   "Validation.PasswordStrengthRequireNonAlphanumeric": "Kata sandi harus mengandung karakter non-alfanumerik.",

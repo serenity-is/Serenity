@@ -126,6 +126,7 @@
   "Validation.ListExport.UnknownFormat": "Bir liste \"{0}\" olarak dışa aktarılamaz.",
   "Validation.MinRequiredPasswordLength": "Şifre en az {0} karakter içermelidir.",
   "Validation.PasswordConfirmMismatch": "Girilen şifreler eşleşmiyor!",
+  "Validation.PasswordManagedByDirectory": "Kurumunuzun şifresiyle oturum açtığınız için şifrenizi burada değiştiremezsiniz.",
   "Validation.PasswordStrengthRequireDigit": "Şifre en az bir rakam (0-9) içermelidir.",
   "Validation.PasswordStrengthRequireLowercase": "Şifre en az bir küçük harf (a-z) içermelidir.",
   "Validation.PasswordStrengthRequireNonAlphanumeric": "Şifre en az bir özel karakter içermelidir.",

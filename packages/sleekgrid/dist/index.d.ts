@@ -2778,8 +2778,8 @@ export declare function addCssClass(el: Element, cls: string): void;
  */
 export declare function escapeHtml(s: any): string;
 /**
- * Lightweight HTML sanitizer using `DOMParser`. Strips scripts, iframes, event handlers
- * and dangerous URL protocols; falls back to {@link escapeHtml} when `DOMParser` is unavailable.
+ * Lightweight HTML sanitizer using `DOMParser`. Strips scripts, iframes, SVG animations,
+ * event handlers and dangerous URL protocols; falls back to {@link escapeHtml} when `DOMParser` is unavailable.
  * Prefer the grid's injected `sanitizer` (DOMPurify when present) for production; this is a safe default.
  * @param dirtyHtml - Raw HTML string to sanitize.
  * @returns Sanitized HTML string safe to assign to `innerHTML`.

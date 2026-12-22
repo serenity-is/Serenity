@@ -126,6 +126,7 @@
   "Validation.ListExport.UnknownFormat": "Una lista no se puede exportar como \"{0}\".",
   "Validation.MinRequiredPasswordLength": "¡La contraseña ingresada no tiene suficientes caracteres (mín {0})!",
   "Validation.PasswordConfirmMismatch": "¡Las contraseñas ingresadas no coinciden!",
+  "Validation.PasswordManagedByDirectory": "Inicia sesión con la contraseña de su organización, por lo que no puede cambiarla aquí.",
   "Validation.PasswordStrengthRequireDigit": "La contraseña debe contener un dígito (0-9).",
   "Validation.PasswordStrengthRequireLowercase": "La contraseña debe contener una letra minúscula (a-z).",
   "Validation.PasswordStrengthRequireNonAlphanumeric": "La contraseña debe contener un carácter no alfanumérico.",

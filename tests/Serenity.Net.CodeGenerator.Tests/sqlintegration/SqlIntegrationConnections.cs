@@ -15,8 +15,10 @@ namespace Serenity.Testing;
 /// SQLINTEGRATIONTEST_HOST / _PASSWORD / _USER settings. Hosts may include a port, and SQL Server
 /// hosts may include an instance (for example .\SQLExpress:1345). Defaults use common
 /// local Docker ports: SQL Server 1433, PostgreSQL 5432, MySQL 3306, Oracle 1521, and
-/// Firebird 3050. Defaults match the compose users/databases (SQL Server sa, PostgreSQL root,
-/// MySQL root, Oracle SYSTEM, and Firebird SYSDBA), Oracle XEPDB1 service, and Firebird
+/// Firebird 3050. SQLINTEGRATIONTEST_PORT_INC is added to these default ports, for example 10000 for
+/// containers that listen on 11433, 15432 and so on; a port in a host setting is used as it is.
+/// Defaults match the compose users/databases (SQL Server sa, PostgreSQL root, MySQL root,
+/// Oracle SYSTEM, and Firebird SYSDBA), Oracle XEPDB1 service, and Firebird
 /// /var/lib/firebird/data/test.fdb database; customize with a full connection string if needed.
 /// </summary>
 internal static class SqlIntegrationConnections
@@ -39,7 +41,7 @@ internal static class SqlIntegrationConnections
 
             var host = GetEnvironment(prefix + "_HOST") ?? GetEnvironment("SQLINTEGRATIONTEST_HOST") ?? "localhost";
             var user = GetEnvironment(prefix + "_USER") ?? GetEnvironment("SQLINTEGRATIONTEST_USER");
-            connectionString = BuildConnectionString(provider, host, password!, user);
+            connectionString = BuildConnectionString(provider, host, password!, user, GetPortIncrement());
         }
 
         var dbConnection = provider switch
@@ -66,9 +68,23 @@ internal static class SqlIntegrationConnections
         command.ExecuteNonQuery();
     }
 
-    private static string BuildConnectionString(string provider, string host, string password, string? user)
+    private static int GetPortIncrement()
+    {
+        const string name = "SQLINTEGRATIONTEST_PORT_INC";
+        if (GetEnvironment(name) is not { } value)
+            return 0;
+
+        // not ignored, as the tests would then use the servers on the default ports, which may be other ones
+        return int.TryParse(value, System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out var increment) ? increment :
+            throw new InvalidOperationException($"{name} must be a number, but it is \"{value}\".");
+    }
+
+    internal static string BuildConnectionString(string provider, string host, string password, string? user, int portIncrement = 0)
     {
         var (hostName, port) = SplitHostAndPort(host);
+        // a named instance has a port of its own
+        if (port is null && portIncrement != 0 && provider == "SqlServer" && !host.Contains('\\'))
+            port = 1433 + portIncrement;
         var builder = new DbConnectionStringBuilder();
 
         switch (provider)
@@ -85,7 +101,7 @@ internal static class SqlIntegrationConnections
 
             case "Postgres":
                 builder["Host"] = hostName;
-                builder["Port"] = port ?? 5432;
+                builder["Port"] = port ?? 5432 + portIncrement;
                 builder["Database"] = "root";
                 builder["Username"] = user ?? "root";
                 builder["Password"] = password;
@@ -94,7 +110,7 @@ internal static class SqlIntegrationConnections
 
             case "MySql":
                 builder["Server"] = hostName;
-                builder["Port"] = port ?? 3306;
+                builder["Port"] = port ?? 3306 + portIncrement;
                 builder["Database"] = "mysql";
                 builder["User ID"] = user ?? "root";
                 builder["Password"] = password;
@@ -102,7 +118,7 @@ internal static class SqlIntegrationConnections
                 break;
 
             case "Oracle":
-                builder["Data Source"] = $"//{hostName}:{port ?? 1521}/XEPDB1";
+                builder["Data Source"] = $"//{hostName}:{port ?? 1521 + portIncrement}/XEPDB1";
                 builder["User Id"] = user ?? "system";
                 builder["Password"] = password;
                 builder["Connection Timeout"] = 5;
@@ -110,7 +126,7 @@ internal static class SqlIntegrationConnections
 
             case "Firebird":
                 builder["DataSource"] = hostName;
-                builder["Port"] = port ?? 3050;
+                builder["Port"] = port ?? 3050 + portIncrement;
                 builder["Database"] = "/var/lib/firebird/data/test.fdb";
                 builder["User"] = user ?? "sysdba";
                 builder["Password"] = password;

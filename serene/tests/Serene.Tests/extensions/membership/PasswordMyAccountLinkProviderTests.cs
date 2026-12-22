@@ -24,6 +24,25 @@ public class PasswordMyAccountLinkProviderTests
     private static ClaimsPrincipal Principal(string username) =>
         new(new ClaimsIdentity([new Claim(ClaimTypes.Name, username)], "Password"));
 
+    private sealed class DirectoryPolicy : IPasswordChangePolicy
+    {
+        public string? GetDenial(IUserDefinition user) => user.Username == "ldapuser" ? "managed by the directory" : null;
+    }
+
+    [Fact]
+    public void Tells_Why_A_User_Cant_Change_The_Password_Here_Without_A_Link()
+    {
+        var provider = new PasswordMyAccountLinkProvider(new Users(new PasswordUser("nancy", true, false),
+            new PasswordUser("ldapuser", true, true)), NullTextLocalizer.Instance, [new DirectoryPolicy()]);
+
+        var directory = Assert.Single(provider.GetLinks(Principal("ldapuser")));
+        Assert.Null(directory.Url);
+        Assert.Equal("managed by the directory", directory.Description);
+        Assert.Equal(MyAccountLinkState.None, directory.State);
+
+        Assert.Equal("~/Account/ChangePassword", Assert.Single(provider.GetLinks(Principal("nancy"))).Url);
+    }
+
     [Fact]
     public void Links_To_Change_The_Password_Or_Set_One_And_Tells_When_A_Change_Is_Required()
     {

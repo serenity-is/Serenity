@@ -7,6 +7,11 @@ namespace Serenity.Extensions;
 
 public class AccountSetupFilterTests
 {
+    private sealed class RefusingPolicy : IPasswordChangePolicy
+    {
+        public string? GetDenial(IUserDefinition user) => "managed elsewhere";
+    }
+
     private sealed class TestRequirement(int order, string url, Func<ClaimsPrincipal, bool> isRequired) : IAccountSetupRequirement
     {
         public int Order => order;
@@ -91,5 +96,7 @@ public class AccountSetupFilterTests
         Assert.True(new PasswordChangeRequirement(new Users(new ChangeUser(true, true))).IsRequired(Principal()));
         Assert.False(new PasswordChangeRequirement(new Users(new ChangeUser(true, false))).IsRequired(Principal()));
         Assert.False(new PasswordChangeRequirement(new Users(new ChangeUser(true, true))).IsRequired(Principal("Google")));
+        // it can't be asked of a user who can't change it here
+        Assert.False(new PasswordChangeRequirement(new Users(new ChangeUser(true, true)), [new RefusingPolicy()]).IsRequired(Principal()));
     }
 }

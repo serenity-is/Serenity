@@ -6,6 +6,9 @@ namespace Serenity.Demo.Northwind;
 // subquery; the cast gives the same type in every dialect
 [LeftJoin("jTotal", "(SELECT d.[OrderID], CAST(SUM(d.[UnitPrice] * d.[Quantity] - d.[Discount]) AS DECIMAL(19, 2)) AS [Total] " +
     "FROM [OrderDetails] d GROUP BY d.[OrderID])", "jTotal.[OrderID] = T0.[OrderID]")]
+// PostgreSQL has no operators between money, which is the type of the price, and the other number types
+[LeftJoin("jTotal", "(SELECT d.[OrderID], CAST(SUM(d.[UnitPrice]::numeric * d.[Quantity]::numeric - d.[Discount]::numeric) AS DECIMAL(19, 2)) AS [Total] " +
+    "FROM [OrderDetails] d GROUP BY d.[OrderID])", "jTotal.[OrderID] = T0.[OrderID]", ServerType.Postgres)]
 [DisplayText("Orders"), InstanceName("Order")]
 [ReadPermission(PermissionKeys.General)]
 [ModifyPermission(PermissionKeys.General)]

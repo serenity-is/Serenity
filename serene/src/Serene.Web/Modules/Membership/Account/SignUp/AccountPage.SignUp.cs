@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 using Serene.Administration;
+using System.Data.Common;
 using System.IO;
 
 namespace Serene.Membership.Pages;
@@ -39,6 +40,92 @@ public partial class AccountPage : Controller
         validate(fld.DisplayName, request.DisplayName);
     }
 
+    /// <summary>
+    /// Checks the email address of a sign-up by the rule of the form, without the spaces around it.
+    /// </summary>
+    private void ValidateSignUpEmail(SignUpRequest request)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(request.Email);
+        request.Email = request.Email.Trim();
+        if (!ValidateEmailAttribute.Pattern.IsMatch(request.Email))
+            throw new ValidationError("InvalidEmail", nameof(request.Email), FormValidationTexts.Email.ToString(Localizer));
+    }
+
+    /// <summary>
+    /// Finds the user who signed up with an email address before, but didn't activate the account, e.g. as the email didn't
+    /// arrive or its link is too old, so can sign up again. Returns null when nobody has the address, and throws when it is
+    /// of another user, also of one who was active before and has a role or a permission.
+    /// </summary>
+    private UserRow? FindSignUpToRepeat(IDbConnection connection, string email)
+    {
+        var fld = UserRow.Fields;
+        var normalizedUsername = BaseUserRetrieveService.NormalizeUsername(email);
+        var normalizedEmail = BaseUserRetrieveService.NormalizeEmail(email);
+        var users = connection.List<UserRow>(query => query
+            .Select(fld.UserId, fld.NormalizedUsername, fld.NormalizedEmail, fld.Source, fld.PasswordHash, fld.IsActive, fld.UpdateUserId)
+            .Where(fld.NormalizedUsername == normalizedUsername | fld.NormalizedEmail == normalizedEmail)
+            .Take(2));
+
+        if (users.Count == 0 && !IsSuperAdminUsername(email))
+            return null;
+
+        if (IsSuperAdminUsername(email) ||
+            users is not [{ IsActive: 0, UpdateUserId: null, Source: "sign" } user] ||
+            user.NormalizedUsername != normalizedUsername || user.NormalizedEmail != normalizedEmail ||
+            connection.Exists<UserRoleRow>(UserRoleRow.Fields.UserId == user.UserId!.Value) ||
+            connection.Exists<UserPermissionRow>(UserPermissionRow.Fields.UserId == user.UserId.Value))
+            throw new ValidationError("EmailInUse", MembershipValidationTexts.EmailInUse.ToString(Localizer));
+
+        // each one sends an email to the address
+        if (!new Throttler(Cache.Memory, "SignUpAgain:" + user.UserId.Value.ToInvariant(), TimeSpan.FromMinutes(15), 3).Check())
+            throw new ValidationError("TooManyRequests", AccountRateLimitTexts.TooManyRequests.ToString(Localizer));
+
+        return user;
+    }
+
+    /// <summary>
+    /// Adds the user of a sign-up, or replaces an earlier one that was not activated, see <see cref="FindSignUpToRepeat"/>.
+    /// </summary>
+    private int SaveSignUp(UnitOfWork uow, UserRow user, UserRow? earlier)
+    {
+        var connection = uow.Connection;
+        try
+        {
+            if (earlier is null)
+                return (int)connection.InsertAndGetID(user)!.Value;
+
+            // nothing of the earlier one stays, like the links that were sent to set its password
+            user.UserId = earlier.UserId;
+            user.UpdateDate = null;
+            if (UpdateNotActivated(connection, user, earlier))
+            {
+                Cache.InvalidateOnCommit(uow, UserRow.Fields);
+                return user.UserId!.Value;
+            }
+        }
+        catch (DbException)
+        {
+            // someone else signed up with the same address at the same time, and the username is unique
+            uow.Dispose();
+            if (!connection.Exists<UserRow>(UserRow.Fields.NormalizedUsername == user.NormalizedUsername!))
+                throw;
+        }
+
+        throw new ValidationError("EmailInUse", MembershipValidationTexts.EmailInUse.ToString(Localizer));
+    }
+
+    /// <summary>
+    /// Updates a user who signed up but is not activated, unless the user was activated, changed by an administrator, or
+    /// signed up again since it was read.
+    /// </summary>
+    private static bool UpdateNotActivated(IDbConnection connection, UserRow update, UserRow current)
+    {
+        var fld = UserRow.Fields;
+        return update.ToSqlUpdateById()
+            .Where(fld.IsActive == 0 & fld.UpdateUserId.IsNull() & fld.PasswordHash == current.PasswordHash!)
+            .Execute(connection, ExpectedRows.Ignore) == 1;
+    }
+
     [HttpPost, JsonRequest, RequestSizeLimit(64 * 1024)]
     public Result<SignUpResponse> SignUp(SignUpRequest request,
         [FromServices] IEmailSender emailSender,
@@ -53,26 +140,21 @@ public partial class AccountPage : Controller
             ArgumentNullException.ThrowIfNull(request);
             ArgumentException.ThrowIfNullOrWhiteSpace(request.Email);
             ValidateSignUpLengths(request);
+            ValidateSignUpEmail(request);
             ArgumentException.ThrowIfNullOrEmpty(request.Password);
 
             passwordStrengthValidator.Validate(request.Password);
             ArgumentException.ThrowIfNullOrWhiteSpace(request.DisplayName);
 
-            if (IsSuperAdminUsername(request.Email) || connection.Exists<UserRow>(
-                    UserRow.Fields.NormalizedUsername == BaseUserRetrieveService.NormalizeUsername(request.Email) |
-                    UserRow.Fields.NormalizedEmail == BaseUserRetrieveService.NormalizeEmail(request.Email)))
-            {
-                throw new ValidationError("EmailInUse", MembershipValidationTexts.EmailInUse.ToString(Localizer));
-            }
-
-            using var uow = new UnitOfWork(connection);
+            var earlier = FindSignUpToRepeat(connection, request.Email);
+            // slow by design, so before the transaction
             var (hash, salt) = passwordHash.Hash(request.Password);
+            using var uow = new UnitOfWork(connection);
             var displayName = request.DisplayName.TrimToEmpty();
             var email = request.Email;
             var username = request.Email;
 
-            var fld = UserRow.Fields;
-            var userId = (int)connection.InsertAndGetID(new UserRow
+            var userId = SaveSignUp(uow, new UserRow
             {
                 Username = username,
                 NormalizedUsername = BaseUserRetrieveService.NormalizeUsername(username),
@@ -86,7 +168,11 @@ public partial class AccountPage : Controller
                 InsertDate = DateTime.Now,
                 InsertUserId = 1,
                 LastDirectoryUpdate = DateTime.Now
-            })!.Value;
+            }, earlier);
+
+            uow.Commit();
+
+            userRetriever.RemoveCachedUser(userId.ToInvariant(), username, Cache);
 
             byte[] bytes;
             using (var ms = new MemoryStream())
@@ -121,11 +207,8 @@ public partial class AccountPage : Controller
 
             ArgumentNullException.ThrowIfNull(emailSender);
 
+            // after the commit, as the email server may be slow. If it fails the user can sign up again
             emailSender.Send(subject: emailSubject, body: emailBody, mailTo: email);
-
-            uow.Commit();
-
-            userRetriever.RemoveCachedUser(userId.ToInvariant(), username, Cache);
 
             if (environmentOptions?.Value.IsPublicDemo == true)
             {
@@ -186,7 +269,7 @@ public partial class AccountPage : Controller
     /// <summary>
     /// Activates a user who has just typed the right password on the sign-in page that the activation link opened.
     /// </summary>
-    private void ActivateWithPassword(ISqlConnections sqlConnections, string token, string username)
+    private void ActivateWithPassword(ISqlConnections sqlConnections, string token, string username, string? password)
     {
         using var connection = sqlConnections.NewFor<UserRow>();
         using var uow = new UnitOfWork(connection);
@@ -194,15 +277,13 @@ public partial class AccountPage : Controller
         if (user is null || user.NormalizedUsername != BaseUserRetrieveService.NormalizeUsername(username))
             throw new ValidationError("InvalidActivateToken", MembershipValidationTexts.InvalidActivateToken.ToString(Localizer));
 
-        uow.Connection.UpdateById(new UserRow
-        {
-            UserId = user.UserId,
-            IsActive = 1,
-            UpdateDate = DateTime.Now,
-            UpdateUserId = user.UserId
-        });
+        // the password that was typed is checked again by what is in the database now, as someone else may have signed up with
+        // the same address since it was checked, e.g. by a cached user
+        if (HttpContext.RequestServices.GetRequiredService<IPasswordHashService>()
+                .Verify(password, user.PasswordHash, user.PasswordSalt) == PasswordVerification.Failed ||
+            !ActivateUser(uow, user))
+            throw new ValidationError("InvalidActivateToken", MembershipValidationTexts.InvalidActivateToken.ToString(Localizer));
 
-        Cache.InvalidateOnCommit(uow, UserRow.Fields);
         uow.Commit();
     }
 
@@ -232,9 +313,24 @@ public partial class AccountPage : Controller
 
         var fld = UserRow.Fields;
         var user = connection.TryById<UserRow>(userId, query => query
-            .Select(fld.UserId, fld.Username, fld.NormalizedUsername, fld.IsActive, fld.UpdateUserId));
+            .Select(fld.UserId, fld.Username, fld.NormalizedUsername, fld.IsActive, fld.PasswordHash, fld.PasswordSalt, fld.UpdateUserId));
 
         // one who was activated before, or whom an administrator changed, has it, so the link can't undo a deactivation
         return user is { IsActive: 0, UpdateUserId: null } ? user : null;
+    }
+
+    /// <summary>
+    /// Activates a user that <see cref="FindUserToActivate"/> found, unless someone changed it meanwhile.
+    /// </summary>
+    private bool ActivateUser(IUnitOfWork uow, UserRow user)
+    {
+        Cache.InvalidateOnCommit(uow, UserRow.Fields);
+        return UpdateNotActivated(uow.Connection, new UserRow
+        {
+            UserId = user.UserId,
+            IsActive = 1,
+            UpdateDate = DateTime.Now,
+            UpdateUserId = user.UserId
+        }, user);
     }
 }

@@ -126,6 +126,7 @@
   "Validation.ListExport.UnknownFormat": "Listy nie można wyeksportować jako „{0}”.",
   "Validation.MinRequiredPasswordLength": "Wprowadzone hasło nie ma wystarczającej liczby znaków (min {0})!",
   "Validation.PasswordConfirmMismatch": "Wprowadzone hasła nie są takie same!",
+  "Validation.PasswordManagedByDirectory": "Do logowania służy hasło organizacji, dlatego nie można go tutaj zmienić.",
   "Validation.PasswordStrengthRequireDigit": "Hasło musi zawierać cyfrę (0-9).",
   "Validation.PasswordStrengthRequireLowercase": "Hasło musi zawierać małą literę (a-z).",
   "Validation.PasswordStrengthRequireNonAlphanumeric": "Hasło musi zawierać znak nieliterowy lub niesymboledowy.",

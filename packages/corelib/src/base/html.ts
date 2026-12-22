@@ -331,7 +331,7 @@ const maybeHtmlRegex = /<|>|&|"|'/;
 
 /**
  * Sanitizes an HTML string by stripping dangerous elements and attributes.
- * Preference order: SleekGrid sanitizer (`sleekgrid.formatterContext()?.sanitizer` or `sleekgrid.gridDefaults.sanitizer`), `DOMPurify.sanitize` if present, otherwise a built-in `DOMParser` implementation that removes `script`/`iframe`/`object`/`embed`/`form`/`style`/`link` and event-handler / unsafe-URL attributes.
+ * Preference order: SleekGrid sanitizer (`sleekgrid.formatterContext()?.sanitizer` or `sleekgrid.gridDefaults.sanitizer`), `DOMPurify.sanitize` if present, otherwise a built-in `DOMParser` implementation that removes elements like `script`/`iframe`/`object`/`form`/`style`/`link`/`base`/`meta` and SVG animations, and event-handler / unsafe-URL attributes.
  * Falls back to {@link htmlEncode} if `DOMParser` is unavailable or parsing throws.
  * @param dirtyHtml - Untrusted HTML markup to sanitize. Falsy values return an empty string; strings without HTML tags/entities are returned as-is (fast path).
  * @returns The sanitized HTML string safe for insertion via `innerHTML`.
@@ -373,6 +373,11 @@ export function sanitizeHtml(dirtyHtml: string): string {
     // Based on Bootstrap's implementation but extended to block more dangerous protocols
     const SAFE_URL_PATTERN = /^(?!javascript:|data:|vbscript:)(?:[a-z0-9+.-]+:|[^&:/?#]*(?:[/?#]|$))/i;
 
+    // Elements that are removed with their content: the ones that run or load something, inputs, the ones that change the page
+    // around them (base, link, meta, style), SVG animations, which can set the address of a link after it is checked, and
+    // the ones whose content can be read differently when the result is parsed again
+    const UNSAFE_ELEMENT_PATTERN = /^(?:script|i?frame|frameset|object|embed|applet|form|input|button|textarea|select|style|link|base|meta|title|template|noscript|noembed|noframes|xmp|plaintext|set|animate[a-z]*)$/i;
+
     try {
         // Use DOMParser for safer HTML parsing than innerHTML
         const parser = new DOMParser();
@@ -397,8 +402,11 @@ export function sanitizeHtml(dirtyHtml: string): string {
         }
 
         // Remove potentially dangerous elements completely
-        const dangerousElements = targetElement.querySelectorAll('script, iframe, object, embed, form, input, button, textarea, select, style, link');
-        dangerousElements.forEach(el => el.remove());
+        targetElement.querySelectorAll('*').forEach(el => {
+            // the title of an SVG picture is only its tooltip
+            if (UNSAFE_ELEMENT_PATTERN.test(el.localName) && !(el.localName === 'title' && el.namespaceURI === 'http://www.w3.org/2000/svg'))
+                el.remove();
+        });
 
         // Remove dangerous attributes from remaining elements
         const allElements = targetElement.querySelectorAll('*');
@@ -423,8 +431,8 @@ export function sanitizeHtml(dirtyHtml: string): string {
                     }
                 }
 
-                // Remove any attribute containing javascript anywhere in its value
-                if (value.toLowerCase().indexOf('javascript') >= 0) {
+                // Remove any attribute containing javascript anywhere in its value. Browsers ignore tabs and line breaks in URLs
+                if (value.replace(/[\t\n\r]/g, '').toLowerCase().indexOf('javascript') >= 0) {
                     element.removeAttribute(attr.name);
                 }
             });

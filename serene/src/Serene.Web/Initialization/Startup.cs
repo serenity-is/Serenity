@@ -91,6 +91,7 @@ public partial class Startup
         services.AddRoleListService<AppServices.RoleListService>();
         services.AddSingleton<IRolePermissionService, AppServices.RolePermissionService>();
         services.AddSingleton<IUserPasswordValidator, AppServices.UserPasswordValidator>();
+        services.AddSingleton<IPasswordChangePolicy, AppServices.DirectoryPasswordChangePolicy>();
         services.AddUserListService<AppServices.UserListService>();
         services.AddUserProvider<AppServices.UserAccessor, AppServices.UserRetrieveService>();
 

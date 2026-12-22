@@ -127,6 +127,7 @@
   "Validation.ListExport.UnknownFormat": "A list can't be exported as \"{0}\".",
   "Validation.MinRequiredPasswordLength": "The password must contain at least {0} characters.",
   "Validation.PasswordConfirmMismatch": "The passwords you entered don't match!",
+  "Validation.PasswordManagedByDirectory": "You sign in with the password of your organization, so it can't be changed here.",
   "Validation.PasswordStrengthRequireDigit": "Password must contain a digit (0-9).",
   "Validation.PasswordStrengthRequireLowercase": "The password must contain at least one lowercase letter (a–z).",
   "Validation.PasswordStrengthRequireNonAlphanumeric": "Password must contain a non-alphanumeric character.",

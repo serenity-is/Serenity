@@ -15,8 +15,7 @@ public partial class AccountPage(ITwoLevelCache cache, ITextLocalizer localizer)
     public ActionResult Login(int? denied, string activated, string returnUrl, string activation)
     {
         if (denied == 1)
-            return View(MVC.Views.Errors.AccessDenied,
-                ("~/Account/Login?returnUrl=" + Uri.EscapeDataString(returnUrl)));
+            return View(MVC.Views.Errors.AccessDenied, (object)returnUrl);
 
         ViewData["Activated"] = activated;
         ViewData["ActivationToken"] = activation;
@@ -57,7 +56,7 @@ public partial class AccountPage(ITwoLevelCache cache, ITextLocalizer localizer)
             // the password is right, and the link that the user opened proves the email address
             if (result == PasswordValidationResult.InactiveUser && !string.IsNullOrEmpty(request.ActivationToken))
             {
-                ActivateWithPassword(sqlConnections, request.ActivationToken, username!);
+                ActivateWithPassword(sqlConnections, request.ActivationToken, username!, request.Password);
                 result = passwordValidator.Validate(ref username, request.Password);
             }
 
@@ -89,9 +88,9 @@ public partial class AccountPage(ITwoLevelCache cache, ITextLocalizer localizer)
     }
 
     [AllowDuringAccountSetup]
-    public ActionResult Signout()
+    public async Task<ActionResult> Signout()
     {
-        HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         HttpContext.RequestServices.GetService<IElevationHandler>()?.DeleteToken();
         return new RedirectResult("~/");
     }

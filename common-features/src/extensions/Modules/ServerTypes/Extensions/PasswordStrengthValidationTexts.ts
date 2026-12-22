@@ -18,6 +18,7 @@ export const PasswordStrengthValidationTexts: {
     };
     readonly MinRequiredPasswordLength: string;
     readonly PasswordConfirmMismatch: string;
+    readonly PasswordManagedByDirectory: string;
     readonly PasswordStrengthRequireDigit: string;
     readonly PasswordStrengthRequireLowercase: string;
     readonly PasswordStrengthRequireNonAlphanumeric: string;

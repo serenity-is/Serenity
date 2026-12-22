@@ -25,6 +25,7 @@ public static class ExtensionsTexts
     public static class Validation
     {
         public static LocalText InvalidResetToken => ChangePasswordValidationTexts.InvalidResetToken;
+        public static LocalText PasswordManagedByDirectory => ChangePasswordValidationTexts.PasswordManagedByDirectory;
         public static LocalText PasswordConfirmMismatch => ChangePasswordValidationTexts.PasswordConfirmMismatch;
     }
 }

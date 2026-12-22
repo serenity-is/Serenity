@@ -126,6 +126,7 @@
   "Validation.ListExport.UnknownFormat": "O listă nu poate fi exportată ca „{0}”.",
   "Validation.MinRequiredPasswordLength": "Parola introdusă nu are suficiente caractere (min {0})!",
   "Validation.PasswordConfirmMismatch": "Parolele introduse nu se potrivesc!",
+  "Validation.PasswordManagedByDirectory": "Vă autentificați cu parola organizației dumneavoastră, așa că nu o puteți schimba aici.",
   "Validation.PasswordStrengthRequireDigit": "Parola trebuie să conțină o cifră (0-9).",
   "Validation.PasswordStrengthRequireLowercase": "Parola trebuie să conțină o literă mică (a-z).",
   "Validation.PasswordStrengthRequireNonAlphanumeric": "Parola trebuie să conțină un caracter non-alfanumeric.",

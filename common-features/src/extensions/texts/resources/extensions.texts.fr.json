@@ -126,6 +126,7 @@
   "Validation.ListExport.UnknownFormat": "Une liste ne peut pas être exportée en « {0} ».",
   "Validation.MinRequiredPasswordLength": "Le mot de passe saisi ne comporte pas assez de caractères (min {0})!",
   "Validation.PasswordConfirmMismatch": "Les mots de passe entrés ne correspondent pas!",
+  "Validation.PasswordManagedByDirectory": "Vous vous connectez avec le mot de passe de votre organisation. Vous ne pouvez donc pas le modifier ici.",
   "Validation.PasswordStrengthRequireDigit": "Le mot de passe doit contenir un chiffre (0-9).",
   "Validation.PasswordStrengthRequireLowercase": "Le mot de passe doit contenir une lettre minuscule (a-z).",
   "Validation.PasswordStrengthRequireNonAlphanumeric": "Le mot de passe doit contenir un caractère non alphanumérique.",

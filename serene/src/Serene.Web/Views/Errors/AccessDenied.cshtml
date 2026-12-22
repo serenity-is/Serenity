@@ -30,12 +30,12 @@
                     <h3>@(User.IsLoggedIn() ? AccessDeniedViewTexts.LackPermissions.ToString(Localizer) : AccessDeniedViewTexts.NotLoggedIn.ToString(Localizer))</h3>
                     @if (Model != null)
                 {
-                    <a class="redirect" href="/Account/Login?returnURL=@Model">@(User.IsLoggedIn() ?
+                    <a class="redirect" href="@(Url.Content("~/Account/Login?returnUrl=") + Uri.EscapeDataString(Model))">@(User.IsLoggedIn() ?
                         AccessDeniedViewTexts.ClickToChangeUser.ToString(Localizer) : AccessDeniedViewTexts.ClickToLogin.ToString(Localizer))</a>
                 }
                 else
                 {
-                    <a class="redirect" href="/Account/Login">@AccessDeniedViewTexts.ClickToLogin.ToString(Localizer)</a>
+                    <a class="redirect" href="~/Account/Login">@AccessDeniedViewTexts.ClickToLogin.ToString(Localizer)</a>
                 }
                     <div class="date-time">
                         @(!User.IsLoggedIn() ? "" : (User?.Identity?.Name + " - "))@DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")

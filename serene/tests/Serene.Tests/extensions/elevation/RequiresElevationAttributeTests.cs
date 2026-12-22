@@ -111,6 +111,14 @@ public class RequiresElevationAttributeTests
 
         var redirect = Assert.IsType<LocalRedirectResult>(context.Result);
         Assert.Contains("/Account/Elevate?returnUrl=%2Fsome%2Fpath", redirect.Url);
+
+        // of an application in a virtual directory, with a query string
+        context = CreateContext("GET", "/some/path", handler, user);
+        context.HttpContext.Request.PathBase = "/app";
+        context.HttpContext.Request.QueryString = new QueryString("?tab=2&q=a%20b");
+        new RequiresElevationAttribute().OnResourceExecuting(context);
+        Assert.Equal("~/Account/Elevate?returnUrl=" + Uri.EscapeDataString("/app/some/path?tab=2&q=a%20b"),
+            Assert.IsType<LocalRedirectResult>(context.Result).Url);
     }
 
     [Fact]
@@ -139,13 +147,26 @@ public class RequiresElevationAttributeTests
     }
 
     [Fact]
-    public void OnResourceExecuting_Rethrows_When_Not_Get()
+    public void OnResourceExecuting_Gives_The_Error_As_A_Service_Response_When_Not_Get()
     {
-        var handler = new StubElevationHandler { OnValidate = () => throw new ValidationError("x") };
+        var handler = new StubElevationHandler { OnValidate = () => throw new ValidationError("RequiresElevation", "Token not found") };
         var context = CreateContext("POST", "/some/path", handler);
 
-        Assert.Throws<ValidationError>(() =>
-            new RequiresElevationAttribute().OnResourceExecuting(context));
+        new RequiresElevationAttribute().OnResourceExecuting(context);
+
+        var result = Assert.IsType<JsonResult>(context.Result);
+        Assert.Equal(400, result.StatusCode);
+        var error = Assert.IsType<ServiceResponse>(result.Value).Error;
+        Assert.Equal("RequiresElevation", error?.Code);
+        Assert.Equal("Token not found", error?.Message);
+    }
+
+    [Fact]
+    public void OnResourceExecuting_Rethrows_Other_Errors_When_Not_Get()
+    {
+        var handler = new StubElevationHandler { OnValidate = () => throw new InvalidOperationException("x") };
+        Assert.Throws<InvalidOperationException>(() =>
+            new RequiresElevationAttribute().OnResourceExecuting(CreateContext("POST", "/some/path", handler)));
     }
 
     [Fact]

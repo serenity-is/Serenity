@@ -37,6 +37,7 @@ public abstract class ServiceEndpoint : ControllerBase, IActionFilter, IAsyncAct
     }
 
     /// <inheritdoc />
+    [NonAction] // unlike Dispose, MVC doesn't leave it out by itself
     public async ValueTask DisposeAsync()
     {
         await DisposeAsync(disposing: true);

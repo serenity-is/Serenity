@@ -126,6 +126,7 @@
   "Validation.ListExport.UnknownFormat": "Een lijst kan niet als \"{0}\" worden geëxporteerd.",
   "Validation.MinRequiredPasswordLength": "Het ingevoerde wachtwoord heeft niet genoeg tekens (min {0})!",
   "Validation.PasswordConfirmMismatch": "De ingevoerde wachtwoorden komen niet overeen!",
+  "Validation.PasswordManagedByDirectory": "U meldt zich aan met het wachtwoord van uw organisatie. Daarom kunt u het hier niet wijzigen.",
   "Validation.PasswordStrengthRequireDigit": "Wachtwoord moet een cijfer (0-9) bevatten.",
   "Validation.PasswordStrengthRequireLowercase": "Wachtwoord moet een kleine letter (a-z) bevatten.",
   "Validation.PasswordStrengthRequireNonAlphanumeric": "Wachtwoord moet een niet-alfanumeriek teken bevatten.",

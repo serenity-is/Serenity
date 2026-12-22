@@ -1,7 +1,27 @@
 ## Unreleased
 
+### Features
+- New `IPasswordChangePolicy` that decides whether a user can change or reset the password in your application, with a message for the others. The templates use it for the users of your `IDirectoryService`, whose new password was forgotten after an hour. The password pages and *My account* now tell them that their organization manages it (Serenity.Extensions, Pro.Extensions, Serene, StartSharp).
+- After you turn on two-factor authentication, the page offers to sign out your other sessions, which go on without a code. You can use its `SignOutOtherSessions` component in your own pages (Pro.Extensions, Pro.BusinessExtensions).
+
 ### Bugfixes
 - Fix security: the email client services only accept POST requests and all of them check the mailbox permission, and the cookie of your mailbox login is hidden from scripts and only sent over HTTPS when you use HTTPS. Please update if you use the email client (Pro.EmailClient).
+- Fix signing up again with an address whose account was never activated, e.g. as its link expired. It was refused as already in use; it now replaces the name and password and sends a new link (Serene, StartSharp).
+- Fix *Forgot password* when several users have the same email address: it could reset the password of a deactivated one. Its email now has a link for each active user, with the username, from `FindUsersToReset` and `ResetPasswordEmailModel.Links` (Serenity.Extensions).
+- Fix about half of the password reset links being refused as invalid on MySQL, which rounds the time they depend on (Serenity.Extensions).
+- Fix accepting an invitation, and emails of the sign-up page that go to the email queue, waiting 30 seconds and then failing on SQLite. `IInvitationStore.Accept` can now take the unit of work that creates the user (Pro.Extensions, Serene, StartSharp).
+- Fix the SMS two-factor page deleting phone numbers with more than 11 digits or a `+` (Pro.Extensions).
+- Fix the private key in a `.pem` certificate file not being loaded, and refuse a certificate without a private key for `DataProtection:EncryptionKey` at startup. Before, your users were signed out at each restart with one (Pro.Extensions).
+- Fix the page you return to after confirming your password, and the sign-in link of the access denied page, losing the virtual directory or the query string of the address (Serenity.Extensions, Serene, StartSharp).
+- Fix a server error, instead of a message, for damaged links, email addresses that are not valid, and a double click on *Sign Up* (Serenity.Extensions, Serene, StartSharp).
+- Fix asking for your password again and again on a site without HTTPS. The page and the dialog now tell you that they need an `https://` address (Pro.Extensions).
+- Fix an error page instead of the password dialog when a service with `[RequiresElevation]` is called after your confirmation expired, e.g. on the two-factor pages. It now returns a service error with the `RequiresElevation` code (Serenity.Extensions).
+- Two-factor codes now only work for what they were sent for (Pro.Extensions).
+- Fix lists that show a translated name from a joined table, e.g. the product of an order detail, failing on PostgreSQL when the name of the translation table has upper case letters (Pro.Extensions).
+- Fix the order list of the Northwind sample failing on PostgreSQL (Demo.Northwind).
+- The built-in HTML sanitizer, `sanitizeHtml` and `basicDOMSanitizer`, is stricter: it also removes SVG animations and elements like `base`, `meta`, `title`, `template` and `noscript`. It is only used when your application doesn't load DOMPurify, which both templates do (Corelib, SleekGrid).
+- Fix `DisposeAsync` of each service class being reachable as a service (Serenity.Net.Web).
+- Fix the value of octal escapes such as `\1` in a string, and the check of regular expressions with `ReScanSlashToken(reportErrors: true)`, which failed for each one, in the TypeScript scanner (Serenity.TypeScript).
 
 ## 10.19.0 (2026-12-22)
 

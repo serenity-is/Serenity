@@ -33,6 +33,9 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
     public virtual ActionResult ChangePassword(
         [FromServices] IUserRetrieveService userRetriever)
     {
+        if (GetPasswordChangeDenial(User.GetIdentifier()) is { } denial)
+            return Error(denial);
+
         if (userRetriever.GetUserDefinition(User) is IHasPassword hasPassword &&
             !hasPassword.HasPassword)
         {
@@ -56,11 +59,29 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
     [HttpGet, PageAuthorize]
     public ActionResult SetPassword()
     {
+        if (GetPasswordChangeDenial(User.GetIdentifier()) is { } denial)
+            return Error(denial);
+
         return this.PanelPage(new()
         {
             Module = ModulePath("SetPassword"),
             PageTitle = SetPasswordFormTexts.PageTitle
         });
+    }
+
+    /// <summary>
+    /// Gets why a user can't change or reset the password here, e.g. as it is the one of a directory, or null when the user
+    /// can. By default it asks the <see cref="IPasswordChangePolicy"/>s.
+    /// </summary>
+    /// <param name="userId">The ID of the user.</param>
+    /// <returns>The message, or null.</returns>
+    protected virtual string? GetPasswordChangeDenial(string? userId) =>
+        HttpContext?.RequestServices?.GetPasswordChangeDenial(userId);
+
+    private void ValidatePasswordChange(string? userId)
+    {
+        if (GetPasswordChangeDenial(userId) is { } denial)
+            throw new ValidationError(PasswordChangePolicyExtensions.PasswordChangeDeniedCode, denial);
     }
 
     /// <summary>
@@ -82,6 +103,12 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
     {
         var userDefinition = userRetriever.GetUserDefinition(User) ??
             throw new ValidationError("Couldn't find user definition.");
+        if (GetPasswordChangeDenial(userDefinition.Id) != null)
+            return this.ExecuteMethod(() =>
+            {
+                ValidatePasswordChange(userDefinition.Id);
+                return new SendResetPasswordResponse();
+            });
 
 #if (IsPublicDemo)
         return this.UseConnection(GetConnectionKey(), connection =>
@@ -96,12 +123,27 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
             };
         });
 #else
-        return ForgotPassword(new()
+        // another user may have the same email address
+        resetOnlyUserId = userDefinition.Id;
+        try
         {
-            Email = userDefinition.Email
-        }, emailSender, siteAbsoluteUrl, cache, localizer);
+            return ForgotPassword(new()
+            {
+                Email = userDefinition.Email
+            }, emailSender, siteAbsoluteUrl, cache, localizer);
+        }
+        finally
+        {
+            resetOnlyUserId = null;
+        }
 #endif
     }
+
+    /// <summary>
+    /// The user that the current user asks a link for, see <see cref="SendResetPassword"/>, instead of the ones that have
+    /// the email address.
+    /// </summary>
+    private string? resetOnlyUserId;
 
     /// <summary>
     /// Changes the password of the current user after validating the old password and strength. A user without a password
@@ -133,6 +175,7 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
             ArgumentNullException.ThrowIfNull(request);
             ArgumentNullException.ThrowIfNull(passwordValidator);
 
+            ValidatePasswordChange(User.GetIdentifier());
             var username = User.Identity?.Name ?? "";
 
             var userDefinition = userRetriever.GetUserDefinition(User);
@@ -210,8 +253,8 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
 
     /// <summary>
     /// Sends a reset password email to the user with the specified email address, up to
-    /// <see cref="ForgotPasswordLimit"/> times in <see cref="ForgotPasswordLimitDuration"/>. The response doesn't tell
-    /// whether an email is sent.
+    /// <see cref="ForgotPasswordLimit"/> times in <see cref="ForgotPasswordLimitDuration"/>. When there are more than one,
+    /// see <see cref="FindUsersToReset"/>, the email has a link for each. The response doesn't tell whether an email is sent.
     /// </summary>
     /// <param name="request">The forgot password request.</param>
     /// <param name="emailSender">The email sender.</param>
@@ -231,44 +274,54 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
             ArgumentNullException.ThrowIfNull(request);
             ArgumentException.ThrowIfNullOrEmpty(request.Email);
 
-            var fieldsRow = new TUserRow();
-
-            var user = uow.Connection.TryFirst<TUserRow>(fieldsRow is INormalizedEmailRow normalizedEmailRow
-                ? normalizedEmailRow.NormalizedEmailField == BaseUserRetrieveService.NormalizeEmail(request.Email)
-                : fieldsRow.EmailField == request.Email);
-            if (user == null)
-                return new ServiceResponse();
-
-            // before the update date is changed, so the link of the last email keeps working
-            if (ForgotPasswordLimit > 0 && !new Throttler(cache.Memory, "ForgotPassword:" +
+            // the limit is checked before the update date is changed, so the links of the last email keep working
+            var users = FindUsersToReset(uow.Connection, request.Email)
+                .Where(user => ForgotPasswordLimit <= 0 || new Throttler(cache.Memory, "ForgotPassword:" +
                     Convert.ToString(user.GetIdField().AsObject(user), CultureInfo.InvariantCulture),
                     ForgotPasswordLimitDuration, ForgotPasswordLimit).Check())
+                .ToList();
+            if (users.Count == 0)
                 return new ServiceResponse();
 
-            var updateRow = new TUserRow();
-            if (updateRow is IUpdateDateRow updateDateRow && updateDateRow.UpdateDateField is not null)
+            // the links have a hash of the date, so it is one that every database stores as it is, e.g. a MySQL DATETIME
+            // has no fraction and is rounded to the nearest second
+            var now = DateTime.UtcNow;
+            now = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerSecond));
+            var externalUrl = siteAbsoluteUrl.GetExternalUrl();
+            var links = new List<ResetPasswordEmailLink>();
+            foreach (var user in users)
             {
-                // set update date to make sure only the latest reset token can be used
-                updateRow.GetIdField().AsObject(updateRow, user.GetIdField().AsObject(user));
-                updateDateRow.UpdateDateField[user] = DateTime.UtcNow;
-                updateDateRow.UpdateDateField.AsObject(updateRow, updateDateRow.UpdateDateField.AsObject(user));
-                uow.Connection.UpdateById(updateRow);
-                cache.InvalidateOnCommit(uow, user.Fields);
+                var updateRow = new TUserRow();
+                if (updateRow is IUpdateDateRow updateDateRow && updateDateRow.UpdateDateField is not null)
+                {
+                    // set update date to make sure only the latest reset token can be used
+                    updateRow.GetIdField().AsObject(updateRow, user.GetIdField().AsObject(user));
+                    updateDateRow.UpdateDateField[user] = now;
+                    updateDateRow.UpdateDateField.AsObject(updateRow, updateDateRow.UpdateDateField.AsObject(user));
+                    uow.Connection.UpdateById(updateRow);
+                    cache.InvalidateOnCommit(uow, user.Fields);
+                }
+
+                links.Add(new ResetPasswordEmailLink
+                {
+                    Username = user.NameField is { } nameField ? Convert.ToString(nameField.AsObject(user), CultureInfo.InvariantCulture) : null,
+                    ResetLink = UriHelper.Combine(externalUrl, "Account/ResetPassword?t=") +
+                        Uri.EscapeDataString(GenerateResetPasswordToken(user))
+                });
             }
 
-            var token = GenerateResetPasswordToken(user);
-            var externalUrl = siteAbsoluteUrl.GetExternalUrl();
-            var resetLink = UriHelper.Combine(externalUrl, "Account/ResetPassword?t=");
-            resetLink += Uri.EscapeDataString(token);
-
-            var displayNameField = (fieldsRow as IDisplayNameRow)?.DisplayNameField ??
-                fieldsRow.NameField as StringField ??
-                fieldsRow.EmailField;
+            var first = users[0];
+            var displayNameField = (first as IDisplayNameRow)?.DisplayNameField ??
+                first.NameField as StringField ??
+                first.EmailField;
+            var displayName = displayNameField[first];
 
             var emailModel = new ResetPasswordEmailModel
             {
-                DisplayName = displayNameField[user],
-                ResetLink = resetLink,
+                // the users of a shared address may be different people
+                DisplayName = users.All(user => displayNameField[user] == displayName) ? displayName : first.EmailField[first],
+                ResetLink = links[0].ResetLink,
+                Links = links,
                 LinkHours = ResetPasswordTokenLifetime.TotalHours
             };
 
@@ -282,28 +335,65 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
 
             ArgumentNullException.ThrowIfNull(emailSender);
 
-            emailSender.Send(subject: emailSubject, body: emailBody, mailTo: null, new EmailSendOptions
+            // after the commit, as the email server may be slow, and the email queue writes with a connection of its own, which
+            // would wait for this transaction in a database that has one writer, e.g. SQLite
+            uow.OnCommit += () => emailSender.Send(subject: emailSubject, body: emailBody, mailTo: null, new EmailSendOptions
             {
                 Purpose = EmailPurposes.PasswordReset,
                 Template = MVC.Views.Membership.PasswordActions.ResetPasswordEmail,
                 Sensitive = true,
-                Recipients = [new EmailRecipient(user.EmailField[user]!)
+                Recipients = [new EmailRecipient(first.EmailField[first]!)
                 {
                     DisplayName = emailModel.DisplayName,
-                    UserId = user.GetIdField().AsObject(user)
+                    UserId = users.Count == 1 ? first.GetIdField().AsObject(first) : null
                 }]
             });
 
             // by the user, or by an administrator for the user; after the commit, as the publisher reads the user with a
             // connection of its own, which would wait for the lock of the row that this transaction updated
-            HttpContext?.RequestServices?.GetService<IAccountEventPublisher>()?.Publish(new AccountEvent
+            foreach (var user in users)
             {
-                Kind = AccountEventKind.PasswordResetRequested,
-                UserId = Convert.ToString(user.GetIdField().AsObject(user), CultureInfo.InvariantCulture)
-            }, uow);
+                HttpContext?.RequestServices?.GetService<IAccountEventPublisher>()?.Publish(new AccountEvent
+                {
+                    Kind = AccountEventKind.PasswordResetRequested,
+                    UserId = Convert.ToString(user.GetIdField().AsObject(user), CultureInfo.InvariantCulture)
+                }, uow);
+            }
 
             return new ServiceResponse();
         });
+    }
+
+    /// <summary>
+    /// Finds the users that a reset password email has links for: the active ones with the email address, as more than one
+    /// can have it, up to <see cref="ForgotPasswordMaxUsers"/>. When none of them is active it is the first one, who may
+    /// not have activated the account yet.
+    /// </summary>
+    /// <param name="connection">The connection.</param>
+    /// <param name="email">The email address.</param>
+    /// <returns>The users, none if there is no such user.</returns>
+    protected virtual IReadOnlyList<TUserRow> FindUsersToReset(IDbConnection connection, string email)
+    {
+        var row = new TUserRow();
+        if (resetOnlyUserId != null)
+            return connection.TryById<TUserRow>(row.GetIdField().ConvertValue(resetOnlyUserId, CultureInfo.InvariantCulture)!) is { } own ? [own] : [];
+
+        BaseCriteria criteria = row is INormalizedEmailRow normalizedEmailRow
+            ? normalizedEmailRow.NormalizedEmailField == BaseUserRetrieveService.NormalizeEmail(email)
+            : row.EmailField == email;
+
+        if (row is IIsActiveRow { IsActiveField: { } isActiveField })
+        {
+            var active = connection.List<TUserRow>(query => query
+                .SelectTableFields()
+                .Where(criteria & isActiveField == 1)
+                .OrderBy(row.GetIdField())
+                .Take(ForgotPasswordMaxUsers));
+            if (active.Count > 0)
+                return active;
+        }
+
+        return connection.TryFirst<TUserRow>(criteria) is { } first ? [first] : [];
     }
 
     /// <summary>
@@ -331,6 +421,11 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
     protected virtual int ForgotPasswordLimit => 3;
 
     /// <summary>
+    /// How many users with the same email address a reset password email can have links for, 20 by default.
+    /// </summary>
+    protected virtual int ForgotPasswordMaxUsers => 20;
+
+    /// <summary>
     /// The duration of <see cref="ForgotPasswordLimit"/>, 15 minutes by default.
     /// </summary>
     protected virtual TimeSpan ForgotPasswordLimitDuration => TimeSpan.FromMinutes(15);
@@ -347,7 +442,7 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
     /// <returns>The reset password token.</returns>
     protected virtual string GenerateResetPasswordToken(TUserRow user)
     {
-        return HttpContext.RequestServices.GetDataProtector("ResetPassword").ProtectBinary(bw =>
+        return HttpContext.RequestServices.GetDataProtector(ResetPasswordPurpose).ProtectBinary(bw =>
         {
             bw.Write(DateTime.UtcNow.Add(ResetPasswordTokenLifetime).ToBinary());
             bw.Write(Convert.ToString(user.GetIdField().AsObject(user), CultureInfo.InvariantCulture) ?? "");
@@ -369,31 +464,41 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
         [FromServices] ITextLocalizer localizer,
         [FromServices] IOptions<MembershipSettings> options)
     {
-        object userId;
+        using (var connection = sqlConnections.NewFor<TUserRow>())
+        {
+            if (FindUserByResetToken(connection, t) is not { } user)
+                return Error(ChangePasswordValidationTexts.InvalidResetToken.ToString(localizer));
+
+            // told here, and not by the forgot password page, where anybody can type an address
+            if (GetPasswordChangeDenial(Convert.ToString(user.GetIdField().AsObject(user), CultureInfo.InvariantCulture)) is { } denial)
+                return Error(denial);
+        }
+
+        return this.PanelPage(GetResetPasswordPageModel(t, options.Value));
+    }
+
+    /// <summary>
+    /// Finds the user of a reset token, or returns null if it is not valid, is too old, or is not the last one of the user.
+    /// </summary>
+    private TUserRow? FindUserByResetToken(IDbConnection connection, string? token)
+    {
+        object? userId;
         int nonce;
         try
         {
-            using var br = HttpContext.RequestServices.GetDataProtector("ResetPassword").UnprotectBinary(t);
-            var dt = DateTime.FromBinary(br.ReadInt64());
-            if (dt < DateTime.UtcNow)
-                return Error(ChangePasswordValidationTexts.InvalidResetToken.ToString(localizer));
+            using var br = HttpContext.RequestServices.GetDataProtector(ResetPasswordPurpose).UnprotectBinary(token!);
+            if (DateTime.FromBinary(br.ReadInt64()) < DateTime.UtcNow)
+                return null;
 
-            userId = new TUserRow().GetIdField().ConvertValue(br.ReadString(), CultureInfo.InvariantCulture)!;
+            userId = new TUserRow().GetIdField().ConvertValue(br.ReadString(), CultureInfo.InvariantCulture);
             nonce = br.ReadInt32();
         }
         catch (Exception)
         {
-            return Error(ChangePasswordValidationTexts.InvalidResetToken.ToString(localizer));
+            return null;
         }
 
-        using (var connection = sqlConnections.NewFor<TUserRow>())
-        {
-            var user = connection.TryById<TUserRow>(userId);
-            if (user == null || nonce != GetNonceFor(user))
-                return Error(ChangePasswordValidationTexts.InvalidResetToken.ToString(localizer));
-        }
-
-        return this.PanelPage(GetResetPasswordPageModel(t, options.Value));
+        return userId != null && connection.TryById<TUserRow>(userId) is { } user && nonce == GetNonceFor(user) ? user : null;
     }
 
     /// <summary>
@@ -444,21 +549,11 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
             ArgumentNullException.ThrowIfNull(request);
             ArgumentException.ThrowIfNullOrEmpty(request.Token);
 
-            using var br = HttpContext.RequestServices.GetDataProtector(ResetPasswordPurpose)
-                .UnprotectBinary(request.Token);
-
-            var dt = DateTime.FromBinary(br.ReadInt64());
-            if (dt < DateTime.UtcNow)
-                throw new ValidationError(ChangePasswordValidationTexts.InvalidResetToken.ToString(localizer));
-
-            var userId = new TUserRow().GetIdField().ConvertValue(br.ReadString(), CultureInfo.InvariantCulture);
-            var nonce = br.ReadInt32();
-
             ArgumentNullException.ThrowIfNull(sqlConnections);
 
-            TUserRow? user = uow.Connection.TryById<TUserRow>(userId!);
-            if (user == null || nonce != GetNonceFor(user))
+            var user = FindUserByResetToken(uow.Connection, request.Token) ??
                 throw new ValidationError(ChangePasswordValidationTexts.InvalidResetToken.ToString(localizer));
+            ValidatePasswordChange(Convert.ToString(user.GetIdField().AsObject(user), CultureInfo.InvariantCulture));
 
             if (request.ConfirmPassword != request.NewPassword)
                 throw new ValidationError("PasswordConfirmMismatch", localizer.Get("Validation.PasswordConfirm"));

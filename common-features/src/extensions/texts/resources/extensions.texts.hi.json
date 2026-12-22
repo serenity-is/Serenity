@@ -126,6 +126,7 @@
   "Validation.ListExport.UnknownFormat": "सूची को \"{0}\" के रूप में निर्यात नहीं किया जा सकता।",
   "Validation.MinRequiredPasswordLength": "दर्ज की गई पासवर्ड पर्याप्त वर्ण नहीं हैं (न्यूनतम {0})!",
   "Validation.PasswordConfirmMismatch": "दर्ज की गई पासवर्ड मेल नहीं खाते!",
+  "Validation.PasswordManagedByDirectory": "आप अपने संगठन के पासवर्ड से साइन इन करते हैं, इसलिए आप इसे यहाँ नहीं बदल सकते।",
   "Validation.PasswordStrengthRequireDigit": "पासवर्ड में एक अंक (0-9) होना आवश्यक है।",
   "Validation.PasswordStrengthRequireLowercase": "पासवर्ड में एक लोअरकेस (a-z) अक्षर होना चाहिए।",
   "Validation.PasswordStrengthRequireNonAlphanumeric": "पासवर्ड में एक नॉन-अल्फ़ान्यूमेरिक वर्ण होना चाहिए।",
