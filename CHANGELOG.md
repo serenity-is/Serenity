@@ -53,6 +53,11 @@
 - Security: the history of a record ignores the filters and the sorting by the fields that the user can't see there, e.g. the IP address, as the result would tell their values (Pro.Extensions).
 - Security: the tables that Data Explorer hides by default, and the ones that the modules declare as sensitive without a schema, are hidden in any schema, not only in `dbo` and `public`. Set `UseDefaultExcludeTables` to `false` to choose them yourself (Pro.DataExplorer, Serenity.Net.Services).
 - Security: the File Explorer sample no longer lists files out of its root folder (Demo.AdvancedSamples).
+- Security: in new StartSharp projects, an uploaded file opens only for the users who can open its record, unless its field allows others with `[FileReadPermission]`, e.g. `"*"` for the product images of a shop. In an existing project, **set `FileReadAccess:DefaultPermission` to `DENY`** after adding it to such fields (StartSharp).
+- Security: the images and attachments of the agenda and the decisions of a meeting open only for the users who can open the meeting, whatever `DefaultPermission` and `BypassPermission` of `FileReadAccess` are, and the names of the new ones have a random part (Pro.Apps).
+- The images of the Northwind products are public, as an example of a field whose files are for the visitors too (Demo.Northwind, StartSharp).
+- `AllowOwnUser` of `[FileReadAccess]` lets the users read the file of their own user record, e.g. their picture, without the permission to open it. `UserImage` of StartSharp has it (Serenity.Net.Core, Pro.Extensions, StartSharp).
+- `FileReadAccess:MissingMetadataPermission` is also for the files whose metadata doesn't tell a record, e.g. only has the original name (Pro.Extensions).
 - The sign up pages of the templates, and the user dialog and the sign up service of Serene, didn't check the password rules of the `Membership` settings as changing a password does; Serene only asked for six characters (Serene, StartSharp).
 - The password validation in the browser took a digit as the symbol that `RequireNonAlphanumeric` asks for, which the server then refused (Serenity.Extensions).
 - The message for too many wrong two-factor codes on the login page showed `{0}` instead of the number of attempts (StartSharp).

@@ -18,7 +18,8 @@ public sealed class ProductRow : Row<ProductRow.RowFields>, IIdRow, INameRow, IC
     public string? ProductName { get => fields.ProductName[this]; set => fields.ProductName[this] = value; }
 
     [DisplayText("Product Image"), Size(100)]
-    [ImageUploadEditor(FilenameFormat = "ProductImage/~", CopyToHistory = true)]
+    // public on purpose, as the visitors of a shop, who can't open the product, would see its image
+    [ImageUploadEditor(FilenameFormat = "ProductImage/~", CopyToHistory = true), FileReadPermission(SpecialPermissionKeys.Public)]
     public string? ProductImage { get => fields.ProductImage[this]; set => fields.ProductImage[this] = value; }
 
     [DisplayText("Discontinued"), NotNull, DefaultValue(false), AIAssistantInclude]

@@ -21,15 +21,17 @@ public class FileReadAccessSettings : IOptions<FileReadAccessSettings>
     public string? BypassPermission { get; set; }
 
     /// <summary>
-    /// Permission to check when no FileReadAccess attribute is present,
-    /// or its PermissionOnly is true but no permission is specified.
-    /// Default is "*" for compat, e.g. allow access to anyone that have access to the entity.
+    /// The permission that lets the users who can't open the record of a file read it, when the field
+    /// has no FileReadAccess attribute, or has one without a permission.
+    /// Default is "*" for compat, e.g. anyone who has the address of a file can read it. Set it to "DENY"
+    /// to allow only the users who can open the record, and use FileReadPermission for the fields whose
+    /// files are for others too, e.g. the images of the products.
     /// </summary>
     public string? DefaultPermission { get; set; } = "*";
 
     /// <summary>
-    /// Permission to check when file metadata is missing or cannot be read. Default is null,
-    /// e.g. DefaultPermission is used.
+    /// Permission to check when the metadata of the file is missing, or doesn't tell which record the
+    /// file is of. Default is null, e.g. DefaultPermission is used.
     /// </summary>
     public string? MissingMetadataPermission { get; set; }
 
