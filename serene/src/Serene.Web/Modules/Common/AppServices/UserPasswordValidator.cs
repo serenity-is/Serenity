@@ -1,10 +1,11 @@
+using Microsoft.AspNetCore.Http;
 using Serene.Administration;
 
 namespace Serene.AppServices;
 
 public class UserPasswordValidator(ITwoLevelCache cache, ISqlConnections sqlConnections, IUserRetrieveService userRetriever,
     ILogger<UserPasswordValidator>? log = null, IDirectoryService? directoryService = null,
-    IOptions<PermissionServiceOptions>? permissionOptions = null) : IUserPasswordValidator
+    IOptions<PermissionServiceOptions>? permissionOptions = null, IHttpContextAccessor? httpContextAccessor = null) : IUserPasswordValidator
 {
     protected readonly ITwoLevelCache cache = cache ?? throw new ArgumentNullException(nameof(cache));
     protected readonly ISqlConnections sqlConnections = sqlConnections ?? throw new ArgumentNullException(nameof(sqlConnections));
@@ -32,6 +33,10 @@ public class UserPasswordValidator(ITwoLevelCache cache, ISqlConnections sqlConn
         return ValidateFirstTimeUser(ref username, password);
     }
 
+    // prevents more than 50 wrong passwords in 30 minutes for a user from the same address, and more than 500 from all of them
+    private PasswordAttemptThrottler CreateThrottler(string username) =>
+        new(cache.Memory, username, httpContextAccessor?.HttpContext?.Connection.RemoteIpAddress);
+
     private PasswordValidationResult ValidateExistingUser(ref string? username, string password, UserDefinition user)
     {
         username = user.Username;
@@ -42,8 +47,7 @@ public class UserPasswordValidator(ITwoLevelCache cache, ISqlConnections sqlConn
             return PasswordValidationResult.InactiveUser;
         }
 
-        // prevent more than 50 invalid login attempts in 30 minutes
-        var throttler = new Throttler(cache.Memory, "ValidateUser:" + BaseUserRetrieveService.NormalizeUsername(username!), TimeSpan.FromMinutes(30), 50);
+        var throttler = CreateThrottler(username!);
         if (!throttler.Check())
             return PasswordValidationResult.Throttle;
 
@@ -140,7 +144,7 @@ public class UserPasswordValidator(ITwoLevelCache cache, ISqlConnections sqlConn
 
     private PasswordValidationResult ValidateFirstTimeUser(ref string? username, string password)
     {
-        var throttler = new Throttler(cache.Memory, "ValidateUser:" + BaseUserRetrieveService.NormalizeUsername(username!), TimeSpan.FromMinutes(30), 50);
+        var throttler = CreateThrottler(username!);
         if (!throttler.Check())
             return PasswordValidationResult.Throttle;
 
