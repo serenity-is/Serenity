@@ -160,8 +160,7 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
             request.NewPassword ??= "";
             passwordStrengthValidator.Validate(request.NewPassword);
 
-            var salt = GenerateSalt(membershipOptions.Value);
-            var hash = CalculateHash(request.NewPassword, salt);
+            var (hash, salt) = HashPassword(request.NewPassword, membershipOptions.Value);
             var userId = User.GetIdentifier();
 #if (IsPublicDemo)
             if (userId?.ToString() == "1")
@@ -467,8 +466,7 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
             request.NewPassword ??= "";
             passwordStrengthValidator.Validate(request.NewPassword);
 
-            var salt = GenerateSalt(membershipOptions.Value);
-            var hash = CalculateHash(request.NewPassword, salt);
+            var (hash, salt) = HashPassword(request.NewPassword, membershipOptions.Value);
 #if (IsPublicDemo)
             if (user.GetIdField().AsObject(user)?.ToString() == "1")
                 throw new ValidationError("Sorry, but no changes are allowed in public demo on ADMIN user!");

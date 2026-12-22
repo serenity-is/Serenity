@@ -55,8 +55,8 @@ public class AccountSessionTests
     private sealed class User(string id, string username, short isActive = 1) : IUserDefinition
     {
         public string Id => id;
-        public string DisplayName => username;
-        public string Username => username;
+        public string DisplayName => Username;
+        public string Username { get; set; } = username;
         public string? Email => null;
         public short IsActive { get; set; } = isActive;
     }
@@ -209,6 +209,47 @@ public class AccountSessionTests
         Assert.Equal(AccountSessionEndReason.RevokedByAdmin, setup.Store.Sessions[sessionId].EndReason);
     }
 
+    [Fact]
+    public void A_Cookie_With_The_Old_Username_Is_Signed_Out()
+    {
+        var setup = new Setup();
+        var principal = setup.SignIn();
+        setup.Nancy.Username = "NANCY";
+        Assert.NotNull(setup.Validate(principal, validated: null).Principal);
+
+        setup.Nancy.Username = "nina";
+        Assert.Null(setup.Validate(principal, validated: null).Principal);
+        Assert.Equal(AccountSessionEndReason.UsernameChanged, Assert.Single(setup.Store.Sessions.Values).EndReason);
+
+        // one of before the sessions, also when another user has the username now
+        Assert.Null(setup.Validate(Setup.Principal("nancy", "5"), validated: null).Principal);
+        setup.Admin.Username = "nancy";
+        Assert.Null(setup.Validate(Setup.Principal("nancy", "5"), validated: null).Principal);
+        Assert.Single(setup.Store.Sessions);
+    }
+
+    [Fact]
+    public void Without_The_Sessions_Only_The_User_Of_The_Cookie_Is_Checked()
+    {
+        var setup = new Setup();
+        setup.Options.Enabled = false;
+        var principal = Setup.Principal("nancy", "5");
+        ((ClaimsIdentity)principal.Identity!).Actor = (ClaimsIdentity)Setup.Principal("admin", "1").Identity!;
+        bool isValid() => setup.Validate(principal, validated: null).Principal != null;
+
+        Assert.True(isValid());
+        setup.Nancy.IsActive = 0;
+        Assert.False(isValid());
+        setup.Nancy.IsActive = 1;
+        setup.Nancy.Username = "nina";
+        Assert.False(isValid());
+        setup.Nancy.Username = "nancy";
+        Assert.True(isValid());
+        setup.Admin.Username = "other";
+        Assert.False(isValid());
+        Assert.Empty(setup.Store.Sessions);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)] // a cookie of before the sessions
@@ -290,6 +331,12 @@ public class AccountSessionTests
         handler.HandleAsync(new AccountEvent { Kind = AccountEventKind.TwoFactorReset, UserId = "5" }, TestContext.Current.CancellationToken);
         Assert.Equal(AccountSessionEndReason.TwoFactorReset, setup.Store.Sessions[current.GetSessionId()!].EndReason);
 
+        // the cookies have the old username, also the one of the user who changed it
+        var renamed = setup.SignIn(null);
+        accessor.HttpContext = setup.Http(renamed);
+        handler.HandleAsync(new AccountEvent { Kind = AccountEventKind.UsernameChanged, UserId = "5" }, TestContext.Current.CancellationToken);
+        Assert.Equal(AccountSessionEndReason.UsernameChanged, setup.Store.Sessions[renamed.GetSessionId()!].EndReason);
+
         // the other events end nothing
         var last = setup.SignIn(null);
         handler.HandleAsync(new AccountEvent { Kind = AccountEventKind.EmailChanged, UserId = "5" }, TestContext.Current.CancellationToken);
@@ -311,6 +358,20 @@ public class AccountSessionTests
         Assert.True(provider.GetRequiredService<IAccountSessionManager>().IsEnabled);
         Assert.NotNull(provider.GetRequiredService<AccountSessionCookieValidator>());
         Assert.Contains(provider.GetServices<IAccountEventHandler>(), x => x is AccountSessionEventHandler);
+    }
+
+    [Fact]
+    public void The_Cookies_Can_Be_Validated_Without_The_Sessions_And_The_Events()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<IUserRetrieveService>(new Users());
+        Serenity.Extensions.DependencyInjection.AccountSessionServiceCollectionExtensions.AddSignInCookieValidation(services);
+
+        using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
+        Assert.NotNull(provider.GetRequiredService<AccountSessionCookieValidator>());
+        // which would email the users
+        Assert.Empty(provider.GetServices<IAccountEventHandler>());
+        Assert.Null(provider.GetService<IAccountEventPublisher>());
     }
 
     [Fact]

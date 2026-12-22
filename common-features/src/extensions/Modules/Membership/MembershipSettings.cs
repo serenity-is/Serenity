@@ -32,7 +32,13 @@ public class MembershipSettings
     /// </summary>
     public bool RequireUppercase { get; set; } = true;
     /// <summary>
-    /// The size of the salt used when hashing passwords.
+    /// The number of rounds that the <see cref="IPasswordHashService"/> hashes a password with, 210,000 by default. More
+    /// rounds make the passwords harder to guess from a stolen database, and signing in slower. When it is raised, the hash
+    /// of a user is renewed at the next sign-in.
+    /// </summary>
+    public int PasswordHashIterations { get; set; } = 210_000;
+    /// <summary>
+    /// The size of the salt used when hashing passwords, when there is no <see cref="IPasswordHashService"/>.
     /// </summary>
     public int SaltSize { get; set; } = 5;
     /// <summary>

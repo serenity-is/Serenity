@@ -216,7 +216,7 @@ describe("SleekGrid jQuery mouse boundary bindings", () => {
     it("namespaces canvas cell mouseenter and mouseleave events", () => {
         const types: string[] = [];
         function MockJQuery(this: any, el: any) {
-            if (!(this instanceof MockJQuery))
+            if (!new.target)
                 return new (MockJQuery as any)(el);
             this.length = 0;
             this.on = (type: string) => { types.push(type); return this; };

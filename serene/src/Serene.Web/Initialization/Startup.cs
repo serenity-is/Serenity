@@ -74,6 +74,8 @@ public partial class Startup
             o.ExpireTimeSpan = TimeSpan.FromMinutes(30);
             o.SlidingExpiration = true;
         });
+        // signs out a user who is deactivated, deleted or renamed, as the cookie would work until it expires otherwise
+        services.AddSignInCookieValidation();
 
         services.AddLogging(loggingBuilder =>
         {
@@ -103,6 +105,8 @@ public partial class Startup
         services.AddAccountSetup();
         services.AddHttpContextItemsAccessor();
         services.AddLocalTextInitializer();
+        // saves the passwords with slow hashes, which UserPasswordValidator checks, see "Membership:PasswordHashIterations"
+        services.AddPasswordHashing();
         services.AddPasswordStrengthValidator();
         services.AddReporting();
         services.AddListExport();

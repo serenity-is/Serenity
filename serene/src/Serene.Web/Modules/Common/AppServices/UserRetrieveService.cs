@@ -4,9 +4,13 @@ using MyRow = Serene.Administration.UserRow;
 namespace Serene.AppServices;
 
 public class UserRetrieveService(ITwoLevelCache cache, ISqlConnections sqlConnections,
-    IHostEnvironment? environment = null, IOptions<EnvironmentSettings>? environmentSettings = null)
+    IHostEnvironment? environment = null, IOptions<EnvironmentSettings>? environmentSettings = null,
+    IPasswordHashService? passwordHash = null)
     : BaseUserRetrieveService<MyRow>(cache, sqlConnections)
 {
+    private readonly IPasswordHashService passwordHash = passwordHash ?? new PasswordHashService();
+    private readonly Microsoft.Extensions.Caching.Memory.IMemoryCache memoryCache = cache.Memory;
+
     protected override UserDefinition ToUserDefinition(MyRow user)
     {
         return new UserDefinition
@@ -22,7 +26,7 @@ public class UserRetrieveService(ITwoLevelCache cache, ISqlConnections sqlConnec
             PasswordSalt = user.PasswordSalt,
             UpdateDate = user.UpdateDate,
             LastDirectoryUpdate = user.LastDirectoryUpdate,
-            PasswordChangeRequired = DefaultPassword.MustChange(user, environment, environmentSettings?.Value)
+            HasDefaultPassword = new(() => DefaultPassword.MustChange(user, environment, environmentSettings?.Value, passwordHash, memoryCache))
         };
     }
 }

@@ -5,7 +5,8 @@ namespace Serene.Administration;
 public interface IUserSaveHandler : ISaveHandlerAsync<MyRow> { }
 
 public class UserSaveHandler(IRequestContext context, IPasswordStrengthValidator passwordStrengthValidator,
-    IOptions<EnvironmentSettings> environmentOptions, IOptions<PermissionServiceOptions>? permissionOptions = null)
+    IOptions<EnvironmentSettings> environmentOptions, IOptions<PermissionServiceOptions>? permissionOptions = null,
+    IPasswordHashService? passwordHash = null)
     : SaveRequestHandlerAsync<MyRow>(context), IUserSaveHandler
 {
     private string? password;
@@ -13,6 +14,7 @@ public class UserSaveHandler(IRequestContext context, IPasswordStrengthValidator
         throw new ArgumentNullException(nameof(passwordStrengthValidator));
     private readonly IOptions<EnvironmentSettings> environmentOptions = environmentOptions ??
         throw new ArgumentNullException(nameof(environmentOptions));
+    private readonly IPasswordHashService passwordHash = passwordHash ?? new PasswordHashService();
 
     protected override void GetEditableFields(HashSet<Field> editable)
     {
@@ -117,9 +119,7 @@ public class UserSaveHandler(IRequestContext context, IPasswordStrengthValidator
 
         if (IsCreate || !Row.Password.IsEmptyOrNull())
         {
-            string? salt = null;
-            Row.PasswordHash = UserHelper.GenerateHash(password!, ref salt);
-            Row.PasswordSalt = salt;
+            (Row.PasswordHash, Row.PasswordSalt) = passwordHash.Hash(password!);
         }
     }
 

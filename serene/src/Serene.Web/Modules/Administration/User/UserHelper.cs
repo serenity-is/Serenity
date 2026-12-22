@@ -20,11 +20,13 @@ public static class UserHelper
         return displayName.TrimToNull() ?? throw DataValidation.RequiredError(Fld.DisplayName, localizer);
     }
 
+    [Obsolete("Use IPasswordHashService, whose hashes are much harder to guess the passwords from")]
     public static string CalculateHash(string password, string salt)
     {
         return SiteMembershipProvider.ComputeSHA512(password + salt);
     }
 
+    [Obsolete("Use IPasswordHashService, whose hashes are much harder to guess the passwords from")]
     public static string GenerateHash(string password, ref string? salt)
     {
         salt ??= Serenity.IO.TemporaryFileHelper.RandomFileCode()[..5];
@@ -68,15 +70,14 @@ public static class UserHelper
 
     public static bool IsValidUsername(string name)
     {
-        if (name == null ||
-            name.Length < 0)
+        if (string.IsNullOrEmpty(name))
             return false;
 
         var c = name[0];
         if (!IsInvariantLetter(c))
             return false;
 
-        for (var i = 1; i < name.Length - 1; i++)
+        for (var i = 1; i < name.Length; i++)
         {
             c = name[i];
             if (!IsValidEmailChar(c))

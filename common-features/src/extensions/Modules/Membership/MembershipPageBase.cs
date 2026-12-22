@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Serenity.Web.Providers;
 using System.Reflection;
 
@@ -40,6 +41,23 @@ public abstract class MembershipPageBase<TUserRow> : Controller
     protected virtual string CalculateHash(string password, string salt)
     {
         return SiteMembershipProvider.ComputeSHA512(password + salt);
+    }
+
+    /// <summary>
+    /// Hashes a new password with the <see cref="IPasswordHashService"/> if it is registered, see <c>AddPasswordHashing</c>,
+    /// else with <see cref="GenerateSalt"/> and <see cref="CalculateHash"/>, as an application that doesn't register it may
+    /// not know how to check the hashes of the service.
+    /// </summary>
+    /// <param name="password">The password.</param>
+    /// <param name="settings">The membership settings.</param>
+    /// <returns>The hash and the salt to save.</returns>
+    protected virtual PasswordHashResult HashPassword(string password, MembershipSettings settings)
+    {
+        if (HttpContext?.RequestServices?.GetService<IPasswordHashService>() is { } service)
+            return service.Hash(password);
+
+        var salt = GenerateSalt(settings);
+        return new(CalculateHash(password, salt), salt);
     }
 
     /// <summary>

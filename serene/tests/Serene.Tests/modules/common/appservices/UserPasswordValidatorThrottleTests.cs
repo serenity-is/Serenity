@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using Serenity.Extensions;
 using System.Net;
 using MyRow = Serene.Administration.UserRow;
 
@@ -11,8 +12,9 @@ public class UserPasswordValidatorThrottleTests
     {
         using var db = new MemoryDb();
         db.CreateTable<MyRow.RowFields>();
-        string? salt = null;
-        var hash = Administration.UserHelper.GenerateHash("right", ref salt);
+        // few rounds, as it checks many passwords
+        var passwordHash = new PasswordHashService(Options.Create(new MembershipSettings { PasswordHashIterations = 1000 }));
+        var (hash, salt) = passwordHash.Hash("right");
         using (var connection = db.NewFor<MyRow>())
             connection.Insert(new MyRow
             {
@@ -28,7 +30,7 @@ public class UserPasswordValidatorThrottleTests
         using var services = new ServiceCollection().AddCaching().BuildServiceProvider();
         var cache = services.GetRequiredService<ITwoLevelCache>();
         var request = new DefaultHttpContext();
-        var validator = new UserPasswordValidator(cache, db, new UserRetrieveService(cache, db),
+        var validator = new UserPasswordValidator(cache, db, new UserRetrieveService(cache, db), passwordHash,
             httpContextAccessor: new MockHttpContextAccessor { HttpContext = request });
 
         PasswordValidationResult validate(string address, string password)

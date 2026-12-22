@@ -1,10 +1,11 @@
 import { ErrorHandling, getReturnUrl, getWindowLocation, notifyError, parseQueryString, PropertyPanel, resolveUrl, serviceCall } from "@serenity-is/corelib";
 import { LoginForm, LoginRequest } from "../../../ServerTypes/Membership";
+import { SignUpFormTexts } from "../../../ServerTypes/Texts/SignUpFormTexts";
 import { AccountPanelTitle } from "../AccountPanelTitle";
 import { LoginFormTexts } from "../../../ServerTypes/Texts/LoginFormTexts";
 
-export default async function pageInit(opt?: { activated: string }) {
-    const loginPanel = await new LoginPanel({ element: '#LoginPanel' }).initAsync();
+export default async function pageInit(opt?: { activated: string, activationToken?: string }) {
+    const loginPanel = await new LoginPanel({ element: '#LoginPanel', activationToken: opt?.activationToken }).initAsync();
 
     if (opt?.activated) {
         loginPanel.form.Username.value = opt.activated;
@@ -12,7 +13,7 @@ export default async function pageInit(opt?: { activated: string }) {
     }
 }
 
-class LoginPanel extends PropertyPanel<LoginRequest, any> {
+class LoginPanel extends PropertyPanel<LoginRequest, { activationToken?: string }> {
 
     public readonly form = new LoginForm(this);
 
@@ -23,6 +24,8 @@ class LoginPanel extends PropertyPanel<LoginRequest, any> {
             return;
 
         const request = this.getSaveEntity();
+        if (this.options.activationToken)
+            request.ActivationToken = this.options.activationToken;
 
         serviceCall({
             url: resolveUrl('~/Account/Login'),
@@ -60,6 +63,7 @@ class LoginPanel extends PropertyPanel<LoginRequest, any> {
             <AccountPanelTitle />
             <div class="s-Panel p-4">
                 <h5 class="text-center my-4">{LoginFormTexts.LoginToYourAccount}</h5>
+                {this.options.activationToken ? <p class="text-center">{SignUpFormTexts.ActivateWithPassword}</p> : null}
                 <form id={id.Form} action="">
                     <div id={id.PropertyGrid}></div>
                     <div class="px-field">

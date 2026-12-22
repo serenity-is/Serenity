@@ -4,12 +4,14 @@ using Serene.Administration;
 namespace Serene.AppServices;
 
 public class UserPasswordValidator(ITwoLevelCache cache, ISqlConnections sqlConnections, IUserRetrieveService userRetriever,
+    IPasswordHashService passwordHash,
     ILogger<UserPasswordValidator>? log = null, IDirectoryService? directoryService = null,
     IOptions<PermissionServiceOptions>? permissionOptions = null, IHttpContextAccessor? httpContextAccessor = null) : IUserPasswordValidator
 {
     protected readonly ITwoLevelCache cache = cache ?? throw new ArgumentNullException(nameof(cache));
     protected readonly ISqlConnections sqlConnections = sqlConnections ?? throw new ArgumentNullException(nameof(sqlConnections));
     protected readonly IUserRetrieveService userRetriever = userRetriever ?? throw new ArgumentNullException(nameof(userRetriever));
+    protected readonly IPasswordHashService passwordHash = passwordHash ?? throw new ArgumentNullException(nameof(passwordHash));
     protected readonly IDirectoryService? directoryService = directoryService;
     protected readonly ILogger<UserPasswordValidator>? Log = log;
 
@@ -41,18 +43,24 @@ public class UserPasswordValidator(ITwoLevelCache cache, ISqlConnections sqlConn
     {
         username = user.Username;
 
-        if (user.IsActive != 1)
-        {
-            Log?.LogError("Inactive user login attempt: {username}", username);
-            return PasswordValidationResult.InactiveUser;
-        }
-
         var throttler = CreateThrottler(username!);
         if (!throttler.Check())
             return PasswordValidationResult.Throttle;
 
-        bool validatePassword() => UserHelper.CalculateHash(password, user.PasswordSalt!)
-            .Equals(user.PasswordHash, StringComparison.OrdinalIgnoreCase);
+        bool validatePassword()
+        {
+            var verification = passwordHash.Verify(password, user.PasswordHash, user.PasswordSalt);
+            if (verification == PasswordVerification.SuccessRehashNeeded)
+                RenewHash(user, password);
+            return verification != PasswordVerification.Failed;
+        }
+
+        if (user.IsActive != 1)
+        {
+            Log?.LogError("Inactive user login attempt: {username}", username);
+            // only someone who knows the password can see that there is such a user, who isn't active
+            return validatePassword() ? PasswordValidationResult.InactiveUser : PasswordValidationResult.Invalid;
+        }
 
         if (user.Source == "site" || user.Source == "sign" || directoryService == null)
         {
@@ -66,7 +74,11 @@ public class UserPasswordValidator(ITwoLevelCache cache, ISqlConnections sqlConn
         }
 
         if (user.Source != "ldap")
+        {
+            // takes as long as for the others, so the time doesn't tell that there is such a user
+            passwordHash.Verify(password, null, null);
             return PasswordValidationResult.UnknownSource;
+        }
 
         if (!string.IsNullOrEmpty(user.PasswordHash) &&
             user.LastDirectoryUpdate != null &&
@@ -111,8 +123,7 @@ public class UserPasswordValidator(ITwoLevelCache cache, ISqlConnections sqlConn
 
         try
         {
-            string? salt = user.PasswordSalt.TrimToNull();
-            var hash = UserHelper.GenerateHash(password!, ref salt);
+            var (hash, salt) = passwordHash.Hash(password);
             var displayName = entry.FirstName + " " + entry.LastName;
             var email = entry.Email.TrimToNull() ?? user.Email ?? (username + "@yourdefaultdomain.com");
 
@@ -142,6 +153,34 @@ public class UserPasswordValidator(ITwoLevelCache cache, ISqlConnections sqlConn
         }
     }
 
+    /// <summary>
+    /// Saves a new hash for the right password of a user, whose hash is one of an earlier version, or has fewer rounds than
+    /// the settings. It is not a change of the password, so nobody is told about it.
+    /// </summary>
+    private void RenewHash(UserDefinition user, string password)
+    {
+        try
+        {
+            var (hash, salt) = passwordHash.Hash(password);
+            var fld = UserRow.Fields;
+            using var connection = sqlConnections.NewFor<UserRow>();
+            // not when the password is changed at the same time
+            new SqlUpdate(fld.TableName)
+                .Set(fld.PasswordHash, hash)
+                .Set(fld.PasswordSalt, salt)
+                .WhereEqual(fld.UserId, user.UserId)
+                .WhereEqual(fld.PasswordHash, user.PasswordHash)
+                .Execute(connection, ExpectedRows.ZeroOrOne);
+
+            userRetriever.RemoveCachedUser(user, cache);
+        }
+        catch (Exception ex)
+        {
+            // the password is right, and the hash can be renewed at the next sign-in
+            Log?.LogError(ex, "Error while renewing the password hash of a user");
+        }
+    }
+
     private PasswordValidationResult ValidateFirstTimeUser(ref string? username, string password)
     {
         var throttler = CreateThrottler(username!);
@@ -149,7 +188,11 @@ public class UserPasswordValidator(ITwoLevelCache cache, ISqlConnections sqlConn
             return PasswordValidationResult.Throttle;
 
         if (directoryService == null)
+        {
+            // takes as long as for a user, so the time doesn't tell that there is no such one
+            passwordHash.Verify(password, null, null);
             return PasswordValidationResult.Invalid;
+        }
 
         DirectoryEntry entry;
         try
@@ -168,8 +211,7 @@ public class UserPasswordValidator(ITwoLevelCache cache, ISqlConnections sqlConn
 
         try
         {
-            string? salt = null;
-            var hash = UserHelper.GenerateHash(password, ref salt);
+            var (hash, salt) = passwordHash.Hash(password);
             var displayName = entry.FirstName + " " + entry.LastName;
             var email = entry.Email.TrimToNull() ?? (username + "@yourdefaultdomain.com");
             username = entry.Username.TrimToNull() ?? username;

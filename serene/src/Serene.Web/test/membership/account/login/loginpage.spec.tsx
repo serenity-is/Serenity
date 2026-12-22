@@ -3,6 +3,7 @@ import { mockDynamicData, typeText } from "test-utils";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import pageInit from "../../../../Modules/Membership/Account/Login/LoginPage";
 import { LoginForm } from "../../../../Modules/ServerTypes/Membership";
+import { SignUpFormTexts } from "../../../../Modules/ServerTypes/Texts/SignUpFormTexts";
 
 let calls: any[];
 let location: { href: string };
@@ -42,6 +43,16 @@ describe("LoginPage", () => {
     it("renders and pre-fills the activated user", async () => {
         await pageInit({ activated: "john" });
         expect(getForm().Username.value).toBe("john");
+    });
+
+    it("sends the token of the activation link with the password", async () => {
+        await pageInit({ activated: "john", activationToken: "act" });
+        const form = getForm();
+        expect(form.Username.value).toBe("john");
+        expect(document.querySelector("#LoginPanel").textContent).toContain(SignUpFormTexts.ActivateWithPassword);
+        typeText(form.Password, "secret");
+        loginButton().click();
+        expect(calls[0].request).toEqual({ Username: "john", Password: "secret", ActivationToken: "act" });
     });
 
     it("does not call the service when the form is invalid", async () => {

@@ -3,9 +3,9 @@ namespace Serene.Membership;
 [FormScript("Membership.SignUp", Permission = SpecialPermissionKeys.Public)]
 public class SignUpForm
 {
-    [Required(true), Placeholder("full name")]
+    [Required(true), Placeholder("full name"), MaxLength(100)]
     public string? DisplayName { get; set; }
-    [EmailAddressEditor, Required(true), Placeholder("email")]
+    [EmailAddressEditor, Required(true), Placeholder("email"), MaxLength(100)]
     public string? Email { get; set; }
     [EmailAddressEditor, Required(true), Placeholder("confirm email")]
     public string? ConfirmEmail { get; set; }

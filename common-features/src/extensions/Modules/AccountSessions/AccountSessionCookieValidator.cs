@@ -12,7 +12,8 @@ namespace Serenity.Extensions;
 /// Ties the sign-in cookies to the sessions of the users (<see cref="IAccountSessionStore"/>): a sign-in starts a session,
 /// whose ID the cookie has as a claim; the session is checked at most every <see cref="AccountSessionOptions.ValidationMinutes"/>,
 /// and a cookie of a session that ended, or of a user (or an impersonator) who is no longer active, is signed out; a sign-out ends the session.
-/// A cookie of before the sessions gets one when it is checked. <see cref="AccountSessionCookieSetup"/> calls it from the
+/// A cookie of before the sessions gets one when it is checked. Without a store, or when the sessions are turned off, it is
+/// only checked that the user of the cookie, and the impersonator, are still active and have the same username. <see cref="AccountSessionCookieSetup"/> calls it from the
 /// events of the cookie scheme.
 /// </summary>
 /// <param name="options">The session options.</param>
@@ -89,7 +90,7 @@ public class AccountSessionCookieValidator(IOptionsMonitor<AccountSessionOptions
     public virtual async Task ValidatePrincipalAsync(CookieValidatePrincipalContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        if (!IsEnabled || context.Principal?.Identity is not ClaimsIdentity { IsAuthenticated: true } identity)
+        if (context.Principal?.Identity is not ClaimsIdentity { IsAuthenticated: true } identity)
             return;
 
         var now = UtcNow;
@@ -97,7 +98,9 @@ public class AccountSessionCookieValidator(IOptionsMonitor<AccountSessionOptions
         try
         {
             var sessionId = identity.FindFirst(AccountSessionClaimTypes.SessionId)?.Value;
-            if (string.IsNullOrEmpty(sessionId))
+            if (!IsEnabled)
+                reject = !IsUserActive(identity) || !AreImpersonatorsActive(identity);
+            else if (string.IsNullOrEmpty(sessionId))
                 reject = !AdoptCookie(context, identity, now);
             else if (context.Properties.Items.TryGetValue(ValidatedItem, out var text) &&
                 long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var ticks) &&
@@ -180,6 +183,13 @@ public class AccountSessionCookieValidator(IOptionsMonitor<AccountSessionOptions
             return false;
         }
 
+        // the permissions of a super admin depend on the username, so a cookie with an old one can't go on
+        if (!HasSameUsername(identity, user))
+        {
+            store.End(sessionId, AccountSessionEndReason.UsernameChanged, now);
+            return false;
+        }
+
         // a request that the page makes by itself is checked, but the user may not be there
         if (context.HttpContext.IsPassiveRequest())
             return true;
@@ -190,6 +200,20 @@ public class AccountSessionCookieValidator(IOptionsMonitor<AccountSessionOptions
         return true;
     }
 
+    private static bool HasSameUsername(ClaimsIdentity identity, IUserDefinition user) =>
+        string.Equals(BaseUserRetrieveService.NormalizeUsername(identity.Name ?? ""), BaseUserRetrieveService.NormalizeUsername(user.Username),
+            StringComparison.Ordinal);
+
+    /// <summary>
+    /// Checks that the user of an identity is active, and still has the username of it.
+    /// </summary>
+    private bool IsUserActive(ClaimsIdentity identity)
+    {
+        var user = identity.FindFirst(ClaimTypes.NameIdentifier)?.Value is { Length: > 0 } userId ? userRetriever.ById(userId) :
+            string.IsNullOrEmpty(identity.Name) ? null : userRetriever.ByUsername(identity.Name);
+        return user is { IsActive: 1 } && HasSameUsername(identity, user);
+    }
+
     /// <summary>
     /// Checks that the user who impersonates the one of an identity, if any, is still active.
     /// </summary>
@@ -197,9 +221,7 @@ public class AccountSessionCookieValidator(IOptionsMonitor<AccountSessionOptions
     {
         for (var actor = identity.Actor; actor != null; actor = actor.Actor)
         {
-            var user = actor.FindFirst(ClaimTypes.NameIdentifier)?.Value is { Length: > 0 } actorId ? userRetriever.ById(actorId) :
-                string.IsNullOrEmpty(actor.Name) ? null : userRetriever.ByUsername(actor.Name);
-            if (user == null || user.IsActive != 1)
+            if (!IsUserActive(actor))
                 return false;
         }
 
@@ -215,7 +237,8 @@ public class AccountSessionCookieValidator(IOptionsMonitor<AccountSessionOptions
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(identity);
         var user = string.IsNullOrEmpty(identity.Name) ? null : userRetriever.ByUsername(identity.Name);
-        if (user == null || user.IsActive != 1 || !AreImpersonatorsActive(identity))
+        // the user ID is also compared, as another user may have the old username of this one
+        if (user == null || !IsUserActive(identity) || !AreImpersonatorsActive(identity))
             return false;
 
         if (context.HttpContext.IsPassiveRequest())

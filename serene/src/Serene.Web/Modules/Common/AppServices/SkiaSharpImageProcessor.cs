@@ -15,10 +15,10 @@ public class SkiaSharpImageProcessor : IImageProcessor
     private static readonly SKSamplingOptions Sampling = new(SKFilterMode.Linear, SKMipmapMode.Linear);
 
     /// <summary>
-    /// The largest image that is loaded, in pixels, 50 million by default. An image takes 4 bytes of memory per pixel
+    /// The largest image that is loaded, in pixels, 100 million by default. An image takes 4 bytes of memory per pixel
     /// when it is loaded, while its file can be very small.
     /// </summary>
-    public long MaxPixels { get; set; } = 50_000_000;
+    public long MaxPixels { get; set; } = 100_000_000;
 
     /// <inheritdoc/>
     public (int width, int height) GetImageSize(object image)

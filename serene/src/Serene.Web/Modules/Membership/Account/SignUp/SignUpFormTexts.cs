@@ -9,6 +9,7 @@ public static class SignUpFormTexts
     public static readonly LocalText ActivateEmailIgnore = "If you didn't ask for this, you can ignore this email.";
     public static readonly LocalText ActivateEmailIntro = "We received a request to create an account on {0} with your email address. Use the button below to activate it.";
     public static readonly LocalText ActivateEmailSubject = "Activate Your Serene Account";
+    public static readonly LocalText ActivateWithPassword = "Sign in with the password you chose when you signed up to activate your account. If you don’t know it, use “Forgot password?” to choose a new one, then open the link in the activation email again.";
     public static readonly LocalText ActivationCompleteMessage = "Your account is active. Sign in with the email address and password you used to sign up.";
     public static readonly LocalText ConfirmEmail = "Confirm Email";
     public static readonly LocalText ConfirmPassword = "Confirm Password";

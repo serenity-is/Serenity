@@ -9,7 +9,7 @@
     a { text-decoration: none; }
 </style>
 
-@if (ViewData["Activated"] != null)
+@if (ViewData["Activated"] != null && ViewData["ActivationToken"] == null)
 {
     <input type="hidden" id="Activated" value="@ViewData["Activated"]" />
     <div class="alert alert-info alert-dismissible">
@@ -27,5 +27,6 @@
 
 @Html.ModulePageInit(ESM.LoginPage, new
 {
-    activated = ViewData["Activated"] as string
+    activated = ViewData["Activated"] as string,
+    activationToken = ViewData["ActivationToken"] as string
 })

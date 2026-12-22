@@ -24,5 +24,8 @@ public enum AccountSessionEndReason
     Deactivated = 6,
 
     /// <summary>The user signed in again, and only one session is allowed, see <see cref="AccountSessionConcurrency"/>.</summary>
-    Replaced = 7
+    Replaced = 7,
+
+    /// <summary>The username of the user changed, which the cookies have.</summary>
+    UsernameChanged = 8
 }

@@ -9,6 +9,7 @@ export const SignUpFormTexts: {
     readonly ActivateEmailIgnore: string;
     readonly ActivateEmailIntro: string;
     readonly ActivateEmailSubject: string;
+    readonly ActivateWithPassword: string;
     readonly ActivationCompleteMessage: string;
     readonly ConfirmEmail: string;
     readonly ConfirmPassword: string;

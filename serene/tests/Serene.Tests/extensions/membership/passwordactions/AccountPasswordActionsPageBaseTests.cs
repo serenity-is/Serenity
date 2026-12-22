@@ -122,7 +122,7 @@ public class AccountPasswordActionsPageBaseTests
     }
 
     private static Ctx CreateContext(IUserDefinition? userDefinition = null, MockUserRow? connectionUser = null,
-        bool loggedIn = true, bool withElevation = true)
+        bool loggedIn = true, bool withElevation = true, IPasswordHashService? passwordHash = null)
     {
         var ctx = new Ctx();
         ctx.Connection.InterceptManipulateRow(_ => 1);
@@ -151,6 +151,8 @@ public class AccountPasswordActionsPageBaseTests
         services.AddSingleton<IHttpContextAccessor>(new MockHttpContextAccessor { HttpContext = ctx.HttpContext });
         if (withElevation)
             services.AddSingleton<IElevationHandler>(ctx.Elevation);
+        if (passwordHash != null)
+            services.AddSingleton(passwordHash);
         ctx.HttpContext.RequestServices = services.BuildServiceProvider();
 
         ctx.Page = new TestPage
@@ -598,6 +600,38 @@ public class AccountPasswordActionsPageBaseTests
             Options.Create(new MembershipSettings()));
 
         Assert.NotNull(result.Data.Error);
+    }
+
+    // an application that doesn't register the service may not know how to check its hashes
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void New_Passwords_Are_Hashed_With_The_Service_Only_When_It_Is_Registered(bool registered)
+    {
+        const string password = "Abcd1234!";
+        var service = new PasswordHashService(Options.Create(new MembershipSettings { PasswordHashIterations = 1000 }));
+        var user = CreateUser();
+        var ctx = CreateContext(new MockUserDefinition("1", "user"), user, passwordHash: registered ? service : null);
+
+        Assert.Null(ctx.Page.ChangePassword(new ChangePasswordRequest { OldPassword = "old", NewPassword = password, ConfirmPassword = password },
+            ctx.Cache, ctx.PasswordValidator, new NullPasswordStrengthValidator(), ctx.UserRetrieve,
+            Options.Create(new MembershipSettings()), Options.Create(new EnvironmentSettings()), NullTextLocalizer.Instance).Data.Error);
+        Assert.Null(ctx.Page.ResetPassword(new ResetPasswordRequest
+        {
+            Token = ctx.Page.GenerateResetPasswordTokenExposed(user),
+            NewPassword = password,
+            ConfirmPassword = password
+        }, ctx.Cache, new MockSqlConnections { OnNewByKey = _ => ctx.Connection }, NullTextLocalizer.Instance,
+            new NullPasswordStrengthValidator(), Options.Create(new EnvironmentSettings()), Options.Create(new MembershipSettings())).Data.Error);
+
+        var saved = ctx.Connection.ManipulateRowCalls.Select(x => (MockUserRow)x.Row).ToArray();
+        Assert.Equal(2, saved.Length);
+        foreach (var row in saved)
+        {
+            Assert.Equal(registered ? PasswordVerification.Success : PasswordVerification.SuccessRehashNeeded,
+                service.Verify(password, row.PasswordHash, row.PasswordSalt));
+            Assert.Equal(registered ? PasswordHashService.SaltInHash.Length : 5, row.PasswordSalt!.Length);
+        }
     }
 
     [Fact]
