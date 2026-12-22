@@ -1,3 +1,8 @@
+## Unreleased
+
+### Bugfixes
+- Fix security: the email client services only accept POST requests and all of them check the mailbox permission, and the cookie of your mailbox login is hidden from scripts and only sent over HTTPS when you use HTTPS. Please update if you use the email client (Pro.EmailClient).
+
 ## 10.19.0 (2026-12-22)
 
 ### Features
