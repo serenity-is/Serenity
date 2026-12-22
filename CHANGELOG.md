@@ -10,6 +10,7 @@
 - Fix *Forgot password* when several users have the same email address: it could reset the password of a deactivated one. Its email now has a link for each active user, with the username, from `FindUsersToReset` and `ResetPasswordEmailModel.Links` (Serenity.Extensions).
 - Fix about half of the password reset links being refused as invalid on MySQL, which rounds the time they depend on (Serenity.Extensions).
 - Fix accepting an invitation, and emails of the sign-up page that go to the email queue, waiting 30 seconds and then failing on SQLite. `IInvitationStore.Accept` can now take the unit of work that creates the user (Pro.Extensions, Serene, StartSharp).
+- Fix the PDF of a report that fails while it is created: you got a PDF of the error page, and the audit log had a successful export. It now fails like the Excel file does, also for scheduled reports (Pro.Extensions).
 - Fix the SMS two-factor page deleting phone numbers with more than 11 digits or a `+` (Pro.Extensions).
 - Fix the private key in a `.pem` certificate file not being loaded, and refuse a certificate without a private key for `DataProtection:EncryptionKey` at startup. Before, your users were signed out at each restart with one (Pro.Extensions).
 - Fix the page you return to after confirming your password, and the sign-in link of the access denied page, losing the virtual directory or the query string of the address (Serenity.Extensions, Serene, StartSharp).
