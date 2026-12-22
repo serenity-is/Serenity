@@ -9,5 +9,5 @@ import { DialogAddonService } from "../ServerTypes/Extensions/DialogAddonService
 export const serverDialogAddonSource: DialogAddonSource = entityType =>
     Promise.resolve(DialogAddonService.List({ EntityType: entityType }, null, {
         blockUI: false,
-        onError: () => { /* a dialog without addons */ }
+        onError: () => true // no message, only a dialog without addons
     })).then(response => (response?.Addons ?? []) as DialogAddon[], () => []);

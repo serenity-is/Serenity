@@ -3,7 +3,7 @@
   "isRoot": true,
   "tools": {
     "sergen": {
-      "version": "10.18.0",
+      "version": "10.19.0",
       "commands": [
         "sergen"
       ],

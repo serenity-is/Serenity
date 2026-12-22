@@ -546,6 +546,7 @@ export declare const AccountRateLimitTexts: {
         readonly NotHeld: string;
         readonly NotListed: string;
         readonly SuperAdminOnly: string;
+        readonly SuperAdminUsername: string;
         readonly UserNotHeld: string;
         readonly UserSuperAdmin: string;
     };
@@ -625,6 +626,7 @@ export declare const ChangePasswordValidationTexts: {
         readonly NotHeld: string;
         readonly NotListed: string;
         readonly SuperAdminOnly: string;
+        readonly SuperAdminUsername: string;
         readonly UserNotHeld: string;
         readonly UserSuperAdmin: string;
     };
@@ -863,6 +865,7 @@ export declare const ExtensionsTexts: {
             readonly NotHeld: string;
             readonly NotListed: string;
             readonly SuperAdminOnly: string;
+            readonly SuperAdminUsername: string;
             readonly UserNotHeld: string;
             readonly UserSuperAdmin: string;
         };
@@ -955,6 +958,7 @@ export declare const PasswordStrengthValidationTexts: {
         readonly NotHeld: string;
         readonly NotListed: string;
         readonly SuperAdminOnly: string;
+        readonly SuperAdminUsername: string;
         readonly UserNotHeld: string;
         readonly UserSuperAdmin: string;
     };
@@ -987,6 +991,7 @@ export declare const PermissionGrantTexts: {
     readonly NotHeld: string;
     readonly NotListed: string;
     readonly SuperAdminOnly: string;
+    readonly SuperAdminUsername: string;
     readonly UserNotHeld: string;
     readonly UserSuperAdmin: string;
 };

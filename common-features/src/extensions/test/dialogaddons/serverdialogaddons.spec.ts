@@ -1,5 +1,5 @@
 import { mockFetch, unmockFetch } from "test-utils";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { serverDialogAddonSource } from "../../Modules/DialogAddons/ServerDialogAddons";
 
 afterEach(() => unmockFetch());
@@ -20,8 +20,12 @@ describe("serverDialogAddonSource", () => {
         expect(requests[0].body).toEqual({ EntityType: "Northwind.Order" });
     });
 
-    it("gives no addons when the service fails", async () => {
+    it("gives no addons, and shows no message, when the service fails", async () => {
+        // how the errors of services are shown without a modal library, which jsdom doesn't have
+        const alert = vi.spyOn(window, "alert").mockImplementation(() => { });
         mockFetch({ "*": info => { info.status = 500; return { Error: { Message: "x" } }; } });
         expect(await serverDialogAddonSource("Northwind.Order")).toEqual([]);
+        expect(alert).not.toHaveBeenCalled();
+        alert.mockRestore();
     });
 });
