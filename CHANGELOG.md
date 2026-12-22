@@ -3,9 +3,15 @@
 ### Features
 - New `IPasswordChangePolicy` that decides whether a user can change or reset the password in your application, with a message for the others. The templates use it for the users of your `IDirectoryService`, whose new password was forgotten after an hour. The password pages and *My account* now tell them that their organization manages it (Serenity.Extensions, Pro.Extensions, Serene, StartSharp).
 - After you turn on two-factor authentication, the page offers to sign out your other sessions, which go on without a code. You can use its `SignOutOtherSessions` component in your own pages (Pro.Extensions, Pro.BusinessExtensions).
+- Applications that use your OpenID server can ask for a new sign-in with `prompt=login` and `max_age`, and get the time of the sign-in in the `auth_time` claim. The sign-in cookie has that time in the new `AccountSessionClaimTypes.SignInTime` claim (Pro.OpenIddict, Serenity.Extensions).
+- New `OpenIdSettings:RequirePkce` setting that refuses the applications that ask your OpenID server for a code without PKCE. It is off by default and on in the template. To require it only for some applications, add `ft:pkce` to their `Requirements` (Pro.OpenIddict, StartSharp).
+- New *OpenID token cleanup* background job that removes the tokens that are no longer valid after `OpenIdSettings:TokenRetentionDays`, 14 by default, and new indexes for the token requests (Pro.OpenIddict).
+- Your site logs a warning at startup when it uses the development certificates of OpenIddict outside the development environment (Pro.OpenIddict).
+- Sign in with Apple works with the new `TeamId`, `KeyId` and `SigningKey` settings of the provider, instead of a client secret, which Apple doesn't have (Pro.OpenIdClient).
 
 ### Bugfixes
 - Fix security: the email client services only accept POST requests and all of them check the mailbox permission, and the cookie of your mailbox login is hidden from scripts and only sent over HTTPS when you use HTTPS. Please update if you use the email client (Pro.EmailClient).
+- Fix security: the OpenID server checks codes, tokens and sign-ins more strictly. Please update if your site is an OpenID server (Pro.OpenIddict).
 - Fix signing up again with an address whose account was never activated, e.g. as its link expired. It was refused as already in use; it now replaces the name and password and sends a new link (Serene, StartSharp).
 - Fix *Forgot password* when several users have the same email address: it could reset the password of a deactivated one. Its email now has a link for each active user, with the username, from `FindUsersToReset` and `ResetPasswordEmailModel.Links` (Serenity.Extensions).
 - Fix about half of the password reset links being refused as invalid on MySQL, which rounds the time they depend on (Serenity.Extensions).
@@ -20,6 +26,14 @@
 - Two-factor codes now only work for what they were sent for (Pro.Extensions).
 - Fix lists that show a translated name from a joined table, e.g. the product of an order detail, failing on PostgreSQL when the name of the translation table has upper case letters (Pro.Extensions).
 - Fix the order list of the Northwind sample failing on PostgreSQL (Demo.Northwind).
+- The identity token has the claims of the granted scopes, e.g. `name` and `email`, for each way to sign in. It only had the user ID after an authorization code (Pro.OpenIddict).
+- The `ClientSecret` of an application can be plain text in the settings, not only a hash, and the OpenID server works with user IDs that are not numbers and with users who have no email address (Pro.OpenIddict).
+- Fix signing out through the OpenID server without a `client_id`. It also ends the session like the normal sign-out now (Pro.OpenIddict).
+- Fix deleting a user who has signed in with an application or an external login (StartSharp).
+- Fix the sign-in after an external login ending after 15 minutes without activity, and its very large cookie (Pro.OpenIdClient).
+- A user who cancels at an external login provider returns to the page where it began, instead of a plain text error (Pro.OpenIdClient).
+- Fix unlinking an external login on PostgreSQL (Pro.OpenIdClient).
+- Fix the consent, sign-out and external login pages in a virtual directory (Pro.OpenIddict, Pro.OpenIdClient).
 - The built-in HTML sanitizer, `sanitizeHtml` and `basicDOMSanitizer`, is stricter: it also removes SVG animations and elements like `base`, `meta`, `title`, `template` and `noscript`. It is only used when your application doesn't load DOMPurify, which both templates do (Corelib, SleekGrid).
 - Fix `DisposeAsync` of each service class being reachable as a service (Serenity.Net.Web).
 - Fix the value of octal escapes such as `\1` in a string, and the check of regular expressions with `ReScanSlashToken(reportErrors: true)`, which failed for each one, in the TypeScript scanner (Serenity.TypeScript).

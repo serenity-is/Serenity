@@ -37,14 +37,21 @@ public class AccountSessionCookieValidator(IOptionsMonitor<AccountSessionOptions
     private bool IsEnabled => store != null && options.CurrentValue.Enabled;
 
     /// <summary>
-    /// Starts a session for a sign-in, ending the one of the cookie it replaces, if any, and the other sessions of the user
+    /// Notes the time of a sign-in, and starts a session for it, ending the one of the cookie it replaces, if any, and the other sessions of the user
     /// when only one is allowed.
     /// </summary>
     /// <param name="context">The context of the sign-in.</param>
     public virtual void SigningIn(CookieSigningInContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        if (!IsEnabled || context.Principal?.Identity is not ClaimsIdentity { IsAuthenticated: true } identity)
+        if (context.Principal?.Identity is not ClaimsIdentity { IsAuthenticated: true } identity)
+            return;
+
+        // the identity of an impersonator, who returns to it, has the time of the own sign-in
+        if (!identity.HasClaim(x => x.Type == AccountSessionClaimTypes.SignInTime))
+            identity.AddClaim(new Claim(AccountSessionClaimTypes.SignInTime, UtcNow.Ticks.ToString(CultureInfo.InvariantCulture)));
+
+        if (!IsEnabled)
             return;
 
         try

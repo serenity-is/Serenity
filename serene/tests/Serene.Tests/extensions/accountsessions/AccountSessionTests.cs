@@ -132,9 +132,9 @@ public class AccountSessionTests
 
         private static AuthenticationScheme Scheme => new(CookieAuthenticationDefaults.AuthenticationScheme, null, typeof(CookieAuthenticationHandler));
 
-        public ClaimsPrincipal SignIn(ClaimsPrincipal? current = null)
+        public ClaimsPrincipal SignIn(ClaimsPrincipal? current = null, ClaimsPrincipal? next = null)
         {
-            var principal = Principal("nancy", "5");
+            var principal = next ?? Principal("nancy", "5");
             Validator.SigningIn(new CookieSigningInContext(Http(current), Scheme, new CookieAuthenticationOptions(), principal,
                 new AuthenticationProperties(), new CookieOptions()));
             return principal;
@@ -372,6 +372,42 @@ public class AccountSessionTests
         // which would email the users
         Assert.Empty(provider.GetServices<IAccountEventHandler>());
         Assert.Null(provider.GetService<IAccountEventPublisher>());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_Sign_In_Has_Its_Time_Which_An_Identity_That_Returns_Keeps(bool withSessions)
+    {
+        var setup = new Setup();
+        setup.Options.Enabled = withSessions;
+        var start = setup.Time.GetUtcNow().UtcDateTime;
+        var principal = setup.SignIn();
+        Assert.Equal(start, principal.GetSignInTime());
+        Assert.Equal(DateTimeKind.Utc, principal.GetSignInTime()!.Value.Kind);
+
+        // e.g. the impersonator, whose identity was in the cookie of the impersonated user
+        setup.Time.Now += TimeSpan.FromMinutes(5);
+        Assert.Equal(start, setup.SignIn(next: principal).GetSignInTime());
+        Assert.Equal(start.AddMinutes(5), setup.SignIn().GetSignInTime());
+    }
+
+    [Fact]
+    public void The_Time_Of_A_Sign_In_Is_Null_When_It_Is_Not_Known()
+    {
+        static ClaimsPrincipal WithTime(string time)
+        {
+            var principal = Setup.Principal("nancy", "5");
+            ((ClaimsIdentity)principal.Identity!).AddClaim(new Claim(AccountSessionClaimTypes.SignInTime, time));
+            return principal;
+        }
+
+        Assert.Null(((ClaimsPrincipal?)null).GetSignInTime());
+        Assert.Null(new ClaimsPrincipal().GetSignInTime());
+        Assert.Null(Setup.Principal("nancy", "5").GetSignInTime());
+        Assert.Null(WithTime("yesterday").GetSignInTime());
+        Assert.Null(WithTime("-1").GetSignInTime());
+        Assert.Null(WithTime(long.MaxValue.ToString(System.Globalization.CultureInfo.InvariantCulture)).GetSignInTime());
     }
 
     [Fact]
