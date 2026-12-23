@@ -25,6 +25,7 @@ public class ScannerRegExpTests
     [InlineData(@"/(?<year>\d{4})-\k<year>/")]
     [InlineData(@"/[\d\]]\*/")]
     [InlineData(@"/[a-\d]/")]
+    [InlineData(@"/a{1,99999999999999999999}/")]
     [InlineData(@"/[\q{abc|d}--[a-z]]/v")]
     public void Valid_Escapes_Have_No_Error(string source)
     {
@@ -36,6 +37,7 @@ public class ScannerRegExpTests
     [InlineData(@"/(?<y>\d)\k<z>/", "12+1: 1532")]
     [InlineData(@"/a{,2}/u", "3+0: 1505")]
     [InlineData(@"/a{x}/u", "2+1: 1508", "4+1: 1508")]
+    [InlineData(@"/a{99999999999999999999,1}/", "3+22: 1506")]
     [InlineData(@"/[\d-z]/u", "2+2: 1516")]
     [InlineData(@"/[z-a]/", "2+3: 1517")]
     [InlineData(@"/\x4/", "4+0: 1125")]

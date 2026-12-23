@@ -137,5 +137,6 @@
   "Validation.PermissionGrant.SuperAdminUsername": "Nama pengguna “{0}” ditetapkan sebagai nama pengguna super admin di pengaturan. Hanya super admin yang dapat memberikan nama tersebut kepada pengguna.",
   "Validation.PermissionGrant.UserNotHeld": "Anda tidak dapat mengubah akun {0}, yang memiliki izin yang tidak dapat Anda berikan.",
   "Validation.PermissionGrant.UserSuperAdmin": "Hanya super admin yang dapat mengubah akun {0}.",
-  "Validation.TooManyRequests": "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi."
+  "Validation.TooManyRequests": "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.",
+  "Validation.UserPasswordNotChangeable": null
 }

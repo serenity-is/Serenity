@@ -335,8 +335,20 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
 
             ArgumentNullException.ThrowIfNull(emailSender);
 
+            // by the user, or by an administrator for the user; after the commit, as the publisher reads the user with a
+            // connection of its own, which would wait for the lock of the row that this transaction updated
+            foreach (var user in users)
+            {
+                HttpContext?.RequestServices?.GetService<IAccountEventPublisher>()?.Publish(new AccountEvent
+                {
+                    Kind = AccountEventKind.PasswordResetRequested,
+                    UserId = Convert.ToString(user.GetIdField().AsObject(user), CultureInfo.InvariantCulture)
+                }, uow);
+            }
+
             // after the commit, as the email server may be slow, and the email queue writes with a connection of its own, which
-            // would wait for this transaction in a database that has one writer, e.g. SQLite
+            // would wait for this transaction in a database that has one writer, e.g. SQLite. It is the last one, as it fails
+            // when the email can't be sent, and the ones after it would not run
             uow.OnCommit += () => emailSender.Send(subject: emailSubject, body: emailBody, mailTo: null, new EmailSendOptions
             {
                 Purpose = EmailPurposes.PasswordReset,
@@ -348,17 +360,6 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
                     UserId = users.Count == 1 ? first.GetIdField().AsObject(first) : null
                 }]
             });
-
-            // by the user, or by an administrator for the user; after the commit, as the publisher reads the user with a
-            // connection of its own, which would wait for the lock of the row that this transaction updated
-            foreach (var user in users)
-            {
-                HttpContext?.RequestServices?.GetService<IAccountEventPublisher>()?.Publish(new AccountEvent
-                {
-                    Kind = AccountEventKind.PasswordResetRequested,
-                    UserId = Convert.ToString(user.GetIdField().AsObject(user), CultureInfo.InvariantCulture)
-                }, uow);
-            }
 
             return new ServiceResponse();
         });
@@ -378,9 +379,14 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
         if (resetOnlyUserId != null)
             return connection.TryById<TUserRow>(row.GetIdField().ConvertValue(resetOnlyUserId, CultureInfo.InvariantCulture)!) is { } own ? [own] : [];
 
+        var normalizedEmail = BaseUserRetrieveService.NormalizeEmail(email.Trim());
         BaseCriteria criteria = row is INormalizedEmailRow normalizedEmailRow
-            ? normalizedEmailRow.NormalizedEmailField == BaseUserRetrieveService.NormalizeEmail(email)
+            ? normalizedEmailRow.NormalizedEmailField == normalizedEmail
             : row.EmailField == email;
+
+        // the database may also find an address that is only similar, e.g. in a collation that ignores the accents
+        bool isSameEmail(TUserRow user) => string.Equals(BaseUserRetrieveService.NormalizeEmail(user.EmailField[user]?.Trim()),
+            normalizedEmail, StringComparison.Ordinal);
 
         if (row is IIsActiveRow { IsActiveField: { } isActiveField })
         {
@@ -388,12 +394,16 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
                 .SelectTableFields()
                 .Where(criteria & isActiveField == 1)
                 .OrderBy(row.GetIdField())
-                .Take(ForgotPasswordMaxUsers));
+                .Take(ForgotPasswordMaxUsers)).FindAll(isSameEmail);
             if (active.Count > 0)
                 return active;
         }
 
-        return connection.TryFirst<TUserRow>(criteria) is { } first ? [first] : [];
+        return connection.List<TUserRow>(query => query
+            .SelectTableFields()
+            .Where(criteria)
+            .OrderBy(row.GetIdField())
+            .Take(ForgotPasswordMaxUsers)).Find(isSameEmail) is { } first ? [first] : [];
     }
 
     /// <summary>

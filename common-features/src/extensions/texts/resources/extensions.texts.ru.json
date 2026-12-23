@@ -137,5 +137,6 @@
   "Validation.PermissionGrant.SuperAdminUsername": "В настройках имя пользователя «{0}» указано как имя суперадминистратора. Только суперадминистратор может назначить это имя пользователю.",
   "Validation.PermissionGrant.UserNotHeld": "Вы не можете изменить учётную запись {0}: у неё есть разрешения, которые вы не можете выдать.",
   "Validation.PermissionGrant.UserSuperAdmin": "Только супер администратор может изменить учётную запись {0}.",
-  "Validation.TooManyRequests": "Слишком много попыток. Подождите немного и попробуйте снова."
+  "Validation.TooManyRequests": "Слишком много попыток. Подождите немного и попробуйте снова.",
+  "Validation.UserPasswordNotChangeable": null
 }

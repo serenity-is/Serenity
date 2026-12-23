@@ -1,20 +1,20 @@
 ## Unreleased
 
 ### Features
-- New `IPasswordChangePolicy` that decides whether a user can change or reset the password in your application, with a message for the others. The templates use it for the users of your `IDirectoryService`, whose new password was forgotten after an hour. The password pages and *My account* now tell them that their organization manages it (Serenity.Extensions, Pro.Extensions, Serene, StartSharp).
+- New `IPasswordChangePolicy` that decides whether a user can change or reset the password in your application, with a message for the others. The templates use it for the users of your `IDirectoryService`, whose new password was forgotten after an hour. The password pages and *My account* now tell them that their organization manages it, and an administrator can't set it either (Serenity.Extensions, Pro.Extensions, Serene, StartSharp).
 - After you turn on two-factor authentication, the page offers to sign out your other sessions, which go on without a code. You can use its `SignOutOtherSessions` component in your own pages (Pro.Extensions, Pro.BusinessExtensions).
 - Applications that use your OpenID server can ask for a new sign-in with `prompt=login` and `max_age`, and get the time of the sign-in in the `auth_time` claim. The sign-in cookie has that time in the new `AccountSessionClaimTypes.SignInTime` claim (Pro.OpenIddict, Serenity.Extensions).
 - New `OpenIdSettings:RequirePkce` setting that refuses the applications that ask your OpenID server for a code without PKCE. It is off by default and on in the template. To require it only for some applications, add `ft:pkce` to their `Requirements` (Pro.OpenIddict, StartSharp).
 - New *OpenID token cleanup* background job that removes the tokens that are no longer valid after `OpenIdSettings:TokenRetentionDays`, 14 by default, and new indexes for the token requests (Pro.OpenIddict).
 - Your site logs a warning at startup when it uses the development certificates of OpenIddict outside the development environment (Pro.OpenIddict).
 - Sign in with Apple works with the new `TeamId`, `KeyId` and `SigningKey` settings of the provider, instead of a client secret, which Apple doesn't have (Pro.OpenIdClient).
-- You can limit who can give a role to others or take it, by listing its key in `PermissionGrants`, e.g. `"SuperAdminOnly": "Role:Board"`. Only patterns that start with `Role:` apply to roles, so your other settings don't change who can give them (Serenity.Extensions, StartSharp).
+- You can limit who can give a role to others or take it, by listing its key in `PermissionGrants`, e.g. `"SuperAdminOnly": "Role:Board"`. Only patterns that start with `Role:` apply to roles, so your other settings don't change who can give them. A name with spaces works too, e.g. `Role:Site Managers` (Serenity.Extensions, StartSharp).
 - The *Roles* and *User Management* pages show permissions that your application doesn't list anymore, e.g. after you removed a module, in a group of their own, so you can remove them (Pro.Extensions).
 
 ### Bugfixes
-- Fix security: the email client services only accept POST requests and all of them check the mailbox permission, and the cookie of your mailbox login is hidden from scripts and only sent over HTTPS when you use HTTPS. Please update if you use the email client (Pro.EmailClient).
+- Fix security: the email client services only accept POST requests and check the mailbox permission, and the cookie of your mailbox login is hidden from scripts and only sent over HTTPS when you use HTTPS. Please update if you use the email client (Pro.EmailClient).
 - Fix security: the OpenID server checks codes, tokens and sign-ins more strictly. Please update if your site is an OpenID server (Pro.OpenIddict).
-- Fix security: returning from *Sign in as this user* checks that your own session is still active (Serenity.Extensions).
+- Fix security: returning from *Sign in as this user* checks that your own account and session are still active (Serenity.Extensions).
 - Fix security: the services of *Sign in as this user* tell less to users who aren't allowed to use it (Pro.Extensions).
 - Fix cached data that could stay old after a change on a busy site, until its cache expired or the site restarted (Serenity.Net.Core).
 - Fix losing the changes of another administrator when two of you change the same role or user at the same time. The *Roles* and *User Management* pages now save only what you changed, with the new `sendOriginals` option and `OriginalPermissions` and `OriginalRoles` of the services (Pro.Extensions, StartSharp).
@@ -24,16 +24,19 @@
 - Fix parts of permission expressions, e.g. `(A:X` or `!A:X`, being listed as permissions (Serenity.Extensions).
 - Fix `Authorization.hasPermission("Role:Sales")` being false in the browser for a role without a key, and for every role in Serene (Serene, StartSharp).
 - Fix deleting a role that has permissions or members, which gave an error (Serene).
-- Fix signing up again with an address whose account was never activated, e.g. as its link expired. It was refused as already in use; it now replaces the name and password and sends a new link (Serene, StartSharp).
+- Fix deleting a user who has roles, which waited 30 seconds and failed for an administrator who isn't a super admin (StartSharp).
+- A revoked permission that your application doesn't list anymore can't be turned into a granted one (StartSharp).
+- Fix signing up again with an address whose account was never activated, e.g. as its link expired. It was refused as already in use; it now replaces the name and password and sends a new link, and the earlier links stop working (Serene, StartSharp).
 - Fix *Forgot password* when several users have the same email address: it could reset the password of a deactivated one. Its email now has a link for each active user, with the username, from `FindUsersToReset` and `ResetPasswordEmailModel.Links` (Serenity.Extensions).
 - Fix about half of the password reset links being refused as invalid on MySQL, which rounds the time they depend on (Serenity.Extensions).
 - Fix accepting an invitation, and emails of the sign-up page that go to the email queue, waiting 30 seconds and then failing on SQLite. `IInvitationStore.Accept` can now take the unit of work that creates the user (Pro.Extensions, Serene, StartSharp).
 - Fix the PDF of a report that fails while it is created: you got a PDF of the error page, and the audit log had a successful export. It now fails like the Excel file does, also for scheduled reports (Pro.Extensions).
-- Fix the SMS two-factor page deleting phone numbers with more than 11 digits or a `+` (Pro.Extensions).
+- Fix `2FA:RequiredForRoles` ignoring a role whose name has a space or a character like `&` or `(`, so its members didn't have to set up two-factor authentication. Commas, semicolons and lines now separate the names; a list with only spaces works as before (Pro.Extensions).
+- Fix the SMS two-factor page deleting phone numbers with more than 11 digits or a `+`. Your `ISMSService` gets only the digits, with a `+` before them if the user typed one, e.g. `+905551234567` (Pro.Extensions).
 - Fix the private key in a `.pem` certificate file not being loaded, and refuse a certificate without a private key for `DataProtection:EncryptionKey` at startup. Before, your users were signed out at each restart with one (Pro.Extensions).
 - Fix the page you return to after confirming your password, and the sign-in link of the access denied page, losing the virtual directory or the query string of the address (Serenity.Extensions, Serene, StartSharp).
 - Fix a server error, instead of a message, for damaged links, email addresses that are not valid, and a double click on *Sign Up* (Serenity.Extensions, Serene, StartSharp).
-- Fix asking for your password again and again on a site without HTTPS. The page and the dialog now tell you that they need an `https://` address (Pro.Extensions).
+- Fix asking for your password again and again on a site without HTTPS. The page and the dialog now tell you that they need an `https://` address. With your own `IElevationHandler` they work as before; override `ElevationRequiresHttps` to change it (Pro.Extensions).
 - Fix an error page instead of the password dialog when a service with `[RequiresElevation]` is called after your confirmation expired, e.g. on the two-factor pages. It now returns a service error with the `RequiresElevation` code (Serenity.Extensions).
 - Two-factor codes now only work for what they were sent for (Pro.Extensions).
 - Fix lists that show a translated name from a joined table, e.g. the product of an order detail, failing on PostgreSQL when the name of the translation table has upper case letters (Pro.Extensions).
@@ -44,11 +47,13 @@
 - Fix deleting a user who has signed in with an application or an external login (StartSharp).
 - Fix the sign-in after an external login ending after 15 minutes without activity, and its very large cookie (Pro.OpenIdClient).
 - A user who cancels at an external login provider returns to the page where it began, instead of a plain text error (Pro.OpenIdClient).
+- When an external login provider refuses a user, the reason it gives is written to the log (Pro.OpenIdClient).
 - Fix unlinking an external login on PostgreSQL (Pro.OpenIdClient).
+- An application that asks for fewer scopes than the user accepted before doesn't show the consent page again (Pro.OpenIddict).
 - Fix the consent, sign-out and external login pages in a virtual directory (Pro.OpenIddict, Pro.OpenIdClient).
 - The built-in HTML sanitizer, `sanitizeHtml` and `basicDOMSanitizer`, is stricter: it also removes SVG animations and elements like `base`, `meta`, `title`, `template` and `noscript`. It is only used when your application doesn't load DOMPurify, which both templates do (Corelib, SleekGrid).
 - Fix `DisposeAsync` of each service class being reachable as a service (Serenity.Net.Web).
-- Fix the value of octal escapes such as `\1` in a string, and the check of regular expressions with `ReScanSlashToken(reportErrors: true)`, which failed for each one, in the TypeScript scanner (Serenity.TypeScript).
+- Fix the value of octal escapes such as `\1` in a string, and the check of regular expressions with `ReScanSlashToken(reportErrors: true)`, which failed for each one, and for very large quantifiers, in the TypeScript scanner (Serenity.TypeScript).
 
 ## 10.19.0 (2026-12-22)
 

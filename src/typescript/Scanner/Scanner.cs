@@ -2157,8 +2157,8 @@ public partial class Scanner
                                     break;
                                 }
                             }
-                            else if (!string.IsNullOrEmpty(max) && int.Parse(min, CultureInfo.InvariantCulture) >
-                                int.Parse(max, CultureInfo.InvariantCulture) && (anyUnicodeModeOrNonAnnexB || CharCodeChecked(pos) == CharacterCodes.CloseBrace))
+                            else if (!string.IsNullOrEmpty(max) && double.Parse(min, CultureInfo.InvariantCulture) >
+                                double.Parse(max, CultureInfo.InvariantCulture) && (anyUnicodeModeOrNonAnnexB || CharCodeChecked(pos) == CharacterCodes.CloseBrace))
                             {
                                 Error(Diagnostics.Numbers_out_of_order_in_quantifier, digitsStart, pos - digitsStart);
                             }

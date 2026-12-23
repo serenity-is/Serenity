@@ -18,6 +18,35 @@ public class PermissionGrantOptionsTests
         Assert.Equal(expected, PermissionPattern.IsMatch(pattern, key));
     }
 
+    [Theory]
+    // a name with spaces goes on up to the next pattern
+    [InlineData("Role:Site Managers", "Role:Site Managers", PermissionGrantTier.SuperAdminOnly)]
+    [InlineData("Role:Site Managers", "Role:Site", PermissionGrantTier.Grantable)]
+    [InlineData("Role:Site Managers", "Managers", PermissionGrantTier.Grantable)]
+    [InlineData("Role:Site Managers Northwind:General", "Role:Site Managers", PermissionGrantTier.SuperAdminOnly)]
+    [InlineData("Role:Site Managers Northwind:General", "Northwind:General", PermissionGrantTier.SuperAdminOnly)]
+    [InlineData("Role:Site Managers, Other", "Other", PermissionGrantTier.SuperAdminOnly)]
+    [InlineData("Role:Site Managers\nOther", "Other", PermissionGrantTier.SuperAdminOnly)]
+    [InlineData("Role:* !Role:Site Managers", "Role:Site Managers", PermissionGrantTier.Grantable)]
+    [InlineData("Role:* !Role:Site Managers", "Role:Site Guests", PermissionGrantTier.SuperAdminOnly)]
+    [InlineData("Northwind:General Other", "Other", PermissionGrantTier.SuperAdminOnly)]
+    // an exclusion that is not for roles doesn't free one
+    [InlineData("Role:* !*:Board", "Role:Board", PermissionGrantTier.SuperAdminOnly)]
+    [InlineData("* !*:Board", "Some:Board", PermissionGrantTier.Grantable)]
+    public void The_Name_Of_A_Role_Can_Have_Spaces_And_Is_Only_Matched_By_The_Patterns_For_Roles(string superAdminOnly, string key, PermissionGrantTier expected)
+    {
+        Assert.Equal(expected, new PermissionGrantOptions { Grantable = "*", HolderOnly = "", SuperAdminOnly = superAdminOnly }.GetTier(key));
+    }
+
+    [Theory]
+    [InlineData("* !Role:Board", "Role:Board", PermissionGrantTier.HolderOnly)]
+    [InlineData("* !Role:Board", "Role:Sales", PermissionGrantTier.Grantable)]
+    [InlineData("* !*:Board", "Role:Board", PermissionGrantTier.Grantable)]
+    public void A_Role_That_The_Grantable_List_Excludes_Is_Given_Only_By_Its_Members(string grantable, string key, PermissionGrantTier expected)
+    {
+        Assert.Equal(expected, new PermissionGrantOptions { Grantable = grantable, HolderOnly = "", SuperAdminOnly = "" }.GetTier(key));
+    }
+
     [NestedPermissionKeys]
     private static class DeclaredKeys
     {

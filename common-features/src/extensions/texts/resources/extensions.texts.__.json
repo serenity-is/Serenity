@@ -138,5 +138,6 @@
   "Validation.PermissionGrant.SuperAdminUsername": "Only a super admin can give a user the username {0}, which the settings have as a super admin.",
   "Validation.PermissionGrant.UserNotHeld": "You can't change the account of {0}, who has permissions that you can't grant.",
   "Validation.PermissionGrant.UserSuperAdmin": "Only a super admin can change the account of {0}.",
-  "Validation.TooManyRequests": "Too many attempts. Please wait a while and try again."
+  "Validation.TooManyRequests": "Too many attempts. Please wait a while and try again.",
+  "Validation.UserPasswordNotChangeable": "The password of this user can't be changed here, as it isn't managed by this application."
 }

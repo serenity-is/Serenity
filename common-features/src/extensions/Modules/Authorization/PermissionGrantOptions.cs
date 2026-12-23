@@ -25,8 +25,9 @@ namespace Serenity.Extensions;
 /// <para>
 /// The members of a role have its key as a permission, e.g. "Role:Board", so a "HolderOnly" or "SuperAdminOnly" pattern
 /// for it, e.g. "Role:Board" or "Role:*", decides who can add members to the role or remove them, besides the permissions
-/// of the role. Only the patterns that start with "Role:" match such a key: with "*", a role can still be given by who
-/// can grant its permissions.
+/// of the role. Only the patterns that start with "Role:", also after a "!", match such a key: with "*", a role can still be
+/// given by who can grant its permissions. A role without a key has its name instead, which can have spaces, e.g.
+/// "Role:Site Managers", so such a pattern goes on up to the next comma, semicolon, line or pattern.
 /// </para> The lists are texts rather than arrays, as a settings file or an environment variable replaces
 /// a text as a whole, where the items of an array would be merged by their index.
 /// </summary>
@@ -123,7 +124,7 @@ public class PermissionGrantOptions
 
         // no rule names the role, so its permissions decide who can give it
         if (IsRoleKey(permissionKey))
-            return PermissionGrantTier.Grantable;
+            return IsExcluded(Grantable, permissionKey) ? PermissionGrantTier.HolderOnly : PermissionGrantTier.Grantable;
 
         if (IsMatch(Grantable ?? DefaultGrantable, permissionKey))
             return PermissionGrantTier.Grantable;
@@ -135,21 +136,50 @@ public class PermissionGrantOptions
     public const char ExcludePrefix = '!';
 
     /// <summary>
-    /// Whether a pattern of a list includes the key, and none of its exclusions excludes it. The key of a role is only
-    /// included by a pattern that is for roles, e.g. "Role:Board" or "Role:*".
+    /// Splits a list into its patterns. The name of a role can have spaces, so what follows a pattern for a role belongs to
+    /// it, up to the next comma, semicolon or line, unless it looks like another pattern: "*", or one with a ":" or a "!".
+    /// </summary>
+    private static List<string> SplitPatterns(string? patterns)
+    {
+        var result = new List<string>();
+        foreach (var part in (patterns ?? "").Split([',', ';', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            var inRole = false;
+            foreach (var item in SettingsList.Split(part))
+            {
+                if (inRole && item != "*" && item[0] != ExcludePrefix && !item.Contains(':', StringComparison.Ordinal))
+                {
+                    result[^1] += " " + item;
+                    continue;
+                }
+
+                result.Add(item);
+                inRole = IsRoleKey(item.TrimStart(ExcludePrefix));
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>Whether a pattern matches the key. The key of a role is only matched by a pattern that is for roles, e.g.
+    /// "Role:Board" or "Role:*".</summary>
+    private static bool IsPatternMatch(string pattern, string permissionKey) =>
+        (!IsRoleKey(permissionKey) || IsRoleKey(pattern)) && PermissionPattern.IsMatch(pattern, permissionKey);
+
+    /// <summary>
+    /// Whether a pattern of a list includes the key, and none of its exclusions excludes it.
     /// </summary>
     private static bool IsMatch(string? patterns, string permissionKey)
     {
         var included = false;
-        var isRoleKey = IsRoleKey(permissionKey);
-        foreach (var pattern in SettingsList.Split(patterns))
+        foreach (var pattern in SplitPatterns(patterns))
         {
-            if (pattern.Length > 0 && pattern[0] == ExcludePrefix)
+            if (pattern[0] == ExcludePrefix)
             {
-                if (PermissionPattern.IsMatch(pattern[1..], permissionKey))
+                if (IsPatternMatch(pattern[1..], permissionKey))
                     return false;
             }
-            else if (!included && (!isRoleKey || IsRoleKey(pattern)) && PermissionPattern.IsMatch(pattern, permissionKey))
+            else if (!included && IsPatternMatch(pattern, permissionKey))
                 included = true;
         }
 
@@ -159,8 +189,8 @@ public class PermissionGrantOptions
     /// <summary>Whether an exclusion of a list excludes the key.</summary>
     private static bool IsExcluded(string? patterns, string permissionKey)
     {
-        foreach (var pattern in SettingsList.Split(patterns))
-            if (pattern.Length > 1 && pattern[0] == ExcludePrefix && PermissionPattern.IsMatch(pattern[1..], permissionKey))
+        foreach (var pattern in SplitPatterns(patterns))
+            if (pattern.Length > 1 && pattern[0] == ExcludePrefix && IsPatternMatch(pattern[1..], permissionKey))
                 return true;
 
         return false;

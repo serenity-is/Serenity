@@ -66,6 +66,53 @@ public class TwoLevelCacheExtensionsTests
     }
 
     [Fact]
+    public void A_Request_That_Reads_While_Items_Expire_Does_Not_Keep_The_Old_Ones()
+    {
+        var distributed = new HookedDistributedCache();
+        var cache = new TwoLevelCache(new MemoryCache(new MemoryCacheOptions()), distributed);
+        var value = "old";
+        string read() => cache.Get("key", TimeSpan.FromMinutes(1), "group", () => new TestItem { Value = value }).Value;
+
+        foreach (var expire in new Action[] { () => cache.ExpireGroupItems("group"), () => cache.Remove("key") })
+        {
+            value = "old";
+            read();
+            value = "new";
+            // another request, just before the entries of the distributed cache are removed
+            distributed.BeforeRemove = () =>
+            {
+                distributed.BeforeRemove = null;
+                read();
+            };
+            expire();
+            Assert.Equal("new", read());
+            cache.Remove("key");
+        }
+    }
+
+    private sealed class HookedDistributedCache : IDistributedCache
+    {
+        private readonly MemoryDistributedCache cache = new(Options.Create(new MemoryDistributedCacheOptions()));
+
+        public Action BeforeRemove { get; set; }
+
+        public byte[] Get(string key) => cache.Get(key);
+        public System.Threading.Tasks.Task<byte[]> GetAsync(string key, CancellationToken token = default) => cache.GetAsync(key, token);
+        public void Refresh(string key) => cache.Refresh(key);
+        public System.Threading.Tasks.Task RefreshAsync(string key, CancellationToken token = default) => cache.RefreshAsync(key, token);
+        public System.Threading.Tasks.Task RemoveAsync(string key, CancellationToken token = default) => cache.RemoveAsync(key, token);
+        public void Set(string key, byte[] value, DistributedCacheEntryOptions options) => cache.Set(key, value, options);
+        public System.Threading.Tasks.Task SetAsync(string key, byte[] value, DistributedCacheEntryOptions options, CancellationToken token = default) =>
+            cache.SetAsync(key, value, options, token);
+
+        public void Remove(string key)
+        {
+            BeforeRemove?.Invoke();
+            cache.Remove(key);
+        }
+    }
+
+    [Fact]
     public void Get_Reloads_WhenGroupExpired()
     {
         var cache = NewCache();

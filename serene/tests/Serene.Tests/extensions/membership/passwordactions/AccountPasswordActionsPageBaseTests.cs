@@ -14,8 +14,12 @@ public class AccountPasswordActionsPageBaseTests
     {
         public MimeMessage? Message { get; private set; }
 
+        public bool Fail { get; set; }
+
         public void Send(MimeMessage message, bool skipQueue = false)
         {
+            if (Fail)
+                throw new InvalidOperationException("The email server is not available");
             Message = message;
         }
     }
@@ -114,8 +118,17 @@ public class AccountPasswordActionsPageBaseTests
         public string? GetDenial(IUserDefinition user) => user.Email == Email ? Message : null;
     }
 
+    private sealed class CapturePublisher : IAccountEventPublisher
+    {
+        public List<AccountEvent> Published { get; } = [];
+
+        public void Publish(AccountEvent accountEvent, IUnitOfWork? unitOfWork = null) =>
+            unitOfWork!.OnCommit += () => Published.Add(accountEvent);
+    }
+
     private sealed class Ctx
     {
+        public CapturePublisher Events = new();
         public TestPage Page = null!;
         public MockDbConnection Connection = new();
         public IDataProtectionProvider Provider = new EphemeralDataProtectionProvider();
@@ -134,6 +147,8 @@ public class AccountPasswordActionsPageBaseTests
         var ctx = new Ctx();
         ctx.Connection.InterceptManipulateRow(_ => 1);
         ctx.Connection.InterceptFindRow(_ => new OptionalValue<IRow>(connectionUser!));
+        ctx.Connection.InterceptListRows(_ => new OptionalValue<System.Collections.IList>(
+            connectionUser is null ? new List<MockUserRow>() : new List<MockUserRow> { connectionUser }));
 
         if (userDefinition != null)
             ctx.UserRetrieve.Add(userDefinition);
@@ -162,6 +177,7 @@ public class AccountPasswordActionsPageBaseTests
             services.AddSingleton(passwordHash);
         services.AddSingleton<IUserRetrieveService>(ctx.UserRetrieve);
         services.AddSingleton<IPasswordChangePolicy, DirectoryPolicy>();
+        services.AddSingleton<IAccountEventPublisher>(ctx.Events);
         ctx.HttpContext.RequestServices = services.BuildServiceProvider();
 
         ctx.Page = new TestPage
@@ -337,6 +353,35 @@ public class AccountPasswordActionsPageBaseTests
     }
 
     [Fact]
+    public void ForgotPassword_Tells_The_Request_Also_When_The_Email_Can_Not_Be_Sent()
+    {
+        var ctx = CreateContext(connectionUser: CreateUser());
+        ctx.EmailSender.Fail = true;
+        Assert.NotNull(ctx.Page.ForgotPassword(new ForgotPasswordRequest { Email = "user@example.com" },
+            ctx.EmailSender, ctx.SiteUrl, ctx.Cache, NullTextLocalizer.Instance).Data.Error);
+        var accountEvent = Assert.Single(ctx.Events.Published);
+        Assert.Equal((AccountEventKind.PasswordResetRequested, "1"), (accountEvent.Kind, accountEvent.UserId));
+    }
+
+    [Fact]
+    public void ForgotPassword_Skips_A_User_Whose_Address_Is_Only_Similar()
+    {
+        // what a database that ignores the accents finds
+        var user = CreateUser();
+        user.Email = "us\u00E9r@example.com";
+        var ctx = CreateContext(connectionUser: user);
+        Assert.Null(ctx.Page.ForgotPassword(new ForgotPasswordRequest { Email = "user@example.com" },
+            ctx.EmailSender, ctx.SiteUrl, ctx.Cache, NullTextLocalizer.Instance).Data.Error);
+        Assert.Null(ctx.EmailSender.Message);
+
+        // the case doesn't matter
+        user.Email = "User@Example.com";
+        Assert.Null(ctx.Page.ForgotPassword(new ForgotPasswordRequest { Email = "user@example.com" },
+            ctx.EmailSender, ctx.SiteUrl, ctx.Cache, NullTextLocalizer.Instance).Data.Error);
+        Assert.NotNull(ctx.EmailSender.Message);
+    }
+
+    [Fact]
     public void ForgotPassword_Sends_Only_Some_Emails_To_A_User_And_Keeps_The_Last_Link_Working()
     {
         var user = CreateUser();
@@ -369,7 +414,7 @@ public class AccountPasswordActionsPageBaseTests
         ctx.Page.ForgotPassword(new ForgotPasswordRequest { Email = "User@example.com" },
             ctx.EmailSender, ctx.SiteUrl, ctx.Cache, NullTextLocalizer.Instance);
 
-        var query = Assert.Single(ctx.Connection.FindRowCalls).Query;
+        var query = Assert.Single(ctx.Connection.ListRowsCalls).Query;
         Assert.Contains("User@example.com", query.Params!.Values.Select(x => x as string));
     }
 
@@ -386,7 +431,7 @@ public class AccountPasswordActionsPageBaseTests
         page.ForgotPassword(new ForgotPasswordRequest { Email = "User@example.com" },
             ctx.EmailSender, ctx.SiteUrl, ctx.Cache, NullTextLocalizer.Instance);
 
-        var query = Assert.Single(ctx.Connection.FindRowCalls).Query;
+        var query = Assert.Single(ctx.Connection.ListRowsCalls).Query;
         Assert.Contains("NormalizedEmail", query.ToString());
         Assert.Contains("USER@EXAMPLE.COM", query.Params!.Values.Select(x => x as string));
     }

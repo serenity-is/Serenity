@@ -411,5 +411,7 @@ public static partial class TextKeys
         public const string PasswordStrengthRequireUppercase = "Validation.PasswordStrengthRequireUppercase";
         /// <summary>Too many attempts. Please wait a while and try again.</summary>
         public const string TooManyRequests = "Validation.TooManyRequests";
+        /// <summary>The password of this user can't be changed here, as it isn't managed by this application.</summary>
+        public const string UserPasswordNotChangeable = "Validation.UserPasswordNotChangeable";
     }
 }

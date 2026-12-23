@@ -137,5 +137,6 @@
   "Validation.PermissionGrant.SuperAdminUsername": "نام کاربری «{0}» در تنظیمات به‌عنوان نام کاربری ابرمدیر مشخص شده است. فقط یک ابرمدیر می‌تواند آن را به کاربری اختصاص دهد.",
   "Validation.PermissionGrant.UserNotHeld": "نمی‌توانید حساب {0} را تغییر دهید، چون مجوزهایی دارد که شما نمی‌توانید اعطا کنید.",
   "Validation.PermissionGrant.UserSuperAdmin": "فقط یک ابرمدیر می‌تواند حساب {0} را تغییر دهد.",
-  "Validation.TooManyRequests": "تلاش‌های بیش از حد. لطفاً کمی صبر کنید و دوباره تلاش کنید."
+  "Validation.TooManyRequests": "تلاش‌های بیش از حد. لطفاً کمی صبر کنید و دوباره تلاش کنید.",
+  "Validation.UserPasswordNotChangeable": null
 }

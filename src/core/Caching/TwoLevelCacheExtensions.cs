@@ -337,8 +337,9 @@ public static class TwoLevelCacheExtensions
     /// <param name="groupKey">Group key</param>
     public static void ExpireGroupItems(this ITwoLevelCache cache, string groupKey)
     {
-        cache.Memory.Remove(groupKey);
+        // first the distributed one, else a request in between would read it from there into the memory again
         cache.Distributed.Remove(groupKey);
+        cache.Memory.Remove(groupKey);
     }
 
     /// <summary>
@@ -350,10 +351,11 @@ public static class TwoLevelCacheExtensions
     {
         string itemGenerationKey = cacheKey + TwoLevelCache.GenerationSuffix;
 
-        cache.Memory.Remove(cacheKey);
-        cache.Memory.Remove(itemGenerationKey);
+        // first the distributed ones, else a request in between would read them from there into the memory again
         cache.Distributed.Remove(cacheKey);
         cache.Distributed.Remove(itemGenerationKey);
+        cache.Memory.Remove(cacheKey);
+        cache.Memory.Remove(itemGenerationKey);
     }
 
     /// <summary>

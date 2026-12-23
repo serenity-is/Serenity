@@ -6,7 +6,7 @@ namespace Serenity.Extensions;
 /// <summary>
 /// Gets the key that the attempts of a client are counted under, from its address.
 /// </summary>
-internal static class ClientAddressKey
+public static class ClientAddressKey
 {
     /// <summary>
     /// Gets the key of an address. An IPv6 client usually has a whole /64 network, so its addresses have the same key.

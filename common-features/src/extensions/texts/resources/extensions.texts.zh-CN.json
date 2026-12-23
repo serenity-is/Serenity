@@ -137,5 +137,6 @@
   "Validation.PermissionGrant.SuperAdminUsername": "“{0}”在设置中被指定为超级管理员的用户名。只有超级管理员才能将此用户名分配给用户。",
   "Validation.PermissionGrant.UserNotHeld": "{0} 拥有您无法授予的权限，因此无法更改其账户。",
   "Validation.PermissionGrant.UserSuperAdmin": "只有超级管理员才能更改 {0} 的账户。",
-  "Validation.TooManyRequests": "尝试次数过多。请稍后再试。"
+  "Validation.TooManyRequests": "尝试次数过多。请稍后再试。",
+  "Validation.UserPasswordNotChangeable": null
 }

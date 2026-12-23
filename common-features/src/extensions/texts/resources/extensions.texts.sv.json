@@ -137,5 +137,6 @@
   "Validation.PermissionGrant.SuperAdminUsername": "Användarnamnet ”{0}” anges i inställningarna som användarnamn för en superadministratör. Endast en superadministratör kan tilldela en användare det namnet.",
   "Validation.PermissionGrant.UserNotHeld": "Du kan inte ändra kontot för {0}, som har behörigheter du inte kan bevilja.",
   "Validation.PermissionGrant.UserSuperAdmin": "Endast en superadministratör kan ändra kontot för {0}.",
-  "Validation.TooManyRequests": "För många försök. Vänta en stund och försök igen."
+  "Validation.TooManyRequests": "För många försök. Vänta en stund och försök igen.",
+  "Validation.UserPasswordNotChangeable": null
 }

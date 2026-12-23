@@ -137,5 +137,6 @@
   "Validation.PermissionGrant.SuperAdminUsername": "Der Benutzername „{0}“ ist in den Einstellungen einem Superadministrator zugeordnet. Nur ein Superadministrator kann ihn einem Benutzer zuweisen.",
   "Validation.PermissionGrant.UserNotHeld": "Sie können das Konto von {0} nicht ändern, da es Berechtigungen hat, die Sie nicht erteilen können.",
   "Validation.PermissionGrant.UserSuperAdmin": "Nur ein Superadministrator kann das Konto von {0} ändern.",
-  "Validation.TooManyRequests": "Zu viele Versuche. Bitte warten Sie einen Moment und versuchen Sie es erneut."
+  "Validation.TooManyRequests": "Zu viele Versuche. Bitte warten Sie einen Moment und versuchen Sie es erneut.",
+  "Validation.UserPasswordNotChangeable": null
 }

@@ -137,5 +137,6 @@
   "Validation.PermissionGrant.SuperAdminUsername": "Chỉ quản trị viên cấp cao mới có thể gán tên đăng nhập “{0}” cho người dùng vì tên này được chỉ định trong phần cài đặt là tên đăng nhập của quản trị viên cấp cao.",
   "Validation.PermissionGrant.UserNotHeld": "Bạn không thể thay đổi tài khoản của {0}, người có các quyền bạn không thể cấp.",
   "Validation.PermissionGrant.UserSuperAdmin": "Chỉ quản trị viên cấp cao mới có thể thay đổi tài khoản của {0}.",
-  "Validation.TooManyRequests": "Quá nhiều lần thử. Vui lòng đợi một lúc rồi thử lại."
+  "Validation.TooManyRequests": "Quá nhiều lần thử. Vui lòng đợi một lúc rồi thử lại.",
+  "Validation.UserPasswordNotChangeable": null
 }

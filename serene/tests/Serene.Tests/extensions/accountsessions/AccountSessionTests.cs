@@ -293,6 +293,42 @@ public class AccountSessionTests
     }
 
     [Fact]
+    public void A_Deactivated_Impersonator_Does_Not_Return()
+    {
+        var setup = new Setup();
+        var admin = setup.SignIn(next: Setup.Principal("admin", "1"));
+        var nancy = Setup.Principal("nancy", "5");
+        ((ClaimsIdentity)nancy.Identity!).Actor = new ClaimsIdentity((ClaimsIdentity)admin.Identity!);
+        setup.SignIn(admin, nancy);
+        setup.Admin.IsActive = 0;
+
+        var back = new ClaimsPrincipal(new ClaimsIdentity(((ClaimsIdentity)nancy.Identity!).Actor!));
+        var properties = new AuthenticationProperties();
+        setup.SignIn(nancy, back, properties);
+        // it is checked with the next request, not only when the time of the last check is over
+        Assert.False(properties.Items.ContainsKey(AccountSessionCookieValidator.ValidatedItem));
+        Assert.Null(setup.Validate(back, validated: null).Principal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // someone else was signed in to this browser
+    public void A_Claim_Of_The_Application_With_The_Same_Name_Is_Not_A_Session(bool wasSignedIn)
+    {
+        var setup = new Setup();
+        var current = wasSignedIn ? setup.SignIn(next: Setup.Principal("admin", "1")) : null;
+        // e.g. a Windows SID
+        var principal = Setup.Principal("nancy", "5", sessionId: "S-1-5-21-1");
+        var properties = new AuthenticationProperties();
+        setup.SignIn(current, principal, properties);
+
+        var session = Assert.Single(setup.Store.Sessions.Values, x => x.UserId == "5");
+        Assert.Equal(session.SessionId, principal.GetSessionId());
+        Assert.True(properties.Items.ContainsKey(AccountSessionCookieValidator.ValidatedItem));
+        Assert.NotNull(setup.Validate(principal, validated: null).Principal);
+    }
+
+    [Fact]
     public void A_Cookie_Of_Before_The_Sessions_Gets_One()
     {
         var setup = new Setup();

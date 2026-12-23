@@ -61,7 +61,7 @@ public class AccountSessionCookieValidator(IOptionsMonitor<AccountSessionOptions
 
             // a return from an impersonation signs in with the identity of the impersonator, whose session goes on
             var existing = identity.FindFirst(AccountSessionClaimTypes.SessionId)?.Value;
-            var resumed = existing != null && user != null && store!.Get(existing) is { EndedDate: null } own &&
+            var resumed = existing != null && user is { IsActive: 1 } && store!.Get(existing) is { EndedDate: null } own &&
                 string.Equals(own.UserId, user.Id, StringComparison.Ordinal);
 
             // the cookie of another sign-in in this browser, e.g. of another user, ends with it, but not the session of an
@@ -74,8 +74,10 @@ public class AccountSessionCookieValidator(IOptionsMonitor<AccountSessionOptions
                 return;
 
             // e.g. the impersonator was signed out everywhere meanwhile, so the cookie doesn't get another session: it is
-            // not marked as checked, and the next request signs it out
-            if (existing != null && !resumed)
+            // not marked as checked, and the next request signs it out. A claim that the application adds with something
+            // else, e.g. a Windows SID, is not the session of this browser, and is replaced
+            if (existing != null && !resumed && (existing == context.HttpContext.User.GetSessionId() ||
+                existing == context.HttpContext.User.GetImpersonator()?.FindFirst(AccountSessionClaimTypes.SessionId)?.Value))
                 return;
 
             context.Properties.Items[ValidatedItem] = now.Ticks.ToString(CultureInfo.InvariantCulture);

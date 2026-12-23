@@ -34,6 +34,7 @@ export const ChangePasswordValidationTexts: {
         readonly UserSuperAdmin: string;
     };
     readonly TooManyRequests: string;
+    readonly UserPasswordNotChangeable: string;
 } = /*#__PURE__*/ proxyTexts({}, 'Validation.', {
     ListExport: {},
     PermissionGrant: {}

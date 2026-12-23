@@ -137,5 +137,6 @@
   "Validation.PermissionGrant.SuperAdminUsername": "اسم المستخدم «{0}» مخصّص في الإعدادات لمسؤول أعلى، ولا يمكن إلا لمسؤول أعلى تعيينه لمستخدم.",
   "Validation.PermissionGrant.UserNotHeld": "لا يمكنك تغيير حساب {0} لأنه يملك أذونات لا يمكنك منحها.",
   "Validation.PermissionGrant.UserSuperAdmin": "لا يمكن إلا لمسؤول أعلى تغيير حساب {0}.",
-  "Validation.TooManyRequests": "محاولات كثيرة جدًا. يُرجى الانتظار قليلًا ثم المحاولة مرة أخرى."
+  "Validation.TooManyRequests": "محاولات كثيرة جدًا. يُرجى الانتظار قليلًا ثم المحاولة مرة أخرى.",
+  "Validation.UserPasswordNotChangeable": null
 }

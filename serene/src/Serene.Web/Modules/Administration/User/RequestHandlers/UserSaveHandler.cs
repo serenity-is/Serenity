@@ -6,7 +6,7 @@ public interface IUserSaveHandler : ISaveHandlerAsync<MyRow> { }
 
 public class UserSaveHandler(IRequestContext context, IPasswordStrengthValidator passwordStrengthValidator,
     IOptions<EnvironmentSettings> environmentOptions, IOptions<PermissionServiceOptions>? permissionOptions = null,
-    IPasswordHashService? passwordHash = null)
+    IPasswordHashService? passwordHash = null, IEnumerable<IPasswordChangePolicy>? passwordPolicies = null)
     : SaveRequestHandlerAsync<MyRow>(context), IUserSaveHandler
 {
     private string? password;
@@ -81,6 +81,17 @@ public class UserSaveHandler(IRequestContext context, IPasswordStrengthValidator
 
             passwordStrengthValidator.Validate(Row.Password!);
             password = Row.Password;
+
+            // e.g. the one of a directory, which the next sign-in would bring back
+            if (IsUpdate)
+                passwordPolicies.ValidatePasswordChange(new UserDefinition
+                {
+                    UserId = Old!.UserId!.Value,
+                    Username = Old.Username!,
+                    DisplayName = Old.DisplayName!,
+                    IsActive = Old.IsActive ?? 1,
+                    Source = Row.IsAssigned(fld.Source) ? Row.Source : Old.Source
+                }, nameof(MyRow.Password), Localizer);
         }
 
         ValidateSuperAdminUsername();

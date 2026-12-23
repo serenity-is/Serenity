@@ -43,10 +43,21 @@ public class PermissionGrantValidator(IPermissionService permissions,
         if (tier == PermissionGrantTier.SuperAdminOnly)
             return PermissionGrantDenial.SuperAdminOnly;
 
-        if (tier == PermissionGrantTier.HolderOnly && !permissions.HasPermission(permissionKey))
+        if (tier == PermissionGrantTier.HolderOnly && !IsHeld(permissionKey))
             return PermissionGrantDenial.NotHeld;
 
         return null;
+    }
+
+    // whether the current user has a permission. It is a key here, never an expression, but the name of a role can have the
+    // characters of one, e.g. "Role:Sales (EU)", which the permission service would evaluate, or fail for
+    private bool IsHeld(string permissionKey)
+    {
+        if (!PermissionExpressionParser.IsExpression(permissionKey))
+            return permissions.HasPermission(permissionKey);
+
+        return userAccessor.User?.GetIdentifier() is { Length: > 0 } userId &&
+            grantedPermissions?.GetGrantedPermissions(userId)?.Contains(permissionKey, StringComparer.OrdinalIgnoreCase) == true;
     }
 
     // the tiers of the settings, with the ones the permission keys declare, see PermissionGrantTierAttribute

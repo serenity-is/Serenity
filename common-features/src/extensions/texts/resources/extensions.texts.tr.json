@@ -137,5 +137,6 @@
   "Validation.PermissionGrant.SuperAdminUsername": "Ayarlarda süper yönetici kullanıcı adı olarak tanımlanan “{0}” adını bir kullanıcıya yalnızca bir süper yönetici verebilir.",
   "Validation.PermissionGrant.UserNotHeld": "{0} kullanıcısının, sizin veremeyeceğiniz izinleri olduğu için hesabını değiştiremezsiniz.",
   "Validation.PermissionGrant.UserSuperAdmin": "{0} kullanıcısının hesabını yalnızca bir süper yönetici değiştirebilir.",
-  "Validation.TooManyRequests": "Çok fazla deneme yaptınız. Lütfen bir süre bekleyip tekrar deneyin."
+  "Validation.TooManyRequests": "Çok fazla deneme yaptınız. Lütfen bir süre bekleyip tekrar deneyin.",
+  "Validation.UserPasswordNotChangeable": null
 }

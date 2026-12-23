@@ -72,15 +72,28 @@ public partial class AccountPage : Controller
         if (IsSuperAdminUsername(email) ||
             users is not [{ IsActive: 0, UpdateUserId: null, Source: "sign" } user] ||
             user.NormalizedUsername != normalizedUsername || user.NormalizedEmail != normalizedEmail ||
-            connection.Exists<UserRoleRow>(UserRoleRow.Fields.UserId == user.UserId!.Value) ||
+            HasRole(connection, user.UserId!.Value) ||
             connection.Exists<UserPermissionRow>(UserPermissionRow.Fields.UserId == user.UserId.Value))
             throw new ValidationError("EmailInUse", MembershipValidationTexts.EmailInUse.ToString(Localizer));
 
-        // each one sends an email to the address
-        if (!new Throttler(Cache.Memory, "SignUpAgain:" + user.UserId.Value.ToInvariant(), TimeSpan.FromMinutes(15), 3).Check())
+        // each one sends an email to the address; the limit of a caller is lower, so that others can't use up all of them
+        var throttleKey = "SignUpAgain:" + user.UserId.Value.ToInvariant();
+        if (!new Throttler(Cache.Memory, throttleKey + ":" + ClientAddressKey.Get(HttpContext.Connection.RemoteIpAddress),
+                TimeSpan.FromMinutes(15), 3).Check() ||
+            !new Throttler(Cache.Memory, throttleKey, TimeSpan.FromMinutes(15), 12).Check())
             throw new ValidationError("TooManyRequests", AccountRateLimitTexts.TooManyRequests.ToString(Localizer));
 
         return user;
+    }
+
+    private bool HasRole(IDbConnection connection, int userId)
+    {
+        BaseCriteria criteria = UserRoleRow.Fields.UserId == userId;
+        // each user of the demo has this role at once, see SignUp
+        if (HttpContext.RequestServices.GetService<IOptions<EnvironmentSettings>>()?.Value.IsPublicDemo == true &&
+            connection.TryFirst<RoleRow>(RoleRow.Fields.RoleName == "Demo Users")?.RoleId is { } demoUsersRoleId)
+            criteria &= UserRoleRow.Fields.RoleId != demoUsersRoleId;
+        return connection.Exists<UserRoleRow>(criteria);
     }
 
     /// <summary>
@@ -103,7 +116,7 @@ public partial class AccountPage : Controller
                 return user.UserId!.Value;
             }
         }
-        catch (DbException)
+        catch (DbException) when (earlier is null)
         {
             // someone else signed up with the same address at the same time, and the username is unique
             uow.Dispose();
@@ -125,6 +138,13 @@ public partial class AccountPage : Controller
             .Where(fld.IsActive == 0 & fld.UpdateUserId.IsNull() & fld.PasswordHash == current.PasswordHash!)
             .Execute(connection, ExpectedRows.Ignore) == 1;
     }
+
+    /// <summary>
+    /// Gets the time of the last sign-up of a user, as the database has it. The link of an activation email has it too, so the
+    /// link of an earlier sign-up with the same address doesn't activate a later one, but a new password doesn't matter.
+    /// </summary>
+    private static long GetSignUpTime(IDbConnection connection, int userId) =>
+        connection.TryById<UserRow>(userId, query => query.Select(UserRow.Fields.InsertDate))?.InsertDate?.Ticks ?? 0;
 
     [HttpPost, JsonRequest, RequestSizeLimit(64 * 1024)]
     public Result<SignUpResponse> SignUp(SignUpRequest request,
@@ -180,6 +200,7 @@ public partial class AccountPage : Controller
             {
                 bw.Write(DateTime.UtcNow.AddHours(ActivateLinkHours).ToBinary());
                 bw.Write(userId);
+                bw.Write(GetSignUpTime(connection, userId));
                 bw.Flush();
                 bytes = ms.ToArray();
             }
@@ -232,11 +253,13 @@ public partial class AccountPage : Controller
                     }
                 }
 
-                connection.Insert(new UserRoleRow
-                {
-                    UserId = userId,
-                    RoleId = demoUsersRoleId
-                });
+                // someone who signed up again has it
+                if (!connection.Exists<UserRoleRow>(UserRoleRow.Fields.UserId == userId & UserRoleRow.Fields.RoleId == demoUsersRoleId.Value))
+                    connection.Insert(new UserRoleRow
+                    {
+                        UserId = userId,
+                        RoleId = demoUsersRoleId
+                    });
 
                 return new SignUpResponse()
                 {
@@ -293,6 +316,7 @@ public partial class AccountPage : Controller
     private UserRow? FindUserToActivate(IDbConnection connection, string? token)
     {
         int userId;
+        long? signUpTime;
         try
         {
             var bytes = HttpContext.RequestServices
@@ -305,6 +329,8 @@ public partial class AccountPage : Controller
                 return null;
 
             userId = br.ReadInt32();
+            // the link that an earlier version sent doesn't have it
+            signUpTime = ms.Position < ms.Length ? br.ReadInt64() : null;
         }
         catch (Exception)
         {
@@ -313,10 +339,11 @@ public partial class AccountPage : Controller
 
         var fld = UserRow.Fields;
         var user = connection.TryById<UserRow>(userId, query => query
-            .Select(fld.UserId, fld.Username, fld.NormalizedUsername, fld.IsActive, fld.PasswordHash, fld.PasswordSalt, fld.UpdateUserId));
+            .Select(fld.UserId, fld.Username, fld.NormalizedUsername, fld.IsActive, fld.PasswordHash, fld.PasswordSalt, fld.UpdateUserId, fld.InsertDate));
 
         // one who was activated before, or whom an administrator changed, has it, so the link can't undo a deactivation
-        return user is { IsActive: 0, UpdateUserId: null } ? user : null;
+        return user is { IsActive: 0, UpdateUserId: null } &&
+            (signUpTime is null || signUpTime == (user.InsertDate?.Ticks ?? 0)) ? user : null;
     }
 
     /// <summary>

@@ -86,6 +86,20 @@ public class PermissionGrantValidatorTests
         validator.ValidateGrants(["Northwind:General", "Administration:Translation"]);
     }
 
+    [Theory]
+    [InlineData("Role:Sales (EU)")]
+    [InlineData("Role:R&D")]
+    [InlineData("Role:Sales | Support")]
+    public void The_Name_Of_A_Role_Is_Not_An_Expression(string roleKey)
+    {
+        // the permission service would say that the user has e.g. "Role:R" or "D"
+        PermissionGrantValidator validator(params string[] granted) => Validator("sec", _ => true, new GrantedPermissions(new() { [MockUserAccessor.MockUserId("sec")] = granted }),
+            configure: x => x.HolderOnly = "Role:*");
+
+        Assert.Equal(PermissionGrantDenial.NotHeld, validator("Role:Sales", "Role:R", "Support").GetDenial(roleKey));
+        Assert.Null(validator(roleKey.ToUpperInvariant()).GetDenial(roleKey));
+    }
+
     [Fact]
     public void A_Permission_Is_Checked_With_The_Ones_It_Implies()
     {

@@ -137,5 +137,6 @@
   "Validation.PermissionGrant.SuperAdminUsername": "Apenas um superadministrador pode atribuir a um utilizador o nome de utilizador «{0}», indicado nas definições como nome de superadministrador.",
   "Validation.PermissionGrant.UserNotHeld": "Não pode alterar a conta de {0}, que tem permissões que não pode conceder.",
   "Validation.PermissionGrant.UserSuperAdmin": "Apenas um superadministrador pode alterar a conta de {0}.",
-  "Validation.TooManyRequests": "Demasiadas tentativas. Aguarde um momento e tente novamente."
+  "Validation.TooManyRequests": "Demasiadas tentativas. Aguarde um momento e tente novamente.",
+  "Validation.UserPasswordNotChangeable": null
 }

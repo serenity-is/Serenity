@@ -40,6 +40,23 @@ public static class PasswordChangePolicyExtensions
             policies.GetDenial(user) : null;
     }
 
+    /// <summary>
+    /// Checks that the password of a user can be changed here, e.g. by an administrator.
+    /// </summary>
+    /// <param name="policies">The policies.</param>
+    /// <param name="user">The user.</param>
+    /// <param name="field">The name of the field with the password, for the error.</param>
+    /// <param name="localizer">The localizer of the message.</param>
+    /// <exception cref="ValidationError">A policy refuses it.</exception>
+    public static void ValidatePasswordChange(this IEnumerable<IPasswordChangePolicy>? policies, IUserDefinition user, string field,
+        ITextLocalizer? localizer)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        // the message of the policy is for the user
+        if (policies.GetDenial(user) != null)
+            throw new ValidationError(PasswordChangeDeniedCode, field, ChangePasswordValidationTexts.UserPasswordNotChangeable.ToString(localizer));
+    }
+
     internal static string? GetDenial(this IEnumerable<IPasswordChangePolicy>? policies, IUserDefinition user)
     {
         foreach (var policy in policies ?? [])
