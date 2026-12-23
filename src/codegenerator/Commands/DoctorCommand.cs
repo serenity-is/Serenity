@@ -203,19 +203,14 @@ public partial class DoctorCommand(IProjectFileInfo project, IGeneratorConsole c
     void CheckSerenityVersion(string projectFile, Version sergenVersion, out Version serenityVersion)
     {
         serenityVersion = sergenVersion;
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = "dotnet",
-            Arguments = $"msbuild \"{projectFile}\" " +
-                        "-getItem:PackageReference " +
-                        "-getItem:ProjectReference " +
-                        "-getProperty:AssemblyName " +
-                        "-getProperty:OutDir " +
-                        "-getProperty:RootNamespace " +
-                        "-getProperty:TargetFramework",
-            RedirectStandardOutput = true,
-            UseShellExecute = false
-        };
+        var startInfo = DotNetStartInfo.Create($"msbuild \"{projectFile}\" " +
+            "-getItem:PackageReference " +
+            "-getItem:ProjectReference " +
+            "-getProperty:AssemblyName " +
+            "-getProperty:OutDir " +
+            "-getProperty:RootNamespace " +
+            "-getProperty:TargetFramework",
+            redirectOutput: true);
 
         ProjectMetadataJson metadata;
         try

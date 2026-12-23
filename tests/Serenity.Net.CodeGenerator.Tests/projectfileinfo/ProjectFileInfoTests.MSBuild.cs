@@ -80,6 +80,29 @@ public partial class ProjectFileInfoTests
     }
 
     [Fact]
+    public void Commands_Dont_Use_The_MSBuild_Server()
+    {
+        var captured = new List<ProcessStartInfo>();
+        var info = Create(out _, executeMSBuild: psi =>
+        {
+            captured.Add(psi);
+            return msbuildJson;
+        });
+
+        info.GetAssemblyName();
+        info.Restore();
+
+        Assert.Equal(2, captured.Count);
+        Assert.All(captured, x =>
+        {
+            Assert.Equal("0", x.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"]);
+            Assert.False(x.UseShellExecute);
+        });
+        Assert.True(captured[0].RedirectStandardOutput);
+        Assert.False(captured[1].RedirectStandardOutput);
+    }
+
+    [Fact]
     public void Passes_Configuration_When_Provided()
     {
         ProcessStartInfo captured = null;

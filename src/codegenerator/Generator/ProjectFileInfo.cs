@@ -205,12 +205,7 @@ public class ProjectFileInfo(IFileSystem fileSystem, string projectFile,
             !fileSystem.FileExists(projectFile))
             return false;
 
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = "dotnet",
-            Arguments = $"restore \"{projectFile}\"",
-            UseShellExecute = false
-        };
+        var startInfo = DotNetStartInfo.Create($"restore \"{projectFile}\"");
 
         try
         {
@@ -365,25 +360,20 @@ public class ProjectFileInfo(IFileSystem fileSystem, string projectFile,
         var configArg = getPropertyArgument?.Invoke("Configuration") is string configuration &&
             !string.IsNullOrEmpty(configuration) ? $"-property:Configuration={configuration} " : "";
 
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = "dotnet",
-            Arguments = $"msbuild \"{projectFile}\" {configArg}" +
-                "-getItem:Using " +
-                "-getItem:CompilerVisibleProperty " +
-                "-getItem:PackageReference " +
-                "-getProperty:AssemblyName " +
-                "-getProperty:DotNetSergen " +
-                "-getProperty:SourceGeneratorTransform " +
-                "-getProperty:ESMAssetBasePath " +
-                "-getProperty:Nullable " +
-                "-getProperty:OutDir " +
-                "-getProperty:ProjectAssetsFile " +
-                "-getProperty:RootNamespace " +
-                "-getProperty:TargetFramework",
-            RedirectStandardOutput = true,
-            UseShellExecute = false
-        };
+        var startInfo = DotNetStartInfo.Create($"msbuild \"{projectFile}\" {configArg}" +
+            "-getItem:Using " +
+            "-getItem:CompilerVisibleProperty " +
+            "-getItem:PackageReference " +
+            "-getProperty:AssemblyName " +
+            "-getProperty:DotNetSergen " +
+            "-getProperty:SourceGeneratorTransform " +
+            "-getProperty:ESMAssetBasePath " +
+            "-getProperty:Nullable " +
+            "-getProperty:OutDir " +
+            "-getProperty:ProjectAssetsFile " +
+            "-getProperty:RootNamespace " +
+            "-getProperty:TargetFramework",
+            redirectOutput: true);
 
         try
         {

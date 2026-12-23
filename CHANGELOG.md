@@ -1,3 +1,8 @@
+## Unreleased
+
+### Bugfixes
+- Fix *MSBuild server unavailable* warnings and waits in builds with the .NET 11 SDK. Sergen now reads your project without the MSBuild server (sergen).
+
 ## 10.20.0 (2026-12-23)
 
 ### Features
