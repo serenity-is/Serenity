@@ -491,7 +491,8 @@ export declare class CriteriaBuilder extends Array {
      *
      * The mask must already be escaped (see {@link escapeLikeWildcards});
      * it is used as is. A 4-element array is produced only when the mask
-     * contains the escape character, otherwise a plain 3-element array,
+     * contains the escape character, or a backslash, which MySQL and PostgreSQL
+     * take as an escape character by default, otherwise a plain 3-element array,
      * so older servers keep working. For literal values prefer
      * {@link CriteriaBuilder.contains}, {@link CriteriaBuilder.startsWith}
      * or {@link CriteriaBuilder.endsWith}.
@@ -928,7 +929,7 @@ export declare function getReturnUrl(opt?: {
 export declare function cssEscape(selector: string): string;
 /**
  * Sanitizes an HTML string by stripping dangerous elements and attributes.
- * Preference order: SleekGrid sanitizer (`sleekgrid.formatterContext()?.sanitizer` or `sleekgrid.gridDefaults.sanitizer`), `DOMPurify.sanitize` if present, otherwise a built-in `DOMParser` implementation that removes `script`/`iframe`/`object`/`embed`/`form`/`style`/`link` and event-handler / unsafe-URL attributes.
+ * Preference order: SleekGrid sanitizer (`sleekgrid.formatterContext()?.sanitizer` or `sleekgrid.gridDefaults.sanitizer`), `DOMPurify.sanitize` if present, otherwise a built-in `DOMParser` implementation that removes elements like `script`/`iframe`/`object`/`form`/`style`/`link`/`base`/`meta` and SVG animations, and event-handler / unsafe-URL attributes.
  * Falls back to {@link htmlEncode} if `DOMParser` is unavailable or parsing throws.
  * @param dirtyHtml - Untrusted HTML markup to sanitize. Falsy values return an empty string; strings without HTML tags/entities are returned as-is (fast path).
  * @returns The sanitized HTML string safe for insertion via `innerHTML`.

@@ -536,6 +536,7 @@ export declare const AccountRateLimitTexts: {
     };
     readonly MinRequiredPasswordLength: string;
     readonly PasswordConfirmMismatch: string;
+    readonly PasswordManagedByDirectory: string;
     readonly PasswordStrengthRequireDigit: string;
     readonly PasswordStrengthRequireLowercase: string;
     readonly PasswordStrengthRequireNonAlphanumeric: string;
@@ -551,6 +552,7 @@ export declare const AccountRateLimitTexts: {
         readonly UserSuperAdmin: string;
     };
     readonly TooManyRequests: string;
+    readonly UserPasswordNotChangeable: string;
 };
 export declare const AccountSetupTexts: {
     asKey(): typeof AccountSetupTexts;
@@ -616,6 +618,7 @@ export declare const ChangePasswordValidationTexts: {
     };
     readonly MinRequiredPasswordLength: string;
     readonly PasswordConfirmMismatch: string;
+    readonly PasswordManagedByDirectory: string;
     readonly PasswordStrengthRequireDigit: string;
     readonly PasswordStrengthRequireLowercase: string;
     readonly PasswordStrengthRequireNonAlphanumeric: string;
@@ -631,6 +634,7 @@ export declare const ChangePasswordValidationTexts: {
         readonly UserSuperAdmin: string;
     };
     readonly TooManyRequests: string;
+    readonly UserPasswordNotChangeable: string;
 };
 export interface DialogAddon {
     Key?: string;
@@ -855,6 +859,7 @@ export declare const ExtensionsTexts: {
         };
         readonly MinRequiredPasswordLength: string;
         readonly PasswordConfirmMismatch: string;
+        readonly PasswordManagedByDirectory: string;
         readonly PasswordStrengthRequireDigit: string;
         readonly PasswordStrengthRequireLowercase: string;
         readonly PasswordStrengthRequireNonAlphanumeric: string;
@@ -870,6 +875,7 @@ export declare const ExtensionsTexts: {
             readonly UserSuperAdmin: string;
         };
         readonly TooManyRequests: string;
+        readonly UserPasswordNotChangeable: string;
     };
 };
 export interface ForgotPasswordForm {
@@ -948,6 +954,7 @@ export declare const PasswordStrengthValidationTexts: {
     };
     readonly MinRequiredPasswordLength: string;
     readonly PasswordConfirmMismatch: string;
+    readonly PasswordManagedByDirectory: string;
     readonly PasswordStrengthRequireDigit: string;
     readonly PasswordStrengthRequireLowercase: string;
     readonly PasswordStrengthRequireNonAlphanumeric: string;
@@ -963,6 +970,7 @@ export declare const PasswordStrengthValidationTexts: {
         readonly UserSuperAdmin: string;
     };
     readonly TooManyRequests: string;
+    readonly UserPasswordNotChangeable: string;
 };
 export declare const PdfExportTexts: {
     asKey(): typeof PdfExportTexts;

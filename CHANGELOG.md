@@ -1,139 +1,105 @@
-## Unreleased
+## 10.20.0 (2026-12-23)
 
 ### Features
-- New `IPasswordChangePolicy` that decides whether a user can change or reset the password in your application, with a message for the others. The templates use it for the users of your `IDirectoryService`, whose new password was forgotten after an hour. The password pages and *My account* now tell them that their organization manages it, and an administrator can't set it either (Serenity.Extensions, Pro.Extensions, Serene, StartSharp).
-- After you turn on two-factor authentication, the page offers to sign out your other sessions, which go on without a code. You can use its `SignOutOtherSessions` component in your own pages (Pro.Extensions, Pro.BusinessExtensions).
-- Applications that use your OpenID server can ask for a new sign-in with `prompt=login` and `max_age`, and get the time of the sign-in in the `auth_time` claim. The sign-in cookie has that time in the new `AccountSessionClaimTypes.SignInTime` claim (Pro.OpenIddict, Serenity.Extensions).
-- New `OpenIdSettings:RequirePkce` setting that refuses the applications that ask your OpenID server for a code without PKCE. It is off by default and on in the template. To require it only for some applications, add `ft:pkce` to their `Requirements` (Pro.OpenIddict, StartSharp).
-- New *OpenID token cleanup* background job that removes the tokens that are no longer valid after `OpenIdSettings:TokenRetentionDays`, 14 by default, and new indexes for the token requests (Pro.OpenIddict).
-- Your site logs a warning at startup when it uses the development certificates of OpenIddict outside the development environment (Pro.OpenIddict).
-- Sign in with Apple works with the new `TeamId`, `KeyId` and `SigningKey` settings of the provider, instead of a client secret, which Apple doesn't have (Pro.OpenIdClient).
-- You can limit who can give a role to others or take it, by listing its key in `PermissionGrants`, e.g. `"SuperAdminOnly": "Role:Board"`. Only patterns that start with `Role:` apply to roles, so your other settings don't change who can give them. A name with spaces works too, e.g. `Role:Site Managers` (Serenity.Extensions, StartSharp).
-- The *Roles* and *User Management* pages show permissions that your application doesn't list anymore, e.g. after you removed a module, in a group of their own, so you can remove them (Pro.Extensions).
-- Published Serene sites serve the compressed `.br` and `.gz` files that a publish creates, so the login page of a new project downloads about 0.5 MB instead of 3. `PreCompressedFileProvider` moved from Serenity.Pro.Extensions to Serenity.Net.Web, to the `Serenity.Web` namespace, for that (Serenity.Net.Web, Serene).
-- A published Serene is about 290 MB smaller, as the debug symbols of SkiaSharp are left out (Serene).
-- New `BaseNavigationModelFactory`, `BaseUserPasswordValidator`, `DefaultPasswordHelper` and `FilePageBase` with the code that both templates had for the menu, the password check, the default password and the uploads. The classes of the templates derive from them, so your project gets later fixes with a package update. Your own classes keep working (Serenity.Extensions, Serene, StartSharp).
-- Languages with a script or three letters, e.g. `zh-Hans`, `sr-Latn-RS`, `es-419` or `fil`, work in the translations page and in the names of text files, with the new `JsonLocalTextRegistration.IsValidLanguageId` (Serenity.Net.Core, Pro.Extensions, Serene).
+- New `IPasswordChangePolicy` that lets you decide whose password can be changed or reset in your application, and what to tell the others. The templates use it for your `IDirectoryService` users, whose password their organization manages (Serenity.Extensions, Pro.Extensions, Serene, StartSharp).
+- Sign in with Apple now works: set the provider's new `TeamId`, `KeyId` and `SigningKey` settings instead of a client secret, which Apple doesn't have (Pro.OpenIdClient).
+- You can require PKCE from the applications of your OpenID server with the new `OpenIdSettings:RequirePkce` setting, off by default and on in the template. Add `ft:pkce` to `Requirements` to require it for some applications only (Pro.OpenIddict, StartSharp).
+- Your OpenID server now supports `prompt=login` and `max_age`, so applications can ask for a new sign-in and read its time from the `auth_time` claim. You find it in your cookie as `AccountSessionClaimTypes.SignInTime` (Pro.OpenIddict, Serenity.Extensions).
+- New *OpenID token cleanup* background job that removes invalid tokens after `OpenIdSettings:TokenRetentionDays`, 14 by default. Token requests also get new indexes (Pro.OpenIddict).
+- You get a startup warning when your site uses OpenIddict development certificates outside the development environment (Pro.OpenIddict).
+- You can now limit who gives or takes a role by listing its `Role:` key in `PermissionGrants`, e.g. `"SuperAdminOnly": "Role:Board"`. Only patterns that start with `Role:` apply to roles (Serenity.Extensions, StartSharp).
+- Right after turning on two-factor authentication, you can now sign out your other sessions, which would go on without a code. Use the `SignOutOtherSessions` component in your own pages too (Pro.Extensions, Pro.BusinessExtensions).
+- The *Roles* and *User Management* pages now group permissions that your application no longer lists, e.g. of a removed module, so you can remove them (Pro.Extensions).
+- Published Serene sites now serve compressed `.br` and `.gz` files, so a new project's login page downloads about 0.5 MB instead of 3 (Serenity.Net.Web, Serene).
+- **[Breaking Change]** `PreCompressedFileProvider` moved from Serenity.Pro.Extensions to Serenity.Net.Web. Update your `using` to `Serenity.Web` if you use it (Serenity.Net.Web, Pro.Extensions).
+- Right-to-left languages now stay right to left after you sign in, with the menu on the right side (Serenity.Extensions, Serene).
+- You can use languages with a script or three letters, e.g. `zh-Hans`, `sr-Latn-RS`, `es-419` or `fil`, in the translations page and text file names. Check an ID with `JsonLocalTextRegistration.IsValidLanguageId` (Serenity.Net.Core, Pro.Extensions, Serene).
+- A published Serene is about 290 MB smaller, as SkiaSharp debug symbols are left out (Serene).
+- New `BaseNavigationModelFactory`, `BaseUserPasswordValidator`, `DefaultPasswordHelper` and `FilePageBase` base classes. The template classes derive from them, so you get later fixes with a package update; your own classes keep working (Serenity.Extensions, Serene, StartSharp).
 
 ### Bugfixes
 - Fix security: the SQL of list queries on PostgreSQL, MySQL, Oracle, Firebird and SQLite. Please update soon if you use one of them. SQL Server is not affected (Serenity.Net.Services).
-- Fix security: the list, retrieve and save handlers check the permissions of fields and records more strictly in a few cases. Please update soon (Serenity.Net.Services).
-- Fix security: texts are written in a safer way in the SQL for Oracle, Firebird and MySQL, above all with a character set that isn't Unicode. Please update soon if you use one of them (Serenity.Net.Services).
-- Fix security: the addresses of uploaded files are checked more strictly on Windows, and names that end with a dot or space are refused. Please update soon (Serenity.Net.Services, Pro.Extensions).
-- Fix security: a joined field with `[Origin]` takes the `[ReadPermission]` and `[MinSelectLevel(SelectLevel.Never)]` of its source, unless it has its own (Serenity.Net.Services).
-- Fix security: lookups and distinct value scripts leave out the fields that need another permission, and deleted records. Use the new `IncludeDeleted` of `[LookupScript]` to have the deleted ones (Serenity.Net.Web).
-- Fix security: a report without `[RequiredPermission]` is for signed-in users, use `[RequiredPermission("*")]` for everybody, and a report takes the attribute of its base class. Report options don't set properties without a public setter or with `[JsonIgnore]` (Serenity.Net.Services, Serenity.Net.Core).
-- Fix security: the server opens the pages of PDF reports at its own address when no site URL is set. Set `EnvironmentSettings:SiteInternalUrl` if it is behind a proxy. The error of wkhtmltopdf doesn't have the cookies any more (Serenity.Extensions, Serenity.Net.Web).
-- Fix security: requests with very large filters or repeated distinct fields, and the many spellings of a script name, don't take much time or memory any more (Serenity.Net.Services, Serenity.Net.Web).
-- Fix security: esbuild is downloaded to a folder of the user, and its content is checked (Serenity.Net.Web).
-- Fix security: datasets apply the patterns of sensitive tables with a `?` like the rest of the dashboards does, are checked again when their connection uses another database, and the notification and AI usage tables are sensitive too (Pro.Dashboards, Pro.Extensions, Pro.BusinessExtensions).
-- Fix security: a publish leaves out `appsettings.machine.json` and the `App_Data` folder of your computer. Please add the line to the project file of your existing projects, and check that the file is not on your servers (Serene, StartSharp).
-- Fix security: the email client services only accept POST requests and check the mailbox permission, and the cookie of your mailbox login is hidden from scripts and only sent over HTTPS when you use HTTPS. Please update if you use the email client (Pro.EmailClient).
-- Fix security: the OpenID server checks codes, tokens and sign-ins more strictly. Please update if your site is an OpenID server (Pro.OpenIddict).
-- Fix security: returning from *Sign in as this user* checks that your own account and session are still active (Serenity.Extensions).
-- Fix security: the services of *Sign in as this user* tell less to users who aren't allowed to use it (Pro.Extensions).
-- Fix cached data that could stay old after a change on a busy site, until its cache expired or the site restarted (Serenity.Net.Core).
-- Fix losing the changes of another administrator when two of you change the same role or user at the same time. The *Roles* and *User Management* pages now save only what you changed, with the new `sendOriginals` option and `OriginalPermissions` and `OriginalRoles` of the services (Pro.Extensions, StartSharp).
-- Fix cloning a role, or copying its permissions, when it has a permission that your application doesn't list anymore. The clone failed, and left a role without permissions behind (Pro.Extensions).
-- The *Roles* and *User Management* pages show a message with a *Retry* button when something can't be loaded, instead of loading forever (Pro.Extensions).
-- The *Roles* tab of a user opens faster when there are many roles. It asked for the permissions of each role, and now the role list has a `GrantDenial` for each (Pro.Extensions, StartSharp).
-- Fix parts of permission expressions, e.g. `(A:X` or `!A:X`, being listed as permissions (Serenity.Extensions).
-- Fix `Authorization.hasPermission("Role:Sales")` being false in the browser for a role without a key, and for every role in Serene (Serene, StartSharp).
-- Fix deleting a role that has permissions or members, which gave an error (Serene).
-- Fix deleting a user who has roles, which waited 30 seconds and failed for an administrator who isn't a super admin (StartSharp).
-- A revoked permission that your application doesn't list anymore can't be turned into a granted one (StartSharp).
-- Fix signing up again with an address whose account was never activated, e.g. as its link expired. It was refused as already in use; it now replaces the name and password and sends a new link, and the earlier links stop working (Serene, StartSharp).
-- Fix *Forgot password* when several users have the same email address: it could reset the password of a deactivated one. Its email now has a link for each active user, with the username, from `FindUsersToReset` and `ResetPasswordEmailModel.Links` (Serenity.Extensions).
-- Fix about half of the password reset links being refused as invalid on MySQL, which rounds the time they depend on (Serenity.Extensions).
-- Fix accepting an invitation, and emails of the sign-up page that go to the email queue, waiting 30 seconds and then failing on SQLite. `IInvitationStore.Accept` can now take the unit of work that creates the user (Pro.Extensions, Serene, StartSharp).
-- Fix the PDF of a report that fails while it is created: you got a PDF of the error page, and the audit log had a successful export. It now fails like the Excel file does, also for scheduled reports (Pro.Extensions).
-- Fix `2FA:RequiredForRoles` ignoring a role whose name has a space or a character like `&` or `(`, so its members didn't have to set up two-factor authentication. Commas, semicolons and lines now separate the names; a list with only spaces works as before (Pro.Extensions).
-- Fix the SMS two-factor page deleting phone numbers with more than 11 digits or a `+`. Your `ISMSService` gets only the digits, with a `+` before them if the user typed one, e.g. `+905551234567` (Pro.Extensions).
-- Fix the private key in a `.pem` certificate file not being loaded, and refuse a certificate without a private key for `DataProtection:EncryptionKey` at startup. Before, your users were signed out at each restart with one (Pro.Extensions).
-- Fix the page you return to after confirming your password, and the sign-in link of the access denied page, losing the virtual directory or the query string of the address (Serenity.Extensions, Serene, StartSharp).
-- Fix a server error, instead of a message, for damaged links, email addresses that are not valid, and a double click on *Sign Up* (Serenity.Extensions, Serene, StartSharp).
-- Fix asking for your password again and again on a site without HTTPS. The page and the dialog now tell you that they need an `https://` address. With your own `IElevationHandler` they work as before; override `ElevationRequiresHttps` to change it (Pro.Extensions).
-- Fix an error page instead of the password dialog when a service with `[RequiresElevation]` is called after your confirmation expired, e.g. on the two-factor pages. It now returns a service error with the `RequiresElevation` code (Serenity.Extensions).
-- Two-factor codes now only work for what they were sent for (Pro.Extensions).
-- Fix lists that show a translated name from a joined table, e.g. the product of an order detail, failing on PostgreSQL when the name of the translation table has upper case letters (Pro.Extensions).
-- Fix the order list of the Northwind sample failing on PostgreSQL (Demo.Northwind).
-- The identity token has the claims of the granted scopes, e.g. `name` and `email`, for each way to sign in. It only had the user ID after an authorization code (Pro.OpenIddict).
-- The `ClientSecret` of an application can be plain text in the settings, not only a hash, and the OpenID server works with user IDs that are not numbers and with users who have no email address (Pro.OpenIddict).
-- Fix signing out through the OpenID server without a `client_id`. It also ends the session like the normal sign-out now (Pro.OpenIddict).
-- Fix deleting a user who has signed in with an application or an external login (StartSharp).
-- Fix the sign-in after an external login ending after 15 minutes without activity, and its very large cookie (Pro.OpenIdClient).
-- A user who cancels at an external login provider returns to the page where it began, instead of a plain text error (Pro.OpenIdClient).
-- When an external login provider refuses a user, the reason it gives is written to the log (Pro.OpenIdClient).
-- Fix unlinking an external login on PostgreSQL (Pro.OpenIdClient).
-- An application that asks for fewer scopes than the user accepted before doesn't show the consent page again (Pro.OpenIddict).
+- Fix security: list, retrieve and save handlers now check field and record permissions more strictly in a few cases. Please update soon (Serenity.Net.Services).
+- Fix security: texts are now written more safely in Oracle, Firebird and MySQL SQL, above all with a non-Unicode character set. Please update soon if you use one of them (Serenity.Net.Services).
+- Fix security: uploaded file addresses are checked more strictly on Windows, and names that end with a dot or space are refused. Please update soon (Serenity.Net.Services, Pro.Extensions).
+- **[Breaking Change]** Fix security: a report without `[RequiredPermission]` now needs a signed-in user, so add `[RequiredPermission("*")]` to public ones. Reports inherit it from their base class, and options skip `[JsonIgnore]` and non-public setters (Serenity.Net.Services, Serenity.Net.Core).
+- **[Breaking Change]** Fix security: lookups now leave out deleted records, and fields that need another permission than the lookup itself, for all users. Distinct value scripts leave out deleted records too, and need the field's read permission. Set `IncludeDeleted` on `[LookupScript]` to get the deleted ones (Serenity.Net.Web).
+- Fix security: a joined field with `[Origin]` now takes the `[ReadPermission]` and `[MinSelectLevel(SelectLevel.Never)]` of its source, unless it has its own (Serenity.Net.Services).
+- Fix security: a publish now leaves out your `appsettings.machine.json` and `App_Data`. Add `<Content Update="appsettings*.machine.json;App_Data\**" CopyToPublishDirectory="Never" />` to existing projects, and check your servers for the file (Serene, StartSharp).
+- Fix security: PDF reports are opened at the server's own address when no site URL is set, so set `EnvironmentSettings:SiteInternalUrl` behind a proxy. wkhtmltopdf errors no longer show cookies (Serenity.Extensions, Serenity.Net.Web).
+- Fix security: the OpenID server now checks codes, tokens and sign-ins more strictly. Please update if your site is an OpenID server (Pro.OpenIddict).
+- Fix security: email client services now accept only POST and check the mailbox permission, and the mailbox login cookie is hidden from scripts and HTTPS-only on HTTPS sites. Please update if you use the email client (Pro.EmailClient).
+- Fix security: dataset rules for sensitive tables now handle `?` patterns and are rechecked when a connection changes database, and notification and AI usage tables are sensitive too (Pro.Dashboards, Pro.Extensions, Pro.BusinessExtensions).
+- Fix security: *Sign in as this user* now checks that your own account and session are still active when you return, and tells users who may not use it less (Serenity.Extensions, Pro.Extensions).
+- Fix security: very large filters, repeated distinct fields and many spellings of a script name no longer take much time or memory (Serenity.Net.Services, Serenity.Net.Web).
+- Fix security: esbuild is now downloaded to a per-user folder, and its content is checked (Serenity.Net.Web).
+- Fix security: source map and ESM access checks now recognize other spellings of a path, and `DisableLocalFileAccess` works with Puppeteer (Serenity.Net.Web, Pro.Extensions).
+- Fix losing changes when two administrators edit the same role or user. The *Roles* and *User Management* pages now save only what you changed, with the new `sendOriginals` option and `OriginalPermissions` and `OriginalRoles` of the services (Pro.Extensions, StartSharp).
+- Fix cached data staying old after a change on a busy site, until it expired or the site restarted (Serenity.Net.Core).
+- **[Breaking Change]** Fix updates being able to delete records by setting `IsActive` below zero or `IsDeleted`. Use the delete service instead. Updates of deleted rows with only a delete date are refused too (Serenity.Net.Services).
+- **[Breaking Change]** Fix a soft delete removing `[UpdatableExtension]` records, so an undelete now brings back their values. Set `ForceCascadeDelete` to delete them as before (Serenity.Net.Services).
+- **[Breaking Change]** Fix save requests setting insert and update date and user fields. To allow it, add `[Insertable(true)]` or `[Updatable(true)]` to the property (Serenity.Net.Services).
+- **[Breaking Change]** Fix `ForEach` returning zero as the count with a different query dialect. If you implement `ISqlQueryToString`, return the count query in the new `countQuery` out parameter. `SqlQuery.ToString` has an overload that gives it (Serenity.Net.Services).
+- Fix `SqlUpdate` and `SqlDelete` changing or deleting too many records when a subquery referred to the outer record by `T0` (Serenity.Net.Services).
+- Fix `ExecuteUpsert` updating a record matched by another unique column on MySQL, and mishandling null keys or a record deleted at the same moment (Serenity.Net.Services).
+- Fix signing up again with a never activated address, e.g. after its link expired, being refused as in use. The new sign-up replaces the name and password, and earlier links stop working (Serene, StartSharp).
+- Fix *Forgot password* resetting a deactivated account when users share an email address. The email now has a link for each active user, from `FindUsersToReset` and `ResetPasswordEmailModel.Links` (Serenity.Extensions).
+- Fix about half of the password reset links being refused as invalid on MySQL (Serenity.Extensions).
+- Fix invitations and queued sign-up emails waiting 30 seconds and failing on SQLite. `IInvitationStore.Accept` can now take the unit of work that creates the user (Pro.Extensions, Serene, StartSharp).
+- Fix a PDF of an error page instead of an error when a report fails, logged as a successful export. It now fails like the Excel export does, also for scheduled reports (Pro.Extensions).
+- Fix `2FA:RequiredForRoles` ignoring roles with a space or a character like `&` in the name. Separate names with commas, semicolons or new lines (Pro.Extensions).
+- Fix the SMS two-factor page deleting phone numbers with a `+` or more than 11 digits. Your `ISMSService` now gets digits, with a leading `+` if the user typed one (Pro.Extensions).
+- Fix a two-factor code being accepted for something other than what it was sent for (Pro.Extensions).
+- Fix pressing Enter turning off the authenticator app, as *No* is now the default in the confirmation (Pro.BusinessExtensions).
+- Fix a `.pem` certificate's private key not being loaded. A `DataProtection:EncryptionKey` certificate without one is now refused at startup, instead of signing users out at each restart (Pro.Extensions).
+- Fix being asked for your password again and again on a site without HTTPS; you are now told to use `https://`. With your own `IElevationHandler`, override `ElevationRequiresHttps` to change that (Pro.Extensions).
+- Fix an error page instead of the password dialog when a `[RequiresElevation]` service is called after your confirmation expired (Serenity.Extensions).
+- Fix return links after confirming your password or from the access denied page losing the virtual directory or query string (Serenity.Extensions, Serene, StartSharp).
+- Fix server errors for damaged links, invalid email addresses and a double click on *Sign Up* (Serenity.Extensions, Serene, StartSharp).
+- Fix deleting a role with permissions or members, and deleting a user who has roles, applications or external logins (Serene, StartSharp).
+- Fix cloning a role or copying its permissions when one is no longer listed, which left a role without permissions. A revoked one can't be turned into a grant either (Pro.Extensions, StartSharp).
+- Fix `Authorization.hasPermission("Role:Sales")` being false in the browser, and expressions like `!A:X` being listed as permissions (Serenity.Extensions, Serene, StartSharp).
+- Fix the *Roles* and *User Management* pages loading forever after a failure, with a *Retry* button, and the user's *Roles* tab being slow with many roles (Pro.Extensions, StartSharp).
+- **[Breaking Change]** Fix external logins ending after 15 idle minutes and their very large cookie. The cookie no longer keeps provider tokens; override `GetSignInProperties` if you read them (Pro.OpenIdClient).
+- Fix cancelling at an external login provider showing a plain text error; you return to where you began, and the refusal reason is logged. Unlinking also works on PostgreSQL (Pro.OpenIdClient).
+- Fix identity tokens missing claims like `name` and `email` after an authorization code. Plain text `ClientSecret` settings, non-numeric user IDs and users without an email now work too (Pro.OpenIddict).
+- Fix OpenID sign-out without a `client_id`, which now ends the session too, and the consent page reappearing when an application asks for fewer scopes (Pro.OpenIddict).
 - Fix the consent, sign-out and external login pages in a virtual directory (Pro.OpenIddict, Pro.OpenIdClient).
-- The built-in HTML sanitizer, `sanitizeHtml` and `basicDOMSanitizer`, is stricter: it also removes SVG animations and elements like `base`, `meta`, `title`, `template` and `noscript`. It is only used when your application doesn't load DOMPurify, which both templates do (Corelib, SleekGrid).
-- Fix the empty page you got outside the development environment when a page failed. The error page is shown now, also when the database can't be reached, with the reference of the error in StartSharp (Serene, StartSharp).
-- Fix the *Translations* page failing for a language once you saved a translation for it (Serene).
-- Fix pages in a right-to-left language: they were left to right after the login, and the menu is on the right side now (Serenity.Extensions, Serene).
-- Fix advanced filtering not being turned on for the main grid of a page, so grids with a query bar turn the filters you saved before into a query, and the others have the filter button (StartSharp).
-- Fix `UseForwardedHeaders` being ignored when it is `true` in an environment variable (Serene).
-- Fix pasting an image into an email failing without a message when the file isn't allowed. The editor also sends the antiforgery token (Pro.EmailClient, Serene, StartSharp).
-- Fix the styles of the validation error page, which the content security policy blocked, and its missing image (Serene, StartSharp).
-- Fix the login and sign-up pages of a new project having the code of external logins when you didn't choose them (StartSharp).
-- Remove what had no effect from the templates: the `BackgroundJobs` and `REACT` settings and the `Exceptions` table of Serene, `runtimeconfig.template.json` and `tslint.json`. Kestrel doesn't send the `Server` header any more (Serene, StartSharp).
-- Fix `DisposeAsync` of each service class being reachable as a service (Serenity.Net.Web).
-- Fix the value of octal escapes such as `\1` in a string, and the check of regular expressions with `ReScanSlashToken(reportErrors: true)`, which failed for each one, and for very large quantifiers, in the TypeScript scanner (Serenity.TypeScript).
-- Fix lists on Oracle: distinct lists with paging had repeated rows, a subquery with `Take` failed, and so did an `IN` list with more than 1,000 values, which is now written in parts. Paging uses `OFFSET` and `FETCH` when the `ServerVersion` of the connection is 12 or later (Serenity.Net.Services).
-- Fix distinct queries with paging on Firebird, and `Skip` without `Take` on SQL Server 2005 and 2008, which were invalid SQL (Serenity.Net.Services).
-- Fix a search for a text with `[` failing on Oracle and Firebird, and one with a backslash finding the wrong rows on MySQL and PostgreSQL. A backslash works as the escape character of a `LIKE` on MySQL too (Serenity.Net.Services, Corelib, Pro.Dashboards).
-- Fix an equality filter on a text field failing or finding nothing when the text looks like a date, e.g. `2025-01-02T00:00:00`. The new `ValueCriteria.RawValue` has the original text (Serenity.Net.Services, Pro.DataExplorer, Pro.Dashboards).
-- An empty list in an `IN` criteria finds nothing, and all rows for `NOT IN`, instead of an SQL error (Serenity.Net.Services).
-- Fix GUIDs in a very long `IN` list never being found on SQLite (Serenity.Net.Services).
-- Fix transactions with a deferred start failing when the first statement is an insert, update or delete, and `[TransactionSettings(DeferStart = true)]` ignoring the isolation level of your settings (Serenity.Net.Services, Serenity.Net.Web).
-- Async list handlers and queries read their rows asynchronously, and stop when their `CancellationToken` is cancelled (Serenity.Net.Services).
-- `UnitOfWork` runs all commit handlers when one of them throws, doesn't run the rollback handlers after a commit, and throws an `ObjectDisposedException` when you commit after `Dispose`, which was silently ignored (Serenity.Net.Services).
-- Fix the joins that are only used in `ARRAY[...]` or in an array index being left out of the query, and aliases with letters like `ü` not being found (Serenity.Net.Services).
-- Fix `[DatePart]` for the hour, minute and second of a `DATE` on Oracle, the second having a fraction on Oracle, PostgreSQL and Firebird, and `[DateDiff]` with a text or a parameter on PostgreSQL (Serenity.Net.Services).
-- Fix column types with a length, e.g. `VARCHAR(50)` on SQLite, and `timestamp` of MySQL getting the wrong field type in the code generator and Data Explorer (Serenity.Net.Services, Serenity.Net.CodeGenerator, Pro.DataExplorer).
-- Fix filters, sorting and foreign key links in Data Explorer for columns whose name needs quotes, e.g. `Order Date`, and listing a column with a `]` in its name (Pro.DataExplorer).
-- Fix reading the tables of a database: generated columns, sizes and foreign keys without a column on SQLite, foreign keys to a unique index and tables with the same name in two schemas on SQL Server, partitioned tables on PostgreSQL, and long table names, identity and GUID columns on Firebird (Serenity.Net.Services).
-- Quote more reserved words on Firebird, e.g. `ROW`, `OFFSET`, `TRUE` and `UNKNOWN` (Serenity.Net.Services).
-- Fix `ServerVersion: auto` not reaching the connections that were created before the first one was opened (Serenity.Net.Services).
-- `SqlQuery.ToString` has an overload that returns the count query separately. Breaking for dialects of your own that implement `ISqlQueryToString`: its `ToString` returns the count query in the new `countQuery` out parameter, and not in the text (Serenity.Net.Services).
-- Fix `ForEach` returning zero as the count when the query has another dialect than the connection, e.g. the default one on PostgreSQL (Serenity.Net.Services).
-- `ToDecimal`, `ToDouble` and `ToDateTime` of a data reader don't depend on the language of the user (Serenity.Net.Services).
-- Cultures like `zh-TW` and `zh-HK` get the collations of Traditional Chinese, and `utf8` columns of MySQL 8 get a collation of their language (Serenity.Net.Services).
-- An update can't change the state of a record to deleted, with `IsActive` below zero or `IsDeleted`. Use the delete service for that. **Breaking** if your own code deletes with an update (Serenity.Net.Services).
-- A soft delete keeps the record of an `[UpdatableExtension]`, so an undelete brings back its values. Set the new `ForceCascadeDelete` option to delete it as before (Serenity.Net.Services).
-- Fix the filter of a `[LinkingSetRelation]` finding records by deleted links, and by the links of another set in the same table when it has a `FilterField` (Serenity.Net.Services).
-- Fix `PreserveOrder` of a `[LinkingSetRelation]` not saving a new order of the same items, and a new record saving a repeated item twice (Serenity.Net.Services).
-- Fix list, delete and undelete of rows with `IIsDeletedRow` failing on PostgreSQL when the column is a `boolean` (Serenity.Net.Services).
-- Fix clearing a translation also deleting the ones of fields that were not sent, for rows with `[LocalizationRow]` (Serenity.Net.Services).
-- A soft delete records users whose ID is a GUID or a text in `DeleteUserId` and `UpdateUserId` (Serenity.Net.Services).
-- An undelete checks `[Unique]` and `[UniqueConstraint]` with `IgnoreDeleted`. If you override `BuildUniqueConstraintQuery` in your own behavior, override the new `BuildUndeleteUniqueConstraintQuery` too (Serenity.Net.Services).
-- Fix the display order: a record without a number failed the deletes and moves in its group, a record that moves to another parent kept its number, and clearing the number in an update was an error. Such records now go to the end of their group, and rows with only a delete date are left out (Serenity.Net.Services).
-- Deleting a record with many ordered details is much faster, as the details are not numbered again after each one (Serenity.Net.Services).
-- Fix equality filters of a translated field comparing the original text (Serenity.Net.Services).
-- Fix your own `ISaveExceptionBehavior`, `IDeleteExceptionBehavior` and `IUndeleteExceptionBehavior` never being called for constraint errors. They run before the built-in one now (Serenity.Net.Services).
-- Fix a server error for a `FullTextContains` quick search with several words. It finds the records that have all of them (Serenity.Net.Services).
-- Spaces around the text of a quick search are ignored (Serenity.Net.Services).
-- The version of an `IConcurrencyVersionRow` is also checked when only the details of a record are saved (Serenity.Net.Services).
-- A check constraint of SQL Server isn't reported as a missing record any more (Serenity.Net.Services).
-- `IParentIdRow` also refuses deleted parents with an `IIsDeletedRow` or a delete date (Serenity.Net.Services).
-- Fix `SqlUpdate` and `SqlDelete` with a subquery that refers to the updated or deleted record by `T0`. The subquery could compare its own column instead, so too many records were changed or deleted. It has the name of the table now (Serenity.Net.Services).
-- Fix `ExecuteUpsert` on MySQL updating another record that has the same value in a different unique column. It throws an error now, like the other databases (Serenity.Net.Services).
-- Fix `ExecuteUpsert` with a null key inserting another record on PostgreSQL, SQLite and MySQL, and doing nothing on SQL Server when the record is deleted at the same moment (Serenity.Net.Services).
-- Fix the first query of a deferred transaction being tried again without the transaction when the connection was lost (Serenity.Net.Services).
-- `Take`, `Skip` and `OrderBy` work in each part of a `SqlQuery.Union` that is followed by another one, on all databases (Serenity.Net.Services).
-- A subquery with `Skip` works in `IN` on SQL Server 2008 and Oracle 11, and `From` with an independent query has parentheses around it (Serenity.Net.Services).
-- `SelectTableFields` and `SelectNonTableFields` use the alias of `From(row, "P")` (Serenity.Net.Services).
-- `ToSql` of a `DateTime` keeps the digits below a millisecond when the date has them, up to what the database supports. Oracle and SQL Server 2005 still get milliseconds (Serenity.Net.Services).
-- Pages of distinct records have a reliable order on SQL Server 2005 and 2008 (Serenity.Net.Services).
-- A save request can't set the insert and update date and user fields, unless their property has `[Insertable(true)]` or `[Updatable(true)]` (Serenity.Net.Services).
-- A `[ModifyPermission]` on a property comes before `[FieldInsertPermission]` and `[FieldUpdatePermission]` of the row (Serenity.Net.Services).
-- Fix `[Insertable(false)]`, `[Updatable(false)]` and `[Identity]` turning a flag on when the field was created without it (Serenity.Net.Services).
-- An update of a deleted record is refused for rows that only have a delete date, and it can't set or clear the date (Serenity.Net.Services).
-- The filter of a `[LinkingSetRelation]` needs the permission of the item field, and ignores empty items (Serenity.Net.Services).
-- Fix filters that compare a text field with a number (Serenity.Net.Services).
-- `QuoteIdentifier` and `AutoBracket` also quote a name whose first and last characters are quotes, when it has other quotes inside (Serenity.Net.Services).
-- `DisableLocalFileAccess` works with Puppeteer (Pro.Extensions).
-- The source map and ESM access checks know the other spellings of a path (Serenity.Net.Web, Pro.Extensions).
+- Fix an empty page instead of the error page outside development, even when the database is down. StartSharp also shows an error reference (Serene, StartSharp).
+- Fix Oracle lists: repeated rows in paged distinct lists, failing `Take` subqueries and `IN` lists over 1,000 values. `OFFSET`/`FETCH` paging is used when `ServerVersion` is 12 or later (Serenity.Net.Services).
+- Fix invalid SQL for paged distinct queries on Firebird, `Skip` without `Take` on SQL Server 2005/2008, and unordered distinct pages there (Serenity.Net.Services).
+- Fix paging and ordering in `SqlQuery.Union` parts, `Skip` subqueries in `IN`, independent queries in `From` and `SelectTableFields` with a custom alias (Serenity.Net.Services).
+- Fix text searches with `[` failing on Oracle and Firebird, and with a backslash finding wrong rows on MySQL and PostgreSQL (Serenity.Net.Services, Corelib, Pro.Dashboards).
+- Fix text filters that look like a date or compare with a number failing or finding nothing. `ValueCriteria.RawValue` has the original text (Serenity.Net.Services, Pro.DataExplorer, Pro.Dashboards).
+- Fix empty `IN` lists causing SQL errors, and GUIDs in very long ones not being found on SQLite (Serenity.Net.Services).
+- Fix deferred transactions failing on a first insert, update or delete, or being retried outside the transaction. `[TransactionSettings(DeferStart = true)]` now keeps your isolation level (Serenity.Net.Services, Serenity.Net.Web).
+- Fix `UnitOfWork` skipping commit handlers after one throws, running rollback handlers after a commit, and silently ignoring a commit after `Dispose` (Serenity.Net.Services).
+- Fix async list handlers and queries reading rows synchronously and ignoring a cancelled `CancellationToken` (Serenity.Net.Services).
+- Fix joins used only in `ARRAY[...]` or an array index being left out, and aliases with letters like `ü` not being found (Serenity.Net.Services).
+- Fix `[DatePart]` time parts on Oracle, PostgreSQL and Firebird, `[DateDiff]` with a text or parameter on PostgreSQL, and `ToSql` dropping digits below a millisecond (Serenity.Net.Services).
+- Fix schema reading of SQLite, SQL Server, PostgreSQL and Firebird tables, and wrong field types for e.g. `VARCHAR(50)` on SQLite (Serenity.Net.Services, Serenity.Net.CodeGenerator, Pro.DataExplorer).
+- Fix Data Explorer filters, sorting and links for column names that need quotes, e.g. `Order Date` or one with a `]` (Pro.DataExplorer).
+- Fix reserved words like `ROW` or `OFFSET` not being quoted on Firebird, and names with inner quotes in `QuoteIdentifier` and `AutoBracket` (Serenity.Net.Services).
+- Fix `ServerVersion: auto` being missed by early connections, data reader conversions depending on the user's language, and Traditional Chinese and MySQL 8 `utf8` collations (Serenity.Net.Services).
+- Fix display order problems with missing or cleared numbers and parent changes. Deleting a record with many ordered details is much faster too (Serenity.Net.Services).
+- Fix `[LinkingSetRelation]` filters matching deleted or other sets' links without checking item permission, and `PreserveOrder` not saving a new order (Serenity.Net.Services).
+- Fix translated field filters comparing the original text, and clearing one translation deleting unsent ones on `[LocalizationRow]` rows (Serenity.Net.Services).
+- Fix `IIsDeletedRow` list, delete and undelete on PostgreSQL `boolean` columns, GUID or text user IDs in `DeleteUserId`, and deleted parents being accepted by `IParentIdRow` (Serenity.Net.Services).
+- Fix undelete not honoring `IgnoreDeleted` unique checks. If you override `BuildUniqueConstraintQuery`, override `BuildUndeleteUniqueConstraintQuery` too (Serenity.Net.Services).
+- Fix your own save, delete and undelete exception behaviors never being called for constraint errors, and SQL Server check constraints reported as a missing record (Serenity.Net.Services).
+- Fix `IConcurrencyVersionRow` versions not being checked when only details are saved (Serenity.Net.Services).
+- Fix `[Insertable(false)]`, `[Updatable(false)]` and `[Identity]` turning flags on, and `[ModifyPermission]` now comes before the row's field permissions (Serenity.Net.Services).
+- Fix `FullTextContains` quick searches with several words, which now find records having all of them, and ignore spaces around search text (Serenity.Net.Services).
+- Fix translated joined names failing lists on PostgreSQL when the translation table name has upper case letters, and the Northwind order list there (Pro.Extensions, Demo.Northwind).
+- Fix the *Translations* page failing for a language after you saved a translation for it (Serene).
+- Fix advanced filtering being off on main page grids, so your saved filters work with the query bar or the filter button (StartSharp).
+- Fix pasting a disallowed image into an email failing silently; the editor also sends the antiforgery token (Pro.EmailClient, Serene, StartSharp).
+- Fix unstyled validation error pages with a missing image, and external login code in new projects that didn't choose it (Serene, StartSharp).
+- Fix `UseForwardedHeaders` being ignored when set to `true` in an environment variable (Serene).
+- Fix unused settings and files in the templates, e.g. `BackgroundJobs`, `REACT` and `tslint.json`, by removing them. Kestrel no longer sends the `Server` header (Serene, StartSharp).
+- Fix `DisposeAsync` of service classes being reachable as a service (Serenity.Net.Web).
+- Fix the built-in `sanitizeHtml` and `basicDOMSanitizer`, used without DOMPurify, keeping SVG animations and elements like `base`, `meta` or `template` (Corelib, SleekGrid).
+- Fix octal escapes and `ReScanSlashToken` regular expression checks in the TypeScript scanner (Serenity.TypeScript).
 
 ## 10.19.0 (2026-12-22)
 

@@ -160,6 +160,7 @@
             </Folder>
             <ProjectItem ReplaceParameters="true" TargetFileName="DataMigrations.cs">DataMigrations.cs</ProjectItem>
             <ProjectItem ReplaceParameters="true" TargetFileName="DefaultPassword.cs">DefaultPassword.cs</ProjectItem>
+            <ProjectItem ReplaceParameters="true" TargetFileName="DirectoryPasswordChangePolicy.cs">DirectoryPasswordChangePolicy.cs</ProjectItem>
             <ProjectItem ReplaceParameters="true" TargetFileName="DynamicDataGenerator.cs">DynamicDataGenerator.cs</ProjectItem>
             <ProjectItem ReplaceParameters="true" TargetFileName="LocalTextJsonGenerator.cs">LocalTextJsonGenerator.cs</ProjectItem>
             <Folder Name="Models" TargetFolderName="Models">
@@ -182,6 +183,9 @@
             <ProjectItem ReplaceParameters="true" TargetFileName="DashboardIndex.cshtml">DashboardIndex.cshtml</ProjectItem>
             <ProjectItem ReplaceParameters="true" TargetFileName="DashboardPage.cs">DashboardPage.cs</ProjectItem>
             <ProjectItem ReplaceParameters="true" TargetFileName="DashboardPageModel.cs">DashboardPageModel.cs</ProjectItem>
+          </Folder>
+          <Folder Name="Error" TargetFolderName="Error">
+            <ProjectItem ReplaceParameters="true" TargetFileName="ErrorPage.cs">ErrorPage.cs</ProjectItem>
           </Folder>
           <Folder Name="File" TargetFolderName="File">
             <ProjectItem ReplaceParameters="true" TargetFileName="FilePage.cs">FilePage.cs</ProjectItem>
