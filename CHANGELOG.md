@@ -12,6 +12,7 @@
 - The *Roles* and *User Management* pages show permissions that your application doesn't list anymore, e.g. after you removed a module, in a group of their own, so you can remove them (Pro.Extensions).
 - Published Serene sites serve the compressed `.br` and `.gz` files that a publish creates, so the login page of a new project downloads about 0.5 MB instead of 3. `PreCompressedFileProvider` moved from Serenity.Pro.Extensions to Serenity.Net.Web, to the `Serenity.Web` namespace, for that (Serenity.Net.Web, Serene).
 - A published Serene is about 290 MB smaller, as the debug symbols of SkiaSharp are left out (Serene).
+- New `BaseNavigationModelFactory`, `BaseUserPasswordValidator`, `DefaultPasswordHelper` and `FilePageBase` with the code that both templates had for the menu, the password check, the default password and the uploads. The classes of the templates derive from them, so your project gets later fixes with a package update. Your own classes keep working (Serenity.Extensions, Serene, StartSharp).
 - Languages with a script or three letters, e.g. `zh-Hans`, `sr-Latn-RS`, `es-419` or `fil`, work in the translations page and in the names of text files, with the new `JsonLocalTextRegistration.IsValidLanguageId` (Serenity.Net.Core, Pro.Extensions, Serene).
 
 ### Bugfixes
