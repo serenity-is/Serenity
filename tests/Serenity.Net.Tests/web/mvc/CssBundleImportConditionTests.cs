@@ -190,8 +190,8 @@ public class CssBundleImportConditionTests
     public void Dedup_Only_Skips_Files_That_Are_Embedded_Without_A_Condition()
     {
         var env = CreateEnvironment(
-            ("a.css", "@import \"b.css\" print;@import \"b.css\" print;@import \"c.css\";@import \"b.css\";" +
-                "@import \"c.css\" print;@import \"https://x.example/x.css\";@import \"https://x.example/x.css\";.a{}"),
+            ("a.css", "@import \"https://x.example/x.css\";@import \"https://x.example/x.css\";" +
+                "@import \"b.css\" print;@import \"b.css\" print;@import \"c.css\";@import \"b.css\";@import \"c.css\" print;.a{}"),
             ("b.css", "@import \"c.css\";.b{}"),
             ("c.css", ".c{}"));
 
@@ -229,5 +229,19 @@ public class CssBundleImportConditionTests
         static string normalize(string? x) => x!.Replace("\r", "").Replace("\n", "");
         Assert.Equal(".common{}.a{}.b{}", normalize(content));
         Assert.Equal(".common{}.a{}.b{}", normalize(other));
+    }
+
+    [Theory]
+    [InlineData("@import \"b.css\" screen;@import url(https://x.com/y.css);.a{}",
+        "@import b.css screen;@import https://x.com/y.css;.a{}")]
+    [InlineData("@import \"c.css\";@import \"b.css\" screen;@import url(https://x.com/y.css);.a{}",
+        "@import https://x.com/y.css;.c{}@media screen{.b{}}.a{}")]
+    [InlineData("@import url(https://x.com/y.css);@import \"b.css\" screen;.a{}",
+        "@import https://x.com/y.css;@media screen{.b{}}.a{}")]
+    public void Conditional_Import_Stays_Before_The_Ones_That_Are_Moved_To_The_Top(string content, string expected)
+    {
+        var env = CreateEnvironment(("a.css", content), ("b.css", ".b{}"), ("c.css", ".c{}"));
+
+        Assert.Equal(expected, BuildBundle(env, "a.css").Replace("\"", "").Replace("../b.css", "b.css"));
     }
 }

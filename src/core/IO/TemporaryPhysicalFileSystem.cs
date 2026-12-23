@@ -14,7 +14,21 @@ public class TemporaryPhysicalFileSystem : PhysicalFileSystem, ITemporaryFileSys
         {
             Name = x.Name,
             FullName = x.FullName,
-            CreationTime = x.CreationTime
+            CreationTime = x.CreationTime,
+            Size = TryGetSize(x)
         })];
+    }
+
+    private static long? TryGetSize(System.IO.FileInfo file)
+    {
+        try
+        {
+            return file.Length;
+        }
+        catch (System.IO.IOException)
+        {
+            // another request may have deleted it in the meantime
+            return null;
+        }
     }
 }

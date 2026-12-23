@@ -166,9 +166,9 @@ public class DynamicScriptMiddlewareTests
     public async Task ReturnScript_Marks_Public_Cache_For_Anonymous_With_Version()
     {
         var (_, manager, context, _) = Create("/DynJS.axd/X.js");
-        context.Request.QueryString = new QueryString("?v=1");
-        manager.ReadScriptContentCallback = (_, _) =>
-            new ScriptContent("x"u8.ToArray(), DateTime.UtcNow, CompressionLevel.NoCompression);
+        var content = new ScriptContent("x"u8.ToArray(), DateTime.UtcNow, CompressionLevel.NoCompression);
+        context.Request.QueryString = new QueryString("?v=" + content.Hash);
+        manager.ReadScriptContentCallback = (_, _) => content;
 
         await DynamicScriptMiddleware.ReturnScript(context, "X", "text/javascript", json: false);
 
@@ -273,5 +273,23 @@ public class DynamicScriptMiddlewareTests
         await DynamicScriptMiddleware.ReturnScript(context, "X", "text/javascript", json: false);
 
         Assert.Equal("", context.Response.Headers.Vary.ToString());
+    }
+
+    [Theory]
+    [InlineData(null, "private, max-age=31536000")]
+    [InlineData("current", "public, max-age=31536000")]
+    [InlineData("old", "private, no-store")]
+    public async Task Content_Is_Kept_Only_When_It_Is_The_One_Of_The_Version(string? version, string expected)
+    {
+        var content = new ScriptContent("alert(1)"u8.ToArray(), DateTime.UtcNow, CompressionLevel.NoCompression);
+        var (_, manager, context, _) = Create("/DynJS.axd/X.js");
+        manager.ReadScriptContentCallback = (_, _) => content;
+        if (version != null)
+            context.Request.QueryString = new QueryString("?v=" + (version == "current" ? content.Hash : version));
+
+        await DynamicScriptMiddleware.ReturnScript(context, "X", "text/javascript", json: false);
+
+        Assert.Equal("alert(1)", ReadBody(context));
+        Assert.Equal(expected.Split(", ").Order(), context.Response.Headers.CacheControl.ToString().Split(", ").Order());
     }
 }

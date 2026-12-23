@@ -39,11 +39,29 @@ internal class EsBuildMinifier(ILogger<EsBuildMinifier>? logger = null,
             Path.Combine(localData, "Serenity", "esbuild");
     }
 
+    /// <summary>
+    /// Gets the CLI, or null if it isn't available. The bundles that are created meanwhile are not minified, so they are
+    /// created again after a while.
+    /// </summary>
+    private IEsBuildCLI? GetCLI()
+    {
+        IEsBuildCLI? cli = null;
+        try
+        {
+            return cli = cliSource.Get();
+        }
+        finally
+        {
+            if (cli is null)
+                TemporaryContentScope.Mark();
+        }
+    }
+
     public CssMinifyResult MinifyCss(string source, CssMinifyOptions options)
     {
         try
         {
-            if (cliSource.Get() is not { } cli)
+            if (GetCLI() is not { } cli)
                 return new CssMinifyResult { Code = source, HasErrors = true };
 
             return new CssMinifyResult
@@ -63,7 +81,7 @@ internal class EsBuildMinifier(ILogger<EsBuildMinifier>? logger = null,
     {
         try
         {
-            if (cliSource.Get() is not { } cli)
+            if (GetCLI() is not { } cli)
                 return new ScriptMinifyResult { Code = source, HasErrors = true };
 
             return new ScriptMinifyResult

@@ -24,6 +24,10 @@ public partial class LocalTextDataScript(ILocalTextRegistry localTextRegistry, I
     private readonly IHttpContextAccessor httpContextAccessor = httpContextAccessor ?? throw new ArgumentNullException(nameof(httpContextAccessor));
     private readonly ILocalTextPermissionFilter? permissionFilter = permissionFilter;
 
+    // in milliseconds, short as texts in another language can be added at any time
+    private const int RegisteredLanguagesLifetime = 5000;
+    private volatile RegisteredLanguages? registeredLanguages;
+
     /// <inheritdoc/>
     public string CacheSuffix => GetLanguageId(out string packageId) + ":" + packageId +
         (permissionFilter?.GetCacheSuffix() is { Length: > 0 } permissionSuffix ? ":" + permissionSuffix : "");
@@ -62,7 +66,15 @@ public partial class LocalTextDataScript(ILocalTextRegistry localTextRegistry, I
         if (localTextRegistry is not IGetAllTexts allTexts)
             return languageId;
 
-        var texts = allTexts.GetAllTexts(pending: false);
+        // this is asked several times for each request
+        var languages = registeredLanguages;
+        if (languages is null || Environment.TickCount64 - languages.Timestamp > RegisteredLanguagesLifetime)
+        {
+            var timestamp = Environment.TickCount64;
+            registeredLanguages = languages = new(allTexts.GetAllTexts(pending: false)
+                .Select(x => x.Key.LanguageId).ToHashSet(StringComparer.Ordinal), timestamp);
+        }
+
         var baseLanguageId = (localTextRegistry as IBaseLanguage)?.BaseLanguageID;
         var fallbacks = (localTextRegistry as ILanguageFallbacks)?.GetLanguageFallbacks(languageId) ?? [];
 
@@ -73,7 +85,7 @@ public partial class LocalTextDataScript(ILocalTextRegistry localTextRegistry, I
                 string.Equals(candidate, baseLanguageId, StringComparison.OrdinalIgnoreCase))
                 break;
 
-            if (texts.Any(x => x.Key.LanguageId == candidate))
+            if (languages.LanguageIds.Contains(candidate))
                 return candidate;
         }
 

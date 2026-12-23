@@ -1,5 +1,6 @@
 using FirebirdSql.Data.FirebirdClient;
 using System.Data.Common;
+using System.Globalization;
 
 namespace Serenity.Data;
 
@@ -90,8 +91,7 @@ public class FieldTypeIntegrationTests
             for (var i = 1; i <= 3; i++)
             {
                 connection.Insert(new FieldTypeIntegrationRow { id = i, tm = time, dt = new DateOnly(2025, 1, i),
-                    gd = guids[i - 1], yes = i == 2 });
-                SqlHelper.ExecuteNonQuery(connection, $"UPDATE sit_field_types SET guid_text = '{guid}' WHERE id = {i}");
+                    gd = guids[i - 1], yes = i == 2, GuidText = i == 1 ? guid : guids[i - 1] });
             }
 
             var fld = FieldTypeIntegrationRow.Fields;
@@ -103,6 +103,26 @@ public class FieldTypeIntegrationTests
             Assert.Equal(guid, row.GuidText);
             Assert.Equal(1.0 / 3, (double)row.third!.Value, 0.001);
             Assert.Equal(1.0 / 3, row.thirdDouble!.Value, 0.001);
+
+            // the driver of Oracle can't get such a number as a decimal
+            if (provider == "Oracle")
+            {
+                var oldCulture = CultureInfo.CurrentCulture;
+                try
+                {
+                    foreach (var culture in new[] { "en-US", "tr-TR" })
+                    {
+                        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
+                        var number = connection.First<FieldTypeIntegrationRow>(q => q
+                            .Select("(12345678901234567 + 1/3)", fld.third.Name).Where(fld.id == 1));
+                        Assert.Equal(12345678901234567.333333333333m, number.third);
+                    }
+                }
+                finally
+                {
+                    CultureInfo.CurrentCulture = oldCulture;
+                }
+            }
 
             Assert.Equal(3, connection.First<FieldTypeIntegrationRow>(q => q.Select(fld.id).OrderBy(fld.id, desc: true)).id);
             Assert.True(connection.Exists<FieldTypeIntegrationRow>(fld.id > 1));
@@ -124,6 +144,18 @@ public class FieldTypeIntegrationTests
             Assert.Equal(guids[0], row.gd);
             Assert.False(row.yes);
             Assert.True(connection.ById<FieldTypeIntegrationRow>(2).yes);
+
+            // a Guid that is kept as text, which must be the same text in all of them
+            Assert.Equal(1, connection.Count<FieldTypeIntegrationRow>(new Criteria($"guid_text = '{guid}'")));
+            Assert.Equal(guids[1], connection.ById<FieldTypeIntegrationRow>(2).GuidText);
+            // Postgres has no comparison of a text and a uuid
+            if (provider != "Postgres")
+            {
+                Assert.Equal(2, connection.Single<FieldTypeIntegrationRow>(new CriteriaFieldExpressionReplacer(
+                    new FieldTypeIntegrationRow(), new TransientGrantingPermissionService(), dialect: dialect)
+                    .Process(new Criteria("GuidText") == new ValueCriteria(guids[1].ToString()))).id);
+            }
+
             // the order of the bytes must be the one of literals
             Assert.Equal(1, connection.Count<FieldTypeIntegrationRow>(new Criteria($"gd = {((Guid?)guids[1]).ToSql(dialect)}")));
             Assert.Equal(2, connection.Single<FieldTypeIntegrationRow>(new Criteria(fld.gd) == new ValueCriteria(guids[1])).id);

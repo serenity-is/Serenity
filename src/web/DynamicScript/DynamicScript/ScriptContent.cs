@@ -31,6 +31,11 @@ public class ScriptContent(byte[] content, DateTime time, CompressionLevel compr
     public DateTime Time { get; private set; } = time;
 
     /// <summary>
+    /// Gets whether the content should be generated again after a while, e.g. as it could not be minified.
+    /// </summary>
+    internal bool IsTemporary { get; init; }
+
+    /// <summary>
     /// Gets the script hash.
     /// </summary>
     public string Hash 

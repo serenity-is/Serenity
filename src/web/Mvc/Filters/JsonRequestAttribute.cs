@@ -128,18 +128,21 @@ public class JsonRequestAttribute : ActionFilterAttribute
     /// </summary>
     private static Encoding? GetEncoding(HttpRequest request)
     {
-        var charset = MediaTypeHeaderValue.TryParse(request.ContentType, out var mediaType) ?
-            HeaderUtilities.RemoveQuotes(mediaType.Charset).ToString() : null;
-
         // older versions only looked for the character set in this header
         var contentEncoding = request.Headers.ContentEncoding.ToString();
         if (!string.IsNullOrEmpty(contentEncoding) &&
             !string.Equals(contentEncoding, "identity", StringComparison.OrdinalIgnoreCase))
-            charset = contentEncoding;
+            return TryGetEncoding(contentEncoding);
 
-        if (string.IsNullOrEmpty(charset))
-            return Encoding.UTF8;
+        var charset = MediaTypeHeaderValue.TryParse(request.ContentType, out var mediaType) ?
+            HeaderUtilities.RemoveQuotes(mediaType.Charset).ToString() : null;
 
+        // JSON is always UTF-8 in practice, also when the name is wrong, e.g. utf8 without the dash
+        return string.IsNullOrEmpty(charset) ? Encoding.UTF8 : TryGetEncoding(charset) ?? Encoding.UTF8;
+    }
+
+    private static Encoding? TryGetEncoding(string charset)
+    {
         try
         {
             return Encoding.GetEncoding(charset);
@@ -178,26 +181,17 @@ public class JsonRequestAttribute : ActionFilterAttribute
         if (!allowForm && !allowQuery)
             return null;
 
-        string? value;
-        if (allowForm)
+        foreach (var key in new[] { name, ParamName, "request" }.Distinct())
         {
-            value = request.Form[name];
-            if (value != null)
-                return value;
+            if (string.IsNullOrEmpty(key))
+                continue;
+
+            if (allowForm && request.Form.ContainsKey(key))
+                return request.Form[key];
+
+            if (allowQuery && request.Query.ContainsKey(key))
+                return request.Query[key];
         }
-
-        if (allowQuery)
-        {
-            value = request.Query[name];
-            if (value != null)
-                return value;
-        }
-
-        if (name != ParamName && !string.IsNullOrEmpty(ParamName))
-            return FromFormOrQuery(request, ParamName);
-
-        if (name != "request")
-            return FromFormOrQuery(request, "request");
 
         return null;
     }

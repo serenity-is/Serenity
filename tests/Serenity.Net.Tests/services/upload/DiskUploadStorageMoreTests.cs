@@ -44,6 +44,23 @@ public class DiskUploadStorageMoreTests
     }
 
     [Fact]
+    public void CopyFrom_Does_Not_Overwrite_A_File_With_The_Name_Of_A_Thumbnail()
+    {
+        var fileSystem = new MockDiskUploadFileSystem();
+        var storage = new DiskUploadStorage(new() { RootPath = "/root", RootUrl = "/upload/" }, fileSystem);
+        fileSystem.CreateDirectory("/root/docs");
+        fileSystem.WriteAllText("/root/a.jpg", "image");
+        fileSystem.WriteAllText("/root/a_t100x50.jpg", "thumb");
+        fileSystem.WriteAllText("/root/docs/b_t100x50.jpg", "of another record");
+
+        var target = storage.CopyFrom(storage, "a.jpg", "docs/b.jpg", OverwriteOption.AutoRename);
+
+        Assert.Equal("docs/b (1).jpg", target);
+        Assert.Equal("of another record", fileSystem.ReadAllText("/root/docs/b_t100x50.jpg"));
+        Assert.Equal("thumb", fileSystem.ReadAllText("/root/docs/b (1)_t100x50.jpg"));
+    }
+
+    [Fact]
     public void CopyFrom_Copies_Thumbnails_And_Metadata()
     {
         var storage = CreateStorage();

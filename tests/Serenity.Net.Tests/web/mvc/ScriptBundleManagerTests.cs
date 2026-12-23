@@ -477,4 +477,20 @@ public class ScriptBundleManagerTests
         minifier.MinifyCallback = (_, _) => new() { Code = "minified" };
         Assert.Contains("minified", scripts.Registered["Bundle.App"].GetScript());
     }
+
+    [Fact]
+    public void File_Url_Can_Have_The_Virtual_Folder_In_Another_Case()
+    {
+        var (manager, scripts, _, _, _) = Create(options =>
+        {
+            options.Enabled = true;
+            options.Minimize = false;
+            options.Bundles["App"] = ["/App/Scripts/a.js"];
+        }, new MockHttpContextAccessor { HttpContext = new DefaultHttpContext { Request = { PathBase = "/app" } } },
+        env => env.AddWebFile("Scripts/a.js", "aaa"));
+
+        manager.Reset();
+
+        Assert.Contains("aaa", scripts.Registered["Bundle.App"].GetScript());
+    }
 }

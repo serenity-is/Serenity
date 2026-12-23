@@ -47,7 +47,7 @@ public sealed class SingleField(ICollection<Field> collection, string name, Loca
     {
         ArgumentNullException.ThrowIfNull(reader);
 
-        var value = reader.GetValueOrDouble(index);
+        var value = reader.GetValueOrNumber(index);
         if (value is DBNull)
             _setValue(row, null);
         else if (value is float f)
@@ -89,14 +89,14 @@ public sealed class SingleField(ICollection<Field> collection, string name, Loca
             case Newtonsoft.Json.JsonToken.Integer:
             case Newtonsoft.Json.JsonToken.Float:
             case Newtonsoft.Json.JsonToken.Boolean:
-                _setValue(row, Convert.ToSingle(reader.Value, CultureInfo.InvariantCulture));
+                _setValue(row, CheckFinite(Convert.ToSingle(reader.Value, CultureInfo.InvariantCulture)));
                 break;
             case Newtonsoft.Json.JsonToken.String:
                 var s = ((string?)reader.Value).TrimToNull();
                 if (s == null)
                     _setValue(row, null);
                 else
-                    _setValue(row, Convert.ToSingle(s, CultureInfo.InvariantCulture));
+                    _setValue(row, CheckFinite(Convert.ToSingle(s, CultureInfo.InvariantCulture)));
                 break;
             default:
                 throw JsonUnexpectedToken(reader);

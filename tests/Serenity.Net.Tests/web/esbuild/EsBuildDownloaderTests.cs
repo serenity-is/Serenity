@@ -206,4 +206,27 @@ public class EsBuildDownloaderTests
                 System.IO.Directory.Delete(targetDirectory, recursive: true);
         }
     }
+
+    [Theory]
+    [InlineData("darwin", "arm64", true)]
+    [InlineData("linux", "x64", false)]
+    public async Task A_File_Of_Linux_Is_Not_Used_On_MacOS(string platform, string architecture, bool download)
+    {
+        var targetDirectory = System.IO.Directory.CreateTempSubdirectory("esbuildtest-").FullName;
+        try
+        {
+            System.IO.Directory.CreateDirectory(System.IO.Path.Combine(targetDirectory, "1.0.0"));
+            System.IO.File.WriteAllText(System.IO.Path.Combine(targetDirectory, "1.0.0", "esbuild"), "LINUX");
+            var downloader = new EsBuildDownloader(new FakePlatformInfo(platform, architecture),
+                CreateHttpClient(CreateGzippedTar("package/bin/esbuild", "MAC")));
+
+            var path = await downloader.DownloadAsync(targetDirectory, "1.0.0");
+
+            Assert.Equal(download ? "MAC" : "LINUX", System.IO.File.ReadAllText(path));
+        }
+        finally
+        {
+            System.IO.Directory.Delete(targetDirectory, recursive: true);
+        }
+    }
 }

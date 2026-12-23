@@ -200,6 +200,10 @@ internal sealed class CommandOwningDataReader(IDataReader reader, IDbCommand com
     public override object GetValue(int ordinal) => reader.GetValue(ordinal);
 
     /// <inheritdoc/>
+    public override object GetProviderSpecificValue(int ordinal) =>
+        reader is DbDataReader dbReader ? dbReader.GetProviderSpecificValue(ordinal) : reader.GetValue(ordinal);
+
+    /// <inheritdoc/>
     public override int GetValues(object[] values) => reader.GetValues(values);
 
     /// <inheritdoc/>

@@ -94,21 +94,30 @@ public class DynamicScriptMiddleware(RequestDelegate next)
         };
         context.Response.ContentType = mediaType.ToString();
 
-        var responseHeaders = context.Response.GetTypedHeaders();
-        var cacheControl = new CacheControlHeaderValue
+        var version = context.Request.Query["v"].ToString();
+        if (version.Length > 0 && version != scriptContent.Hash)
         {
-            MaxAge = TimeSpan.FromDays(365)
-        };
+            // a page that is open for a while asks for the content it knows, which is not the current one. If this
+            // was kept for that address, it would come back when the script has its earlier content again
+            context.Response.Headers.CacheControl = "private, no-store";
+        }
+        else
+        {
+            var cacheControl = new CacheControlHeaderValue
+            {
+                MaxAge = TimeSpan.FromDays(365)
+            };
 
-        // allow CDNs to cache anonymous resources
-        if (!string.IsNullOrEmpty(context.Request.Query["v"]) &&
-            context.User?.IsLoggedIn() != true)
-            cacheControl.Public = true;
-        else                
-            cacheControl.Private = true;
+            // allow CDNs to cache anonymous resources
+            if (version.Length > 0 &&
+                context.User?.IsLoggedIn() != true)
+                cacheControl.Public = true;
+            else
+                cacheControl.Private = true;
 
-        cacheControl.MustRevalidate = false;
-        responseHeaders.CacheControl = cacheControl;
+            cacheControl.MustRevalidate = false;
+            context.Response.GetTypedHeaders().CacheControl = cacheControl;
+        }
 
         byte[] contentBytes = scriptContent.Content;
         if (scriptContent.CanCompress)

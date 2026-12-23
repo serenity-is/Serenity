@@ -31,6 +31,9 @@ public partial class DynamicScriptManager : IDynamicScriptManager
     /// </summary>
     private static readonly TimeSpan variantSlidingExpiration = TimeSpan.FromHours(1);
 
+    // the time after which what has failed is tried again
+    private static readonly TimeSpan temporaryExpiration = EsBuild.EsBuildCLISource.RetryAfter;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="DynamicScriptManager"/> class.
     /// </summary>
@@ -298,24 +301,44 @@ public partial class DynamicScriptManager : IDynamicScriptManager
             cache.Memory.Get(cacheKey, script.Expiration, factory)! :
             cache.GetLocalStoreOnly(cacheKey, script.Expiration, groupKey, factory)!;
 
-        if (cacheKey.Length > GetCacheKeyWithoutSuffix(name, json).Length + 1)
+        var isVariant = cacheKey.Length > GetCacheKeyWithoutSuffix(name, json).Length + 1;
+        if (isVariant || scriptContent.IsTemporary)
         {
-            var options = new MemoryCacheEntryOptions { SlidingExpiration = variantSlidingExpiration };
+            var options = new MemoryCacheEntryOptions();
+            if (isVariant)
+                options.SlidingExpiration = variantSlidingExpiration;
+
             if (script.Expiration > TimeSpan.Zero)
                 options.AbsoluteExpirationRelativeToNow = script.Expiration;
 
+            if (scriptContent.IsTemporary && !(script.Expiration > TimeSpan.Zero && script.Expiration < temporaryExpiration))
+                options.AbsoluteExpirationRelativeToNow = temporaryExpiration;
+
             cache.Memory.Set(cacheKey, scriptContent, options);
+
+            // the one that is kept with the content of a group would stay in the memory otherwise
+            var generationKey = cacheKey + TwoLevelCache.GenerationSuffix;
+            if (groupKey != null && cache.Memory.TryGetValue(generationKey, out var generation))
+                cache.Memory.Set(generationKey, generation, options);
         }
 
         return scriptContent;
     }
 
-    private static ScriptContent GenerateScriptContent(string name, IDynamicScript script, bool json)
+    private ScriptContent GenerateScriptContent(string name, IDynamicScript script, bool json)
     {
         // taken before the script is generated, so that a change during that counts as a later one
         var time = DateTime.UtcNow;
 
+        // it can be registered again after this one was read, e.g. when a file of a bundle changes. One that has another
+        // key, e.g. as it depends on the user, must not be kept as the content of this one
+        if (registeredScripts.TryGetValue(name, out var registered) &&
+            !ReferenceEquals(registered, script) &&
+            GetCacheKey(name, registered, json) == GetCacheKey(name, script, json))
+            script = registered;
+
         byte[] content;
+        using var scope = new TemporaryContentScope();
 
         if (json)
         {
@@ -344,7 +367,10 @@ public partial class DynamicScriptManager : IDynamicScriptManager
                 (name.StartsWith("Bundle", StringComparison.OrdinalIgnoreCase) ? CompressionLevel.SmallestSize :
                     content.Length < 5 * 1024 * 1024 ? CompressionLevel.Optimal : CompressionLevel.Fastest));
 
-        return new ScriptContent(content, time, compressionLevel);
+        return new ScriptContent(content, time, compressionLevel)
+        {
+            IsTemporary = scope.IsTemporary
+        };
     }
 
     /// <inheritdoc/>
@@ -374,8 +400,13 @@ public partial class DynamicScriptManager : IDynamicScriptManager
         if (!registeredScripts.TryGetValue(name, out var script))
             return null;
 
-        var content = EnsureScriptContent(name, script, json).Content;
-        return utf8Encoding.GetString(content);
+        var scriptContent = EnsureScriptContent(name, script, json);
+
+        // a script that includes this one, e.g. a bundle, is also temporary
+        if (scriptContent.IsTemporary)
+            TemporaryContentScope.Mark();
+
+        return utf8Encoding.GetString(scriptContent.Content);
     }
 
     /// <inheritdoc/>

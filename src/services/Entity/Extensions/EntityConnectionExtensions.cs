@@ -7,6 +7,12 @@ namespace Serenity.Data;
 /// </summary>
 public static class EntityConnectionExtensions
 {
+    private static BaseCriteria IdEquals(IRow row, object id)
+    {
+        var idField = row.GetIdField();
+        return idField == new ValueCriteria(idField.ToSqlValue(id));
+    }
+
     /// <summary>
     /// Finds an entity by its ID value. This method selects only the table fields,
     /// and no foreign / calculated fields. Use other overloads if you want to 
@@ -41,7 +47,7 @@ public static class EntityConnectionExtensions
         var row = new TRow() { TrackWithChecks = true };
         var query = new SqlQuery().From(row)
             .SelectTableFields()
-            .Where(row.GetIdField() == new ValueCriteria(id));
+            .Where(IdEquals(row, id));
 
         if (connection is IRowOperationInterceptor interceptor &&
             interceptor.FindRow(new InterceptFindRowArgs(typeof(TRow), id, query, ByIdOrSingle: true)) is { HasValue: true } intres)
@@ -90,7 +96,7 @@ public static class EntityConnectionExtensions
         ArgumentNullException.ThrowIfNull(editQuery);
         var row = new TRow() { TrackWithChecks = true };
         var query = new SqlQuery().From(row)
-            .Where(row.GetIdField() == new ValueCriteria(id));
+            .Where(IdEquals(row, id));
 
         editQuery(query);
 
@@ -141,7 +147,7 @@ public static class EntityConnectionExtensions
         var row = new TRow() { TrackWithChecks = true };
         var query = new SqlQuery().From(row)
                 .SelectTableFields()
-            .Where(row.GetIdField() == new ValueCriteria(id));
+            .Where(IdEquals(row, id));
 
         if (connection is IRowOperationInterceptor interceptor &&
             await interceptor.FindRowAsync(new InterceptFindRowArgs(typeof(TRow), id, query, ByIdOrSingle: true)
@@ -193,7 +199,7 @@ public static class EntityConnectionExtensions
         ArgumentNullException.ThrowIfNull(editQuery);
         var row = new TRow() { TrackWithChecks = true };
         var query = new SqlQuery().From(row)
-            .Where(row.GetIdField() == new ValueCriteria(id));
+            .Where(IdEquals(row, id));
 
         editQuery(query);
 
@@ -666,7 +672,7 @@ public static class EntityConnectionExtensions
         var query = new SqlQuery()
                 .From(row)
                 .Select("1")
-            .Where(row.GetIdField() == new ValueCriteria(id));
+            .Where(IdEquals(row, id));
 
         if (connection is IRowOperationInterceptor interceptor &&
             interceptor.FindRow(new InterceptFindRowArgs(typeof(TRow), id, query, ByIdOrSingle: false)) is { HasValue: true } intres)
@@ -690,7 +696,7 @@ public static class EntityConnectionExtensions
         var query = new SqlQuery()
                 .From(row)
                 .Select("1")
-            .Where(row.GetIdField() == new ValueCriteria(id));
+            .Where(IdEquals(row, id));
 
         if (connection is IRowOperationInterceptor interceptor &&
             await interceptor.FindRowAsync(new InterceptFindRowArgs(typeof(TRow), id, query, ByIdOrSingle: false)
@@ -1026,7 +1032,7 @@ public static class EntityConnectionExtensions
 
         var row = new TRow();
         return new SqlDelete(row.Table)
-            .Where(row.GetIdField() == new ValueCriteria(id))
+            .Where(IdEquals(row, id))
             .Execute(connection, expectedRows);
     }
 
@@ -1051,7 +1057,7 @@ public static class EntityConnectionExtensions
 
         var row = new TRow();
         return await new SqlDelete(row.Table)
-            .Where(row.GetIdField() == new ValueCriteria(id))
+            .Where(IdEquals(row, id))
             .ExecuteAsync(connection, expectedRows, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 

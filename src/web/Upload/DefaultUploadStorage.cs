@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System.IO;
 
@@ -18,10 +19,11 @@ public class DefaultUploadStorage : IUploadStorage
     /// <param name="options">The upload storage options.</param>
     /// <param name="hostEnvironment">The web host environment.</param>
     /// <param name="fileSystem">The file system.</param>
+    /// <param name="logger">The logger.</param>
     /// <exception cref="ArgumentNullException">One of the arguments is <c>null</c>.</exception>
     /// <exception cref="ArgumentException"><c>Options.Url</c> or <c>Options.Path</c> is empty.</exception>
     public DefaultUploadStorage(IOptions<UploadSettings> options, IWebHostEnvironment? hostEnvironment = null,
-        IDiskUploadFileSystem? fileSystem = null)
+        IDiskUploadFileSystem? fileSystem = null, ILogger<DefaultUploadStorage>? logger = null)
     {
         var opt = (options ?? throw new ArgumentNullException(nameof(options))).Value;
         ArgumentException.ThrowIfNullOrEmpty(opt.Path, "UploadSettings.Path!");
@@ -46,7 +48,7 @@ public class DefaultUploadStorage : IUploadStorage
             {
                 RootPath = Path.Combine(path, "temporary"),
                 RootUrl = UriHelper.Combine(opt.Url, UploadPathHelper.TemporaryFilePrefix)
-            }, fileSystem),
+            }, fileSystem, logger),
             UploadPathHelper.TemporaryFilePrefix);
     }
 

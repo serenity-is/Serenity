@@ -67,8 +67,11 @@ internal static class BundleUtils
 
         var beforeName = System.IO.Path.GetFileName(before);
 
-        var latest = GetLatestVersion(fileProvider, path, "^" + Regex.Escape(beforeName) +
-            @"([0-9]+(\.[0-9]+)*)" + Regex.Escape(extension ?? "") + "$");
+        string? getLatest(string after) => GetLatestVersion(fileProvider, path, "^" + Regex.Escape(beforeName) +
+            @"([0-9]+(\.[0-9]+)*)" + Regex.Escape(after) + "$");
+
+        // everything after the version, e.g. .min.js, and any file with the extension if there is no such one
+        var latest = getLatest(scriptUrl[(idx + tpl.Length)..]) ?? getLatest(extension ?? "");
         if (latest == null)
         {
             expandVersion[scriptUrl] = scriptUrl;

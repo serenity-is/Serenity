@@ -10,9 +10,10 @@ namespace Serenity.Services;
 /// </summary>
 internal static class ServiceRequestExtensions
 {
-    // larger ones are kept in a temporary file, as by default
-    private const int MaxMemoryThreshold = 128 * 1024;
-    private const int DefaultMemoryThreshold = 30 * 1024;
+    // larger ones are kept in a temporary file, which needs a folder that can be written to. The second one is for requests
+    // that don't tell their length
+    private const int MaxMemoryThreshold = 1024 * 1024;
+    private const int DefaultMemoryThreshold = 128 * 1024;
 
     /// <summary>
     /// The status code that is commonly used for requests that are canceled by the client.
@@ -26,7 +27,7 @@ internal static class ServiceRequestExtensions
     {
         return request.HasJsonContentType() ||
             // the ones that can't be parsed, e.g. because of an invalid parameter
-            request.ContentType?.TrimStart().StartsWith("application/json", StringComparison.OrdinalIgnoreCase) == true;
+            request.ContentType?.Split(';', ',')[0].Trim().Equals("application/json", StringComparison.OrdinalIgnoreCase) == true;
     }
 
     /// <summary>

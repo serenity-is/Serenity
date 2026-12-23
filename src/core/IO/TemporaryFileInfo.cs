@@ -20,4 +20,9 @@ public class TemporaryFileInfo
     /// Gets or sets the creation time of the file.
     /// </summary>
     public DateTime CreationTime { get; set; }
+
+    /// <summary>
+    /// Gets or sets the size of the file in bytes, or null if it isn't known without asking for each file.
+    /// </summary>
+    public long? Size { get; set; }
 }

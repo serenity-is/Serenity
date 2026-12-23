@@ -968,7 +968,7 @@ public static class EntitySqlQueryProjection
 
 	private static object? ReadProjectedValue(IDataReader reader, int index, Field? field, Type targetType)
 	{
-		var value = reader.IsDBNull(index) ? null : reader.GetValueOrDouble(index);
+		var value = reader.IsDBNull(index) ? null : reader.GetValueOrNumber(index);
 		if (value is not null && field is not null)
 			value = field.ConvertValue(value, CultureInfo.InvariantCulture);
 

@@ -189,6 +189,18 @@ public class DiskUploadStorage : IUploadStorage
         if (IsInternalFile(targetPath))
             throw new ArgumentOutOfRangeException(nameof(targetPath));
 
+        if (overwrite == OverwriteOption.AutoRename)
+        {
+            var suffixes = store.GetThumbnailFiles(sourcePath)
+                .Select(x => UploadPathHelper.TryParseThumbSuffix(x, out _, out var suffix, out _, out _) ? suffix : null)
+                .OfType<string>().ToArray();
+
+            // the thumbnails must not overwrite a file either, as another one can have such a name itself
+            if (suffixes.Length > 0)
+                targetPath = UploadPathHelper.FindAvailableName(targetPath, path => FileExists(path) ||
+                    suffixes.Any(suffix => FileExists(fileSystem.ChangeExtension(path, null) + suffix)));
+        }
+
         var newFiles = new List<string>();
         using var source = store.OpenFile(sourcePath);
         targetPath = WriteFile(targetPath, source, overwrite);

@@ -150,4 +150,31 @@ public class LocalTextDataScriptTests
         Assert.Equal(expected.OrderBy(x => x.Key),
             ((IDictionary<string, string>)script.GetScriptData()).OrderBy(x => x.Key));
     }
+
+    private sealed class CountingRegistry : LocalTextRegistry, IGetAllTexts
+    {
+        public int Calls;
+
+        IDictionary<LanguageIdKeyPair, string?> IGetAllTexts.GetAllTexts(bool pending)
+        {
+            Calls++;
+            return GetAllTexts(pending);
+        }
+    }
+
+    [Fact]
+    public void All_Texts_Are_Not_Read_For_Each_Request_To_Find_The_Languages()
+    {
+        var registry = new CountingRegistry();
+        registry.Add("en", "Site.Title", "Title");
+        var accessor = new MockHttpContextAccessor { HttpContext = new DefaultHttpContext() };
+        accessor.HttpContext!.Request.QueryString = new QueryString("?lang=en&pack=Site");
+        var script = new LocalTextDataScript(registry, Microsoft.Extensions.Options.Options.Create(
+            new LocalTextPackages { ["Site"] = "^Site\\." }), accessor);
+
+        for (var i = 0; i < 5; i++)
+            Assert.Equal("en:Site", script.CacheSuffix);
+
+        Assert.Equal(1, registry.Calls);
+    }
 }

@@ -242,4 +242,22 @@ public class BundleUtilsTests
             ["b"] = [prefix + "a"]
         }, prefix, "any"));
     }
+
+    [Fact]
+    public void ExpandVersionVariable_Looks_For_The_Whole_Text_After_The_Version()
+    {
+        var env = new MockHostEnvironment();
+        env.AddWebFile("Scripts/jquery-3.9.1.js", "a");
+        env.AddWebFile("Scripts/jquery-3.9.1.min.js", "b");
+        env.AddWebFile("Scripts/jquery-3.10.2.js", "c");
+        env.AddWebFile("Scripts/moment-2.30.1.js", "d");
+
+        Assert.Equal("~/Scripts/jquery-3.9.1.min.js",
+            BundleUtils.ExpandVersionVariable(env.WebRootFileProvider, "~/Scripts/jquery-{version}.min.js"));
+        Assert.Equal("~/Scripts/jquery-3.10.2.js",
+            BundleUtils.ExpandVersionVariable(env.WebRootFileProvider, "~/Scripts/jquery-{version}.js"));
+        // as before, when there is no such file
+        Assert.Equal("~/Scripts/moment-2.30.1.js",
+            BundleUtils.ExpandVersionVariable(env.WebRootFileProvider, "~/Scripts/moment-{version}.min.js"));
+    }
 }

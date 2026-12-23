@@ -235,14 +235,14 @@ public class CriteriaFieldExpressionReplacer(IRow row, IPermissionService permis
                 {
                     var values = new List<object?>();
                     foreach (var v in enumerable)
-                        values.Add(field.ConvertValue(v, CultureInfo.InvariantCulture));
+                        values.Add(field.ToSqlValue(field.ConvertValue(v, CultureInfo.InvariantCulture)));
 
                     return new BinaryCriteria(left, criteria.Operator, new ValueCriteria(values));
                 }
 
                 if (str == null || str.Length != 0)
                 {
-                    value = field.ConvertValue(value, CultureInfo.InvariantCulture);
+                    value = field.ToSqlValue(field.ConvertValue(value, CultureInfo.InvariantCulture));
                     return new BinaryCriteria(left, criteria.Operator, new ValueCriteria(value));
                 }
             }

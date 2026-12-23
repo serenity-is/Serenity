@@ -596,13 +596,13 @@ public abstract class ListRequestHandlerBase<TRow, TListRequest, TListResponse>(
         {
             var values = new List<object>();
             foreach (var val in enumerable)
-                values.Add(field.ConvertValue(val, CultureInfo.InvariantCulture)!);
+                values.Add(field.ToSqlValue(field.ConvertValue(val, CultureInfo.InvariantCulture))!);
             if (values.Count > 0)
                 query.Where(ToCriteria(field).In(values));
         }
         else
         {
-            value = field.ConvertValue(value, CultureInfo.InvariantCulture)!;
+            value = field.ToSqlValue(field.ConvertValue(value, CultureInfo.InvariantCulture))!;
             if (value == null)
                 return;
             query.Where(ToCriteria(field) == new ValueCriteria(value));

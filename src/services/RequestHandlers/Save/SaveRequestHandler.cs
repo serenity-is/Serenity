@@ -229,7 +229,7 @@ public class SaveRequestHandler<TRow, TSaveRequest, TSaveResponse> :
     {
         var idField = Row.IdField;
         var id = Request.EntityId != null ?
-            EntityIdHelper.Convert(idField!, Request.EntityId, Localizer)
+            idField!.ToSqlValue(EntityIdHelper.Convert(idField!, Request.EntityId, Localizer))
             : idField!.AsSqlValue(Row);
 
         var query = new SqlQuery()

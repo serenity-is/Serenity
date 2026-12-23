@@ -7,9 +7,9 @@ internal class OriginPropertyDictionary
     internal Dictionary<string, PropertyInfo> propertyByName;
     internal Dictionary<string, (string propertyName, ForeignKeyAttribute[] foreignKeys, ISqlJoin join)> joinPropertyByAlias;
     internal Dictionary<string, ISqlJoin> joinPropertyByName;
-    internal Dictionary<string, ISqlJoin> rowJoinByAlias;
+    internal ILookup<string, ISqlJoin> rowJoinsByAlias;
     internal Dictionary<string, OriginAttribute> originAttrByPropertyName;
-    internal Dictionary<string, Tuple<PropertyInfo, Type>>? originPropertyByName;
+    internal Dictionary<(string propertyName, Type dialect), Tuple<PropertyInfo, Type>>? originPropertyByName;
     internal ILookup<string, KeyValuePair<string, OriginAttribute>> originByAlias;
     internal IDictionary<string, string> prefixByAlias;
 
@@ -20,7 +20,6 @@ internal class OriginPropertyDictionary
     {
         this.rowType = rowType;
         this.userEntityOptions = userEntityOptions;
-        rowJoinByAlias = new Dictionary<string, ISqlJoin>(StringComparer.OrdinalIgnoreCase);
 
         propertyByName = new Dictionary<string, PropertyInfo>(StringComparer.OrdinalIgnoreCase);
         foreach (var pi in rowType.GetProperties(BindingFlags.Public | BindingFlags.Instance))
@@ -45,8 +44,8 @@ internal class OriginPropertyDictionary
             }
         }
 
-        foreach (var attr in rowType.GetCustomAttributes().OfType<ISqlJoin>())
-            rowJoinByAlias[attr.Alias] = attr;
+        rowJoinsByAlias = rowType.GetCustomAttributes().OfType<ISqlJoin>()
+            .ToLookup(x => x.Alias, StringComparer.OrdinalIgnoreCase);
 
         originByAlias = originAttrByPropertyName.ToLookup(x => GetJoinAlias(x.Value)!, StringComparer.OrdinalIgnoreCase);
         prefixByAlias = originByAlias.ToDictionary(x => x.Key, x =>
@@ -61,11 +60,8 @@ internal class OriginPropertyDictionary
                     return joinProperty.propertyName[0..^2];
             }
 
-            if (rowJoinByAlias.TryGetValue(x.Key, out ISqlJoin? join))
-            {
-                if (join!.PropertyPrefix != null)
-                    return join.PropertyPrefix;
-            }
+            if (rowJoinsByAlias[x.Key].LastOrDefault(join => join.PropertyPrefix != null) is { } rowJoin)
+                return rowJoin.PropertyPrefix!;
 
             return DeterminePrefix(x.Select(z => z.Key));
         });
@@ -75,12 +71,21 @@ internal class OriginPropertyDictionary
     {
         var join = attr?.Join;
         if (!string.IsNullOrEmpty(join) &&
-            !rowJoinByAlias.ContainsKey(join) &&
+            !rowJoinsByAlias.Contains(join) &&
             !joinPropertyByAlias.ContainsKey(join) &&
             joinPropertyByName.TryGetValue(join, out ISqlJoin? s))
             return s.Alias;
 
         return join!;
+    }
+
+    /// <summary>
+    /// Gets the join of the row with the alias that is for the dialect, as a row can have one for each of them.
+    /// </summary>
+    private ISqlJoin? GetRowJoin(string alias, DialectExpressionSelector expressionSelector)
+    {
+        var joins = rowJoinsByAlias[alias];
+        return expressionSelector.GetBestMatch(joins, x => x.Dialect) ?? joins.LastOrDefault();
     }
 
     private static string DeterminePrefix(IEnumerable<string> items)
@@ -118,25 +123,27 @@ internal class OriginPropertyDictionary
     {
         Type originType;
         Tuple<PropertyInfo, Type>? pi;
+        // the join, and so the row it is from, can be another one for each dialect
+        var key = (propertyName, expressionSelector.Dialect.GetType());
         var d = originPropertyByName;
         if (d == null)
         {
-            d = new Dictionary<string, Tuple<PropertyInfo, Type>>
+            d = new Dictionary<(string, Type), Tuple<PropertyInfo, Type>>
             {
-                [propertyName] = pi = new Tuple<PropertyInfo, Type>(
+                [key] = pi = new Tuple<PropertyInfo, Type>(
                     GetOriginProperty(propertyByName[propertyName],
                         originAttrByPropertyName[propertyName], expressionSelector, 
                         out originType), originType)
             };
             originPropertyByName = d;
         }
-        else if (!d.TryGetValue(propertyName, out pi))
+        else if (!d.TryGetValue(key, out pi))
         {
             // Copy-on-write: keep the entries already resolved for other properties,
             // otherwise each new property would evict all previously cached ones.
-            d = new Dictionary<string, Tuple<PropertyInfo, Type>>(d)
+            d = new Dictionary<(string, Type), Tuple<PropertyInfo, Type>>(d)
             {
-                [propertyName] = pi = new Tuple<PropertyInfo, Type>(
+                [key] = pi = new Tuple<PropertyInfo, Type>(
                     GetOriginProperty(propertyByName[propertyName],
                         originAttrByPropertyName[propertyName], expressionSelector, 
                         out originType), originType)
@@ -163,7 +170,7 @@ internal class OriginPropertyDictionary
                     "property '{2}' doesn't use a typeof(SomeRow)!",
                         property.Name, rowType.Name, joinPropertyName));
         }
-        else if (rowJoinByAlias.TryGetValue(joinAlias!, out ISqlJoin? rowJoin))
+        else if (GetRowJoin(joinAlias!, expressionSelector) is { } rowJoin)
         {
             originRowType = rowJoin.RowType ?? throw new ArgumentOutOfRangeException(nameof(origin), string.Format(
                     "Property '{0}' on row type '{1}' has a [Origin] attribute, " +
@@ -327,10 +334,9 @@ internal class OriginPropertyDictionary
                     prefix = propJoin.propertyName;
             }
         }
-        else if (rowJoinByAlias.TryGetValue(joinAlias, out ISqlJoin? join) &&
-            join.TitlePrefix != null)
+        else if (GetRowJoin(joinAlias, expressionSelector)?.TitlePrefix is { } titlePrefix)
         {
-            prefix = join.TitlePrefix;
+            prefix = titlePrefix;
         }
 
         string addPrefix(string? s)
@@ -437,7 +443,8 @@ internal class OriginPropertyDictionary
             {
                 var propertyInfo = propertyByName[propJoin.propertyName];
                 string leftExpression;
-                var newAlias = aliasPrefix + x;
+                // the one of the join, as the expressions can have it in another case
+                var newAlias = aliasPrefix + propJoin.join.Alias;
                 var columnAttr = propertyInfo.GetPropertyAttribute<ColumnAttribute>();
                 if (columnAttr != null)
                     leftExpression = alias + "." + SqlSyntax.AutoBracket(columnAttr.Name, expressionSelector.Dialect);
@@ -481,9 +488,9 @@ internal class OriginPropertyDictionary
                 return newAlias;
             }
 
-            if (rowJoinByAlias.TryGetValue(x, out var sqlJoin))
+            if (GetRowJoin(x, expressionSelector) is { } sqlJoin)
             {
-                var newAlias = aliasPrefix + x;
+                var newAlias = aliasPrefix + sqlJoin.Alias;
                 // the criteria normally has the alias of the join itself, while the same alias
                 // in the query of an outer apply can only be one of its own tables
                 mappedJoins[x] = sqlJoin is OuterApplyAttribute ? x : newAlias;

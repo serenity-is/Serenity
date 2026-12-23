@@ -206,4 +206,82 @@ public class OriginPropertyTestsJoins
         Assert.Contains("SELECT ca.[Total] FROM Orders ca WHERE ca.[CustomerID] = jCustomer.[CustomerID]", sql);
         Assert.DoesNotContain("SELECT jCustomer_ca", sql);
     }
+
+    [TableName("Stores")]
+    [LeftJoin("p", "Partners", "p.[ID] = T0.[PartnerID] AND 1=1", ServerType.SqlServer, RowType = typeof(CityRow), TitlePrefix = "Sql")]
+    [LeftJoin("p", "PartnersMy", "p.[ID] = T0.[PartnerID] AND 2=2", ServerType.MySql, RowType = typeof(CustomerRow), TitlePrefix = "My")]
+    public class StoreRow : Row<StoreRow.RowFields>
+    {
+        private const string jCity = nameof(jCity);
+
+        [Identity]
+        public int? StoreID { get => fields.StoreID[this]; set => fields.StoreID[this] = value; }
+
+        [Column("CityID"), ForeignKey(typeof(CityRow)), LeftJoin(jCity)]
+        public int? CityID { get => fields.CityID[this]; set => fields.CityID[this] = value; }
+
+        [Expression("P.[Code]")]
+        public string PartnerCode { get => fields.PartnerCode[this]; set => fields.PartnerCode[this] = value; }
+
+        [Expression("(JCITY.[Name] || jCity.[Code])")]
+        public string CityText { get => fields.CityText[this]; set => fields.CityText[this] = value; }
+
+        public class RowFields : RowFieldsBase
+        {
+            public Int32Field StoreID;
+            public Int32Field CityID;
+            public StringField PartnerCode;
+            public StringField CityText;
+        }
+    }
+
+    [TableName("Sales")]
+    public class SaleRow : Row<SaleRow.RowFields>
+    {
+        private const string jStore = nameof(jStore);
+
+        [ForeignKey(typeof(StoreRow)), LeftJoin(jStore)]
+        public int? StoreID { get => fields.StoreID[this]; set => fields.StoreID[this] = value; }
+
+        [Origin(jStore, nameof(StoreRow.PartnerCode))]
+        public string PartnerCode { get => fields.PartnerCode[this]; set => fields.PartnerCode[this] = value; }
+
+        [Origin(jStore, nameof(StoreRow.CityText))]
+        public string CityText { get => fields.CityText[this]; set => fields.CityText[this] = value; }
+
+        public class RowFields : RowFieldsBase
+        {
+            public Int32Field StoreID;
+            public StringField PartnerCode;
+            public StringField CityText;
+        }
+    }
+
+    private static string SelectFor(ISqlDialect dialect, Func<SaleRow.RowFields, Field> getField)
+    {
+        var fields = new SaleRow.RowFields();
+        fields.Initialize(annotations: null, dialect, userEntityOptions: null);
+        return new SqlQuery().Dialect(dialect).From(fields).Select(getField(fields)).ToString();
+    }
+
+    [Fact]
+    public void Join_On_The_Class_Is_The_One_For_The_Dialect()
+    {
+        var sqlServer = SelectFor(SqlServer2012Dialect.Instance, x => x.PartnerCode);
+        var mySql = SelectFor(MySqlDialect.Instance, x => x.PartnerCode);
+
+        Assert.Contains("1=1", sqlServer);
+        Assert.DoesNotContain("2=2", sqlServer);
+        Assert.Contains("2=2", mySql);
+        Assert.DoesNotContain("1=1", mySql);
+    }
+
+    [Fact]
+    public void Alias_In_Another_Case_Is_The_Same_Join()
+    {
+        var sql = SelectFor(SqlServer2012Dialect.Instance, x => x.CityText);
+
+        Assert.Contains("(jStore_jCity.[Name] || jStore_jCity.[Code])", sql);
+        Assert.Equal(1, sql.Split("LEFT JOIN").Count(x => x.Contains("jStore_jCity ON")));
+    }
 }

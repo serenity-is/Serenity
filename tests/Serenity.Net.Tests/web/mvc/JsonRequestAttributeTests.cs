@@ -297,4 +297,24 @@ public class JsonRequestAttributeTests
         Assert.Equal("request", new JsonFilter().ParamName);
 #pragma warning restore CS0618
     }
+
+    [Theory]
+    [InlineData("data", "?data=%7B%22ID%22%3A5%7D")]
+    [InlineData("data", "?request=%7B%22ID%22%3A5%7D")]
+    [InlineData("data", "")]
+    [InlineData("request", "?other=1")]
+    public async Task Other_Names_Are_Tried_Once(string paramName, string query)
+    {
+        var httpContext = new DefaultHttpContext();
+        httpContext.Request.Method = "GET";
+        httpContext.Request.QueryString = new QueryString(query);
+        var context = CreateContext(httpContext, nameof(TestController.OneRequest));
+        // the parameter has another name than the ones that are tried
+        context.ActionDescriptor.Parameters[0].Name = "first";
+        var filter = new JsonRequestAttribute { AllowQuery = true, ParamName = paramName };
+
+        await Invoke(context, filter);
+
+        Assert.Equal(query.Contains("ID") ? 5 : null, (context.ActionArguments.Values.FirstOrDefault() as MyRequest)?.ID);
+    }
 }

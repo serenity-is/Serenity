@@ -228,7 +228,7 @@ public class OriginPropertyTestsMore
 
         Assert.NotNull(dictionary.originPropertyByName);
         Assert.Equal(2, dictionary.originPropertyByName!.Count);
-        Assert.True(dictionary.originPropertyByName.ContainsKey("CountryCode"));
-        Assert.True(dictionary.originPropertyByName.ContainsKey("CountryRate"));
+        Assert.True(dictionary.originPropertyByName.ContainsKey(("CountryCode", typeof(SqlServer2012Dialect))));
+        Assert.True(dictionary.originPropertyByName.ContainsKey(("CountryRate", typeof(SqlServer2012Dialect))));
     }
 }

@@ -15,6 +15,11 @@ internal sealed class CssBundleContext(HashSet<string>? embedded)
     public bool HasTopImports => topImports.Count > 0;
 
     /// <summary>
+    /// Gets or sets whether the bundle already has the content of a file.
+    /// </summary>
+    public bool HasContent { get; set; }
+
+    /// <summary>
     /// Returns true when the file should be embedded, which is the first time or always, based on the options.
     /// </summary>
     /// <param name="url">The address of the file.</param>

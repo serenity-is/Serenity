@@ -245,4 +245,20 @@ public class EntityQuery_Database_Tests : IDisposable
 
         Assert.Equal(1, sql.Split("LEFT JOIN").Length - 1);
     }
+
+    [Fact]
+    public void Table_Fields_Of_A_Joined_Row_Are_The_Ones_Of_Its_Table()
+    {
+        var country = CountryRow.Fields.As("c");
+        var target = new CountryRow();
+        var query = new SqlQuery().Dialect(connection.GetDialect()).From(PersonRow.Fields)
+            .LeftJoin(country, country.ID == new Criteria(PersonRow.Fields.CountryID))
+            .Into(target).SelectTableFields()
+            .Where(PersonRow.Fields.ID == 2);
+
+        Assert.Contains("c.", query.ToString());
+        Assert.True(query.GetFirst(connection));
+        Assert.Equal(1, target.ID);
+        Assert.Equal(connection.ById<CountryRow>(1).Name, target.Name);
+    }
 }

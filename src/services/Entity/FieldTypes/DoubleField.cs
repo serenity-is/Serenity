@@ -47,7 +47,7 @@ public sealed class DoubleField(ICollection<Field> collection, string name, Loca
     {
         ArgumentNullException.ThrowIfNull(reader);
 
-        var value = reader.GetValueOrDouble(index);
+        var value = reader.GetValueOrNumber(index);
         if (value is DBNull)
             _setValue(row, null);
         else if (value is double d)
@@ -89,14 +89,14 @@ public sealed class DoubleField(ICollection<Field> collection, string name, Loca
             case Newtonsoft.Json.JsonToken.Integer:
             case Newtonsoft.Json.JsonToken.Float:
             case Newtonsoft.Json.JsonToken.Boolean:
-                _setValue(row, Convert.ToDouble(reader.Value, CultureInfo.InvariantCulture));
+                _setValue(row, CheckFinite(Convert.ToDouble(reader.Value, CultureInfo.InvariantCulture)));
                 break;
             case Newtonsoft.Json.JsonToken.String:
                 var s = ((string?)reader.Value).TrimToNull();
                 if (s == null)
                     _setValue(row, null);
                 else
-                    _setValue(row, Convert.ToDouble(s, CultureInfo.InvariantCulture));
+                    _setValue(row, CheckFinite(Convert.ToDouble(s, CultureInfo.InvariantCulture)));
                 break;
             default:
                 throw JsonUnexpectedToken(reader);

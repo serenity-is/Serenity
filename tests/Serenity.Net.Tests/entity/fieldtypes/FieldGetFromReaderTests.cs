@@ -87,6 +87,44 @@ public class FieldGetFromReaderTests
     }
 
     /// <summary>
+    /// A reader like the one of Oracle, whose own type has all of the digits.
+    /// </summary>
+    private sealed class ManyDigitsReader(string digits) : MockDbDataReader([new { Value = 1 }])
+    {
+        public override object GetValue(int i) => throw new OverflowException();
+        public override double GetDouble(int i) => double.Parse(digits, CultureInfo.InvariantCulture);
+        public override object GetProviderSpecificValue(int ordinal) => new System.Text.StringBuilder(digits);
+    }
+
+    [Theory]
+    [InlineData("12345678901234567.123456789012345678", "12345678901234567.123456789012")]
+    [InlineData("0.3333333333333333333333333333333333333333", "0.3333333333333333333333333333")]
+    public void DecimalField_Keeps_The_Digits_That_A_Decimal_Can_Have(string digits, string expected)
+    {
+        using var reader = new ManyDigitsReader(digits);
+        reader.Read();
+        var row = new AllFieldsRow();
+
+        AllFieldsRow.Fields.ADecimal.GetFromReader(reader, 0, row);
+        AllFieldsRow.Fields.AVariant.GetFromReader(reader, 0, row);
+
+        Assert.Equal(decimal.Parse(expected, CultureInfo.InvariantCulture), AllFieldsRow.Fields.ADecimal[row]);
+        Assert.Equal(decimal.Parse(expected, CultureInfo.InvariantCulture), AllFieldsRow.Fields.AVariant[row]);
+    }
+
+    [Fact]
+    public void A_Number_That_Is_Too_Large_For_A_Decimal_Is_A_Double()
+    {
+        using var reader = new ManyDigitsReader("1e100");
+        reader.Read();
+        var row = new AllFieldsRow();
+
+        AllFieldsRow.Fields.ADouble.GetFromReader(reader, 0, row);
+
+        Assert.Equal(1e100, AllFieldsRow.Fields.ADouble[row]);
+    }
+
+    /// <summary>
     /// A reader like the ones of Oracle and Firebird, that can't convert a text to a Guid.
     /// </summary>
     private sealed class TextGuidReader(string value) : MockDbDataReader([new { Value = value }])

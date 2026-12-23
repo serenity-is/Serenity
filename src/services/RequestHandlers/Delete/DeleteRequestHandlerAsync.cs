@@ -89,7 +89,7 @@ public class DeleteRequestHandlerAsync<TRow, TDeleteRequest, TDeleteResponse> :
         var query = new SqlQuery()
             .Dialect(Connection.GetDialect())
             .From(Row)
-            .WhereEqual(idField, id);
+            .WhereEqual(idField, idField.ToSqlValue(id));
 
         await PrepareQueryAsync(query, cancellationToken).ConfigureAwait(false);
 
@@ -131,7 +131,7 @@ public class DeleteRequestHandlerAsync<TRow, TDeleteRequest, TDeleteResponse> :
         if (isActiveDeletedRow == null && isDeletedRow == null && deleteLogRow == null)
         {
             var delete = new SqlDelete(Row.Table)
-                .WhereEqual(idField, id);
+                .WhereEqual(idField, idField.ToSqlValue(id));
 
             await InvokeDeleteActionAsync(async () =>
             {
@@ -145,7 +145,7 @@ public class DeleteRequestHandlerAsync<TRow, TDeleteRequest, TDeleteResponse> :
             {
                 var update = new SqlUpdate(Row.Table)
                     .Dialect(Connection.GetDialect())
-                    .WhereEqual(idField, id)
+                    .WhereEqual(idField, idField.ToSqlValue(id))
                     .Where(ServiceQueryHelper.GetNotDeletedCriteria(Row));
 
                 if (isActiveDeletedRow != null)
@@ -185,7 +185,7 @@ public class DeleteRequestHandlerAsync<TRow, TDeleteRequest, TDeleteResponse> :
                     .Set(deleteLogRow!.DeleteDateField, DateTimeField.ToDateTimeKind(DateTime.Now,
                         deleteLogRow.DeleteDateField.DateTimeKind))
                     .Set(deleteLogRow.DeleteUserIdField, GetAuditUserId(deleteLogRow.DeleteUserIdField))
-                    .WhereEqual(idField, id)
+                    .WhereEqual(idField, idField.ToSqlValue(id))
                     .Where(deleteLogRow.DeleteDateField.IsNull());
 
                 await InvokeDeleteActionAsync(async () =>

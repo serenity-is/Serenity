@@ -69,7 +69,7 @@ public class ScriptBundleBuilder(IOptions<ScriptBundlingOptions> options,
             sourceUrl = VirtualPathUtility.ToAbsolute(contextAccessor, sourceUrl);
             var rootUrl = VirtualPathUtility.ToAbsolute(contextAccessor, "~/");
 
-            if (string.IsNullOrEmpty(sourceUrl) || !sourceUrl.StartsWith(rootUrl, StringComparison.Ordinal))
+            if (string.IsNullOrEmpty(sourceUrl) || !sourceUrl.StartsWith(rootUrl, StringComparison.OrdinalIgnoreCase))
                 continue;
 
             bundleParts.Add(new ConcatenatedScriptPart(() =>

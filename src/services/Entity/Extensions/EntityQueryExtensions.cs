@@ -6,21 +6,30 @@ namespace Serenity.Data;
 public static class EntityQueryExtensions
 {
     /// <summary>
-    /// Gets the fields with the alias that the row has in the FROM of the query, e.g. for <c>From(row, "P")</c>.
+    /// Gets the fields with the alias that the row has in the FROM or the joins of the query, e.g. for <c>From(row, "P")</c>.
     /// </summary>
     internal static RowFieldsBase GetSourceFields(SqlQuery query, RowFieldsBase fields)
     {
         RowFieldsBase? source = null;
+        var isAliasOfOther = false;
         foreach (var other in ((ISqlQueryExtensible)query).FromSources.OfType<RowFieldsBase>())
         {
             if (other.GetType() != fields.GetType())
+            {
+                isAliasOfOther |= string.Equals(other.AliasName, fields.AliasName, StringComparison.OrdinalIgnoreCase);
                 continue;
+            }
 
             if (string.Equals(other.AliasName, fields.AliasName, StringComparison.OrdinalIgnoreCase))
                 return fields;
 
             source ??= other;
         }
+
+        // the alias of the row is the one of another table, so it can only be a joined one
+        if (source is null && isAliasOfOther)
+            source = ((ISqlQueryExtensible)query).JoinSources.OfType<RowFieldsBase>()
+                .FirstOrDefault(x => x.GetType() == fields.GetType());
 
         return source ?? fields;
     }
@@ -107,7 +116,7 @@ public static class EntityQueryExtensions
         for (int i = 0; i < fields.Count; i++)
         {
             Field field = fields[i];
-            if (EntityFieldExtensions.IsTableField(field))
+            if (EntityFieldExtensions.IsTableField(field) || field.IsOtherColumn)
             {
                 if (excludeFields == null ||
                     !excludeFields.Contains(field))
@@ -145,7 +154,7 @@ public static class EntityQueryExtensions
         for (int i = 0; i < fields.Count; i++)
         {
             Field field = fields[i];
-            if (!EntityFieldExtensions.IsTableField(field) &&
+            if (!EntityFieldExtensions.IsTableField(field) && !field.IsOtherColumn &&
                 (field.Flags & FieldFlags.NotMapped) != FieldFlags.NotMapped)
             {
                 if (excludeFields == null ||

@@ -213,6 +213,7 @@ public class RowJsonConverter : JsonConverter<IRow>
     internal static bool IsInvalidValueException(Exception exception)
     {
         return exception is FormatException or OverflowException or InvalidCastException or ArgumentException ||
+            exception.Source == Field.UnexpectedTokenSource ||
             // what the reader throws for a token of another type
             exception is InvalidOperationException { Source: "System.Text.Json.Rethrowable" };
     }

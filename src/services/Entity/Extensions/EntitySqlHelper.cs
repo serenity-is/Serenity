@@ -410,7 +410,7 @@ public static class EntitySqlHelper
                 row.SetDictionaryData(name, null);
             else
             {
-                var value = reader.GetValue(index);
+                var value = reader.GetValueOrNumber(index);
                 row.SetDictionaryData(name, value);
             }
         }

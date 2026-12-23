@@ -105,92 +105,78 @@ public class TemporaryFileHelper
                 return;
         }
 
+        var expireByTime = autoExpireTime.Ticks != 0 && maxFilesInDirectory != 0;
+        var limitTotalSize = maxTotalSize >= 0 && maxFilesInDirectory != 0;
+        if (!expireByTime && !limitTotalSize && maxFilesInDirectory < 0)
+            return;
+
+        // the folder is only listed once, as it can have many files
+        var files = fileSystem.GetTemporaryFileInfos(directoryToClean).ToList();
+
+        // tries to delete the file, and returns true if it is gone
+        bool delete(TemporaryFileInfo file)
+        {
+            if (checkFileName.Equals(file.Name, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            try
+            {
+                fileSystem.DeleteFile(file.FullName!);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         // if no time condition, or all files are to be deleted (maxFilesInDirectory = 0) 
         // no need for this part
-        if (autoExpireTime.Ticks != 0 && maxFilesInDirectory != 0)
+        if (expireByTime)
         {
             // subtract limit from now and find lower limit for files to be deleted
             DateTime autoExpireLimit = DateTime.Now.Subtract(autoExpireTime);
-
-            // traverse all files and if older than limit, try to delete
-            foreach (var fiOld in fileSystem.GetTemporaryFileInfos(directoryToClean)
-                .Where(fi => fi.CreationTime < autoExpireLimit))
-            {
-                if (!checkFileName.Equals(fiOld.Name, StringComparison.OrdinalIgnoreCase))
-                {
-                    try
-                    {
-                        fileSystem.DeleteFile(fiOld.FullName!);
-                    }
-                    catch
-                    {
-                    }
-                }
-            }
+            files.RemoveAll(x => x.CreationTime < autoExpireLimit && delete(x));
         }
+
+        files.Sort((x, y) => x.CreationTime.CompareTo(y.CreationTime));
 
         // if maxFilesInDirectory is -1 than no count based deletion
-        if (maxFilesInDirectory >= 0)
+        if (maxFilesInDirectory >= 0 && files.Count > maxFilesInDirectory)
         {
-            // list all files
-            var files = fileSystem.GetTemporaryFileInfos(directoryToClean);
+            var newestToDelete = maxFilesInDirectory != 0 && minAgeForMaxFiles > TimeSpan.Zero ?
+                DateTime.Now.Subtract(minAgeForMaxFiles) : DateTime.MaxValue;
 
-            // if count is above limit
-            if (files.Length > maxFilesInDirectory)
+            // delete all before last "maxFilesInDirectory" files.
+            var deleted = new HashSet<TemporaryFileInfo>();
+            for (int i = 0; i < files.Count - maxFilesInDirectory && files[i].CreationTime <= newestToDelete; i++)
             {
-                var newestToDelete = DateTime.MaxValue;
-
-                // if not all files are going to be deleted, sort them by date
-                if (maxFilesInDirectory != 0)
-                {
-                    Array.Sort(files, (x, y) => x.CreationTime.CompareTo(y.CreationTime));
-
-                    if (minAgeForMaxFiles > TimeSpan.Zero)
-                        newestToDelete = DateTime.Now.Subtract(minAgeForMaxFiles);
-                }
-
-                // delete all before last "maxFilesInDirectory" files.
-                for (int i = 0; i < files.Length - maxFilesInDirectory && files[i].CreationTime <= newestToDelete; i++)
-                {
-                    if (!checkFileName.Equals(files[i].Name, StringComparison.OrdinalIgnoreCase))
-                        try
-                        {
-                            fileSystem.DeleteFile(files[i].FullName!);
-                        }
-                        catch
-                        {
-                        }
-                }
+                if (delete(files[i]))
+                    deleted.Add(files[i]);
             }
+
+            files.RemoveAll(deleted.Contains);
         }
 
-        if (maxTotalSize >= 0 && maxFilesInDirectory != 0)
-            PurgeByTotalSize(directoryToClean, checkFileName, maxTotalSize, fileSystem);
+        if (limitTotalSize)
+            PurgeByTotalSize(files, checkFileName, maxTotalSize, fileSystem, delete);
     }
 
-    private static void PurgeByTotalSize(string directoryToClean, string checkFileName, long maxTotalSize,
-        ITemporaryFileSystem fileSystem)
+    private static void PurgeByTotalSize(List<TemporaryFileInfo> files, string checkFileName, long maxTotalSize,
+        ITemporaryFileSystem fileSystem, Func<TemporaryFileInfo, bool> delete)
     {
-        // the physical one has the sizes from listing the folder, while asking for each file is slow in a large folder
-        var candidates = fileSystem is TemporaryPhysicalFileSystem ?
-            new System.IO.DirectoryInfo(directoryToClean).GetFiles()
-                .Select(x => (x.Name, x.FullName, x.CreationTime, GetSize: (Func<long>)(() => x.Length))) :
-            fileSystem.GetTemporaryFileInfos(directoryToClean)
-                .Select(x => (Name: x.Name!, FullName: x.FullName!, x.CreationTime,
-                    GetSize: (Func<long>)(() => fileSystem.GetFileSize(x.FullName!))));
-
         long totalSize = 0;
-        var files = new List<(string FullName, DateTime CreationTime, long Size)>();
-        foreach (var (name, fullName, creationTime, getSize) in candidates)
+        var sizes = new List<(TemporaryFileInfo File, long Size)>(files.Count);
+        foreach (var file in files)
         {
-            if (checkFileName.Equals(name, StringComparison.OrdinalIgnoreCase))
+            if (checkFileName.Equals(file.Name, StringComparison.OrdinalIgnoreCase))
                 continue;
 
             try
             {
-                var size = getSize();
+                var size = file.Size ?? fileSystem.GetFileSize(file.FullName!);
                 totalSize += size;
-                files.Add((fullName, creationTime, size));
+                sizes.Add((file, size));
             }
             catch
             {
@@ -198,22 +184,13 @@ public class TemporaryFileHelper
             }
         }
 
-        if (totalSize <= maxTotalSize)
-            return;
-
-        foreach (var (fullName, _, size) in files.OrderBy(x => x.CreationTime))
+        foreach (var (file, size) in sizes)
         {
-            try
-            {
-                fileSystem.DeleteFile(fullName);
-                totalSize -= size;
-            }
-            catch
-            {
-            }
-
             if (totalSize <= maxTotalSize)
                 return;
+
+            if (delete(file))
+                totalSize -= size;
         }
     }
 

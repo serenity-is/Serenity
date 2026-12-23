@@ -12,6 +12,9 @@ public abstract partial class Field : IFieldWithJoinInfo
     private string? autoTextKey;
     internal LocalText? caption;
     internal string expression;
+    private bool isOtherColumn;
+    // tells that the exception is about the value of the field, so the converters of the row can add its name
+    internal const string UnexpectedTokenSource = "Serenity.Data.UnexpectedToken";
     internal RowFieldsBase? fields;
     internal FieldFlags flags;
     private string? foreignTable;
@@ -218,7 +221,10 @@ public abstract partial class Field : IFieldWithJoinInfo
     /// <exception cref="Newtonsoft.Json.JsonSerializationException">Unexpected token when deserializing row: " + reader.TokenType</exception>
     protected static Exception JsonUnexpectedToken(Newtonsoft.Json.JsonReader reader)
     {
-        throw new Newtonsoft.Json.JsonSerializationException("Unexpected token when deserializing row: " + reader.TokenType);
+        throw new Newtonsoft.Json.JsonSerializationException("Unexpected token when deserializing row: " + reader.TokenType)
+        {
+            Source = UnexpectedTokenSource
+        };
     }
 
 
@@ -229,7 +235,10 @@ public abstract partial class Field : IFieldWithJoinInfo
     /// <returns>This method always throws.</returns>
     protected static Exception UnexpectedJsonToken(ref Utf8JsonReader reader)
     {
-        throw new JsonException("Unexpected token when deserializing row: " + reader.TokenType);
+        throw new JsonException("Unexpected token when deserializing row: " + reader.TokenType)
+        {
+            Source = UnexpectedTokenSource
+        };
     }
 
     /// <summary>
@@ -242,6 +251,12 @@ public abstract partial class Field : IFieldWithJoinInfo
         Copy(source, target);
         target.ClearAssignment(this);
     }
+
+    /// <summary>
+    /// True if the expression is another column of the same table, e.g. <c>T0.Other</c>. The field is loaded together with
+    /// the table fields, but it is not a table field itself, as its value can't be saved.
+    /// </summary>
+    internal bool IsOtherColumn => isOtherColumn && !flags.HasFlag(FieldFlags.NotMapped);
 
     /// <summary>
     /// Gets or sets the expression (can be equal to the name if there is no expression).
@@ -258,13 +273,15 @@ public abstract partial class Field : IFieldWithJoinInfo
                 joinAlias = null;
                 origin = null;
                 join = null;
+                isOtherColumn = false;
 
                 if (newValue != null)
                 {
                     expression = newValue;
-                    if (expression.StartsWith("T0.", StringComparison.OrdinalIgnoreCase) &&
-                        SqlSyntax.IsValidQuotedIdentifier(expression[3..]) &&
-                        SqlSyntax.AreSameIdentifier(expression[3..], name))
+                    var isColumn = expression.StartsWith("T0.", StringComparison.OrdinalIgnoreCase) &&
+                        SqlSyntax.IsValidQuotedIdentifier(expression[3..]);
+                    isOtherColumn = isColumn && !SqlSyntax.AreSameIdentifier(expression[3..], name);
+                    if (isColumn && !isOtherColumn)
                     {
                         if (flags.HasFlag(FieldFlags.Calculated))
                             flags -= FieldFlags.Calculated;
@@ -658,6 +675,16 @@ public abstract partial class Field : IFieldWithJoinInfo
     public virtual object? AsSqlValue(IRow row)
     {
         return AsObject(row);
+    }
+
+    /// <summary>
+    /// Converts a value of this field, e.g. one that <see cref="ConvertValue"/> returns, to the form that is used as a
+    /// parameter, when the column keeps it in another form.
+    /// </summary>
+    /// <param name="value">The value.</param>
+    internal virtual object? ToSqlValue(object? value)
+    {
+        return value;
     }
 
     /// <summary>

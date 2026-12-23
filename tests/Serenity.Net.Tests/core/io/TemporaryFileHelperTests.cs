@@ -189,6 +189,47 @@ public class TemporaryFileHelperTests
         }
     }
 
+    private sealed class CountingFileSystem : TemporaryPhysicalFileSystem, ITemporaryFileSystem
+    {
+        public int Lists;
+        public int Sizes;
+
+        TemporaryFileInfo[] ITemporaryFileSystem.GetTemporaryFileInfos(string path)
+        {
+            Lists++;
+            return GetTemporaryFileInfos(path);
+        }
+
+        long IFileSystem.GetFileSize(string path)
+        {
+            Sizes++;
+            return GetFileSize(path);
+        }
+    }
+
+    [Fact]
+    public void PurgeDirectory_Lists_The_Folder_Once()
+    {
+        var root = System.IO.Directory.CreateTempSubdirectory("purge-").FullName;
+        try
+        {
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(root, ".temporary"), []);
+            for (var i = 0; i < 3; i++)
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(root, $"file{i}.txt"), new byte[100]);
+
+            var fileSystem = new CountingFileSystem();
+            TemporaryFileHelper.PurgeDirectoryDefault(root, fileSystem);
+
+            Assert.Equal(1, fileSystem.Lists);
+            Assert.Equal(0, fileSystem.Sizes);
+            Assert.Equal(4, System.IO.Directory.GetFiles(root).Length);
+        }
+        finally
+        {
+            System.IO.Directory.Delete(root, recursive: true);
+        }
+    }
+
     [Fact]
     public void PurgeDirectory_DeletesFiles_IfOlderThanSpecifiedTime()
     {

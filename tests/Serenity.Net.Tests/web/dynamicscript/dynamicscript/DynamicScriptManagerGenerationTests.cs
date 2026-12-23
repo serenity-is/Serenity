@@ -411,4 +411,83 @@ public class DynamicScriptManagerGenerationTests
         public IDistributedCache Distributed { get; } = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
     }
 #pragma warning restore CS0618
+
+    [Fact]
+    public void Script_That_Is_Registered_Again_While_It_Is_Generated_Is_Not_Lost()
+    {
+        var manager = Create();
+        var registered = false;
+        manager.Register("Test", new CallbackScript(() =>
+        {
+            if (!registered)
+            {
+                registered = true;
+                manager.Register("Test", new CallbackScript(() => "new"));
+                manager.Changed("Test");
+            }
+            return "old";
+        }));
+
+        manager.GetScriptText("Test", json: false);
+
+        Assert.Equal("new", manager.GetScriptText("Test", json: false));
+    }
+
+    [Fact]
+    public void Generation_Of_A_Variant_Expires_Together_With_Its_Content()
+    {
+        var clock = new TestClock();
+        var cache = new ClockTwoLevelCache(clock);
+        var manager = Create(cache);
+        manager.Register("Test", new CallbackScriptWithSuffix(() => "content", () => "v1") { GroupKey = "Group" });
+        manager.GetScriptText("Test", json: false);
+
+        int count() => ((MemoryCache)cache.Memory).Keys.OfType<string>().Count(x => x.Contains("v1") && cache.Memory.TryGetValue(x, out _));
+        Assert.Equal(2, count());
+
+        clock.UtcNow += TimeSpan.FromHours(2);
+        Assert.Equal(0, count());
+        Assert.Equal("content", manager.GetScriptText("Test", json: false));
+    }
+
+    [Fact]
+    public void Content_That_Could_Not_Be_Minified_Is_Temporary()
+    {
+        var available = false;
+        var time = new FakeTime();
+        var minifier = new EsBuild.EsBuildMinifier(cliFactory: () => available ? new FakeCLI() :
+            throw new TimeoutException("no network"), timeProvider: time);
+        var clock = new TestClock();
+        var manager = Create(new ClockTwoLevelCache(clock));
+        manager.Register("Part", new CallbackScript(() => minifier.MinifyScript("part", new()).Code) { Permission = "*" });
+        manager.Register("Bundle", new CallbackScript(() => "bundle:" + manager.GetScriptText("Part", json: false)) { Permission = "*" });
+        manager.Register("Other", new CallbackScript(() => "other") { Permission = "*" });
+
+        ScriptContent read(string name) => (ScriptContent)manager.ReadScriptContent(name, json: false)!;
+
+        Assert.True(read("Bundle").IsTemporary);
+        Assert.True(read("Part").IsTemporary);
+        Assert.False(read("Other").IsTemporary);
+
+        available = true;
+        time.Elapsed += EsBuild.EsBuildCLISource.RetryAfter;
+        Assert.Equal("bundle:part", manager.GetScriptText("Bundle", json: false));
+
+        clock.UtcNow += EsBuild.EsBuildCLISource.RetryAfter;
+        Assert.Equal("bundle:JS", manager.GetScriptText("Bundle", json: false));
+        Assert.False(read("Bundle").IsTemporary);
+    }
+
+    private sealed class FakeTime : TimeProvider
+    {
+        public TimeSpan Elapsed { get; set; }
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+        public override long GetTimestamp() => Elapsed.Ticks;
+    }
+
+    private sealed class FakeCLI : EsBuild.IEsBuildCLI
+    {
+        public string MinifyCss(string code, int lineLimit = 1000) => "CSS";
+        public string MinifyScript(string code, int lineLimit = 1000) => "JS";
+    }
 }

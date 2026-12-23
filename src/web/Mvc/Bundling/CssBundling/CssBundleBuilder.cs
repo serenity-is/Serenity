@@ -111,6 +111,7 @@ public partial class CssBundleBuilder(IOptions<CssBundlingOptions> options,
                         sb.Append("\n\n");
 
                     sb.Append(loaders[i](context));
+                    context.HasContent = true;
                 }
 
                 return context.MoveImportsToTop(sb.ToString());
@@ -410,19 +411,28 @@ public partial class CssBundleBuilder(IOptions<CssBundlingOptions> options,
 
         var sb = new StringBuilder();
 
-        foreach (var import in imports)
+        // one of another site, or with a condition that isn't known, can't be embedded
+        string getImportPath(CssImportStatement import, CssImportCondition? condition) =>
+            condition != null && IsRelativeUrl(import.Url) ? ResolveRelativePath(sourcePath, GetFilePath(import.Url)) : "";
+
+        var lastTopImport = imports.FindLastIndex(x => x.Text == null &&
+            getImportPath(x, CssImportCondition.TryParse(x.Condition)).Length == 0);
+
+        for (var i = 0; i < imports.Count; i++)
         {
+            var import = imports[i];
             if (import.Text != null)
             {
                 sb.Append(import.Text).Append('\n');
                 continue;
             }
 
-            // one of another site, or with a condition that isn't known, can't be embedded
             var condition = CssImportCondition.TryParse(import.Condition);
-            var importPath = condition != null && IsRelativeUrl(import.Url) ?
-                ResolveRelativePath(sourcePath, GetFilePath(import.Url)) : "";
-            if (importPath.Length == 0)
+            var importPath = getImportPath(import, condition);
+
+            // the ones that aren't embedded are moved to the top, so one with a condition that comes before them is not
+            // embedded either, as its rules would come after theirs. This isn't possible after other content
+            if (importPath.Length == 0 || (i < lastTopImport && !condition!.IsEmpty && !context.HasContent))
             {
                 addTopImport(import);
                 continue;
@@ -440,9 +450,15 @@ public partial class CssBundleBuilder(IOptions<CssBundlingOptions> options,
                     rootPrefix, true, noMinimize, importContext, stack);
 
                 if (condition.IsEmpty)
+                {
                     sb.Append(imported);
+                    context.HasContent = true;
+                }
                 else if (!importContext.HasTopImports && new CssScanner(imported).CanBeWrapped)
+                {
                     sb.Append(condition.Wrap(imported));
+                    context.HasContent = true;
+                }
                 else
                     addTopImport(import);
             }

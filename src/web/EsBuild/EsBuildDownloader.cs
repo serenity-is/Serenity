@@ -38,6 +38,11 @@ internal class EsBuildDownloader(IEsBuildPlatformInfo? platformInfo = null, Http
 
             var targetDir = Path.Combine(targetDirectory ??
                 Path.Combine(Directory.GetCurrentDirectory(), "esbuild"), version!);
+
+            // earlier versions have downloaded the one of Linux to the same folder on macOS
+            if (platformInfo.Platform == "darwin")
+                targetDir = Path.Combine(targetDir, binString);
+
             var targetPath = Path.Combine(targetDir, executable);
 
             if (File.Exists(targetPath))

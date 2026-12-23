@@ -199,7 +199,7 @@ public abstract class RetrieveRequestHandlerBase<TRow, TRetrieveRequest, TRetrie
         var idField = Row.GetIdField();
         var id = EntityIdHelper.Convert(idField, Request.EntityId, Localizer);
 
-        query.WhereEqual(idField, id);
+        query.WhereEqual(idField, idField.ToSqlValue(id));
 
         if (ServiceQueryHelper.UseSoftDelete(Row) && !Permissions.HasPermission(GetUndeletePermission()))
             query.Where(ServiceQueryHelper.GetNotDeletedCriteria(Row));

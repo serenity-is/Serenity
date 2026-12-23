@@ -88,7 +88,7 @@ public class UndeleteRequestHandler<TRow, TUndeleteRequest, TUndeleteResponse> :
         var query = new SqlQuery()
             .Dialect(Connection.GetDialect())
             .From(Row)
-            .WhereEqual(idField, id);
+            .WhereEqual(idField, idField.ToSqlValue(id));
 
         PrepareQuery(query);
 
@@ -133,7 +133,7 @@ public class UndeleteRequestHandler<TRow, TUndeleteRequest, TUndeleteResponse> :
 
         var update = new SqlUpdate(Row.Table)
             .Dialect(Connection.GetDialect())
-            .WhereEqual(idField, id);
+            .WhereEqual(idField, idField.ToSqlValue(id));
 
         if (isActiveDeletedRow != null)
         {

@@ -18,7 +18,7 @@ public class FieldTypeIntegrationRow : Row<FieldTypeIntegrationRow.RowFields>, I
 
     public bool? yes { get => fields.yes[this]; set => fields.yes[this] = value; }
 
-    [Column("guid_text")]
+    [Column("guid_text"), Size(36)]
     public Guid? GuidText { get => fields.GuidText[this]; set => fields.GuidText[this] = value; }
 
     [Expression("(T0.id / 3.00000)")]

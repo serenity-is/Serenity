@@ -36,6 +36,25 @@ public sealed class GuidField(ICollection<Field> collection, string name, LocalT
         return new GuidField(collection, name, caption, size, flags, getValue, setValue);
     }
 
+    private bool IsOracle => Fields?.dialect?.ServerType == nameof(ServerType.Oracle);
+
+    // it takes 16 bytes, so only a text can be that long
+    private bool IsTextColumn => Size >= 32;
+
+    /// <inheritdoc/>
+    public override object? AsSqlValue(IRow row)
+    {
+        return ToSqlValue(AsObject(row));
+    }
+
+    /// <summary>
+    /// Oracle would convert the bytes to another text without an error.
+    /// </summary>
+    internal override object? ToSqlValue(object? value)
+    {
+        return value is Guid guid && IsTextColumn && IsOracle ? guid.ToString() : value;
+    }
+
     /// <summary>
     /// Gets field value from a data reader.
     /// </summary>
@@ -52,8 +71,12 @@ public sealed class GuidField(ICollection<Field> collection, string name, LocalT
         else
         {
             // some drivers, e.g. the ones of Oracle and Firebird, can't get a Guid that is kept as text
-            _setValue(row, reader.GetFieldType(index) == typeof(string) ?
-                Guid.Parse(reader.GetString(index)) : reader.GetGuid(index));
+            var isText = reader.GetFieldType(index) == typeof(string);
+            if (isText && !IsTextColumn && IsOracle)
+                throw new InvalidOperationException(
+                    "The column is a text, please add [Size(36)] to the property, so that the value is saved in the same way.");
+
+            _setValue(row, isText ? Guid.Parse(reader.GetString(index)) : reader.GetGuid(index));
         }
 
         row.OnFieldSet(this);

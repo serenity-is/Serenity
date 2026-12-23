@@ -90,7 +90,7 @@ public class UndeleteRequestHandlerAsync<TRow, TUndeleteRequest, TUndeleteRespon
         var query = new SqlQuery()
             .Dialect(Connection.GetDialect())
             .From(Row)
-            .WhereEqual(idField, id);
+            .WhereEqual(idField, idField.ToSqlValue(id));
 
         await PrepareQueryAsync(query, cancellationToken).ConfigureAwait(false);
 
@@ -131,7 +131,7 @@ public class UndeleteRequestHandlerAsync<TRow, TUndeleteRequest, TUndeleteRespon
 
         var update = new SqlUpdate(Row.Table)
             .Dialect(Connection.GetDialect())
-            .WhereEqual(idField, id);
+            .WhereEqual(idField, idField.ToSqlValue(id));
 
         if (isActiveDeletedRow != null)
         {

@@ -51,7 +51,7 @@ public class VariantField(ICollection<Field> collection, string name, LocalText?
         if (reader.IsDBNull(index))
             _setValue(row, null);
         else
-            _setValue(row, reader.GetValueOrDouble(index));
+            _setValue(row, reader.GetValueOrNumber(index));
 
         row.OnFieldSet(this);
     }

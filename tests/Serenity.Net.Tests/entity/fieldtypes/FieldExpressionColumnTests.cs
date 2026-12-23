@@ -43,4 +43,14 @@ public class FieldExpressionColumnTests
         var sql = new SqlQuery().From(ProductRow.Fields).Select(field).ToString();
         Assert.Contains("T0.[Name] AS [Title]", sql);
     }
+
+    [Fact]
+    public void Expression_Of_Another_Column_Is_Selected_With_The_Table_Fields()
+    {
+        var row = new ProductRow();
+        Assert.Contains("AS [Title]", new SqlQuery().From(row).SelectTableFields().ToString());
+        Assert.DoesNotContain("[Title]", new SqlQuery().From(row).Select(ProductRow.Fields.Name).SelectForeignFields(row).ToString());
+        Assert.DoesNotContain("[Title]", new SqlQuery().From(row)
+            .SelectTableFields(ProductRow.Fields.Title).ToString());
+    }
 }
