@@ -29,6 +29,9 @@ public abstract class FunctionalTestContext<TStartup> : IDisposable, ISerenityTe
     private static readonly MethodInfo configureMethod = GetStartupMethod("Configure", typeof(WebApplication), typeof(IWebHostEnvironment))
         ?? throw new InvalidOperationException($"{typeof(TStartup).Name} has no Configure(IApplicationBuilder or WebApplication, IWebHostEnvironment) method");
 
+    // the providers of the running applications, as each one sets its own as the default for the process when it starts
+    private static readonly List<IRowFieldsProvider> rowFieldsProviders = [];
+
     private bool disposed;
     private IServer server;
     private WebApplication app;
@@ -251,7 +254,12 @@ public abstract class FunctionalTestContext<TStartup> : IDisposable, ISerenityTe
         ConfigureTestServices(builder.Services);
 
         app = builder.Build();
-        configureMethod.Invoke(startup, [app, app.Environment]);
+        lock (rowFieldsProviders)
+        {
+            configureMethod.Invoke(startup, [app, app.Environment]);
+            if (app.Services.GetService<IRowFieldsProvider>() is { } provider)
+                rowFieldsProviders.Add(provider);
+        }
         app.Start();
 
         server = app.Services.GetRequiredService<IServer>();
@@ -329,6 +337,24 @@ public abstract class FunctionalTestContext<TStartup> : IDisposable, ISerenityTe
         };
     }
 
+    /// <summary>
+    ///   Sets the default provider of row fields back to the one of another running application, or to
+    ///   the initial one, as the tests that run later can't use the services of this application.
+    /// </summary>
+    private void RemoveRowFieldsProvider()
+    {
+        if (app?.Services.GetService<IRowFieldsProvider>() is not { } provider)
+            return;
+
+        lock (rowFieldsProviders)
+        {
+            rowFieldsProviders.Remove(provider);
+            var old = RowFieldsProvider.SetDefault(rowFieldsProviders.LastOrDefault() ?? FallbackRowFieldsProvider.Instance);
+            if (!ReferenceEquals(old, provider))
+                RowFieldsProvider.SetDefault(old);
+        }
+    }
+
     ~FunctionalTestContext()
     {
         Dispose(false);
@@ -347,6 +373,7 @@ public abstract class FunctionalTestContext<TStartup> : IDisposable, ISerenityTe
 
         if (disposing)
         {
+            RemoveRowFieldsProvider();
             database?.Dispose();
             server?.Dispose();
             (app as IHost)?.Dispose();
