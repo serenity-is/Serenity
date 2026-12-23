@@ -86,6 +86,8 @@
 - Fix reading the tables of a database: generated columns, sizes and foreign keys without a column on SQLite, foreign keys to a unique index and tables with the same name in two schemas on SQL Server, partitioned tables on PostgreSQL, and long table names, identity and GUID columns on Firebird (Serenity.Net.Services).
 - Quote more reserved words on Firebird, e.g. `ROW`, `OFFSET`, `TRUE` and `UNKNOWN` (Serenity.Net.Services).
 - Fix `ServerVersion: auto` not reaching the connections that were created before the first one was opened (Serenity.Net.Services).
+- `SqlQuery.ToString` has an overload that returns the count query separately. Breaking for dialects of your own that implement `ISqlQueryToString`: its `ToString` returns the count query in the new `countQuery` out parameter, and not in the text (Serenity.Net.Services).
+- Fix `ForEach` returning zero as the count when the query has another dialect than the connection, e.g. the default one on PostgreSQL (Serenity.Net.Services).
 - `ToDecimal`, `ToDouble` and `ToDateTime` of a data reader don't depend on the language of the user (Serenity.Net.Services).
 - Cultures like `zh-TW` and `zh-HK` get the collations of Traditional Chinese, and `utf8` columns of MySQL 8 get a collation of their language (Serenity.Net.Services).
 

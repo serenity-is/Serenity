@@ -28,8 +28,10 @@ public partial class SqlQuery
     string? ISqlQuery.Where => whereCriteria.Count == 0 ? null : whereClause.ToString();
 
     /// <summary>
-    ///   Formats SQL Query as string. If paging is used and skip requested, multiple queries 
-    ///   might be created one after each other.</summary>
+    ///   Formats SQL Query as string. If the query counts the records, the count query is in the same
+    ///   string, after a semicolon, or after a line with <c>---</c> if the dialect doesn't have
+    ///   <see cref="ISqlDialect.MultipleResultsets"/>. Don't split the string to run them separately, as the
+    ///   query may contain such a line; use the overload with the count query for that.</summary>
     /// <param name="query">The query to format.</param>
     /// <param name="dialect">The target dialect.</param>
     /// <returns>
@@ -37,46 +39,33 @@ public partial class SqlQuery
     /// <exception cref="ArgumentNullException">query is null.</exception>
     public static string ToString(ISqlQuery query, ISqlDialect dialect)
     {
+        var text = ToString(query, dialect, out var countQuery);
+        return countQuery is null ? text :
+            text + (dialect.MultipleResultsets ? ";\n" : "\n---\n") + countQuery;
+    }
+
+    /// <summary>
+    ///   Formats SQL Query and its count query as separate strings.</summary>
+    /// <param name="query">The query to format.</param>
+    /// <param name="dialect">The target dialect.</param>
+    /// <param name="countQuery">The query that returns the number of records, if
+    ///   <see cref="ISqlQuery.CountRecords"/> is true, otherwise null.</param>
+    /// <returns>
+    ///   Formatted SELECT statement, without the count query.</returns>
+    /// <exception cref="ArgumentNullException">query is null.</exception>
+    public static string ToString(ISqlQuery query, ISqlDialect dialect, out string? countQuery)
+    {
         ArgumentNullException.ThrowIfNull(query);
 
         if (dialect is ISqlQueryToString sqlQueryToString)
-            return sqlQueryToString.ToString(query);
+            return sqlQueryToString.ToString(query, out countQuery);
 
-        return Format(query, dialect, out _);
+        return Format(query, dialect, out countQuery);
     }
 
-    private const string CountSeparator = "\n---\n";
-
-    /// <summary>
-    /// Formats the query and its count query as separate strings, for databases that can't return
-    /// multiple result sets for one command.
-    /// </summary>
-    /// <returns>The query, and the count query if <see cref="CountRecords"/> is true.</returns>
-    internal (string Sql, string? CountSql) ToSeparateStrings()
+    private static string Format(ISqlQuery query, ISqlDialect dialect, out string? countQuery)
     {
-        if (!countRecords)
-            return (ToString(), null);
-
-        string text;
-        int countIndex;
-        var currentDialect = Dialect();
-        if (currentDialect is ISqlQueryToString custom)
-        {
-            text = custom.ToString(this);
-            countIndex = text.IndexOf(CountSeparator, StringComparison.Ordinal);
-            if (countIndex >= 0)
-                countIndex += CountSeparator.Length;
-        }
-        else
-            text = Format(this, currentDialect, out countIndex);
-
-        // the position is known, so the text, which may contain values as literals, must not be searched for it
-        return countIndex < 0 ? (text, null) : (text[..(countIndex - CountSeparator.Length)], text[countIndex..]);
-    }
-
-    private static string Format(ISqlQuery query, ISqlDialect dialect, out int countIndex)
-    {
-        countIndex = -1;
+        countQuery = null;
 
         if (query.Columns.Count == 0)
             throw new InvalidOperationException("A query must select at least one column.");
@@ -479,15 +468,15 @@ public partial class SqlQuery
             sb.Append(query.ForJson);
         }
 
+        // sub queries should be enclosed in parenthesis
+        if (query.Parent != null && !query.OmitParens)
+            sb.Append(')');
+
+        var text = sb.ToString();
+
         if (query.CountRecords)
         {
-            if (!dialect.MultipleResultsets)
-            {
-                sb.Append(CountSeparator);
-                countIndex = sb.Length;
-            }
-            else
-                sb.Append(";\n");
+            sb.Clear();
             sb.Append(SqlKeywords.Select);
             sb.Append("count(*) ");
 
@@ -513,13 +502,11 @@ public partial class SqlQuery
             {
                 sb.Append(") x__alias__");
             }
+
+            countQuery = sb.ToString();
         }
 
-        // sub queries should be enclosed in parenthesis
-        if (query.Parent != null && !query.OmitParens)
-            sb.Append(')');
-
-        return sb.ToString();
+        return text;
     }
 
 }

@@ -163,7 +163,8 @@ public static class EntitySqlHelper
         }
         else
         {
-            var (sql, countSql) = query.ToSeparateStrings();
+            string? countSql = null;
+            var sql = query.CountRecords ? SqlQuery.ToString(query, query.Dialect(), out countSql) : query.ToString();
             var mergedParameters = SqlHelper.MergeQueryParameters(query.Params, parameters);
             if (countSql is not null)
                 count = Convert.ToInt32(SqlHelper.ExecuteScalar(connection, countSql, mergedParameters));
@@ -302,7 +303,8 @@ public static class EntitySqlHelper
         }
         else
         {
-            var (sql, countSql) = query.ToSeparateStrings();
+            string? countSql = null;
+            var sql = query.CountRecords ? SqlQuery.ToString(query, query.Dialect(), out countSql) : query.ToString();
             var mergedParameters = SqlHelper.MergeQueryParameters(query.Params, parameters);
             if (countSql is not null)
                 count = Convert.ToInt32(await SqlHelper.ExecuteScalarAsync(connection, countSql, mergedParameters,

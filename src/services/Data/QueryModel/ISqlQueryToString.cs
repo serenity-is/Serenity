@@ -14,6 +14,9 @@ public interface ISqlQueryToString
     /// Converts the query to string.
     /// </summary>
     /// <param name="sqlQuery">The SQL query to convert.</param>
-    /// <returns>The string representation of the query.</returns>
-    string ToString(ISqlQuery sqlQuery);
+    /// <param name="countQuery">The query that returns the number of records, if
+    /// <see cref="ISqlQuery.CountRecords"/> is true, otherwise null. It is a query of its own, so don't add
+    /// it to the returned text, also when the dialect has <see cref="ISqlDialect.MultipleResultsets"/>.</param>
+    /// <returns>The string representation of the query, without the count query.</returns>
+    string ToString(ISqlQuery sqlQuery, out string? countQuery);
 }

@@ -144,8 +144,8 @@ public class ValueCriteria(object? value) : BaseCriteria
     /// <summary>
     /// Whether a string can be written as a literal. A backslash is an escape character in a MySQL
     /// literal, so it is only safe when the dialect was chosen for the query, as the default one may
-    /// not be the one of the connection. The text of a query for a database without multiple result
-    /// sets may be split at line breaks by custom dialects, so these strings are never a part of it.
+    /// not be the one of the connection. Older code of an application may split the text of a query with
+    /// a count query for a database without multiple result sets, so line breaks are not a part of it.
     /// </summary>
     private static bool CanInlineString(IQueryWithParams query, string value)
     {

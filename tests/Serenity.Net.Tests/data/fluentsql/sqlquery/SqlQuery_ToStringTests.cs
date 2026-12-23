@@ -6,9 +6,10 @@ public class SqlQuery_ToStringTests
     {
         public int CallCount { get; private set; }
 
-        public string ToString(ISqlQuery sqlQuery)
+        public string ToString(ISqlQuery sqlQuery, out string? countQuery)
         {
             CallCount++;
+            countQuery = sqlQuery.CountRecords ? "CUSTOM COUNT" : null;
             if (sqlQuery.Columns.Count == 0)
                 throw new InvalidOperationException("A query must select at least one column.");
 
@@ -161,7 +162,7 @@ public class SqlQuery_ToStringTests
             mutate(query);
             if (((ISqlQueryExtensible)query).Columns.Count == 0)
                 query.Select("c");
-            Assert.Equal("CUSTOM", query.ToString());
+            Assert.Equal(query.CountRecords ? "CUSTOM;\nCUSTOM COUNT" : "CUSTOM", query.ToString());
             Assert.True(dialect.CallCount == 2, $"{name} did not invalidate the cached SQL.");
         }
     }
@@ -425,6 +426,27 @@ public class SqlQuery_ToStringTests
         query.CountRecords = true;
 
         Assert.Contains("\n---\n", query.ToString());
+    }
+
+    [Theory]
+    [InlineData(typeof(SqlServer2012Dialect), ";\n")]
+    [InlineData(typeof(PostgresDialect), "\n---\n")]
+    [InlineData(typeof(QueryToStringDialect), ";\n")]
+    public void ToString_Returns_The_Count_Query_Separately(Type dialectType, string separator)
+    {
+        var dialect = (ISqlDialect)Activator.CreateInstance(dialectType)!;
+        var query = new SqlQuery().Dialect(dialect).Select("c").From("t").Where("c <> '\n---\n;\n'").OrderBy("c").Take(5);
+
+        var sql = SqlQuery.ToString(query, dialect, out var countQuery);
+        Assert.Null(countQuery);
+        Assert.Equal(query.ToString(), sql);
+
+        query.CountRecords = true;
+        Assert.Equal(sql, SqlQuery.ToString(query, dialect, out countQuery));
+        Assert.Contains("COUNT", countQuery, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("ORDER BY", countQuery);
+        Assert.Equal(sql + separator + countQuery, query.ToString());
+        Assert.Equal(sql + separator + countQuery, SqlQuery.ToString(query, dialect));
     }
 
     [Fact]

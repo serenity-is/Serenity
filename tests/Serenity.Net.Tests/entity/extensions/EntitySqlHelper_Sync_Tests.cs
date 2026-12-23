@@ -131,6 +131,47 @@ public class EntitySqlHelper_Sync_Tests
         Assert.Contains("'a\n---\nb'", countSql);
     }
 
+    private sealed class CustomTextDialect : PostgresDialect, ISqlQueryToString
+    {
+        public string ToString(ISqlQuery sqlQuery, out string? countQuery)
+        {
+            countQuery = sqlQuery.CountRecords ? "CUSTOM\n---\nCOUNT" : null;
+            return "CUSTOM\n---\nTEXT";
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ForEach_Uses_Both_Queries_Of_A_Custom_Dialect(bool async)
+    {
+        using var connection = new MockDbConnection { Dialect = new CustomTextDialect() }
+            .InterceptExecuteReader(args => args.ToMockReader(new { CityId = 1, CityName = "A", CountryId = 2 }))
+            .InterceptExecuteScalar(_ => 42);
+
+        var query = CityQuery(new CityRow()).Dialect(connection.Dialect);
+        query.CountRecords = true;
+
+        Assert.Equal(42, async ? await query.ForEachAsync(connection, () => { }, cancellationToken: TestContext.Current.CancellationToken) :
+            query.ForEach(connection, () => { }));
+        Assert.Equal("CUSTOM\n---\nTEXT", Assert.Single(connection.ExecuteReaderCalls).CommandText);
+        Assert.Equal("CUSTOM\n---\nCOUNT", Assert.Single(connection.ExecuteScalarCalls).CommandText);
+    }
+
+    [Fact]
+    public void ForEach_Counts_When_The_Query_Does_Not_Have_The_Dialect_Of_The_Connection()
+    {
+        using var connection = new MockDbConnection { Dialect = MySqlDialect.Instance }
+            .InterceptExecuteReader(args => args.ToMockReader(new { CityId = 1, CityName = "A", CountryId = 2 }))
+            .InterceptExecuteScalar(_ => 42);
+
+        var query = CityQuery(new CityRow()).Dialect(SqlServer2012Dialect.Instance);
+        query.CountRecords = true;
+
+        Assert.Equal(42, query.ForEach(connection, () => { }));
+        Assert.DoesNotContain("count(*)", Assert.Single(connection.ExecuteReaderCalls).CommandText, StringComparison.OrdinalIgnoreCase);
+    }
+
     [Fact]
     public void ForEach_NonMultipleResultsets_With_Count()
     {
