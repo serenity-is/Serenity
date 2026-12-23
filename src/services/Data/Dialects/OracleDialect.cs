@@ -52,7 +52,7 @@ public class OracleDialect : ISqlDialect
     }
 
     /// <inheritdoc/>
-    public virtual bool CanUseOffsetFetch => false;
+    public virtual bool CanUseOffsetFetch => ServerVersion?.Major >= 12;
 
     /// <inheritdoc/>
     public virtual bool CanUseRowNumber => true;
@@ -88,10 +88,10 @@ public class OracleDialect : ISqlDialect
     public virtual bool NeedsExecuteBlockStatement => false;
 
     /// <inheritdoc/>
-    public virtual string OffsetFormat => throw new NotImplementedException();
+    public virtual string OffsetFormat => " OFFSET {0} ROWS";
 
     /// <inheritdoc/>
-    public virtual string OffsetFetchFormat => throw new NotImplementedException();
+    public virtual string OffsetFetchFormat => " OFFSET {0} ROWS FETCH NEXT {1} ROWS ONLY";
 
     /// <inheritdoc/>
     public virtual string QuoteColumnAlias(string s)

@@ -16,6 +16,8 @@
 - Languages with a script or three letters, e.g. `zh-Hans`, `sr-Latn-RS`, `es-419` or `fil`, work in the translations page and in the names of text files, with the new `JsonLocalTextRegistration.IsValidLanguageId` (Serenity.Net.Core, Pro.Extensions, Serene).
 
 ### Bugfixes
+- Fix security: the SQL of list queries on PostgreSQL, MySQL, Oracle, Firebird and SQLite. Please update soon if you use one of them. SQL Server is not affected (Serenity.Net.Services).
+- Fix security: datasets apply the patterns of sensitive tables with a `?` like the rest of the dashboards does (Pro.Dashboards).
 - Fix security: a publish leaves out `appsettings.machine.json` and the `App_Data` folder of your computer. Please add the line to the project file of your existing projects, and check that the file is not on your servers (Serene, StartSharp).
 - Fix security: the email client services only accept POST requests and check the mailbox permission, and the cookie of your mailbox login is hidden from scripts and only sent over HTTPS when you use HTTPS. Please update if you use the email client (Pro.EmailClient).
 - Fix security: the OpenID server checks codes, tokens and sign-ins more strictly. Please update if your site is an OpenID server (Pro.OpenIddict).
@@ -68,6 +70,24 @@
 - Remove what had no effect from the templates: the `BackgroundJobs` and `REACT` settings and the `Exceptions` table of Serene, `runtimeconfig.template.json` and `tslint.json`. Kestrel doesn't send the `Server` header any more (Serene, StartSharp).
 - Fix `DisposeAsync` of each service class being reachable as a service (Serenity.Net.Web).
 - Fix the value of octal escapes such as `\1` in a string, and the check of regular expressions with `ReScanSlashToken(reportErrors: true)`, which failed for each one, and for very large quantifiers, in the TypeScript scanner (Serenity.TypeScript).
+- Fix lists on Oracle: distinct lists with paging had repeated rows, a subquery with `Take` failed, and so did an `IN` list with more than 1,000 values, which is now written in parts. Paging uses `OFFSET` and `FETCH` when the `ServerVersion` of the connection is 12 or later (Serenity.Net.Services).
+- Fix distinct queries with paging on Firebird, and `Skip` without `Take` on SQL Server 2005 and 2008, which were invalid SQL (Serenity.Net.Services).
+- Fix a search for a text with `[` failing on Oracle and Firebird, and one with a backslash finding the wrong rows on MySQL and PostgreSQL. A backslash works as the escape character of a `LIKE` on MySQL too (Serenity.Net.Services, Corelib, Pro.Dashboards).
+- Fix an equality filter on a text field failing or finding nothing when the text looks like a date, e.g. `2025-01-02T00:00:00`. The new `ValueCriteria.RawValue` has the original text (Serenity.Net.Services, Pro.DataExplorer, Pro.Dashboards).
+- An empty list in an `IN` criteria finds nothing, and all rows for `NOT IN`, instead of an SQL error (Serenity.Net.Services).
+- Fix GUIDs in a very long `IN` list never being found on SQLite (Serenity.Net.Services).
+- Fix transactions with a deferred start failing when the first statement is an insert, update or delete, and `[TransactionSettings(DeferStart = true)]` ignoring the isolation level of your settings (Serenity.Net.Services, Serenity.Net.Web).
+- Async list handlers and queries read their rows asynchronously, and stop when their `CancellationToken` is cancelled (Serenity.Net.Services).
+- `UnitOfWork` runs all commit handlers when one of them throws, doesn't run the rollback handlers after a commit, and throws an `ObjectDisposedException` when you commit after `Dispose`, which was silently ignored (Serenity.Net.Services).
+- Fix the joins that are only used in `ARRAY[...]` or in an array index being left out of the query, and aliases with letters like `ü` not being found (Serenity.Net.Services).
+- Fix `[DatePart]` for the hour, minute and second of a `DATE` on Oracle, the second having a fraction on Oracle, PostgreSQL and Firebird, and `[DateDiff]` with a text or a parameter on PostgreSQL (Serenity.Net.Services).
+- Fix column types with a length, e.g. `VARCHAR(50)` on SQLite, and `timestamp` of MySQL getting the wrong field type in the code generator and Data Explorer (Serenity.Net.Services, Serenity.Net.CodeGenerator, Pro.DataExplorer).
+- Fix filters, sorting and foreign key links in Data Explorer for columns whose name needs quotes, e.g. `Order Date`, and listing a column with a `]` in its name (Pro.DataExplorer).
+- Fix reading the tables of a database: generated columns, sizes and foreign keys without a column on SQLite, foreign keys to a unique index and tables with the same name in two schemas on SQL Server, partitioned tables on PostgreSQL, and long table names, identity and GUID columns on Firebird (Serenity.Net.Services).
+- Quote more reserved words on Firebird, e.g. `ROW`, `OFFSET`, `TRUE` and `UNKNOWN` (Serenity.Net.Services).
+- Fix `ServerVersion: auto` not reaching the connections that were created before the first one was opened (Serenity.Net.Services).
+- `ToDecimal`, `ToDouble` and `ToDateTime` of a data reader don't depend on the language of the user (Serenity.Net.Services).
+- Cultures like `zh-TW` and `zh-HK` get the collations of Traditional Chinese, and `utf8` columns of MySQL 8 get a collation of their language (Serenity.Net.Services).
 
 ## 10.19.0 (2026-12-22)
 

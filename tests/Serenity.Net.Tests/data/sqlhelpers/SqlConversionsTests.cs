@@ -178,7 +178,7 @@ public class SqlConversionsTests
     [InlineData(typeof(SqlServer2012Dialect), "'00112233-4455-6677-8899-aabbccddeeff'")]
     [InlineData(typeof(PostgresDialect), "'00112233-4455-6677-8899-aabbccddeeff'")]
     [InlineData(typeof(MySqlDialect), "'00112233-4455-6677-8899-aabbccddeeff'")]
-    [InlineData(typeof(SqliteDialect), "'00112233-4455-6677-8899-aabbccddeeff'")]
+    [InlineData(typeof(SqliteDialect), "'00112233-4455-6677-8899-AABBCCDDEEFF'")]
     public void ToSql_Guid_Uses_Canonical_String_For_String_And_Native_Guid_Dialects(Type dialectType, string expected)
     {
         var dialect = (ISqlDialect)Activator.CreateInstance(dialectType)!;

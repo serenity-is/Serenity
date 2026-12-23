@@ -12,7 +12,7 @@ public partial class EntityModelFactoryTests
         };
         var schema = (CustomerDataSchema)inputs.DataSchema;
         AddField(schema, "Flag", F("FlagId", "int", pk: true, nullable: false));
-        AddField(schema, "Flag", F("FlagStamp", "timestamp", nullable: false));
+        AddField(schema, "Flag", F("FlagStamp", "rowversion", nullable: false));
         AddField(schema, "Flag", F("FlagAmount", "decimal", nullable: true, scale: 2, size: 18));
 
         var model = new EntityModelFactory().Create(inputs);

@@ -69,6 +69,29 @@ public abstract class ExpressionAttributeIntegrationTests_Base
         Assert.Equal(expected, Convert.ToInt64(value, CultureInfo.InvariantCulture));
     }
 
+    [Fact]
+    public void DatePart_Second_HasNoFraction()
+    {
+        if (SqlIntegrationConnections.ShouldSkip(Provider))
+            return;
+
+        var value = Scalar(new DatePartAttribute(DateParts.Second, "@d"), ("@d", Date("2026-03-15 10:30:59.9")));
+
+        Assert.Equal(59m, Convert.ToDecimal(value, CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
+    public void DatePart_ReturnsTheHour_OfAResultOfDateAdd()
+    {
+        if (SqlIntegrationConnections.ShouldSkip(Provider))
+            return;
+
+        var value = Scalar(new DatePartAttribute(DateParts.Hour, new DateAddAttribute(DateParts.Hour, 3, "@d").ToString(Dialect)),
+            ("@d", Date("2026-03-15 10:30:45")));
+
+        Assert.Equal(13, Convert.ToInt64(value, CultureInfo.InvariantCulture));
+    }
+
     [Theory]
     [InlineData(DateParts.Year, "2025-12-31 23:59:59", "2026-01-01 00:00:00", 1)]
     [InlineData(DateParts.Year, "2026-01-01 00:00:00", "2026-12-31 23:59:59", 0)]

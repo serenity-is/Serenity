@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Serenity.Data;
 
 public class DataReaderExtensionsTests
@@ -219,5 +221,25 @@ public class DataReaderExtensionsTests
         public bool NextResult() { Next = true; return true; }
         public bool Read() { ReadCount++; return true; }
         public void Dispose() { }
+    }
+
+    [Fact]
+    public void Texts_Are_Converted_With_The_Invariant_Culture()
+    {
+        var culture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("de-DE");
+            using var reader = new MockDbDataReader(new { Number = "1.5", Date = "2026-02-01 10:30:00" });
+            Assert.True(reader.Read());
+
+            Assert.Equal(1.5m, reader.ToDecimal(0));
+            Assert.Equal(1.5, reader.ToDouble(0));
+            Assert.Equal(new DateTime(2026, 2, 1, 10, 30, 0), reader.ToDateTime(1));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+        }
     }
 }

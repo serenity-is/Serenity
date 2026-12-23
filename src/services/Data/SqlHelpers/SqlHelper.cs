@@ -274,6 +274,14 @@ public static class SqlHelper
         {
             int result;
             scopeConnection.EnsureOpen();
+
+            // a deferred transaction starts when the connection is opened, after the command is created
+            if (command.Transaction is null && scopeConnection.GetCurrentActualTransaction() is { } transaction)
+            {
+                command.Transaction = transaction;
+                allowPoolRetry = false;
+            }
+
             var stopwatch = ValueStopwatch.StartNew();
             try
             {
@@ -364,6 +372,14 @@ public static class SqlHelper
         {
             int result;
             await scopeConnection.EnsureOpenAsync(cancellationToken).ConfigureAwait(false);
+
+            // a deferred transaction starts when the connection is opened, after the command is created
+            if (command.Transaction is null && scopeConnection.GetCurrentActualTransaction() is { } transaction)
+            {
+                command.Transaction = transaction;
+                allowPoolRetry = false;
+            }
+
             var stopwatch = ValueStopwatch.StartNew();
             try
             {

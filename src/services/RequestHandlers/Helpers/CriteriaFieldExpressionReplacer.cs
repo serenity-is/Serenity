@@ -186,6 +186,17 @@ public class CriteriaFieldExpressionReplacer(IRow row, IPermissionService permis
     /// <inheritdoc/>
     protected override BaseCriteria VisitBinary(BinaryCriteria criteria)
     {
+        // a text that looks like a date must stay a text for a string field
+        if (criteria is { LeftOperand: Criteria text, RightOperand: ValueCriteria { RawValue: { } raw } rawSource } &&
+            !ReferenceEquals(raw, rawSource.Value) &&
+            FindField(text.Expression) is StringField)
+        {
+            var rawCriteria = new ValueCriteria(raw);
+            criteria = criteria.LikeEscapeChar is char escape
+                ? new BinaryCriteria(text, criteria.Operator, rawCriteria, escape)
+                : new BinaryCriteria(text, criteria.Operator, rawCriteria);
+        }
+
         if (ShouldHandleLikeCriteria(criteria))
         {
             var left = new UpperFunctionCriteria(Visit(criteria.LeftOperand)!);

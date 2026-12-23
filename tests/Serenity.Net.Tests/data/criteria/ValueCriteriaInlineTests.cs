@@ -217,6 +217,74 @@ public class ValueCriteriaInlineTests
         Assert.Null(query.Params);
     }
 
+    [Theory]
+    [InlineData(CriteriaOperator.In, " OR ", " IN ")]
+    [InlineData(CriteriaOperator.NotIn, " AND ", " NOT IN ")]
+    public void Oracle_Lists_Over_1000_Values_Are_Written_In_Parts(CriteriaOperator op, string join, string inText)
+    {
+        var query = new SqlQuery().Dialect(OracleDialect.Instance);
+        var criteria = new BinaryCriteria(new Criteria("x"), op, new ValueCriteria(Enumerable.Range(1, 2001).ToArray()));
+
+        var result = criteria.ToString(query);
+
+        Assert.StartsWith($"(x{inText}(1,2,3,", result);
+        Assert.Contains($",999,1000){join}x{inText}(1001,1002,", result);
+        Assert.EndsWith($",2000){join}x{inText}(2001))", result);
+        Assert.Null(query.Params);
+    }
+
+    [Fact]
+    public void Oracle_Lists_Of_1000_Values_Are_Written_As_One()
+    {
+        var query = new SqlQuery().Dialect(OracleDialect.Instance);
+
+        var result = new Criteria("x").In(Enumerable.Range(1, 1000).ToArray()).ToString(query);
+
+        Assert.DoesNotContain(" OR ", result);
+        Assert.Equal(1000, query.Params!.Count);
+    }
+
+    [Fact]
+    public void Empty_Lists_Are_Written_As_A_Constant_Condition()
+    {
+        var query = new SqlQuery();
+
+        Assert.Equal("(0=1)", new BinaryCriteria(new Criteria("x"), CriteriaOperator.In, new ValueCriteria(Array.Empty<int>())).ToString(query));
+        Assert.Equal("(1=1)", new BinaryCriteria(new Criteria("x"), CriteriaOperator.NotIn, new ValueCriteria(Array.Empty<int>())).ToString(query));
+    }
+
+    [Theory]
+    [InlineData("a\nb")]
+    [InlineData("a\rb")]
+    public void Strings_With_A_Line_Break_Stay_Parameters_Without_Multiple_Resultsets(string text)
+    {
+        var values = Enumerable.Repeat("a", 65100).ToArray();
+        values[1] = text;
+
+        var query = new SqlQuery().Dialect(MySqlDialect.Instance);
+        Assert.StartsWith("('a',@p1,'a',", new ValueCriteria(values).ToString(query));
+        Assert.Equal(text, Assert.Single(query.Params!).Value);
+    }
+
+    [Fact]
+    public void Strings_With_A_Backslash_Stay_Parameters_When_The_Dialect_Is_Not_Set()
+    {
+        var values = Enumerable.Repeat("a", 2100).ToArray();
+        values[1] = "a\\b";
+
+        var query = new SqlQuery();
+        Assert.Equal("(@p1)", new ValueCriteria(new[] { "a\\b" }).ToString(query));
+        query = new SqlQuery();
+        if (query.Dialect().ServerType == nameof(ServerType.SqlServer))
+        {
+            Assert.Contains("a',@p1,", new ValueCriteria(values).ToString(query));
+            Assert.Equal("a\\b", Assert.Single(query.Params!).Value);
+        }
+
+        query = new SqlQuery().Dialect(SqlServer2012Dialect.Instance);
+        Assert.Contains("a',N'a\\b',N'a'", new ValueCriteria(values).ToString(query));
+    }
+
     // Note: above cases cover long / lazy lists and their supported literal types.
 
     [Fact]

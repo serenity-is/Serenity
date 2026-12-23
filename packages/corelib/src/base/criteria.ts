@@ -169,7 +169,8 @@ export class CriteriaBuilder extends Array {
      *
      * The mask must already be escaped (see {@link escapeLikeWildcards});
      * it is used as is. A 4-element array is produced only when the mask
-     * contains the escape character, otherwise a plain 3-element array,
+     * contains the escape character, or a backslash, which MySQL and PostgreSQL
+     * take as an escape character by default, otherwise a plain 3-element array,
      * so older servers keep working. For literal values prefer
      * {@link CriteriaBuilder.contains}, {@link CriteriaBuilder.startsWith}
      * or {@link CriteriaBuilder.endsWith}.
@@ -180,7 +181,7 @@ export class CriteriaBuilder extends Array {
      * Criteria("Name").likeEscaped("%a!%b%"); // [["Name"], "like", "%a!%b%", "!"]
      */
     likeEscaped(mask: string): Array<any> {
-        if (mask != null && mask.indexOf('!') >= 0)
+        if (mask != null && /[!\\]/.test(mask))
             return [this, 'like', mask, '!'];
         return [this, 'like', mask];
     }
@@ -235,7 +236,7 @@ export class CriteriaBuilder extends Array {
      * Criteria("Name").notLikeEscaped("%a!%b%"); // [["Name"], "not like", "%a!%b%", "!"]
      */
     notLikeEscaped(mask: string): Array<any> {
-        if (mask != null && mask.indexOf('!') >= 0)
+        if (mask != null && /[!\\]/.test(mask))
             return [this, 'not like', mask, '!'];
         return [this, 'not like', mask];
     }

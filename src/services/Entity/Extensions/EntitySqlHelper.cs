@@ -163,12 +163,12 @@ public static class EntitySqlHelper
         }
         else
         {
+            var (sql, countSql) = query.ToSeparateStrings();
             var mergedParameters = SqlHelper.MergeQueryParameters(query.Params, parameters);
-            string[] queries = query.ToString().Split(["\n---\n"], StringSplitOptions.RemoveEmptyEntries);
-            if (queries.Length > 1)
-                count = Convert.ToInt32(SqlHelper.ExecuteScalar(connection, queries[1], mergedParameters));
+            if (countSql is not null)
+                count = Convert.ToInt32(SqlHelper.ExecuteScalar(connection, countSql, mergedParameters));
 
-            using IDataReader reader = SqlHelper.ExecuteReader(connection, queries[0], mergedParameters);
+            using IDataReader reader = SqlHelper.ExecuteReader(connection, sql, mergedParameters);
             while (reader.Read())
             {
                 query.GetFromReader(reader);
@@ -302,13 +302,13 @@ public static class EntitySqlHelper
         }
         else
         {
+            var (sql, countSql) = query.ToSeparateStrings();
             var mergedParameters = SqlHelper.MergeQueryParameters(query.Params, parameters);
-            string[] queries = query.ToString().Split(["\n---\n"], StringSplitOptions.RemoveEmptyEntries);
-            if (queries.Length > 1)
-                count = Convert.ToInt32(await SqlHelper.ExecuteScalarAsync(connection, queries[1], mergedParameters,
+            if (countSql is not null)
+                count = Convert.ToInt32(await SqlHelper.ExecuteScalarAsync(connection, countSql, mergedParameters,
                     cancellationToken: cancellationToken).ConfigureAwait(false));
 
-            using IDataReader reader = await SqlHelper.ExecuteReaderAsync(connection, queries[0], mergedParameters,
+            using IDataReader reader = await SqlHelper.ExecuteReaderAsync(connection, sql, mergedParameters,
                 cancellationToken: cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {

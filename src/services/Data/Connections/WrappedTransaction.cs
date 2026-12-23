@@ -29,6 +29,10 @@ public class WrappedTransaction : DbTransaction, IHasActualTransaction
     public event Action? Committed;
 
     /// <summary>
+    ///   Returns true if the actual transaction is committed, which stays true when a handler throws.</summary>
+    internal bool IsCommitted { get; private set; }
+
+    /// <summary>
     ///   Returns the actual transaction.</summary>
     public IDbTransaction ActualTransaction => actualTransaction;
 
@@ -45,6 +49,7 @@ public class WrappedTransaction : DbTransaction, IHasActualTransaction
     public override void Commit()
     {
         actualTransaction.Commit();
+        IsCommitted = true;
         DetachConnection();
         RaiseCommitted();
     }
@@ -57,6 +62,7 @@ public class WrappedTransaction : DbTransaction, IHasActualTransaction
             await dbTransaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         else
             actualTransaction.Commit();
+        IsCommitted = true;
         DetachConnection();
         RaiseCommitted();
     }
@@ -107,7 +113,7 @@ public class WrappedTransaction : DbTransaction, IHasActualTransaction
     {
         var committed = Committed;
         Committed = null;
-        committed?.Invoke();
+        CommitHandlers.InvokeAll(committed);
     }
 
     private void DetachConnection()

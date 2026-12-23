@@ -93,8 +93,8 @@ public abstract class ServiceEndpoint : ControllerBase, IActionFilter, IAsyncAct
             var settings = context.HttpContext?.RequestServices?
                 .GetService<IOptions<TransactionSettings>>()?.Value;
 
-            var isolationLevel = attribute?.IsolationLevel ??
-                settings?.IsolationLevel ?? IsolationLevel.Unspecified;
+            var isolationLevel = attribute?.HasIsolationLevel == true ?
+                attribute.IsolationLevel : (settings?.IsolationLevel ?? IsolationLevel.Unspecified);
 
             var deferStart = attribute?.HasDeferStart == true ?
                 attribute.DeferStart : (settings?.DeferStart ?? false);

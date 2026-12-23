@@ -41,7 +41,8 @@ public class BinaryCriteria : BaseCriteria
     /// <param name="op">The operator. Must be Like or NotLike when likeEscapeChar is set.</param>
     /// <param name="right">The right operand (the LIKE pattern).</param>
     /// <param name="likeEscapeChar">The LIKE escape character, appended as ESCAPE 'x'.
-    /// Retained only when the pattern contains it; otherwise omitted as inert.</param>
+    /// Retained only when the pattern contains it, or a backslash, which is the escape character
+    /// of MySQL and PostgreSQL without the clause; otherwise omitted as inert.</param>
     /// <exception cref="ArgumentNullException">
     /// Left or right operand is null.
     /// </exception>
@@ -60,14 +61,16 @@ public class BinaryCriteria : BaseCriteria
 
         // Retain the escape char only when the pattern contains it; otherwise the
         // ESCAPE clause would be inert, so omit it to render (and serialize) exactly
-        // like a plain Like. Unknown pattern shapes keep it (explicit intent wins).
+        // like a plain Like. Unknown pattern shapes keep it (explicit intent wins), and
+        // so does a backslash, which MySQL and Postgres take as an escape without it.
         var pattern = right;
         if (pattern is UpperFunctionCriteria upper &&
             upper.Arguments is { Length: 1 } args)
             pattern = args[0];
 
         if (pattern is not ValueCriteria { Value: string mask } ||
-            mask.Contains(likeEscapeChar))
+            mask.Contains(likeEscapeChar) ||
+            mask.Contains('\\'))
             LikeEscapeChar = likeEscapeChar;
     }
 
@@ -79,17 +82,93 @@ public class BinaryCriteria : BaseCriteria
     /// <param name="query">The target query.</param>
     public override void ToString(StringBuilder sb, IQueryWithParams query)
     {
+        if (op is CriteriaOperator.In or CriteriaOperator.NotIn &&
+            right is ValueCriteria { Value: Array list })
+        {
+            AppendInList(sb, query, list);
+            return;
+        }
+
+        var pattern = right;
+        var escape = LikeEscapeChar;
+        if (escape is char c && query.Dialect.ServerType is nameof(ServerType.Oracle) or nameof(ServerType.Firebird))
+            pattern = RemoveNeedlessEscapes(right, c, ref escape);
+
         sb.Append('(');
         left.ToString(sb, query);
         sb.Append(opText[(int)op - (int)CriteriaOperator.AND]);
-        right.ToString(sb, query);
-        if (LikeEscapeChar is char escapeChar)
+        pattern.ToString(sb, query);
+        if (escape is char escapeChar)
         {
             sb.Append(" ESCAPE '");
+            if (escapeChar == '\\' && query.Dialect.ServerType == nameof(ServerType.MySql))
+                sb.Append('\\'); // it is also the escape character of a MySQL literal
             sb.Append(escapeChar);
             sb.Append('\'');
         }
         sb.Append(')');
+    }
+
+    private void AppendInList(StringBuilder sb, IQueryWithParams query, Array list)
+    {
+        // no database but SQLite accepts an empty list
+        if (list.Length == 0)
+        {
+            sb.Append(op == CriteriaOperator.In ? "(0=1)" : "(1=1)");
+            return;
+        }
+
+        var partLength = query.Dialect.ServerType == nameof(ServerType.Oracle) ?
+            ValueCriteria.MaxOracleListLength : list.Length;
+
+        sb.Append('(');
+        for (var start = 0; start < list.Length; start += partLength)
+        {
+            if (start > 0)
+                sb.Append(op == CriteriaOperator.In ? " OR " : " AND ");
+
+            left.ToString(sb, query);
+            sb.Append(opText[(int)op - (int)CriteriaOperator.AND]);
+            ValueCriteria.AppendList(sb, query, list, start, Math.Min(partLength, list.Length - start));
+        }
+        sb.Append(')');
+    }
+
+    /// <summary>
+    /// Oracle and Firebird raise an error for an escape character that is not before a wildcard or
+    /// itself, e.g. before a "[", which is only a wildcard in SQL Server.
+    /// </summary>
+    private static BaseCriteria RemoveNeedlessEscapes(BaseCriteria pattern, char escapeChar, ref char? escape)
+    {
+        var upper = pattern as UpperFunctionCriteria;
+        if ((upper is null ? pattern : upper.Arguments[0]) is not ValueCriteria { Value: string mask })
+            return pattern;
+
+        var sb = new StringBuilder(mask.Length);
+        var escapes = false;
+        for (var i = 0; i < mask.Length; i++)
+        {
+            if (mask[i] == escapeChar && i + 1 < mask.Length)
+            {
+                var next = mask[++i];
+                if (next == '%' || next == '_' || next == escapeChar)
+                {
+                    sb.Append(escapeChar);
+                    escapes = true;
+                }
+                sb.Append(next);
+                continue;
+            }
+
+            escapes |= mask[i] == escapeChar;
+            sb.Append(mask[i]);
+        }
+
+        if (!escapes)
+            escape = null;
+
+        var result = new ValueCriteria(sb.ToString());
+        return upper is null ? result : new UpperFunctionCriteria(result);
     }
 
     private static readonly string[] opText =

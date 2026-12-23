@@ -214,15 +214,28 @@ public class UnitOfWork : IDisposable, IAsyncDisposable, IUnitOfWork
     /// <see cref="HasStartedTransaction"/> when it matters whether work actually ran
     /// transactionally.
     /// </remarks>
-    /// <exception cref="ArgumentNullException">transaction</exception>
+    /// <exception cref="InvalidOperationException">Transaction is already committed!</exception>
+    /// <exception cref="ObjectDisposedException">The unit of work is disposed.</exception>
     public void Commit()
     {
         if (commited)
             throw new InvalidOperationException("Transaction is already committed!");
 
+        ObjectDisposedException.ThrowIf(disposed, this);
         ThrowIfInitializationFailed();
-        transaction?.Commit();
-        AfterCommit();
+
+        Exception? error = null;
+        try
+        {
+            transaction?.Commit();
+        }
+        catch (Exception ex) when (transaction is WrappedTransaction { IsCommitted: true })
+        {
+            // a handler of the transaction failed, but the changes are saved
+            error = ex;
+        }
+
+        AfterCommit(error);
     }
 
     /// <summary>
@@ -230,21 +243,33 @@ public class UnitOfWork : IDisposable, IAsyncDisposable, IUnitOfWork
     /// </summary>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <exception cref="InvalidOperationException">Transaction is already committed!</exception>
+    /// <exception cref="ObjectDisposedException">The unit of work is disposed.</exception>
     public async Task CommitAsync(CancellationToken cancellationToken = default)
     {
         if (commited)
             throw new InvalidOperationException("Transaction is already committed!");
 
+        ObjectDisposedException.ThrowIf(disposed, this);
         ThrowIfInitializationFailed();
-        if (transaction is DbTransaction dbTransaction)
-            await dbTransaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-        else
-            transaction?.Commit();
 
-        await AfterCommitAsync().ConfigureAwait(false);
+        Exception? error = null;
+        try
+        {
+            if (transaction is DbTransaction dbTransaction)
+                await dbTransaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            else
+                transaction?.Commit();
+        }
+        catch (Exception ex) when (transaction is WrappedTransaction { IsCommitted: true })
+        {
+            // a handler of the transaction failed, but the changes are saved
+            error = ex;
+        }
+
+        await AfterCommitAsync(error).ConfigureAwait(false);
     }
 
-    private void AfterCommit()
+    private void AfterCommit(Exception? error)
     {
         commited = true;
 
@@ -255,20 +280,17 @@ public class UnitOfWork : IDisposable, IAsyncDisposable, IUnitOfWork
         {
             completedTransaction?.Dispose();
         }
-        finally
+        catch (Exception ex)
         {
-            try
-            {
-                onCommit?.Invoke();
-            }
-            finally
-            {
-                onCommit = null;
-            }
+            error ??= ex;
         }
+
+        var handlers = onCommit;
+        onCommit = null;
+        CommitHandlers.InvokeAll(handlers, error);
     }
 
-    private async Task AfterCommitAsync()
+    private async Task AfterCommitAsync(Exception? error)
     {
         commited = true;
 
@@ -282,17 +304,14 @@ public class UnitOfWork : IDisposable, IAsyncDisposable, IUnitOfWork
             else
                 completedTransaction?.Dispose();
         }
-        finally
+        catch (Exception ex)
         {
-            try
-            {
-                onCommit?.Invoke();
-            }
-            finally
-            {
-                onCommit = null;
-            }
+            error ??= ex;
         }
+
+        var handlers = onCommit;
+        onCommit = null;
+        CommitHandlers.InvokeAll(handlers, error);
     }
 
     /// <summary>
@@ -312,7 +331,8 @@ public class UnitOfWork : IDisposable, IAsyncDisposable, IUnitOfWork
     /// <summary>
     /// Occurs when Commit completes without error. This signals operation
     /// success, not necessarily a database transaction commit: when no
-    /// underlying transaction exists the event still fires.
+    /// underlying transaction exists the event still fires. All the handlers are
+    /// called, even if one of them throws; the first exception is thrown after.
     /// </summary>
     public event Action OnCommit
     {

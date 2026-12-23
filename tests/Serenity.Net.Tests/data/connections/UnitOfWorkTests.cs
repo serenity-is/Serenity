@@ -614,6 +614,63 @@ public class UnitOfWorkTests
         Assert.Equal(0, connection.Transaction.RollbackCalls);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Commit_Calls_All_Handlers_And_Throws_The_First_Error(bool async)
+    {
+        using var connection = new UnitOfWorkTestConnection();
+        var uow = new UnitOfWork(connection);
+        var calls = new List<string>();
+        uow.OnCommit += () => { calls.Add("first"); throw new NotImplementedException(); };
+        uow.OnCommit += () => { calls.Add("second"); throw new NotSupportedException(); };
+        uow.OnCommit += () => calls.Add("third");
+
+        await Assert.ThrowsAsync<NotImplementedException>(async () =>
+        {
+            if (async)
+                await uow.CommitAsync(TestContext.Current.CancellationToken);
+            else
+                uow.Commit();
+        });
+
+        Assert.Equal(["first", "second", "third"], calls);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Commit_Is_Done_When_A_Handler_Of_The_Transaction_Throws(bool async)
+    {
+        using var connection = new WrappedConnection(new MockDbConnection(), SqlServer2012Dialect.Instance);
+        var uow = new UnitOfWork(connection);
+        var calls = new List<string>();
+        ((WrappedTransaction)connection.CurrentTransaction!).Committed += () => throw new NotImplementedException();
+        uow.OnCommit += () => calls.Add("commit");
+        uow.OnRollback += () => calls.Add("rollback");
+
+        await Assert.ThrowsAsync<NotImplementedException>(async () =>
+        {
+            if (async)
+                await uow.CommitAsync(TestContext.Current.CancellationToken);
+            else
+                uow.Commit();
+        });
+
+        uow.Dispose();
+        Assert.Equal(["commit"], calls);
+    }
+
+    [Fact]
+    public async Task Commit_Throws_After_Dispose()
+    {
+        using var connection = new UnitOfWorkTestConnection();
+        var uow = new UnitOfWork(connection);
+        uow.Dispose();
+        Assert.Throws<ObjectDisposedException>(uow.Commit);
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => uow.CommitAsync(TestContext.Current.CancellationToken));
+    }
+
     [Fact]
     public async Task CommitAsync_Uses_DbTransaction_CommitAsync()
     {

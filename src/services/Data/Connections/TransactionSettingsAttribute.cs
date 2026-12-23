@@ -22,6 +22,7 @@ public class TransactionSettingsAttribute : Attribute
     public TransactionSettingsAttribute(IsolationLevel isolationLevel)
     {
         IsolationLevel = isolationLevel;
+        HasIsolationLevel = true;
     }
 
     /// <summary>
@@ -31,6 +32,12 @@ public class TransactionSettingsAttribute : Attribute
     /// The isolation level.
     /// </value>
     public IsolationLevel IsolationLevel { get; private set; } = IsolationLevel.Unspecified;
+
+    /// <summary>
+    /// Gets whether the <see cref="IsolationLevel"/> is specified. When it is not, the one in the
+    /// <see cref="TransactionSettings"/> is used.
+    /// </summary>
+    public bool HasIsolationLevel { get; }
 
     /// <summary>
     /// Gets or sets whether the transaction start should be deferred if possible

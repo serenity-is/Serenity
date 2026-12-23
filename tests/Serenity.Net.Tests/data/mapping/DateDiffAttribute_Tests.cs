@@ -50,16 +50,16 @@ public class DateDiffAttribute_Tests
             "EXTRACT(MONTH FROM D2) - EXTRACT(MONTH FROM D1))",
             new DateDiff(DateParts.Month, "D1", "D2").ToString(PostgresDialect.Instance));
 
-        Assert.Equal("ROUND(EXTRACT(EPOCH FROM (DATE_TRUNC('day', D2::timestamp) - DATE_TRUNC('day', D1::timestamp))) / 86400)",
+        Assert.Equal("ROUND(EXTRACT(EPOCH FROM (DATE_TRUNC('day', CAST(D2 AS timestamp)) - DATE_TRUNC('day', CAST(D1 AS timestamp)))) / 86400)",
             new DateDiff(DateParts.Day, "D1", "D2").ToString(PostgresDialect.Instance));
 
-        Assert.Equal("ROUND(EXTRACT(EPOCH FROM (DATE_TRUNC('hour', D2::timestamp) - DATE_TRUNC('hour', D1::timestamp))) / 3600)",
+        Assert.Equal("ROUND(EXTRACT(EPOCH FROM (DATE_TRUNC('hour', CAST(D2 AS timestamp)) - DATE_TRUNC('hour', CAST(D1 AS timestamp)))) / 3600)",
             new DateDiff(DateParts.Hour, "D1", "D2").ToString(PostgresDialect.Instance));
 
-        Assert.Equal("ROUND(EXTRACT(EPOCH FROM (DATE_TRUNC('minute', D2::timestamp) - DATE_TRUNC('minute', D1::timestamp))) / 60)",
+        Assert.Equal("ROUND(EXTRACT(EPOCH FROM (DATE_TRUNC('minute', CAST(D2 AS timestamp)) - DATE_TRUNC('minute', CAST(D1 AS timestamp)))) / 60)",
             new DateDiff(DateParts.Minute, "D1", "D2").ToString(PostgresDialect.Instance));
 
-        Assert.Equal("ROUND(EXTRACT(EPOCH FROM (DATE_TRUNC('second', D2::timestamp) - DATE_TRUNC('second', D1::timestamp))) / 1)",
+        Assert.Equal("ROUND(EXTRACT(EPOCH FROM (DATE_TRUNC('second', CAST(D2 AS timestamp)) - DATE_TRUNC('second', CAST(D1 AS timestamp)))) / 1)",
             new DateDiff(DateParts.Second, "D1", "D2").ToString(PostgresDialect.Instance));
     }
 

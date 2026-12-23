@@ -23,6 +23,7 @@ public class FirebirdSchemaProvider : ISchemaProvider
         public int? NUMERIC_PRECISION { get; set; }
         public int? SIZE { get; set; }
         public int? CHARMAXLENGTH { get; set; }
+        public int? CHARACTER_SET_ID { get; set; }
         public int? COLUMN_NULLABLE { get; set; }
     }
 
@@ -38,6 +39,7 @@ public class FirebirdSchemaProvider : ISchemaProvider
                 CAST(fld.rdb$field_precision AS integer) AS NUMERIC_PRECISION,
                 CAST(fld.rdb$field_scale AS integer) AS NUMERIC_SCALE,
                 CAST(fld.rdb$character_length AS integer) AS CHARMAXLENGTH,
+                CAST(fld.rdb$character_set_id AS integer) AS CHARACTER_SET_ID,
                 coalesce(fld.rdb$null_flag, rfr.rdb$null_flag) AS COLUMN_NULLABLE
             FROM rdb$relation_fields rfr
                 LEFT JOIN rdb$fields fld ON rfr.rdb$field_source = fld.rdb$field_name
@@ -60,6 +62,11 @@ public class FirebirdSchemaProvider : ISchemaProvider
             var numericPrecision = src.NUMERIC_PRECISION ?? 0;
             var size = src.SIZE ?? 0;
             var sqlType = GetSqlTypeFromBlrType(fieldType, fieldSubType, size, numericScale);
+
+            // 16 bytes are only a guid in the OCTETS character set, e.g. not in a CHAR(4) of UTF8
+            if (sqlType == "guid" && src.CHARACTER_SET_ID is not (null or OctetsCharacterSet))
+                sqlType = "char";
+
             fi.DataType = sqlType;
 
             if (sqlType == "char" || sqlType == "varchar")
@@ -115,43 +122,47 @@ public class FirebirdSchemaProvider : ISchemaProvider
     /// <inheritdoc/>
     public IEnumerable<string> GetIdentityFields(IDbConnection connection, string? schema, string table)
     {
-        var match = connection.Query<string>(/*lang=sql*/ """
+        var prefix = "GEN_" + table + "_";
+        var suffixes = connection.Query<string>(/*lang=sql*/ """
             SELECT RDB$GENERATOR_NAME
             FROM RDB$GENERATORS
             WHERE RDB$SYSTEM_FLAG = 0 AND RDB$GENERATOR_NAME LIKE @genprefix
             """,
             new
             {
-                genprefix = "GEN_" + table + "_%"
+                genprefix = prefix + "%"
             })
-            .Select(x => x[("GEN_" + table + "_").Length..])
-            .FirstOrDefault()
-            .TrimToNull();
+            .Where(x => x.StartsWith(prefix, StringComparison.Ordinal))
+            .Select(x => x[prefix.Length..].TrimToNull())
+            .OfType<string>()
+            .ToList();
 
-        if (match == null)
+        if (suffixes.Count > 0)
         {
-            var primaryKeys = GetPrimaryKeyFields(connection, schema, table);
-            if (primaryKeys.Count() == 1)
-                return primaryKeys;
+            var columns = connection.Query<string>(/*lang=sql*/ """
+                SELECT RDB$FIELD_NAME
+                FROM RDB$RELATION_FIELDS
+                WHERE RDB$RELATION_NAME = @tbl
+                ORDER BY RDB$FIELD_POSITION
+                """,
+                new
+                {
+                    tbl = table
+                })
+                .Select(StringHelper.TrimToNull)
+                .OfType<string>()
+                .ToList();
 
-            return [];
+            // a generator may be of another table, e.g. GEN_ORDERS_ARCHIVE_ID for ORDERS_ARCHIVE
+            var identity = columns.Find(suffixes.Contains) ??
+                columns.Find(column => suffixes.Exists(x => column.StartsWith(x, StringComparison.Ordinal)));
+
+            if (identity != null)
+                return [identity];
         }
 
-        return connection.Query<string>(/*lang=sql*/ """
-            SELECT RDB$FIELD_NAME
-            FROM RDB$RELATION_FIELDS
-            WHERE RDB$RELATION_NAME = @tbl
-            AND RDB$FIELD_NAME LIKE @match
-            ORDER BY RDB$FIELD_POSITION
-            """,
-            new
-            {
-                tbl = table,
-                match = match + "%"
-            })
-            .Take(1)
-            .Select(StringHelper.TrimToNull)
-            .OfType<string>();
+        var primaryKeys = GetPrimaryKeyFields(connection, schema, table).ToList();
+        return primaryKeys.Count == 1 ? primaryKeys : [];
     }
 
     /// <inheritdoc/>
@@ -161,7 +172,7 @@ public class FirebirdSchemaProvider : ISchemaProvider
             SELECT ISGMT.RDB$FIELD_NAME FROM
             RDB$RELATION_CONSTRAINTS rc
             INNER JOIN RDB$INDEX_SEGMENTS ISGMT ON rc.RDB$INDEX_NAME = ISGMT.RDB$INDEX_NAME
-            WHERE CAST(RC.RDB$RELATION_NAME AS VARCHAR(40)) = @tbl 
+            WHERE RC.RDB$RELATION_NAME = @tbl
                 AND RC.RDB$CONSTRAINT_TYPE = 'PRIMARY KEY'
             ORDER BY ISGMT.RDB$FIELD_POSITION
             """, new { tbl = table })
@@ -189,6 +200,8 @@ public class FirebirdSchemaProvider : ISchemaProvider
                 IsView = x.ISVIEW != null
             });
     }
+
+    private const int OctetsCharacterSet = 1;
 
     private class BLRCodes
     {

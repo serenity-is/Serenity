@@ -52,6 +52,24 @@ internal sealed class CommandOwningDataReader(IDataReader reader, IDbCommand com
     }
 
     /// <inheritdoc/>
+    public override async Task CloseAsync()
+    {
+        if (released)
+            return;
+        try
+        {
+            if (reader is DbDataReader dbReader)
+                await dbReader.CloseAsync().ConfigureAwait(false);
+            else
+                reader.Close();
+        }
+        finally
+        {
+            Release();
+        }
+    }
+
+    /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
         if (disposing)
@@ -188,6 +206,20 @@ internal sealed class CommandOwningDataReader(IDataReader reader, IDbCommand com
     public override bool IsDBNull(int ordinal) => reader.IsDBNull(ordinal);
 
     /// <inheritdoc/>
+    public override Task<bool> IsDBNullAsync(int ordinal, CancellationToken cancellationToken) =>
+        reader is DbDataReader dbReader ? dbReader.IsDBNullAsync(ordinal, cancellationToken) :
+            base.IsDBNullAsync(ordinal, cancellationToken);
+
+    /// <inheritdoc/>
+    public override T GetFieldValue<T>(int ordinal) =>
+        reader is DbDataReader dbReader ? dbReader.GetFieldValue<T>(ordinal) : base.GetFieldValue<T>(ordinal);
+
+    /// <inheritdoc/>
+    public override Task<T> GetFieldValueAsync<T>(int ordinal, CancellationToken cancellationToken) =>
+        reader is DbDataReader dbReader ? dbReader.GetFieldValueAsync<T>(ordinal, cancellationToken) :
+            base.GetFieldValueAsync<T>(ordinal, cancellationToken);
+
+    /// <inheritdoc/>
     public override bool NextResult()
     {
         var result = reader.NextResult();
@@ -216,6 +248,18 @@ internal sealed class CommandOwningDataReader(IDataReader reader, IDbCommand com
 
         return result;
     }
+
+    // Only the rows of a reader that is not a DbDataReader are read ahead, which the base methods handle, as they
+    // call Read and NextResult of this class.
+
+    /// <inheritdoc/>
+    public override Task<bool> ReadAsync(CancellationToken cancellationToken) =>
+        reader is DbDataReader dbReader ? dbReader.ReadAsync(cancellationToken) : base.ReadAsync(cancellationToken);
+
+    /// <inheritdoc/>
+    public override Task<bool> NextResultAsync(CancellationToken cancellationToken) =>
+        reader is DbDataReader dbReader ? dbReader.NextResultAsync(cancellationToken) :
+            base.NextResultAsync(cancellationToken);
 
     /// <inheritdoc/>
     public override DataTable? GetSchemaTable() => reader.GetSchemaTable();

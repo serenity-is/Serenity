@@ -699,10 +699,10 @@ public class SchemaProvidersTests
             });
 
         new SqliteSchemaProvider().GetFieldInfos(connection, null, "a\"b").ToList();
-        Assert.Equal("PRAGMA table_info(\"a\"\"b\")", sql);
+        Assert.Equal("PRAGMA table_xinfo(\"a\"\"b\")", sql);
 
         new SqliteSchemaProvider().GetFieldInfos(connection, "aux", "T").ToList();
-        Assert.Equal("PRAGMA \"aux\".table_info(\"T\")", sql);
+        Assert.Equal("PRAGMA \"aux\".table_xinfo(\"T\")", sql);
     }
 
     [Fact]

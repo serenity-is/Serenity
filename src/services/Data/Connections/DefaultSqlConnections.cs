@@ -144,21 +144,23 @@ public class DefaultSqlConnections(IConnectionStrings connectionStrings, IConnec
                 return;
 
             dbConnection.StateChange -= onStateChange;
-            if (info.ServerVersionDetected)
-                return;
-
-            Version? version = null;
-            try
+            if (!info.ServerVersionDetected)
             {
-                version = ServerVersionParser.Parse(dbConnection.ServerVersion);
-            }
-            catch (Exception ex) when (ex is NotSupportedException or InvalidOperationException or NotImplementedException)
-            {
-                // the provider doesn't tell it, which is not asked again
+                Version? version = null;
+                try
+                {
+                    version = ServerVersionParser.Parse(dbConnection.ServerVersion);
+                }
+                catch (Exception ex) when (ex is NotSupportedException or InvalidOperationException or NotImplementedException)
+                {
+                    // the provider doesn't tell it, which is not asked again
+                }
+
+                info.SetDetectedServerVersion(version);
             }
 
-            if (info.SetDetectedServerVersion(version) && connection is WrappedConnection wrapped &&
-                wrapped.Dialect.ServerVersion == null)
+            // also when another connection has read it after this one was created
+            if (connection is WrappedConnection wrapped && wrapped.Dialect.ServerVersion == null)
                 wrapped.Dialect = info.Dialect;
         }
 

@@ -66,14 +66,9 @@ public class TransactionlessUnitOfWork(IDbConnection connection) : IDisposable, 
         commitCalled = true;
         onRollback = null;
 
-        try
-        {
-            onCommit?.Invoke();
-        }
-        finally
-        {
-            onCommit = null;
-        }
+        var handlers = onCommit;
+        onCommit = null;
+        CommitHandlers.InvokeAll(handlers);
     }
 
     /// <summary>

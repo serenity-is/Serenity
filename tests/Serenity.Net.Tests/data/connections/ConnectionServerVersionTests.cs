@@ -103,4 +103,20 @@ public class ConnectionServerVersionTests
         Assert.Null(connection.GetDialect().ServerVersion);
         Assert.False(info.ServerVersionDetected);
     }
+
+    [Fact]
+    public void Auto_Also_Gives_The_Version_To_A_Connection_That_Was_Created_Before_It_Was_Read()
+    {
+        DbProviderFactories.RegisterFactory(SqliteProvider, SqliteFactory.Instance);
+        var info = new ConnectionStringInfo("Test", "Data Source=:memory:", SqliteProvider, SqliteDialect.Instance) { DetectServerVersion = true };
+        var connections = new DefaultSqlConnections(new Strings1(info));
+
+        using var first = connections.NewByKey("Test");
+        using var second = connections.NewByKey("Test");
+        first.Open();
+        second.Open();
+
+        Assert.Same(info.Dialect, second.GetDialect());
+        Assert.NotNull(second.GetDialect().ServerVersion);
+    }
 }

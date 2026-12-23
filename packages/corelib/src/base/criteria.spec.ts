@@ -153,6 +153,8 @@ describe("Criteria function", () => {
     it('should handle likeEscaped and notLikeEscaped operators', () => {
         expect(Criteria('a').likeEscaped('%abc%')).toEqual([['a'], 'like', '%abc%']);
         expect(Criteria('a').likeEscaped('%a!%b%')).toEqual([['a'], 'like', '%a!%b%', '!']);
+        expect(Criteria('a').likeEscaped('%a\\b%')).toEqual([['a'], 'like', '%a\\b%', '!']);
+        expect(Criteria('a').notLikeEscaped('%a\\b%')).toEqual([['a'], 'not like', '%a\\b%', '!']);
         expect(Criteria('a').notLikeEscaped('%abc%')).toEqual([['a'], 'not like', '%abc%']);
         expect(Criteria('a').notLikeEscaped('%a!%b%')).toEqual([['a'], 'not like', '%a!%b%', '!']);
     });

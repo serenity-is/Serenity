@@ -65,7 +65,7 @@ public class EntityModelFactory : IEntityModelFactory
                 flags.Add(new("Serenity.Data.Mapping.Identity"));
             else
             {
-                bool version = fieldInfo.DataType == "timestamp" || fieldInfo.DataType == "rowversion";
+                bool version = Data.Schema.SqlTypeNames.IsRowVersion(fieldInfo.DataType);
 
                 if (fieldInfo.IsPrimaryKey)
                     flags.Add(new("Serenity.Data.Mapping.PrimaryKey"));

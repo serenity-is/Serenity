@@ -35,6 +35,16 @@ public class DatePartAttribute(DateParts part, object expression) : BaseExpressi
         if (dialect.ServerType == nameof(ServerType.Firebird) && IsParameter(expression))
             expression = "CAST(" + expression + " AS TIMESTAMP)";
 
+        // the date type of Oracle has a time, but EXTRACT only takes it from a timestamp
+        if (dialect.ServerType == nameof(ServerType.Oracle) &&
+            Part is (DateParts.Hour or DateParts.Minute or DateParts.Second))
+            expression = "CAST(" + expression + " AS TIMESTAMP)";
+
+        // the second has fractions in these
+        if (Part == DateParts.Second && dialect.ServerType is
+            nameof(ServerType.Oracle) or nameof(ServerType.Postgres) or nameof(ServerType.Firebird))
+            return "FLOOR(EXTRACT(SECOND FROM " + expression + "))";
+
         return dialect.ServerType switch
         {
             nameof(ServerType.MySql) or

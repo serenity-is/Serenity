@@ -33,6 +33,17 @@ public class FirebirdDialect : ISqlDialect
         return clone;
     }
 
+    /// <summary>
+    /// The reserved words that are not in the list below, and are a syntax error without quotes. The other ones are
+    /// left as they are, as a quoted name is case-sensitive.
+    /// </summary>
+    private static readonly HashSet<string> unquotedRefused = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "BOOLEAN", "CORR", "COVAR_POP", "COVAR_SAMP", "DETERMINISTIC", "FALSE", "OFFSET", "OVER", "REGR_AVGX",
+        "REGR_AVGY", "REGR_COUNT", "REGR_INTERCEPT", "REGR_R2", "REGR_SLOPE", "REGR_SXX", "REGR_SXY", "REGR_SYY",
+        "RETURN", "ROW", "SCROLL", "STDDEV_POP", "STDDEV_SAMP", "TRUE", "UNKNOWN", "VAR_POP", "VAR_SAMP"
+    };
+
     private static readonly HashSet<string> keywords = new(StringComparer.OrdinalIgnoreCase)
     {
         "!<", "^<", "^=", "^>", ",", ":=", "!=", "!>", "(", ")", "<", "<=", "<>", "=", ">", ">=", "||", "~<", "~=", "~>",
@@ -130,7 +141,7 @@ public class FirebirdDialect : ISqlDialect
         if (s.Length >= 2 && s[0] == '"' && s[^1] == '"')
             return s;
 
-        if (keywords.Contains(s) || !SqlSyntax.IsValidIdentifier(s) || s[0] == '_')
+        if (keywords.Contains(s) || unquotedRefused.Contains(s) || !SqlSyntax.IsValidIdentifier(s) || s[0] == '_')
             return '"' + s.Replace("\"", "\"\"") + '"';
 
         return s;

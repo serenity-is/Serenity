@@ -42,6 +42,26 @@ public class ServiceEndpointMoreTests
         }
     }
 
+    [ConnectionKey("Test")]
+    [TransactionSettings(DeferStart = false)]
+    private class NoLevelEndpoint : ServiceEndpoint
+    {
+        public void UowAction(IUnitOfWork uow)
+        {
+        }
+    }
+
+    private class LevelConnection : MockDbConnection
+    {
+        public IsolationLevel? Level { get; private set; }
+
+        protected override System.Data.Common.DbTransaction BeginDbTransaction(IsolationLevel isolationLevel)
+        {
+            Level = isolationLevel;
+            return base.BeginDbTransaction(isolationLevel);
+        }
+    }
+
     private class NonActionResult : IActionResult
     {
         public Task ExecuteResultAsync(ActionContext context) => Task.CompletedTask;
@@ -144,6 +164,27 @@ public class ServiceEndpointMoreTests
         endpoint.OnActionExecuting(context);
 
         Assert.IsType<UnitOfWork>(context.ActionArguments["uow"]);
+    }
+
+    [Fact]
+    public void OnActionExecuting_Uses_The_IsolationLevel_Of_The_Options_When_The_Attribute_Has_None()
+    {
+        using var connection = new LevelConnection();
+        var services = new ServiceCollection()
+            .AddSingleton<ISqlConnections>(new MockSqlConnections { OnNewByKey = _ => connection })
+            .Configure<TransactionSettings>(x => x.IsolationLevel = IsolationLevel.Serializable)
+            .BuildServiceProvider();
+        var endpoint = new NoLevelEndpoint
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { RequestServices = services }
+            }
+        };
+
+        endpoint.OnActionExecuting(CreateExecutingContext(endpoint, nameof(NoLevelEndpoint.UowAction)));
+
+        Assert.Equal(IsolationLevel.Serializable, connection.Level);
     }
 
     [Fact]

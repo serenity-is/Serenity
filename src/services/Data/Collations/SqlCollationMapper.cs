@@ -49,7 +49,7 @@ public static class SqlCollationMapper
         ["uk"] = "Ukrainian_100",
         ["zh"] = "Chinese_Simplified_Pinyin_100",
         ["zh-CN"] = "Chinese_Simplified_Pinyin_100",
-        ["zh-TW"] = "Chinese_Traditional_Stroke_Count_100"
+        ["zh-Hant"] = "Chinese_Traditional_Stroke_Count_100"
     };
 
     /// <summary>The cultures MySQL sorts by the root collation, as they have no tailored one.</summary>
@@ -191,9 +191,16 @@ public static class SqlCollationMapper
     {
         yield return culture;
 
-        var separator = culture.IndexOf('-', StringComparison.Ordinal);
-        if (separator > 0)
-            yield return culture[..separator];
+        // the names without a script, whose parent is not the first part, which is the simplified one
+        if (culture.ToUpperInvariant() is "ZH-TW" or "ZH-HK" or "ZH-MO")
+            yield return "zh-Hant";
+
+        int separator;
+        while ((separator = culture.LastIndexOf('-')) > 0)
+        {
+            culture = culture[..separator];
+            yield return culture;
+        }
     }
 
     private static List<(string, bool)> GetSqlServerCandidates(SqlCollationSpec spec)
@@ -292,17 +299,21 @@ public static class SqlCollationMapper
     /// </summary>
     private static List<(string, bool)> GetMySqlColumnCandidates(SqlCollationSpec spec)
     {
+        // newer versions accept the first one, but only list the second one
+        static (string, bool)[] names(string suffix, bool exact) =>
+            [("utf8_" + suffix, exact), ("utf8mb3_" + suffix, exact)];
+
         if (spec.Culture is null)
-            return spec.IgnoreCase ? [("utf8_general_ci", false), ("utf8_bin", false)] : [("utf8_bin", true)];
+            return spec.IgnoreCase ? [.. names("general_ci", false), .. names("bin", false)] : [.. names("bin", true)];
 
         var language = GetCultureLookups(spec.Culture).Last();
         string? name = null;
         if (mySqlRootCultures.Contains(language))
-            name = "utf8_unicode_ci";
+            name = "unicode_ci";
         else if (mySqlCultures.TryGetValue(language, out var legacyName) && legacyName is not null)
-            name = $"utf8_{legacyName}_ci";
+            name = $"{legacyName}_ci";
 
-        return name is null ? [] : [(name, spec.IgnoreCase && spec.IgnoreAccents)];
+        return name is null ? [] : [.. names(name, spec.IgnoreCase && spec.IgnoreAccents)];
     }
 
     /// <summary>These are the collations of the UTF8 character set.</summary>

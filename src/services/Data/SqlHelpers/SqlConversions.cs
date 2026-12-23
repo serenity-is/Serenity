@@ -176,6 +176,8 @@ public static class SqlConversions
         {
             nameof(ServerType.Oracle) => "HEXTORAW('" + BitConverter.ToString(guid.ToByteArray()).Replace("-", string.Empty) + "')",
             nameof(ServerType.Firebird) => "X'" + guid.ToString("N") + "'",
+            // the provider stores and compares them as upper case text
+            nameof(ServerType.Sqlite) => "'" + guid.ToString("D").ToUpperInvariant() + "'",
             _ => "'" + guid.ToString("D") + "'"
         };
     }

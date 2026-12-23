@@ -105,6 +105,32 @@ public class EntitySqlHelper_Sync_Tests
         Assert.Equal(["A"], seen);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ForEach_Does_Not_Look_For_The_Count_Query_In_The_Text(bool async)
+    {
+        var row = new CityRow();
+        using var connection = new MockDbConnection { Dialect = MySqlDialect.Instance }
+            .InterceptExecuteReader(args => args.ToMockReader(new { CityId = 1, CityName = "A", CountryId = 2 }))
+            .InterceptExecuteScalar(_ => 42);
+
+        var query = CityQuery(row).Dialect(MySqlDialect.Instance).Where("CityName <> 'a\n---\nb'");
+        query.CountRecords = true;
+
+        var count = async ? await query.ForEachAsync(connection, () => { }, cancellationToken: TestContext.Current.CancellationToken) :
+            query.ForEach(connection, () => { });
+
+        Assert.Equal(42, count);
+        var sql = Assert.Single(connection.ExecuteReaderCalls).CommandText;
+        var countSql = Assert.Single(connection.ExecuteScalarCalls).CommandText;
+        Assert.StartsWith("SELECT", sql.Trim());
+        Assert.DoesNotContain("count(*)", sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("'a\n---\nb'", sql);
+        Assert.StartsWith("SELECT count(*)", countSql.Trim(), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("'a\n---\nb'", countSql);
+    }
+
     [Fact]
     public void ForEach_NonMultipleResultsets_With_Count()
     {

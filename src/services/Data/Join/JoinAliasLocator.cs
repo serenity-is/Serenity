@@ -66,12 +66,13 @@ public class JoinAliasLocator
         // Skip regions via SqlRegionScanner. A '' inside a string is
         // parity-neutral for toggle scanning, so it needs no special case.
         int startIdent = -1;
+        int indexers = 0;
         for (var i = 0; i < expression.Length; i++)
         {
-            if (expression[i] == '[')
+            if (expression[i] == '[' && !SqlRegionScanner.IsIndexer(expression, i))
             {
                 var end = i;
-                if (SqlRegionScanner.TryReadBracketedIdentifier(expression, ref end, out var bracketed))
+                if (SqlRegionScanner.TryReadBracketedIdentifier(expression, ref end, out var bracketed, indexers > 0))
                 {
                     startIdent = -1;
                     if (bracketed != null && end + 1 < expression.Length && expression[end + 1] == '.')
@@ -81,7 +82,7 @@ public class JoinAliasLocator
                 }
             }
 
-            if (SqlRegionScanner.TrySkipQuotesAndComments(expression, ref i))
+            if (SqlRegionScanner.TrySkipQuotesAndComments(expression, ref i, skipBracketIdentifiers: false))
             {
                 startIdent = -1;
                 continue;
@@ -89,12 +90,18 @@ public class JoinAliasLocator
 
             var c = expression[i];
 
-            if (c == '_' || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'))
+            // the contents of an array are a part of the expression
+            if (c == '[')
+                indexers++;
+            else if (c == ']' && indexers > 0)
+                indexers--;
+
+            if (c == '_' || char.IsLetter(c))
             {
                 if (startIdent < 0)
                     startIdent = i;
             }
-            else if (c >= '0' && c <= '9')
+            else if (char.IsDigit(c))
             {
             }
             else if (c == '.')
@@ -121,14 +128,15 @@ public class JoinAliasLocator
     public static string ReplaceAliases(string expression, Func<string, string> replace)
     {
         int startIdent = -1;
+        int indexers = 0;
         var sb = new StringBuilder();
         for (var i = 0; i < expression.Length; i++)
         {
             var start = i;
-            if (expression[i] == '[')
+            if (expression[i] == '[' && !SqlRegionScanner.IsIndexer(expression, i))
             {
                 var end = i;
-                if (SqlRegionScanner.TryReadBracketedIdentifier(expression, ref end, out var bracketed))
+                if (SqlRegionScanner.TryReadBracketedIdentifier(expression, ref end, out var bracketed, indexers > 0))
                 {
                     if (bracketed != null && end + 1 < expression.Length && expression[end + 1] == '.')
                     {
@@ -147,7 +155,7 @@ public class JoinAliasLocator
                 }
             }
 
-            if (SqlRegionScanner.TrySkipQuotesAndComments(expression, ref i))
+            if (SqlRegionScanner.TrySkipQuotesAndComments(expression, ref i, skipBracketIdentifiers: false))
             {
                 sb.Append(expression, start, i - start + 1);
                 startIdent = -1;
@@ -155,14 +163,21 @@ public class JoinAliasLocator
             }
 
             var c = expression[i];
+
+            // the contents of an array are a part of the expression
+            if (c == '[')
+                indexers++;
+            else if (c == ']' && indexers > 0)
+                indexers--;
+
             sb.Append(c);
 
-            if (c == '_' || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'))
+            if (c == '_' || char.IsLetter(c))
             {
                 if (startIdent < 0)
                     startIdent = i;
             }
-            else if (c >= '0' && c <= '9')
+            else if (char.IsDigit(c))
             {
             }
             else if (c == '.')

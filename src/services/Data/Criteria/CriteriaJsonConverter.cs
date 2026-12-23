@@ -35,7 +35,8 @@ public class CriteriaJsonConverter : JsonConverter<BaseCriteria>
 
         if (criteria is ValueCriteria valueCriteria)
         {
-            var value = valueCriteria.Value;
+            // the original strings, as a string that looks like a date is read as a date
+            var value = valueCriteria.RawValue;
             if (value != null && value is IEnumerable && value is not string)
             {
                 // make sure that first value in array won't be recognized as a operator
@@ -123,7 +124,7 @@ public class CriteriaJsonConverter : JsonConverter<BaseCriteria>
             if (element.ValueKind == JsonValueKind.Null || element.ValueKind == JsonValueKind.Undefined)
                 return null;
 
-            return new ValueCriteria(ParseScalarValue(element));
+            return ParseScalar(element);
         }
 
         var value = JsonSerializer.Deserialize<JsonElement[]>(ref reader, options);
@@ -137,9 +138,16 @@ public class CriteriaJsonConverter : JsonConverter<BaseCriteria>
 
         if (value.ValueKind is JsonValueKind.String or JsonValueKind.Number or
             JsonValueKind.True or JsonValueKind.False or JsonValueKind.Null or JsonValueKind.Undefined)
-            return new ValueCriteria(ParseScalarValue(value));
+            return ParseScalar(value);
 
         throw new JsonException(string.Format("Can't deserialize {0} as Criteria value", value.ToString()));
+    }
+
+    private static ValueCriteria ParseScalar(JsonElement value)
+    {
+        var result = ParseScalarValue(value);
+        return result is DateTime ? new ValueCriteria(result) { RawValue = value.GetString() } :
+            new ValueCriteria(result);
     }
 
     private static object? ParseScalarValue(JsonElement value)
@@ -223,7 +231,11 @@ public class CriteriaJsonConverter : JsonConverter<BaseCriteria>
                         throw new JsonException(string.Format("Can't deserialize {0} as Criteria value", item.ToString()));
                 }
 
-                return new ValueCriteria(list.ToArray());
+                return new ValueCriteria(list.ToArray())
+                {
+                    RawValue = list.Exists(x => x is DateTime) ? jArray.EnumerateArray()
+                        .Select((x, i) => list[i] is DateTime ? x.GetString() : list[i]).ToArray() : null
+                };
             }
 
             if (array[0].ValueKind != JsonValueKind.String)

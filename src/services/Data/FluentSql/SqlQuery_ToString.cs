@@ -42,6 +42,42 @@ public partial class SqlQuery
         if (dialect is ISqlQueryToString sqlQueryToString)
             return sqlQueryToString.ToString(query);
 
+        return Format(query, dialect, out _);
+    }
+
+    private const string CountSeparator = "\n---\n";
+
+    /// <summary>
+    /// Formats the query and its count query as separate strings, for databases that can't return
+    /// multiple result sets for one command.
+    /// </summary>
+    /// <returns>The query, and the count query if <see cref="CountRecords"/> is true.</returns>
+    internal (string Sql, string? CountSql) ToSeparateStrings()
+    {
+        if (!countRecords)
+            return (ToString(), null);
+
+        string text;
+        int countIndex;
+        var currentDialect = Dialect();
+        if (currentDialect is ISqlQueryToString custom)
+        {
+            text = custom.ToString(this);
+            countIndex = text.IndexOf(CountSeparator, StringComparison.Ordinal);
+            if (countIndex >= 0)
+                countIndex += CountSeparator.Length;
+        }
+        else
+            text = Format(this, currentDialect, out countIndex);
+
+        // the position is known, so the text, which may contain values as literals, must not be searched for it
+        return countIndex < 0 ? (text, null) : (text[..(countIndex - CountSeparator.Length)], text[countIndex..]);
+    }
+
+    private static string Format(ISqlQuery query, ISqlDialect dialect, out int countIndex)
+    {
+        countIndex = -1;
+
         if (query.Columns.Count == 0)
             throw new InvalidOperationException("A query must select at least one column.");
 
@@ -73,6 +109,10 @@ public partial class SqlQuery
             !useSkipKeyword && dialect.CanUseOffsetFetch;
         bool useRowNum = (skip > 0 || take > 0) && !useOffset && dialect.UseRowNum;
         bool useRowNumber = skip > 0 && !useSkipKeyword && !useOffset && !useRowNum && dialect.CanUseRowNumber;
+        // Numbering distinct rows would make every row different, so they are numbered in an outer query.
+        bool numberOutside = query.Distinct && (useRowNumber || (useRowNum && skip > 0));
+        // the number of the row is not needed without a skip, and it would be an extra column in a subquery
+        bool useRowNumTake = useRowNum && skip == 0;
         bool useSecondQuery = skip > 0 && !useSkipKeyword && !useRowNum && !useOffset && !useRowNumber;
 
         // OFFSET / FETCH (2012+) and ROW_NUMBER() (2005/2008) both require ORDER BY
@@ -139,6 +179,13 @@ public partial class SqlQuery
             if (useRowNumber || useRowNum)
             {
                 sb.Append("SELECT * FROM (\n");
+                if (numberOutside)
+                {
+                    sb.Append("SELECT x__distinct__.*, ");
+                    // the rows come in the order of the inner query, whose expressions can't be used here
+                    sb.Append(useRowNum ? "ROWNUM AS x__rownum__" : "ROW_NUMBER() OVER (ORDER BY (SELECT 0)) AS x__num__");
+                    sb.Append(" FROM (\n");
+                }
             }
             else
             {
@@ -277,13 +324,20 @@ public partial class SqlQuery
         // actual SELECT query starts here
         sb.Append(SqlKeywords.Select);
 
-        if (query.Distinct)
-        {
+        // DISTINCT is after them in databases that have both FIRST and SKIP keywords
+        if (query.Distinct && !dialect.CanUseSkipKeyword)
             sb.Append(SqlKeywords.Distinct);
-        }
 
         // add TOP N if number of records to fetch is limited
-        if (take != 0 && (!useOffset) && (!useRowNum) && (useRowNumber || !dialect.UseTakeAtEnd))
+        if (take == 0 && useRowNumber && numberOutside)
+        {
+            // ORDER BY is only allowed in a derived table with TOP
+            sb.Append(dialect.TakeKeyword);
+            sb.Append(' ');
+            sb.Append(int.MaxValue);
+            sb.Append(' ');
+        }
+        else if (take != 0 && (!useOffset) && (!useRowNum) && (useRowNumber || !dialect.UseTakeAtEnd))
         {
             sb.Append(dialect.TakeKeyword);
             sb.Append(' ');
@@ -296,7 +350,12 @@ public partial class SqlQuery
             sb.Append(dialect.SkipKeyword);
             sb.Append(' ');
             sb.Append(skip);
+            if (query.Distinct)
+                sb.Append(' ');
         }
+
+        if (query.Distinct && dialect.CanUseSkipKeyword)
+            sb.Append(SqlKeywords.Distinct);
 
         StringBuilder? selCount = null;
         if (query.Distinct)
@@ -338,7 +397,7 @@ public partial class SqlQuery
             cidx++;
         }
 
-        if (useRowNumber || useRowNum)
+        if ((useRowNumber || useRowNum) && !numberOutside && !useRowNumTake)
         {
             if (columns.Any())
                 sb.Append(", ");
@@ -366,15 +425,26 @@ public partial class SqlQuery
         }
         
         // write remaining parts of the select query
-        appendFromWhereOrderByGroupByHaving(extraWhere, true);
+        // ORDER BY is not allowed in a derived table without TOP, and the row numbers have the order
+        bool orderByRowNumber = useRowNumber && take == 0 && !numberOutside;
+        appendFromWhereOrderByGroupByHaving(extraWhere, !orderByRowNumber);
+
+        if (numberOutside)
+            sb.Append(") x__distinct__");
 
         if (useRowNumber)
         {
             sb.Append(") x__results__ WHERE x__num__ > ");
             sb.Append(skip);
+            if ((orderByRowNumber || numberOutside) && query.Parent == null)
+                sb.Append(" ORDER BY x__num__");
         }
 
-        if (useRowNum)
+        if (useRowNumTake)
+        {
+            sb.Append(") WHERE ROWNUM <= " + take);
+        }
+        else if (useRowNum)
         {
             sb.Append(") WHERE x__rownum__ > " + skip);
             if (take > 0)
@@ -412,7 +482,10 @@ public partial class SqlQuery
         if (query.CountRecords)
         {
             if (!dialect.MultipleResultsets)
-                sb.Append("\n---\n"); // temporary fix till we find a better solution for firebird
+            {
+                sb.Append(CountSeparator);
+                countIndex = sb.Length;
+            }
             else
                 sb.Append(";\n");
             sb.Append(SqlKeywords.Select);

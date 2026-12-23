@@ -477,4 +477,15 @@ public class BracketLocatorTests
         Assert.Equal($"\"a\" = {q}x{q}{q}[b] y{q} + \"c\"",
             BracketLocator.ReplaceBrackets($"[a] = {q}x{q}{q}[b] y{q} + [c]", PostgresDialect.Instance));
     }
+
+    [Fact]
+    public void ReplaceBrackets_Quotes_The_Last_Name_In_An_Array()
+    {
+        Assert.Equal("ARRAY[T0.\"A\", T0.\"B\"] || \"C]D\"",
+            BracketLocator.ReplaceBrackets("ARRAY[T0.[A], T0.[B]] || [C]]D]", PostgresDialect.Instance));
+        Assert.Equal("T0.\"Tags\"[1] + T0.\"Tags\"[jB.\"Idx\"]",
+            BracketLocator.ReplaceBrackets("T0.[Tags][1] + T0.[Tags][jB.[Idx]]", PostgresDialect.Instance));
+        Assert.Equal("COUNT(*)\"Cnt\", T0.\"A\"\"B\"",
+            BracketLocator.ReplaceBrackets("COUNT(*)[Cnt], T0.[A][B]", PostgresDialect.Instance));
+    }
 }

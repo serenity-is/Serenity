@@ -104,6 +104,7 @@ public static class BracketLocator
         if (expression == null)
             return null;
 
+        var indexers = 0;
         var sb = new StringBuilder(expression.Length);
         for (var i = 0; i < expression.Length; i++)
         {
@@ -120,14 +121,16 @@ public static class BracketLocator
             {
                 if (i > 0 &&
                     (char.IsLetterOrDigit(expression[i - 1]) ||
-                     expression[i - 1] == '_'))
+                     expression[i - 1] == '_' ||
+                     (expression[i - 1] is ']' or ')' && SqlRegionScanner.IsIndexer(expression, i))))
                 {
                     // might be an array indexer expression like a[5]
+                    indexers++;
                     sb.Append(c);
                     continue;
                 }
 
-                if (!TryFindBracketIdentifierEnd(expression, i, out var end))
+                if (!TryFindBracketIdentifierEnd(expression, i, indexers > 0, out var end))
                 {
                     sb.Append(c);
                     continue;
@@ -150,6 +153,9 @@ public static class BracketLocator
             }
             else
             {
+                if (c == ']' && indexers > 0)
+                    indexers--;
+
                 sb.Append(c);
             }
         }
@@ -157,7 +163,7 @@ public static class BracketLocator
         return sb.ToString();
     }
 
-    private static bool TryFindBracketIdentifierEnd(string expression, int start, out int end)
+    private static bool TryFindBracketIdentifierEnd(string expression, int start, bool inIndexer, out int end)
     {
         for (var i = start + 1; i < expression.Length; i++)
         {
@@ -177,7 +183,8 @@ public static class BracketLocator
 
             if (expression[i] == ']')
             {
-                if (i + 1 < expression.Length && expression[i + 1] == ']')
+                // in an array, e.g. ARRAY[T0.[A], T0.[B]], the second one closes the array
+                if (!inIndexer && i + 1 < expression.Length && expression[i + 1] == ']')
                 {
                     i++;
                     continue;

@@ -46,7 +46,8 @@ public class JsonCriteriaConverter : JsonConverter
 
         if (criteria is ValueCriteria valueCriteria)
         {
-            var value = valueCriteria.Value;
+            // the original strings, as a string that looks like a date is read as a date
+            var value = valueCriteria.RawValue;
             if (value != null && value is IEnumerable && value is not string)
             {
                 // make sure that first value in array won't be recognized as a operator
@@ -147,8 +148,57 @@ public class JsonCriteriaConverter : JsonConverter
             throw new JsonSerializationException(string.Format("Can't deserialize {0} as Criteria", token.ToString()));
         }
 
-        var value = serializer.Deserialize<JArray>(reader);
-        return Parse(value, allowEmpty: true);
+        return Parse(LoadArray(reader), allowEmpty: true);
+    }
+
+    /// <summary>
+    /// A string that the reader takes for a date, with its text.
+    /// </summary>
+    private sealed class DateValue(object date, string text) : JValue(date)
+    {
+        public string Text { get; } = text;
+    }
+
+    /// <summary>
+    /// Loads the array with the dates that the settings of the reader give, but keeps their texts, as they
+    /// may be compared with a text column.
+    /// </summary>
+    private static JArray LoadArray(JsonReader reader)
+    {
+        var dateParseHandling = reader.DateParseHandling;
+        JArray array;
+        reader.DateParseHandling = DateParseHandling.None;
+        try
+        {
+            array = JArray.Load(reader);
+        }
+        finally
+        {
+            reader.DateParseHandling = dateParseHandling;
+        }
+
+        if (dateParseHandling == DateParseHandling.None)
+            return array;
+
+        foreach (var item in array.Descendants().OfType<JValue>().ToList())
+        {
+            if (item.Value is not string text || text.Length == 0 ||
+                (!char.IsDigit(text[0]) && text[0] != '/' && string.IsNullOrEmpty(reader.DateFormatString)))
+                continue;
+
+            using var dateReader = new JsonTextReader(new System.IO.StringReader(JsonConvert.ToString(text)))
+            {
+                DateParseHandling = dateParseHandling,
+                DateTimeZoneHandling = reader.DateTimeZoneHandling,
+                DateFormatString = reader.DateFormatString,
+                Culture = reader.Culture
+            };
+
+            if (dateReader.Read() && dateReader.TokenType == JsonToken.Date)
+                item.Replace(new DateValue(dateReader.Value!, text));
+        }
+
+        return array;
     }
 
     private BaseCriteria ParseValue(JToken value)
@@ -157,7 +207,7 @@ public class JsonCriteriaConverter : JsonConverter
         {
             if (jvalue.Type == JTokenType.Null || jvalue.Type == JTokenType.Undefined)
                 return new ValueCriteria(null);
-            return new ValueCriteria(jvalue.Value);
+            return new ValueCriteria(jvalue.Value) { RawValue = (jvalue as DateValue)?.Text };
         }
 
         if (value is JArray array)
@@ -194,7 +244,11 @@ public class JsonCriteriaConverter : JsonConverter
                     list.Add(((JValue)item).Value);
                 }
 
-                return new ValueCriteria(list.ToArray());
+                return new ValueCriteria(list.ToArray())
+                {
+                    RawValue = jArray.Any(x => x is DateValue) ?
+                        jArray.Select((x, i) => x is DateValue date ? date.Text : list[i]).ToArray() : null
+                };
             }
 
             if (array[0] is not JValue jValue || jValue.Value is not string)

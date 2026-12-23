@@ -104,4 +104,14 @@ public class T0ReferenceRemoverTests
     {
         Assert.Equal("a -- t0.b", T0ReferenceRemover.RemoveT0Aliases("T0.a -- t0.b"));
     }
+
+    [Theory]
+    [InlineData("ARRAY[T0.[A], T0.[B]]", "ARRAY[[A], [B]]")]
+    [InlineData("T0.Tags[T0.Idx]", "Tags[Idx]")]
+    [InlineData("[T0].[A][1]", "[A][1]")]
+    [InlineData("\u00e9t0.X", "\u00e9t0.X")]
+    public void Removes_The_Alias_In_Arrays_But_Not_The_End_Of_Another_One(string expression, string expected)
+    {
+        Assert.Equal(expected, T0ReferenceRemover.RemoveT0Aliases(expression));
+    }
 }

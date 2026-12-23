@@ -23,4 +23,14 @@ public class FirebirdDialectQuoteTests
     {
         Assert.Equal("\"my\"\"column\"", FirebirdDialect.Instance.QuoteIdentifier("my\"column"));
     }
+
+    [Theory]
+    [InlineData("Row")]
+    [InlineData("offset")]
+    [InlineData("Unknown")]
+    [InlineData("Boolean")]
+    public void QuoteIdentifier_Quotes_The_Words_That_Are_Refused_Without_Quotes(string name)
+    {
+        Assert.Equal("\"" + name + "\"", FirebirdDialect.Instance.QuoteIdentifier(name));
+    }
 }

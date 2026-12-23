@@ -219,4 +219,26 @@ public class SqlCollationMapperTests
         Assert.Equal(0, accents.Compare("cafe", "café"));
         Assert.NotEqual(0, accents.Compare("CAFE", "cafe"));
     }
+
+    [Theory]
+    [InlineData("zh-TW")]
+    [InlineData("zh-HK")]
+    [InlineData("zh-Hant-TW")]
+    [InlineData("zh-Hant")]
+    public void Traditional_Chinese_Cultures_Get_The_Traditional_Collation(string culture)
+    {
+        Assert.True(SqlCollationSpec.TryParse(culture + ":IgnoreCase", out var spec) || SqlCollationSpec.TryParse(culture, out spec));
+        Assert.StartsWith("Chinese_Traditional_", SqlCollationMapper.Map("SqlServer", spec, SqlCollationTarget.Column, tolerant: true));
+        Assert.Equal("zh-Hant-x-icu", SqlCollationMapper.Map("Postgres", spec, SqlCollationTarget.Column, tolerant: true,
+            exists: x => x is "zh-Hant-x-icu" or "zh-x-icu"));
+    }
+
+    [Fact]
+    public void MySql_Column_Collations_Are_Found_By_Their_Newer_Names()
+    {
+        Assert.True(SqlCollationSpec.TryParse("tr-TR", out var spec));
+        Assert.Equal("utf8_turkish_ci", SqlCollationMapper.Map("MySql", spec, SqlCollationTarget.Column, tolerant: true));
+        Assert.Equal("utf8mb3_turkish_ci", SqlCollationMapper.Map("MySql", spec, SqlCollationTarget.Column, tolerant: true,
+            exists: x => x.StartsWith("utf8mb3_", StringComparison.Ordinal)));
+    }
 }

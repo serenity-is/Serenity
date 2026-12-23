@@ -43,22 +43,22 @@ public class SqlServerSchemaProvider : ISchemaProvider
     {
         return connection.Query<ForeignKeyInfo>(/*lang=sql*/ """
             SELECT
-                fk.CONSTRAINT_NAME FKName,
-                fk.COLUMN_NAME FKColumn,
-                pk.TABLE_SCHEMA PKSchema,
-                pk.TABLE_NAME PKTable,
-                pk.COLUMN_NAME PKColumn
-            FROM 
-                INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS c,
-                INFORMATION_SCHEMA.CONSTRAINT_COLUMN_USAGE fk,
-                INFORMATION_SCHEMA.KEY_COLUMN_USAGE pk 
+                fk.name FKName,
+                fc.name FKColumn,
+                SCHEMA_NAME(pt.schema_id) PKSchema,
+                pt.name PKTable,
+                pc.name PKColumn
+            FROM sys.foreign_keys fk
+            INNER JOIN sys.tables ft ON ft.object_id = fk.parent_object_id
+            INNER JOIN sys.tables pt ON pt.object_id = fk.referenced_object_id
+            INNER JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id = fk.object_id
+            INNER JOIN sys.columns fc ON fc.object_id = fkc.parent_object_id AND fc.column_id = fkc.parent_column_id
+            INNER JOIN sys.columns pc ON pc.object_id = fkc.referenced_object_id AND pc.column_id = fkc.referenced_column_id
             WHERE
-                (@sma IS NULL OR fk.TABLE_SCHEMA = @sma)
-                AND fk.TABLE_NAME = @tbl
-                AND fk.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA
-                AND fk.CONSTRAINT_NAME = c.CONSTRAINT_NAME
-                AND pk.CONSTRAINT_SCHEMA = c.UNIQUE_CONSTRAINT_SCHEMA
-                AND pk.CONSTRAINT_NAME = c.UNIQUE_CONSTRAINT_NAME
+                (@sma IS NULL OR SCHEMA_NAME(ft.schema_id) = @sma)
+                AND ft.name = @tbl
+            ORDER BY
+                fk.name, fk.object_id, fkc.constraint_column_id
             """, new
         {
             sma = schema,
@@ -91,6 +91,8 @@ public class SqlServerSchemaProvider : ISchemaProvider
                 "INNER JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE AS ku " +
                 "ON tc.CONSTRAINT_TYPE = 'PRIMARY KEY' " +
                 "AND tc.CONSTRAINT_NAME = ku.CONSTRAINT_NAME " +
+                "AND tc.TABLE_SCHEMA = ku.TABLE_SCHEMA " +
+                "AND tc.TABLE_NAME = ku.TABLE_NAME " +
                 "AND (@schema IS NULL OR ku.TABLE_SCHEMA = @schema) " +
                 "AND ku.TABLE_NAME = @table " +
                 "ORDER BY ku.ORDINAL_POSITION",

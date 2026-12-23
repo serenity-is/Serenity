@@ -302,4 +302,25 @@ public class JoinAliasLocatorTests
             return new CustomFunctionCriteria(State, arguments);
         }
     }
+
+    [Theory]
+    [InlineData("ARRAY[jCity.Name, jCountry.Name]", "jCity,jCountry")]
+    [InlineData("T0.Tags[jB.Idx]", "T0,jB")]
+    [InlineData("ARRAY[jCity.[Name], jCountry.[Name]]", "jCity,jCountry")]
+    [InlineData("ARRAY[[jCity].[Name], [jCountry].[Name]] = jX.[Y]", "jCity,jCountry,jX")]
+    [InlineData("T0.A=1 AND[jCity].[Name]=2", "T0,jCity")]
+    [InlineData("T0.A[1] + jB.[C]]D] + jE.F", "T0,jB,jE")]
+    [InlineData("j\u00fclke.Name = \u00e9t0.X", "j\u00fclke,\u00e9t0")]
+    public void Locate_Finds_Aliases_In_Arrays_And_With_Other_Letters(string expression, string expected)
+    {
+        Assert.Equal(expected.Split(','), JoinAliasLocator.Locate(expression)!);
+        Assert.Equal(expression, JoinAliasLocator.ReplaceAliases(expression, x => x));
+    }
+
+    [Fact]
+    public void ReplaceAliases_Replaces_The_Ones_In_An_Array()
+    {
+        Assert.Equal("ARRAY[x_jA.[N], x_T0.B][x_jC.I]",
+            JoinAliasLocator.ReplaceAliases("ARRAY[jA.[N], T0.B][jC.I]", x => "x_" + x));
+    }
 }

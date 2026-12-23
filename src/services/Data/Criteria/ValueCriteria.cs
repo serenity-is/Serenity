@@ -41,6 +41,19 @@ public class ValueCriteria(object? value) : BaseCriteria
     public object? Value => value;
 
     /// <summary>
+    /// Gets the value as it was in the source, which is the same as <see cref="Value"/> except for a
+    /// criteria read from JSON: a string that looks like a date is a <see cref="DateTime"/> in
+    /// <see cref="Value"/>, and still the original string here. Use this one to compare with a text column.
+    /// </summary>
+    public object? RawValue
+    {
+        get => rawValue ?? value;
+        init => rawValue = Snapshot(value);
+    }
+
+    private readonly object? rawValue;
+
+    /// <summary>
     /// List values may be inlined into SQL instead of creating one parameter per
     /// item when the target server's reserved parameter budget would be exceeded.
     /// Only values with a safe dialect-aware literal representation are inlined.
@@ -56,64 +69,92 @@ public class ValueCriteria(object? value) : BaseCriteria
     private const int ReservedParameterCount = 500;
 
     /// <summary>
+    /// Oracle allows this many items in an IN list, whether they are literals or parameters.
+    /// </summary>
+    internal const int MaxOracleListLength = 1000;
+
+    /// <summary>
     /// Converts the criteria to string.
     /// </summary>
     /// <param name="sb">The string builder.</param>
     /// <param name="query">The target query to add params to.</param>
     public override void ToString(StringBuilder sb, IQueryWithParams query)
     {
-        if (value is IEnumerable enumerable && value is not string)
-        {
-            // Constructor snapshots every non-string enumerable into an array,
-            // so both the count check and rendering use stable immutable input.
-            var count = ((ICollection)enumerable).Count;
-
-            var inlineValues = ShouldInlineListValues(query, count);
-
-            sb.Append('(');
-            var index = 0;
-            foreach (var item in enumerable)
-            {
-                if (index++ > 0)
-                    sb.Append(',');
-
-                if (inlineValues)
-                {
-                    if (IsIntegerType(item) || item is Enum)
-                    {
-                        // Provably numeric, so inlining cannot inject SQL. Render
-                        // with the invariant culture: current-culture digits
-                        // would not parse server-side. Enum values are rendered
-                        // using their underlying integral type to preserve ulong
-                        // values above long.MaxValue.
-                        sb.Append(FormatInteger(item!));
-                        continue;
-                    }
-
-                    if (item is string s)
-                    {
-                        // Quoted literal with dialect-aware escaping: cannot
-                        // inject, and dodges the parameter budget (see helper).
-                        sb.Append(s.ToSql(query.Dialect));
-                        continue;
-                    }
-
-                    if (item is Guid g)
-                    {
-                        // Dialect-aware GUID literal; formatting accounts for
-                        // dialect-specific GUID storage conventions.
-                        sb.Append(((Guid?)g).ToSql(query.Dialect));
-                        continue;
-                    }
-                }
-                sb.Append(AddParam(query, item).Name);
-            }
-            sb.Append(')');
-        }
+        // Constructor snapshots every non-string enumerable into an array,
+        // so both the count check and rendering use stable immutable input.
+        if (value is Array list)
+            AppendList(sb, query, list, 0, list.Length);
         else
-        {
             sb.Append(AddParam(query, value).Name);
+    }
+
+    /// <summary>
+    /// Appends a part of a list value in parentheses.
+    /// </summary>
+    /// <param name="sb">The string builder.</param>
+    /// <param name="query">The target query to add params to.</param>
+    /// <param name="list">The list, e.g. the value of this criteria.</param>
+    /// <param name="start">Index of the first item to write.</param>
+    /// <param name="count">Number of items to write.</param>
+    internal static void AppendList(StringBuilder sb, IQueryWithParams query, Array list, int start, int count)
+    {
+        var inlineValues = ShouldInlineListValues(query, list.Length);
+
+        sb.Append('(');
+        for (var index = start; index < start + count; index++)
+        {
+            var item = list.GetValue(index);
+            if (index > start)
+                sb.Append(',');
+
+            if (inlineValues)
+            {
+                if (IsIntegerType(item) || item is Enum)
+                {
+                    // Provably numeric, so inlining cannot inject SQL. Render
+                    // with the invariant culture: current-culture digits
+                    // would not parse server-side. Enum values are rendered
+                    // using their underlying integral type to preserve ulong
+                    // values above long.MaxValue.
+                    sb.Append(FormatInteger(item!));
+                    continue;
+                }
+
+                if (item is string s && CanInlineString(query, s))
+                {
+                    // Quoted literal with dialect-aware escaping: cannot
+                    // inject, and dodges the parameter budget (see helper).
+                    sb.Append(s.ToSql(query.Dialect));
+                    continue;
+                }
+
+                if (item is Guid g)
+                {
+                    // Dialect-aware GUID literal; formatting accounts for
+                    // dialect-specific GUID storage conventions.
+                    sb.Append(((Guid?)g).ToSql(query.Dialect));
+                    continue;
+                }
+            }
+            sb.Append(AddParam(query, item).Name);
         }
+        sb.Append(')');
+    }
+
+    /// <summary>
+    /// Whether a string can be written as a literal. A backslash is an escape character in a MySQL
+    /// literal, so it is only safe when the dialect was chosen for the query, as the default one may
+    /// not be the one of the connection. The text of a query for a database without multiple result
+    /// sets may be split at line breaks by custom dialects, so these strings are never a part of it.
+    /// </summary>
+    private static bool CanInlineString(IQueryWithParams query, string value)
+    {
+        if (value.Contains('\\') &&
+            query.Dialect.ServerType != nameof(ServerType.MySql) &&
+            query is not QueryWithParams { IsDialectOverridden: true })
+            return false;
+
+        return query.Dialect.MultipleResultsets || value.AsSpan().IndexOfAny('\r', '\n') < 0;
     }
 
     private static bool IsIntegerType(object? k)
@@ -135,9 +176,9 @@ public class ValueCriteria(object? value) : BaseCriteria
     {
         var serverType = query.Dialect.ServerType;
 
-        // Oracle's requested large-list behavior is based on the 1000-item IN
-        // list boundary, independently of its bind-variable budget.
-        if (serverType == nameof(ServerType.Oracle) && listCount > 1000)
+        // Oracle lists over the 1000 item limit, which BinaryCriteria writes in parts,
+        // are inlined independently of the bind-variable budget.
+        if (serverType == nameof(ServerType.Oracle) && listCount > MaxOracleListLength)
             return true;
 
         // Reserve the same fixed headroom for query parts that may render later.

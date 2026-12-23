@@ -42,4 +42,11 @@ public class TransactionSettingsTests
         Assert.True(attr.DeferStart);
         Assert.True(attr.HasDeferStart);
     }
+
+    [Fact]
+    public void TransactionSettingsAttribute_HasIsolationLevel_Only_When_It_Is_Specified()
+    {
+        Assert.False(new TransactionSettingsAttribute { DeferStart = true }.HasIsolationLevel);
+        Assert.True(new TransactionSettingsAttribute(IsolationLevel.Unspecified).HasIsolationLevel);
+    }
 }

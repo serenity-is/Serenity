@@ -60,8 +60,11 @@ internal static class SqlRegionScanner
     /// <param name="expression">The SQL expression.</param>
     /// <param name="index">The index. On success, advanced to the closing bracket or end of input.</param>
     /// <param name="identifier">The unquoted identifier, or null for an unclosed identifier.</param>
+    /// <param name="inIndexer">Whether it is inside the brackets of an array, where the second one of <c>]]</c>
+    /// closes the array.</param>
     /// <returns><c>true</c> if a bracket-quoted identifier started at index.</returns>
-    internal static bool TryReadBracketedIdentifier(string expression, ref int index, out string? identifier)
+    internal static bool TryReadBracketedIdentifier(string expression, ref int index, out string? identifier,
+        bool inIndexer = false)
     {
         identifier = null;
         if (expression[index] != '[')
@@ -79,7 +82,7 @@ internal static class SqlRegionScanner
                 continue;
             }
 
-            if (i + 1 < expression.Length && expression[i + 1] == ']')
+            if (!inIndexer && i + 1 < expression.Length && expression[i + 1] == ']')
             {
                 unescaped ??= new StringBuilder();
                 unescaped.Append(expression, start, i - start).Append(']');
@@ -95,5 +98,37 @@ internal static class SqlRegionScanner
 
         index = expression.Length - 1;
         return true;
+    }
+
+    /// <summary>
+    /// Returns whether the bracket at the index is the one of an array, e.g. <c>ARRAY[T0.A, T0.B]</c> or
+    /// <c>T0.Tags[jB.Idx]</c>, instead of a quoted identifier: it is after a letter, a digit or an underscore,
+    /// and not the start of an alias, e.g. <c>AND[jCity].[Name]</c>, or after a closing bracket and has a
+    /// number or another expression in it, e.g. <c>T0.[Tags][1]</c> or <c>T0.[Tags][jB.Idx]</c>.
+    /// </summary>
+    /// <param name="expression">The SQL expression.</param>
+    /// <param name="index">The index of the opening bracket.</param>
+    internal static bool IsIndexer(string expression, int index)
+    {
+        if (index == 0)
+            return false;
+
+        var end = index;
+        var previous = expression[index - 1];
+        if (previous is ']' or ')')
+            return !TryReadBracketedIdentifier(expression, ref end, out var content) ||
+                content is null ||
+                content.Contains('.') ||
+                content.Contains('[') ||
+                content.All(char.IsAsciiDigit);
+
+        if (!char.IsLetterOrDigit(previous) && previous != '_')
+            return false;
+
+        return !TryReadBracketedIdentifier(expression, ref end, out var identifier) ||
+            identifier is null ||
+            identifier.Contains('[') ||
+            end + 1 >= expression.Length ||
+            expression[end + 1] != '.';
     }
 }

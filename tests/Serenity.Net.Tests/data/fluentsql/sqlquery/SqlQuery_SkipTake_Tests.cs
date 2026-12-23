@@ -202,7 +202,7 @@ public class SqlQuery_SkipTake_Tests
 
         Assert.Equal(
             Normalize.Sql(
-                "SELECT * FROM ( SELECT c, ROWNUM AS x__rownum__ FROM [t]) WHERE x__rownum__ > 0 AND ROWNUM <= 10"),
+                "SELECT * FROM ( SELECT c FROM [t]) WHERE ROWNUM <= 10"),
             Normalize.Sql(
                 query.ToString()));
     }
@@ -220,5 +220,54 @@ public class SqlQuery_SkipTake_Tests
                 "SELECT c FROM [t]"),
             Normalize.Sql(
                 query.ToString()));
+    }
+
+    private static SqlQuery DistinctQuery(ISqlDialect dialect) => new SqlQuery()
+        .Dialect(dialect)
+        .Distinct(true)
+        .Select("c")
+        .From("t")
+        .OrderBy("c");
+
+    [Fact]
+    public void Distinct_Rows_Are_Numbered_Outside_For_SqlServer2005()
+    {
+        Assert.Equal(Normalize.Sql("SELECT * FROM ( SELECT x__distinct__.*, ROW_NUMBER() OVER (ORDER BY (SELECT 0)) AS x__num__ " +
+                "FROM ( SELECT DISTINCT TOP 30 c FROM [t] ORDER BY c) x__distinct__) x__results__ WHERE x__num__ > 10 ORDER BY x__num__"),
+            Normalize.Sql(DistinctQuery(SqlServer2005Dialect.Instance).Skip(10).Take(20).ToString()));
+    }
+
+    [Fact]
+    public void Distinct_Rows_Are_Numbered_Outside_For_Oracle()
+    {
+        Assert.Equal(Normalize.Sql("SELECT * FROM ( SELECT x__distinct__.*, ROWNUM AS x__rownum__ " +
+                "FROM ( SELECT DISTINCT c FROM [t] ORDER BY c) x__distinct__) WHERE x__rownum__ > 10 AND ROWNUM <= 20"),
+            Normalize.Sql(DistinctQuery(OracleDialect.Instance).Skip(10).Take(20).ToString()));
+    }
+
+    [Fact]
+    public void Distinct_Is_After_First_And_Skip_For_Firebird()
+    {
+        Assert.Equal(Normalize.Sql("SELECT FIRST 20 SKIP 10 DISTINCT c FROM t ORDER BY c").Replace("[t]", "t"),
+            Normalize.Sql(DistinctQuery(FirebirdDialect.Instance).Skip(10).Take(20).ToString()).Replace("[t]", "t"));
+    }
+
+    [Fact]
+    public void Oracle_Uses_Offset_When_The_Version_Has_It()
+    {
+        var query = DistinctQuery(((ISqlDialect)OracleDialect.Instance).WithServerVersion(new Version(19, 0))).Skip(10).Take(20);
+
+        Assert.Equal(Normalize.Sql("SELECT DISTINCT c FROM [t] ORDER BY c OFFSET 10 ROWS FETCH NEXT 20 ROWS ONLY"),
+            Normalize.Sql(query.ToString()));
+        Assert.False(OracleDialect.Instance.CanUseOffsetFetch);
+    }
+
+    [Fact]
+    public void Skip_Without_Take_Orders_By_The_Row_Number_For_SqlServer2005()
+    {
+        var query = new SqlQuery().Dialect(SqlServer2005Dialect.Instance).Select("c").From("t").OrderBy("x").Skip(10);
+
+        Assert.Equal(Normalize.Sql("SELECT * FROM ( SELECT c, ROW_NUMBER() OVER (ORDER BY x) AS x__num__ FROM [t]) " +
+            "x__results__ WHERE x__num__ > 10 ORDER BY x__num__"), Normalize.Sql(query.ToString()));
     }
 }

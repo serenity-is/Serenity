@@ -32,7 +32,7 @@ public static class DataReaderExtensions
         if (reader.IsDBNull(index))
             return null;
 
-        return Convert.ToDateTime(reader.GetValue(index));
+        return Convert.ToDateTime(reader.GetValue(index), CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -60,7 +60,7 @@ public static class DataReaderExtensions
         if (reader.IsDBNull(index))
             return null;
 
-        return Convert.ToDecimal(reader.GetValue(index));
+        return Convert.ToDecimal(reader.GetValue(index), CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -88,7 +88,7 @@ public static class DataReaderExtensions
         if (reader.IsDBNull(index))
             return null;
 
-        return Convert.ToDouble(reader.GetValue(index));
+        return Convert.ToDouble(reader.GetValue(index), CultureInfo.InvariantCulture);
     }
 
     /// <summary>

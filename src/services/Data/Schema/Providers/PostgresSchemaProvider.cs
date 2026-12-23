@@ -79,10 +79,15 @@ public class PostgresSchemaProvider : ISchemaProvider
                 JOIN LATERAL unnest(o.confkey) WITH ORDINALITY AS pk_col(attnum, ord) ON pk_col.ord = fk_col.ord
                 JOIN pg_attribute pa ON pa.attrelid = f.oid AND pa.attnum = pk_col.attnum AND pa.attisdropped = false
             WHERE
-                o.contype = 'f' AND m.relkind = 'r'
+                o.contype = 'f' AND m.relkind IN ('r', 'p')
                 AND (@sma IS NULL OR (SELECT nspname FROM pg_namespace WHERE oid = m.relnamespace) = @sma)
                 AND m.relname = @tbl
-            ORDER BY fk_col.ord
+                -- a key to a partitioned table also has one for each of its partitions
+                AND NOT EXISTS (
+                    SELECT 1 FROM pg_constraint p
+                    JOIN pg_inherits i ON i.inhparent = p.confrelid AND i.inhrelid = o.confrelid
+                    WHERE p.contype = 'f' AND p.conrelid = o.conrelid AND p.conkey = o.conkey)
+            ORDER BY o.conname, fk_col.ord
             """, new
         {
             sma = schema,

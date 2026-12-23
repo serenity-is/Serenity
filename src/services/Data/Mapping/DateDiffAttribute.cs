@@ -58,8 +58,8 @@ public class DateDiffAttribute(DateParts part, object start, object end) : BaseE
             case nameof(ServerType.Postgres):
                 {
                     var unit = Part.GetName().ToLowerInvariant();
-                    return $"ROUND(EXTRACT(EPOCH FROM (DATE_TRUNC('{unit}', {end}::timestamp) - " +
-                        $"DATE_TRUNC('{unit}', {start}::timestamp))) / {SecondsOf(Part)})";
+                    return $"ROUND(EXTRACT(EPOCH FROM (DATE_TRUNC('{unit}', CAST({end} AS timestamp)) - " +
+                        $"DATE_TRUNC('{unit}', CAST({start} AS timestamp)))) / {SecondsOf(Part)})";
                 }
 
             case nameof(ServerType.Oracle):
