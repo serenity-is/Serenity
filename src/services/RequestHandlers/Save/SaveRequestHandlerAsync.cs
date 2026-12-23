@@ -128,11 +128,8 @@ public class SaveRequestHandlerAsync<TRow, TSaveRequest, TSaveResponse> :
         }
         catch (Exception exception)
         {
-            foreach (var behavior in behaviors.Value)
-            {
-                if (((behavior as IWrappedBehavior)?.WrappedBehavior ?? behavior) is ISaveExceptionBehavior exceptionBehavior)
-                    exceptionBehavior.OnException(this, exception);
-            }
+            foreach (var exceptionBehavior in behaviors.Value.OfExceptionType<ISaveExceptionBehavior>())
+                exceptionBehavior.OnException(this, exception);
 
             throw;
         }
@@ -181,6 +178,8 @@ public class SaveRequestHandlerAsync<TRow, TSaveRequest, TSaveResponse> :
 
                 InvalidateCacheOnCommit();
             }
+            else
+                ValidateConcurrencyVersion();
 
             Response.EntityId = idField.AsObject(Row) ?? idField.AsObject(Old!);
         }
@@ -224,12 +223,19 @@ public class SaveRequestHandlerAsync<TRow, TSaveRequest, TSaveResponse> :
             var value = displayOrderRow.DisplayOrderField.AsObject(Row);
             if (value == null || Convert.ToInt32(value) <= 0)
             {
+                displayOrderFix = false;
                 var filter = GetDisplayOrderFilter();
                 displayOrderRow.DisplayOrderField.AsObject(Row,
                     await DisplayOrderHelper.GetNextValueAsync(Connection!, displayOrderRow, filter, cancellationToken).ConfigureAwait(false));
             }
             else
                 displayOrderFix = true;
+        }
+        else if (!afterSave)
+        {
+            if (NeedsNextDisplayOrder(displayOrderRow))
+                displayOrderRow.DisplayOrderField.AsObject(Row,
+                    await DisplayOrderHelper.GetNextValueAsync(Connection!, displayOrderRow, GetDisplayOrderFilter(), cancellationToken).ConfigureAwait(false));
         }
         else if (afterSave &&
             ((IsCreate && displayOrderFix) ||
@@ -240,7 +246,15 @@ public class SaveRequestHandlerAsync<TRow, TSaveRequest, TSaveResponse> :
                 row: displayOrderRow,
                 filter: GetDisplayOrderFilter(),
                 recordID: Row.GetIdField().AsObject(Row),
-                newDisplayOrder: displayOrderRow.DisplayOrderField[Row]!.Value,
+                newDisplayOrder: displayOrderRow.DisplayOrderField[Row] ?? int.MaxValue,
+                hasUniqueConstraint: displayOrderRow.DisplayOrderField.Flags.HasFlag(FieldFlags.Unique),
+                cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
+        // close the gap in the group that the record is moved from
+        if (afterSave && IsUpdate && IsDisplayOrderGroupChanged(out var oldFilter))
+        {
+            await DisplayOrderHelper.ReorderValuesAsync(Connection!, displayOrderRow, oldFilter,
                 hasUniqueConstraint: displayOrderRow.DisplayOrderField.Flags.HasFlag(FieldFlags.Unique),
                 cancellationToken: cancellationToken).ConfigureAwait(false);
         }
@@ -292,9 +306,10 @@ public class SaveRequestHandlerAsync<TRow, TSaveRequest, TSaveResponse> :
     /// </summary>
     protected virtual async Task SetInternalFieldsAsync(CancellationToken cancellationToken = default)
     {
+        await HandleDisplayOrderAsync(afterSave: false, cancellationToken).ConfigureAwait(false);
+
         if (IsCreate)
         {
-            await HandleDisplayOrderAsync(afterSave: false, cancellationToken).ConfigureAwait(false);
             SetTrimToEmptyFields();
             SetDefaultValues();
         }

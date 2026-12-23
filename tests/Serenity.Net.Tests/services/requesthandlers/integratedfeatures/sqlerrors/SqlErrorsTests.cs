@@ -80,6 +80,24 @@ public class DefaultSqlErrorExtractorTests
         Assert.Equal(serverType, info.ServerType);
     }
 
+    [Theory]
+    [InlineData("The INSERT statement conflicted with the CHECK constraint \"CK_Order_Amount\". The conflict occurred in database \"Db\", table \"dbo.Orders\", column 'Amount'.")]
+    [InlineData("Die INSERT-Anweisung steht in Konflikt mit der CHECK-Einschränkung \"CK_Order_Amount\". Der Konflikt trat in der Db-Datenbank, Tabelle \"dbo.Orders\", Spalte 'Amount' auf.")]
+    public void Extract_Leaves_SqlServer_Check_Constraints_Unclassified(string message)
+    {
+        Assert.Null(new ServerTypedExtractor(ServerType.SqlServer).Extract(new MockDbException(message, number: 547)));
+    }
+
+    [Fact]
+    public void Extract_Parses_SqlServer_ForeignKey_With_Check_In_Its_Name()
+    {
+        const string message = "The INSERT statement conflicted with the FOREIGN KEY constraint \"FK CHECK\". " +
+            "The conflict occurred in database \"Db\", table \"dbo.Checks\", column 'Id'.";
+
+        Assert.Equal(SqlErrorConstraintType.ForeignKey, new ServerTypedExtractor(ServerType.SqlServer)
+            .Extract(new MockDbException(message, number: 547))?.Type);
+    }
+
     [Fact]
     public void Extract_Parses_SqlServer_PrimaryKey()
     {

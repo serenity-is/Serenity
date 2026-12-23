@@ -143,6 +143,10 @@ public class LinkingSetRelationBehavior(IDefaultHandlerFactory handlerFactory) :
             if (value == null || value as string == "")
                 return;
 
+            if (!handler.AllowFilterField(Target) || !CanReadLinkingRow(handler.Context))
+                throw new ArgumentOutOfRangeException(Target.PublicName,
+                    $"Can't apply equality filter on field '{Target.PublicName}' for {handler.Row.GetType().Name}!");
+
             var values = new List<object>();
 
             if (value is not string && value is IEnumerable enumerable)
@@ -161,13 +165,20 @@ public class LinkingSetRelationBehavior(IDefaultHandlerFactory handlerFactory) :
                 // conflict when more than one linking set is filtered in the same query
                 var ls = new Alias(itemKeyField.Fields.TableName, query.AutoAlias("ls"));
 
+                var criteria = new Criteria(ls[thisKeyField]) == handler.Row.GetIdField() &
+                    new Criteria(ls[itemKeyField]).In(values);
+
+                if (filterField is not null)
+                    criteria &= filterValue is null ? new Criteria(ls[filterField]).IsNull() :
+                        new Criteria(ls[filterField]) == new ValueCriteria(filterValue);
+
+                criteria &= ServiceQueryHelper.GetNotDeletedCriteria(rowFactory(), ls);
+
                 query.Where(Criteria.Exists(
                     query.SubQuery()
                         .From(ls)
                         .Select("1")
-                        .Where(
-                            new Criteria(ls[thisKeyField]) == handler.Row.GetIdField() &
-                            new Criteria(ls[itemKeyField]).In(values))
+                        .Where(criteria)
                         .ToString()));
             }
 
@@ -175,6 +186,20 @@ public class LinkingSetRelationBehavior(IDefaultHandlerFactory handlerFactory) :
                 handler.IgnoreEqualityFilter(Target.PropertyName);
             handler.IgnoreEqualityFilter(Target.Name);
         }
+    }
+
+    /// <summary>
+    /// The records of the linking row are read by its list handler for the values of the field, so the same permission
+    /// is required to filter by them.
+    /// </summary>
+    private bool CanReadLinkingRow(IRequestContext context)
+    {
+        if (context.Permissions.HasPermission(rowType.GetCustomAttribute<ReadPermissionAttribute>(true)?.Permission ??
+            SpecialPermissionKeys.Deny))
+            return true;
+
+        var lookupPermission = rowType.GetCustomAttribute<ServiceLookupPermissionAttribute>()?.Permission;
+        return !string.IsNullOrEmpty(lookupPermission) && context.Permissions.HasPermission(lookupPermission);
     }
 
     /// <inheritdoc/>
@@ -357,21 +382,24 @@ public class LinkingSetRelationBehavior(IDefaultHandlerFactory handlerFactory) :
         return saveHandler.ProcessAsync(uow, saveRequest, SaveRequestType.Create, cancellationToken);
     }
 
-    private void DeleteDetail(IUnitOfWork uow, object detailId)
+    private void DeleteDetail(IUnitOfWork uow, object detailId, bool ignoreDisplayOrder = false)
     {
         ArgumentNullException.ThrowIfNull(detailId);
         var deleteHandler = handlerFactory.CreateHandler<IDeleteRequestProcessor>(rowType);
         var deleteRequest = deleteHandler.CreateRequest();
         deleteRequest.EntityId = detailId;
+        deleteRequest.IgnoreDisplayOrder = ignoreDisplayOrder;
         deleteHandler.Process(uow, deleteRequest);
     }
 
-    private Task<DeleteResponse> DeleteDetailAsync(IUnitOfWork uow, object detailId, CancellationToken cancellationToken = default)
+    private Task<DeleteResponse> DeleteDetailAsync(IUnitOfWork uow, object detailId, bool ignoreDisplayOrder = false,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(detailId);
         var deleteHandler = handlerFactory.CreateHandler<IDeleteRequestProcessorAsync>(rowType);
         var deleteRequest = deleteHandler.CreateRequest();
         deleteRequest.EntityId = detailId;
+        deleteRequest.IgnoreDisplayOrder = ignoreDisplayOrder;
         return deleteHandler.ProcessAsync(uow, deleteRequest, cancellationToken);
     }
 
@@ -425,7 +453,7 @@ public class LinkingSetRelationBehavior(IDefaultHandlerFactory handlerFactory) :
         {
             var rowIdField = rowFactory().GetIdField();
             foreach (IRow entity in oldRows)
-                await DeleteDetailAsync(uow, rowIdField.AsObject(entity)!, cancellationToken).ConfigureAwait(false);
+                await DeleteDetailAsync(uow, rowIdField.AsObject(entity)!, cancellationToken: cancellationToken).ConfigureAwait(false);
 
             return;
         }
@@ -433,7 +461,7 @@ public class LinkingSetRelationBehavior(IDefaultHandlerFactory handlerFactory) :
         var changes = ComputeDetailChanges(oldRows, newKeys);
 
         foreach (var row in changes.RowsToDelete)
-            await DeleteDetailAsync(uow, row.GetIdField().AsObject(row)!, cancellationToken).ConfigureAwait(false);
+            await DeleteDetailAsync(uow, row.GetIdField().AsObject(row)!, cancellationToken: cancellationToken).ConfigureAwait(false);
 
         foreach (object itemKey in changes.KeysToInsert)
             await InsertDetailAsync(uow, masterId, itemKey, cancellationToken).ConfigureAwait(false);
@@ -446,9 +474,13 @@ public class LinkingSetRelationBehavior(IDefaultHandlerFactory handlerFactory) :
 
         if (attr.PreserveOrder)
         {
-            if (!newItemKeys.Take(oldRows.Count).SequenceEqual(
-                    oldRows.Select(x => itemKeyField.AsObject(x))) &&
-                newItemKeys.Any(x => !oldByItemKey.ContainsKey(x.ToString()!)))
+            // the order is the one the records are inserted in, so they are all inserted again
+            // unless removing the old ones and adding the new ones to the end gives the new order
+            var newKeys = newItemKeys.Select(x => x.ToString()!).ToList();
+            var remaining = oldRows.Select(x => itemKeyField.AsObject(x)?.ToString())
+                .Where(x => x != null && newKeys.Contains(x)).ToList();
+
+            if (!remaining.Concat(newKeys.Where(x => !oldByItemKey.ContainsKey(x))).SequenceEqual(newKeys))
             {
                 rowsToDelete.AddRange(oldRows);
                 oldByItemKey = [];
@@ -514,9 +546,8 @@ public class LinkingSetRelationBehavior(IDefaultHandlerFactory handlerFactory) :
 
         if (handler.IsCreate)
         {
-            foreach (object itemKey in newList)
-                if (itemKey != null)
-                    InsertDetail(handler.UnitOfWork, masterId!, itemKey);
+            foreach (object itemKey in newList.Cast<object>().Where(x => x != null).Distinct())
+                InsertDetail(handler.UnitOfWork, masterId!, itemKey);
 
             return;
         }
@@ -538,9 +569,8 @@ public class LinkingSetRelationBehavior(IDefaultHandlerFactory handlerFactory) :
 
         if (handler.IsCreate)
         {
-            foreach (object itemKey in newList)
-                if (itemKey != null)
-                    await InsertDetailAsync(handler.UnitOfWork, masterId!, itemKey, cancellationToken).ConfigureAwait(false);
+            foreach (object itemKey in newList.Cast<object>().Where(x => x != null).Distinct())
+                await InsertDetailAsync(handler.UnitOfWork, masterId!, itemKey, cancellationToken).ConfigureAwait(false);
 
             return;
         }
@@ -612,8 +642,10 @@ public class LinkingSetRelationBehavior(IDefaultHandlerFactory handlerFactory) :
         var masterId = idField.AsObject(handler.Row);
 
         var deleteList = GetDeleteList(masterId!, handler.Connection);
+        // the whole group is deleted, so there is no need to order the rest of it after each one
+        var ignoreDisplayOrder = rowFactory() is IParentIdRow parentIdRow && ReferenceEquals(parentIdRow.ParentIdField, thisKeyField);
         foreach (var id in deleteList)
-            DeleteDetail(handler.UnitOfWork, id);
+            DeleteDetail(handler.UnitOfWork, id, ignoreDisplayOrder);
     }
 
     /// <inheritdoc/>
@@ -630,8 +662,10 @@ public class LinkingSetRelationBehavior(IDefaultHandlerFactory handlerFactory) :
         var masterId = idField.AsObject(handler.Row);
 
         var deleteList = await GetDeleteListAsync(masterId!, handler.Connection, cancellationToken).ConfigureAwait(false);
+        // the whole group is deleted, so there is no need to order the rest of it after each one
+        var ignoreDisplayOrder = rowFactory() is IParentIdRow parentIdRow && ReferenceEquals(parentIdRow.ParentIdField, thisKeyField);
         foreach (var id in deleteList)
-            await DeleteDetailAsync(handler.UnitOfWork, id, cancellationToken).ConfigureAwait(false);
+            await DeleteDetailAsync(handler.UnitOfWork, id, ignoreDisplayOrder, cancellationToken).ConfigureAwait(false);
     }
 
     private List<object> GetDeleteList(object masterId, IDbConnection connection)

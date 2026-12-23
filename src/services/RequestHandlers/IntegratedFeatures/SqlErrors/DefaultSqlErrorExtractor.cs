@@ -251,7 +251,8 @@ public partial class DefaultSqlErrorExtractor : ISqlErrorExtractor
                     {
                         case 2627: return SqlErrorConstraintType.PrimaryKey;
                         case 2601: return SqlErrorConstraintType.Unique;
-                        case 547: return SqlErrorConstraintType.ForeignKey;
+                        // the number is the same for CHECK constraints, which are left unclassified like in others
+                        case 547: return IsSqlServerCheckConstraint(message) ? null : SqlErrorConstraintType.ForeignKey;
                         case 515: return SqlErrorConstraintType.NotNull;
                     }
                     break;
@@ -305,6 +306,24 @@ public partial class DefaultSqlErrorExtractor : ISqlErrorExtractor
 
         return ClassifyFromMessage(message);
     }
+
+    /// <summary>
+    /// Returns true if the message of a SQL Server constraint conflict (547) is about a CHECK constraint.
+    /// The SQL keywords are not translated in the messages of other languages.
+    /// </summary>
+    /// <param name="message">Exception message.</param>
+    private static bool IsSqlServerCheckConstraint(string message)
+    {
+        return !string.IsNullOrEmpty(message) &&
+            SqlServerCheckKeywordRegex().IsMatch(message) &&
+            !SqlServerReferenceKeywordRegex().IsMatch(message);
+    }
+
+    [GeneratedRegex(@"\bCHECK\b", RegexOptions.CultureInvariant)]
+    private static partial Regex SqlServerCheckKeywordRegex();
+
+    [GeneratedRegex(@"\b(FOREIGN KEY|REFERENCES?)\b", RegexOptions.CultureInvariant)]
+    private static partial Regex SqlServerReferenceKeywordRegex();
 
     /// <summary>
     /// Tries to classify the constraint violation type from the exception message.

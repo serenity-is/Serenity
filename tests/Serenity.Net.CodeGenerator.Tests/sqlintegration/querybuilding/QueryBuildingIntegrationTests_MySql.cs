@@ -8,4 +8,6 @@ public class QueryBuildingIntegrationTests_MySql : QueryBuildingIntegrationTests
     protected override IEnumerable<ISqlDialect> Dialects => [MySqlDialect.Instance];
 
     protected override int LongListLength => 65100;
+
+    protected override IEnumerable<string> BooleanTypes => ["TINYINT(1)", "BIT(1)"];
 }

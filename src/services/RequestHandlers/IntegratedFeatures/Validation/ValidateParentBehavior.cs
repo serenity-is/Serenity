@@ -69,12 +69,12 @@ public class ValidateParentBehavior(IRowTypeRegistry rowTypeRegistry, ITextLocal
             return false;
 
         if (Activator.CreateInstance(foreignRowType) is not IIdRow foreignRow ||
-            foreignRow is not IIsActiveRow iar)
+            (foreignRow is not IIsActiveRow && !ServiceQueryHelper.UseSoftDelete(foreignRow)))
             return false;
 
         tableName = foreignRow.Table;
         criteria = foreignRow.GetIdField() == new ValueCriteria(parentId) &
-            iar.IsActiveField < 0;
+            (foreignRow is IIsActiveRow iar ? iar.IsActiveField < 0 : !ServiceQueryHelper.GetNotDeletedCriteria(foreignRow)!);
 
         return true;
     }

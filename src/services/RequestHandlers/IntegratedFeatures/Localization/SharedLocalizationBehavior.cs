@@ -48,7 +48,7 @@ public class SharedLocalizationBehavior(IOptions<UserEntityOptions>? userEntityO
         if (!WantsLocalizations(handler) || GetId(handler.Row) is not { } id)
             return;
 
-        handler.Response.Localizations = ToLocalizations(handler.Row, id, DataTranslationStore.Load(handler.Connection, info, id));
+        handler.Response.Localizations = ToLocalizations(handler, id, DataTranslationStore.Load(handler.Connection, info, id));
     }
 
     /// <inheritdoc/>
@@ -57,21 +57,22 @@ public class SharedLocalizationBehavior(IOptions<UserEntityOptions>? userEntityO
         if (!WantsLocalizations(handler) || GetId(handler.Row) is not { } id)
             return;
 
-        handler.Response.Localizations = ToLocalizations(handler.Row, id,
+        handler.Response.Localizations = ToLocalizations(handler, id,
             await DataTranslationStore.LoadAsync(handler.Connection, info, id, cancellationToken).ConfigureAwait(false));
     }
 
-    private IDictionary ToLocalizations(IRow row, object id, List<DataTranslation> translations)
+    private IDictionary ToLocalizations(IRetrieveRequestHandler handler, object id, List<DataTranslation> translations)
     {
         var dictionary = dictionaryFactory();
         foreach (var translation in translations)
         {
-            if (info.FindField(translation.FieldName) is not { } field)
+            if (info.FindField(translation.FieldName) is not { } field ||
+                !handler.AllowSelectField(field))
                 continue;
 
             if (dictionary[translation.LanguageId] is not IRow localized)
             {
-                localized = row.CreateNew();
+                localized = handler.Row.CreateNew();
                 localized.TrackAssignments = true;
                 info.IdField.AsObject(localized, id);
                 dictionary[translation.LanguageId] = localized;
@@ -187,10 +188,12 @@ public class SharedLocalizationBehavior(IOptions<UserEntityOptions>? userEntityO
                 continue;
             }
 
-            // a field that can't be edited may be sent back as it is, e.g. by a dialog that sends all the fields
+            // a field that can't be edited may be sent back as it is, e.g. by a dialog that sends all the fields,
+            // but only if the user can see it
             var old = existing?.FirstOrDefault(x => string.Equals(x.FieldName, item.FieldName, StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(x.LanguageId, item.LanguageId, StringComparison.OrdinalIgnoreCase))?.Value;
-            if (!string.Equals(old.TrimToNull(), item.Value.TrimToNull(), StringComparison.Ordinal))
+            if (!handler.CanRead(item.Field) ||
+                !string.Equals(old.TrimToNull(), item.Value.TrimToNull(), StringComparison.Ordinal))
                 throw DataValidation.ReadOnlyError(item.Field, handler.Context.Localizer);
         }
 

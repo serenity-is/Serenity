@@ -31,6 +31,25 @@ public abstract class DeleteRequestHandlerBase<TRow, TDeleteRequest, TDeleteResp
     }
 
     /// <summary>
+    /// Gets the value for a field that stores the user who deleted the record, or null if the ID of the user
+    /// can't be converted to the type of the field.
+    /// </summary>
+    /// <param name="field">The user ID field</param>
+    private protected object? GetAuditUserId(Field field)
+    {
+        try
+        {
+            var row = Row.CreateNew();
+            field.AsInvariant(row, User?.GetAuditIdentifier());
+            return field.AsSqlValue(row);
+        }
+        catch (Exception ex) when (ex is FormatException or InvalidCastException or OverflowException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Gets the display order filter for current group, if the entity 
     /// implements <see cref="IDisplayOrderRow"/> interface
     /// </summary>

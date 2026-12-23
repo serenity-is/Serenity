@@ -8,4 +8,6 @@ public class QueryBuildingIntegrationTests_SqlServer : QueryBuildingIntegrationT
     protected override IEnumerable<ISqlDialect> Dialects => [SqlServer2005Dialect.Instance, SqlServer2008Dialect.Instance, SqlServer2012Dialect.Instance];
 
     protected override int LongListLength => 3000;
+
+    protected override IEnumerable<string> BooleanTypes => ["BIT"];
 }

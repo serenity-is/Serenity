@@ -41,6 +41,47 @@ public class ValidateParentBehaviorTests
         }
     }
 
+    [TableName("Parents")]
+    [ReadPermission(SpecialPermissionKeys.Public)]
+    private class FlaggedParentRow : Row<FlaggedParentRow.RowFields>, IIdRow, IIsDeletedRow
+    {
+        [Identity]
+        public int? Id { get => fields.Id[this]; set => fields.Id[this] = value; }
+
+        public bool? IsDeleted { get => fields.IsDeleted[this]; set => fields.IsDeleted[this] = value; }
+
+        public BooleanField IsDeletedField => fields.IsDeleted;
+
+        public class RowFields : RowFieldsBase
+        {
+            public Int32Field Id = null!;
+            public BooleanField IsDeleted = null!;
+        }
+    }
+
+    [TableName("Parents")]
+    [ReadPermission(SpecialPermissionKeys.Public)]
+    private class DatedParentRow : Row<DatedParentRow.RowFields>, IIdRow, IDeleteLogRow
+    {
+        [Identity]
+        public int? Id { get => fields.Id[this]; set => fields.Id[this] = value; }
+
+        public DateTime? DeleteDate { get => fields.DeleteDate[this]; set => fields.DeleteDate[this] = value; }
+
+        public int? DeleteUserId { get => fields.DeleteUserId[this]; set => fields.DeleteUserId[this] = value; }
+
+        public DateTimeField DeleteDateField => fields.DeleteDate;
+
+        public Field DeleteUserIdField => fields.DeleteUserId;
+
+        public class RowFields : RowFieldsBase
+        {
+            public Int32Field Id = null!;
+            public DateTimeField DeleteDate = null!;
+            public Int32Field DeleteUserId = null!;
+        }
+    }
+
     private sealed class FakeRowTypeRegistry(params Type[] rowTypes) : IRowTypeRegistry
     {
         public IEnumerable<Type> AllRowTypes => rowTypes;
@@ -132,6 +173,23 @@ public class ValidateParentBehaviorTests
 
         await Assert.ThrowsAsync<ValidationError>(
             () => behavior.OnValidateRequestAsync(handler, CancellationToken.None));
+    }
+
+    [Theory]
+    [InlineData(typeof(ParentRow), "T0.[IsActive] < @p2")]
+    [InlineData(typeof(FlaggedParentRow), "NOT ((T0.[IsDeleted] IS NULL OR (T0.[IsDeleted] = @p2)))")]
+    [InlineData(typeof(DatedParentRow), "NOT (T0.[DeleteDate] IS NULL)")]
+    public void OnValidateRequest_Looks_For_A_Deleted_Parent(Type parentType, string condition)
+    {
+        var behavior = new ValidateParentBehavior(new FakeRowTypeRegistry(parentType), NullTextLocalizer.Instance);
+        using var connection = new MockDbConnection()
+            .InterceptExecuteReader(args => new MockDbDataReader());
+        var handler = CreateHandler(connection, true, new ChildRow { ParentId = 1 });
+
+        behavior.OnValidateRequest(handler);
+
+        var sql = Normalize.Sql(Assert.Single(connection.ExecuteReaderCalls).CommandText);
+        Assert.True(sql.Contains(condition, StringComparison.Ordinal), sql);
     }
 
     [Fact]

@@ -8,4 +8,6 @@ public class QueryBuildingIntegrationTests_Postgres : QueryBuildingIntegrationTe
     protected override IEnumerable<ISqlDialect> Dialects => [PostgresDialect.Instance];
 
     protected override int LongListLength => 65100;
+
+    protected override IEnumerable<string> BooleanTypes => ["BOOLEAN", "SMALLINT"];
 }

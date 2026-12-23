@@ -61,4 +61,24 @@ public class UniqueFieldSaveBehavior(ITextLocalizer localizer) : BaseUniqueConst
             attr != null && attr.IgnoreDeleted ? ServiceQueryHelper.GetNotDeletedCriteria(handler.Row) : Criteria.Empty,
             cancellationToken).ConfigureAwait(false);
     }
+
+    /// <inheritdoc/>
+    public virtual void OnBeforeUndelete(IUndeleteRequestHandler handler)
+    {
+        if (ShouldValidateUndelete(handler))
+            ValidateUndeleteUniqueConstraint(handler, [Target!], localizer, attr!.ErrorMessage);
+    }
+
+    /// <inheritdoc/>
+    public virtual async Task OnBeforeUndeleteAsync(IUndeleteRequestHandler handler, CancellationToken cancellationToken = default)
+    {
+        if (ShouldValidateUndelete(handler))
+            await ValidateUndeleteUniqueConstraintAsync(handler, [Target!], localizer, attr!.ErrorMessage, cancellationToken).ConfigureAwait(false);
+    }
+
+    private bool ShouldValidateUndelete(IUndeleteRequestHandler handler)
+    {
+        return attr?.IgnoreDeleted == true &&
+            !(attr.IgnoreNulls && Target!.IsNull(handler.Row));
+    }
 }

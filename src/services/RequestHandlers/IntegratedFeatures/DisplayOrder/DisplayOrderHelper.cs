@@ -162,7 +162,8 @@ public static class DisplayOrderHelper
                 OrderRecord r = new()
                 {
                     recordID = reader.GetValue(0),
-                    oldOrder = Convert.ToInt32(reader.GetValue(1))
+                    oldOrder = reader.IsDBNull(1) ? 0 : Convert.ToInt32(reader.GetValue(1)),
+                    noOrder = reader.IsDBNull(1)
                 };
                 r.newOrder = r.oldOrder;
                 orderRecords.Add(r);
@@ -173,6 +174,7 @@ public static class DisplayOrderHelper
             }
         }
 
+        orderRecords = MoveNoOrderToEnd(orderRecords);
         _ = ComputeNewOrders(orderRecords, changing, newDisplayOrder, preserveGaps);
 
         return UpdateOrders(connection, orderRecords, tableName, keyField, orderField, hasUniqueConstraint);
@@ -340,7 +342,8 @@ public static class DisplayOrderHelper
                 OrderRecord r = new()
                 {
                     recordID = reader.GetValue(0),
-                    oldOrder = Convert.ToInt32(reader.GetValue(1))
+                    oldOrder = reader.IsDBNull(1) ? 0 : Convert.ToInt32(reader.GetValue(1)),
+                    noOrder = reader.IsDBNull(1)
                 };
                 r.newOrder = r.oldOrder;
                 orderRecords.Add(r);
@@ -351,10 +354,20 @@ public static class DisplayOrderHelper
             }
         }
 
+        orderRecords = MoveNoOrderToEnd(orderRecords);
         _ = ComputeNewOrders(orderRecords, changing, newDisplayOrder, preserveGaps);
 
         return await UpdateOrdersAsync(connection, orderRecords, tableName, keyField, orderField,
             hasUniqueConstraint, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The place of null values in a sorted query depends on the server, so records without a display order are
+    /// moved to the end here.
+    /// </summary>
+    private static List<OrderRecord> MoveNoOrderToEnd(List<OrderRecord> orderRecords)
+    {
+        return orderRecords.Exists(x => x.noOrder) ? [.. orderRecords.OrderBy(x => x.noOrder)] : orderRecords;
     }
 
     private static int ComputeNewOrders(List<OrderRecord> orderRecords, OrderRecord? changing, int newDisplayOrder,
@@ -388,7 +401,7 @@ public static class DisplayOrderHelper
         // caller opts in (preserveGaps) and the current display order values are all distinct, only
         // the records between the old and new positions are shifted and the existing values
         // (including any gaps) are reused, so fewer rows have to be updated.
-        bool minimal = preserveGaps;
+        bool minimal = preserveGaps && !orderRecords.Exists(x => x.noOrder);
         if (minimal)
         {
             for (int i = 1; i < order; i++)
@@ -562,7 +575,10 @@ public static class DisplayOrderHelper
         {
             var byCurrentOrder = new Dictionary<long, OrderRecord>();
             foreach (var rec in orderRecords)
-                byCurrentOrder[rec.oldOrder] = rec;
+            {
+                if (!rec.noOrder)
+                    byCurrentOrder[rec.oldOrder] = rec;
+            }
 
             var list = new List<OrderRecord>();
             list.AddRange(orderRecords);
@@ -570,9 +586,10 @@ public static class DisplayOrderHelper
 
             foreach (var rec in list)
             {
-                if (rec.oldOrder != rec.newOrder)
+                if (rec.noOrder || rec.oldOrder != rec.newOrder)
                 {
-                    byCurrentOrder.Remove(rec.oldOrder);
+                    if (!rec.noOrder)
+                        byCurrentOrder.Remove(rec.oldOrder);
 
                     if (byCurrentOrder.TryGetValue(rec.newOrder, out OrderRecord? congestion))
                     {
@@ -602,7 +619,7 @@ public static class DisplayOrderHelper
                 OrderRecord rs = orderRecords[start];
 
                 // if this records display order is not changed, skip it
-                if (rs.oldOrder == rs.newOrder)
+                if (!rs.noOrder && rs.oldOrder == rs.newOrder)
                 {
                     start++;
                     continue;
@@ -631,10 +648,14 @@ public static class DisplayOrderHelper
                     if (finish - start >= 100)
                         break;
 
+                    // there is no value to add the difference to
+                    if (rs.noOrder)
+                        break;
+
                     OrderRecord rf = orderRecords[finish + 1];
 
                     // is this records display order value changed same amount
-                    if (rf.oldOrder - rf.newOrder != difference)
+                    if (rf.noOrder || rf.oldOrder - rf.newOrder != difference)
                         break;
 
                     sb.Append(',');
@@ -731,5 +752,10 @@ public static class DisplayOrderHelper
         /// New order
         /// </summary>
         public int newOrder;
+
+        /// <summary>
+        /// True if the record has no display order (null) in the database
+        /// </summary>
+        internal bool noOrder;
     }
 }

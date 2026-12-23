@@ -44,7 +44,7 @@ public class DeleteRequestHandlerAsync<TRow, TDeleteRequest, TDeleteResponse> :
     /// </summary>
     protected virtual async Task OnAfterDeleteAsync(CancellationToken cancellationToken = default)
     {
-        if (Row is IDisplayOrderRow displayOrderRow)
+        if (!Request.IgnoreDisplayOrder && Row is IDisplayOrderRow displayOrderRow)
         {
             var filter = GetDisplayOrderFilter();
             await DisplayOrderHelper.ReorderValuesAsync(Connection, displayOrderRow, filter, -1, 1,
@@ -110,11 +110,8 @@ public class DeleteRequestHandlerAsync<TRow, TDeleteRequest, TDeleteResponse> :
         }
         catch (Exception exception)
         {
-            foreach (var behavior in behaviors.Value)
-            {
-                if (((behavior as IWrappedBehavior)?.WrappedBehavior ?? behavior) is IDeleteExceptionBehavior exceptionBehavior)
-                    exceptionBehavior.OnException(this, exception);
-            }
+            foreach (var exceptionBehavior in behaviors.Value.OfExceptionType<IDeleteExceptionBehavior>())
+                exceptionBehavior.OnException(this, exception);
 
             throw;
         }
@@ -147,6 +144,7 @@ public class DeleteRequestHandlerAsync<TRow, TDeleteRequest, TDeleteResponse> :
             if (isDeletedRow != null || isActiveDeletedRow != null)
             {
                 var update = new SqlUpdate(Row.Table)
+                    .Dialect(Connection.GetDialect())
                     .WhereEqual(idField, id)
                     .Where(ServiceQueryHelper.GetNotDeletedCriteria(Row));
 
@@ -163,7 +161,7 @@ public class DeleteRequestHandlerAsync<TRow, TDeleteRequest, TDeleteResponse> :
                 {
                     update.Set(deleteLogRow.DeleteDateField, DateTimeField.ToDateTimeKind(DateTime.Now,
                                     deleteLogRow.DeleteDateField.DateTimeKind))
-                          .Set(deleteLogRow.DeleteUserIdField, User?.GetAuditIdentifier().TryParseID());
+                          .Set(deleteLogRow.DeleteUserIdField, GetAuditUserId(deleteLogRow.DeleteUserIdField));
                 }
                 else
                 {
@@ -171,7 +169,7 @@ public class DeleteRequestHandlerAsync<TRow, TDeleteRequest, TDeleteResponse> :
                     {
                         update.Set(updateLogRow.UpdateDateField, DateTimeField.ToDateTimeKind(DateTime.Now,
                                         updateLogRow.UpdateDateField.DateTimeKind))
-                                .Set(updateLogRow.UpdateUserIdField, User?.GetAuditIdentifier().TryParseID());
+                                .Set(updateLogRow.UpdateUserIdField, GetAuditUserId(updateLogRow.UpdateUserIdField));
                     }
                 }
 
@@ -186,7 +184,7 @@ public class DeleteRequestHandlerAsync<TRow, TDeleteRequest, TDeleteResponse> :
                 var update = new SqlUpdate(Row.Table)
                     .Set(deleteLogRow!.DeleteDateField, DateTimeField.ToDateTimeKind(DateTime.Now,
                         deleteLogRow.DeleteDateField.DateTimeKind))
-                    .Set(deleteLogRow.DeleteUserIdField, User?.GetAuditIdentifier().TryParseID())
+                    .Set(deleteLogRow.DeleteUserIdField, GetAuditUserId(deleteLogRow.DeleteUserIdField))
                     .WhereEqual(idField, id)
                     .Where(deleteLogRow.DeleteDateField.IsNull());
 

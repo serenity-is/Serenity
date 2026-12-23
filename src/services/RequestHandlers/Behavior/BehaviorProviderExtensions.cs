@@ -57,4 +57,17 @@ public static class BehaviorProviderExtensions
                     typeof(TBase).Name, typeof(TNative).Name, typeof(TSource).Name));
         }
     }
+
+    /// <summary>
+    /// Gets the exception behaviors in the order they should be called. The first one that throws wins, so the built-in
+    /// one, which throws for every constraint violation, is the last.
+    /// </summary>
+    /// <typeparam name="TException">The exception behavior interface</typeparam>
+    /// <param name="behaviors">The behaviors of the handler, which might be wrapped</param>
+    internal static IEnumerable<TException> OfExceptionType<TException>(this IEnumerable<object> behaviors)
+    {
+        return behaviors.Select(x => (x as IWrappedBehavior)?.WrappedBehavior ?? x)
+            .OfType<TException>()
+            .OrderBy(x => x is SqlErrors.HumanizeSqlExceptionBehavior);
+    }
 }

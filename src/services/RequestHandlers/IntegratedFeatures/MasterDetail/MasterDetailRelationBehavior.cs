@@ -304,19 +304,22 @@ public class MasterDetailRelationBehavior(IDefaultHandlerFactory handlerFactory)
         return detail;
     }
 
-    private void DeleteDetail(IUnitOfWork uow, object? detailId)
+    private void DeleteDetail(IUnitOfWork uow, object? detailId, bool ignoreDisplayOrder = false)
     {
         var deleteHandler = handlerFactory.CreateHandler<IDeleteRequestProcessor>(rowType);
         var deleteRequest = deleteHandler.CreateRequest();
         deleteRequest.EntityId = detailId;
+        deleteRequest.IgnoreDisplayOrder = ignoreDisplayOrder;
         deleteHandler.Process(uow, deleteRequest);
     }
 
-    private Task<DeleteResponse> DeleteDetailAsync(IUnitOfWork uow, object detailId, CancellationToken cancellationToken = default)
+    private Task<DeleteResponse> DeleteDetailAsync(IUnitOfWork uow, object detailId, bool ignoreDisplayOrder = false,
+        CancellationToken cancellationToken = default)
     {
         var deleteHandler = handlerFactory.CreateHandler<IDeleteRequestProcessorAsync>(rowType);
         var deleteRequest = deleteHandler.CreateRequest();
         deleteRequest.EntityId = detailId;
+        deleteRequest.IgnoreDisplayOrder = ignoreDisplayOrder;
         return deleteHandler.ProcessAsync(uow, deleteRequest, cancellationToken);
     }
 
@@ -357,7 +360,7 @@ public class MasterDetailRelationBehavior(IDefaultHandlerFactory handlerFactory)
         // deletes run before updates/inserts so a value freed by a removed detail row
         // (e.g. a unique column) is available to the rows that take it.
         foreach (var row in changes.RowsToDelete)
-            await DeleteDetailAsync(uow, row.Id!, cancellationToken).ConfigureAwait(false);
+            await DeleteDetailAsync(uow, row.Id!, cancellationToken: cancellationToken).ConfigureAwait(false);
 
         foreach (var row in changes.RowsToUpdate)
             await SaveDetailAsync(uow, row.Row!, masterId, row.Id!, ignoreConcurrencyVersion, cancellationToken).ConfigureAwait(false);
@@ -595,8 +598,10 @@ public class MasterDetailRelationBehavior(IDefaultHandlerFactory handlerFactory)
             return;
 
         var deleteList = GetDeleteList(handler);
+        // the whole group is deleted, so there is no need to order the rest of it after each one
+        var ignoreDisplayOrder = rowFactory!() is IParentIdRow parentIdRow && ReferenceEquals(parentIdRow.ParentIdField, foreignKeyField);
         foreach (var id in deleteList)
-            DeleteDetail(handler.UnitOfWork, id);
+            DeleteDetail(handler.UnitOfWork, id, ignoreDisplayOrder);
     }
 
     /// <inheritdoc/>
@@ -610,8 +615,10 @@ public class MasterDetailRelationBehavior(IDefaultHandlerFactory handlerFactory)
             return;
 
         var deleteList = await GetDeleteListAsync(handler, cancellationToken).ConfigureAwait(false);
+        // the whole group is deleted, so there is no need to order the rest of it after each one
+        var ignoreDisplayOrder = rowFactory!() is IParentIdRow parentIdRow && ReferenceEquals(parentIdRow.ParentIdField, foreignKeyField);
         foreach (var id in deleteList)
-            await DeleteDetailAsync(handler.UnitOfWork, id, cancellationToken).ConfigureAwait(false);
+            await DeleteDetailAsync(handler.UnitOfWork, id, ignoreDisplayOrder, cancellationToken).ConfigureAwait(false);
     }
 
     private List<object> GetDeleteList(IDeleteRequestHandler handler)

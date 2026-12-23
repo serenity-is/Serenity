@@ -460,7 +460,8 @@ public class UpdatableExtensionBehavior(IDefaultHandlerFactory handlerFactory) :
     {
         foreach (var info in infoList!)
         {
-            if (!info.Attr!.CascadeDelete)
+            if (!info.Attr!.CascadeDelete ||
+                (!info.Attr.ForceCascadeDelete && ServiceQueryHelper.UseSoftDelete(handler.Row)))
                 continue;
 
             var thisKey = info.ThisKeyField!.AsObject(handler.Row);
@@ -483,7 +484,8 @@ public class UpdatableExtensionBehavior(IDefaultHandlerFactory handlerFactory) :
     {
         foreach (var info in infoList!)
         {
-            if (!info.Attr!.CascadeDelete)
+            if (!info.Attr!.CascadeDelete ||
+                (!info.Attr.ForceCascadeDelete && ServiceQueryHelper.UseSoftDelete(handler.Row)))
                 continue;
 
             var thisKey = info.ThisKeyField!.AsObject(handler.Row);

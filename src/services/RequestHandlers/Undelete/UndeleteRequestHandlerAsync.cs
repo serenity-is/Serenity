@@ -48,7 +48,7 @@ public class UndeleteRequestHandlerAsync<TRow, TUndeleteRequest, TUndeleteRespon
         {
             var filter = GetDisplayOrderFilter();
             await DisplayOrderHelper.ReorderValuesAsync(Connection!, displayOrderRow, filter,
-                Row.GetIdField().AsObject(Row), displayOrderRow.DisplayOrderField[Row]!.Value,
+                Row.GetIdField().AsObject(Row), displayOrderRow.DisplayOrderField[Row] ?? int.MaxValue,
                 hasUniqueConstraint: displayOrderRow.DisplayOrderField.Flags.HasFlag(FieldFlags.Unique),
                 cancellationToken: cancellationToken).ConfigureAwait(false);
         }
@@ -111,11 +111,8 @@ public class UndeleteRequestHandlerAsync<TRow, TUndeleteRequest, TUndeleteRespon
         }
         catch (Exception exception)
         {
-            foreach (var behavior in behaviors.Value)
-            {
-                if (((behavior as IWrappedBehavior)?.WrappedBehavior ?? behavior) is IUndeleteExceptionBehavior exceptionBehavior)
-                    exceptionBehavior.OnException(this, exception);
-            }
+            foreach (var exceptionBehavior in behaviors.Value.OfExceptionType<IUndeleteExceptionBehavior>())
+                exceptionBehavior.OnException(this, exception);
 
             throw;
         }
@@ -133,6 +130,7 @@ public class UndeleteRequestHandlerAsync<TRow, TUndeleteRequest, TUndeleteRespon
         var isDeletedRow = Row as IIsDeletedRow;
 
         var update = new SqlUpdate(Row.Table)
+            .Dialect(Connection.GetDialect())
             .WhereEqual(idField, id);
 
         if (isActiveDeletedRow != null)
@@ -143,7 +141,7 @@ public class UndeleteRequestHandlerAsync<TRow, TUndeleteRequest, TUndeleteRespon
         else if (isDeletedRow != null)
         {
             update.Set(isDeletedRow.IsDeletedField, false)
-                .WhereEqual(isDeletedRow.IsDeletedField, 1);
+                .Where(new Criteria(isDeletedRow.IsDeletedField) == new BooleanValueCriteria(true));
         }
 
         if (Row is IDeleteLogRow deleteLogRow)

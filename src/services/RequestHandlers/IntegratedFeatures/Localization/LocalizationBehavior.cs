@@ -238,6 +238,15 @@ public class LocalizationBehavior(IDefaultHandlerFactory handlerFactory) : BaseS
         return permission is null || handler.Context.Permissions.HasPermission(permission);
     }
 
+    private bool HasOtherTexts(IRow row, IRow localRow, IRow? oldLocalRow)
+    {
+        return oldLocalRow is not null && row.GetFields().Any(field =>
+            !ReferenceEquals(field, row.IdField) &&
+            GetLocalizationMatch(field) is { } match &&
+            !localRow.IsAssigned(match) &&
+            IsNonEmptyValue(match.AsObject(oldLocalRow)));
+    }
+
     private static bool IsNonEmptyValue(object? value)
     {
         return value != null && (value is not string str || !string.IsNullOrWhiteSpace(str));
@@ -299,7 +308,8 @@ public class LocalizationBehavior(IDefaultHandlerFactory handlerFactory) : BaseS
         for (var i = 0; i < fields.Count; i++)
         {
             var field = fields[i];
-            if (ReferenceEquals(field, rowIdField))
+            if (ReferenceEquals(field, rowIdField) ||
+                !handler.AllowSelectField(field))
                 continue;
 
             matches[i] = GetLocalizationMatch(field);
@@ -421,7 +431,7 @@ public class LocalizationBehavior(IDefaultHandlerFactory handlerFactory) : BaseS
                 if (!IsFieldEditable(handler, field))
                 {
                     oldLocalRow ??= LoadOldLocalizationRow(handler.UnitOfWork.Connection, masterId, cultureId, oldId);
-                    if (oldLocalRow is not null && Equals(match.AsObject(oldLocalRow), value))
+                    if (oldLocalRow is not null && handler.CanRead(field) && Equals(match.AsObject(oldLocalRow), value))
                     {
                         anyNonEmpty |= IsNonEmptyValue(value);
                         continue;
@@ -434,6 +444,13 @@ public class LocalizationBehavior(IDefaultHandlerFactory handlerFactory) : BaseS
 
                 if (IsNonEmptyValue(value))
                     anyNonEmpty = true;
+            }
+
+            // the texts of other fields, e.g. the ones that are not in the form, should not be deleted
+            if (!anyNonEmpty && oldId != null)
+            {
+                oldLocalRow ??= LoadOldLocalizationRow(handler.UnitOfWork.Connection, masterId, cultureId, oldId);
+                anyNonEmpty = HasOtherTexts(row, localRow, oldLocalRow);
             }
 
             if (anyNonEmpty)
@@ -489,7 +506,7 @@ public class LocalizationBehavior(IDefaultHandlerFactory handlerFactory) : BaseS
                 {
                     oldLocalRow ??= await LoadOldLocalizationRowAsync(handler.UnitOfWork.Connection, masterId, cultureId,
                         oldId, cancellationToken).ConfigureAwait(false);
-                    if (oldLocalRow is not null && Equals(match.AsObject(oldLocalRow), value))
+                    if (oldLocalRow is not null && handler.CanRead(field) && Equals(match.AsObject(oldLocalRow), value))
                     {
                         anyNonEmpty |= IsNonEmptyValue(value);
                         continue;
@@ -502,6 +519,14 @@ public class LocalizationBehavior(IDefaultHandlerFactory handlerFactory) : BaseS
 
                 if (IsNonEmptyValue(value))
                     anyNonEmpty = true;
+            }
+
+            // the texts of other fields, e.g. the ones that are not in the form, should not be deleted
+            if (!anyNonEmpty && oldId != null)
+            {
+                oldLocalRow ??= await LoadOldLocalizationRowAsync(handler.UnitOfWork.Connection, masterId, cultureId,
+                    oldId, cancellationToken).ConfigureAwait(false);
+                anyNonEmpty = HasOtherTexts(row, localRow, oldLocalRow);
             }
 
             if (anyNonEmpty)

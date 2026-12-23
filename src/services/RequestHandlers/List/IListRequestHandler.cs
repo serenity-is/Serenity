@@ -44,6 +44,13 @@ public interface IListRequestHandler : IRequestHandler
     bool AllowSelectField(Field field);
 
     /// <summary>
+    /// Returns true if the field is allowed to be used in a filter, based on its flags, permissions and SelectLevel.Never.
+    /// </summary>
+    /// <param name="field">Field</param>
+    /// <returns>True if the field can be used in a filter</returns>
+    bool AllowFilterField(Field field) => AllowSelectField(field);
+
+    /// <summary>
     /// Returns true if field should be selected based on ColumnSelection flags.
     /// </summary>
     /// <param name="field">Field</param>

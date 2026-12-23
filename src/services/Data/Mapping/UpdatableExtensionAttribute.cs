@@ -82,7 +82,14 @@ public sealed class UpdatableExtensionAttribute : Attribute
     public object? PresenceValue { get; set; }
 
     /// <summary>
-    /// Delete extension record if this record is deleted.
+    /// Delete extension record if this record is deleted. If this record uses soft delete, the extension
+    /// record is kept unless <see cref="ForceCascadeDelete"/> is also true, as this record might be undeleted.
     /// </summary>
     public bool CascadeDelete { get; set; }
+
+    /// <summary>
+    /// Forces deletion of the extension record even if this record uses soft delete.
+    /// Only used when <see cref="CascadeDelete"/> is true.
+    /// </summary>
+    public bool ForceCascadeDelete { get; set; }
 }

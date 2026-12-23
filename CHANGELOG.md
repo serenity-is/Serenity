@@ -17,6 +17,7 @@
 
 ### Bugfixes
 - Fix security: the SQL of list queries on PostgreSQL, MySQL, Oracle, Firebird and SQLite. Please update soon if you use one of them. SQL Server is not affected (Serenity.Net.Services).
+- Fix security: the list, retrieve and save handlers check the permissions of fields and records more strictly in a few cases. Please update soon (Serenity.Net.Services).
 - Fix security: datasets apply the patterns of sensitive tables with a `?` like the rest of the dashboards does (Pro.Dashboards).
 - Fix security: a publish leaves out `appsettings.machine.json` and the `App_Data` folder of your computer. Please add the line to the project file of your existing projects, and check that the file is not on your servers (Serene, StartSharp).
 - Fix security: the email client services only accept POST requests and check the mailbox permission, and the cookie of your mailbox login is hidden from scripts and only sent over HTTPS when you use HTTPS. Please update if you use the email client (Pro.EmailClient).
@@ -90,6 +91,23 @@
 - Fix `ForEach` returning zero as the count when the query has another dialect than the connection, e.g. the default one on PostgreSQL (Serenity.Net.Services).
 - `ToDecimal`, `ToDouble` and `ToDateTime` of a data reader don't depend on the language of the user (Serenity.Net.Services).
 - Cultures like `zh-TW` and `zh-HK` get the collations of Traditional Chinese, and `utf8` columns of MySQL 8 get a collation of their language (Serenity.Net.Services).
+- An update can't change the state of a record to deleted, with `IsActive` below zero or `IsDeleted`. Use the delete service for that. **Breaking** if your own code deletes with an update (Serenity.Net.Services).
+- A soft delete keeps the record of an `[UpdatableExtension]`, so an undelete brings back its values. Set the new `ForceCascadeDelete` option to delete it as before (Serenity.Net.Services).
+- Fix the filter of a `[LinkingSetRelation]` finding records by deleted links, and by the links of another set in the same table when it has a `FilterField` (Serenity.Net.Services).
+- Fix `PreserveOrder` of a `[LinkingSetRelation]` not saving a new order of the same items, and a new record saving a repeated item twice (Serenity.Net.Services).
+- Fix list, delete and undelete of rows with `IIsDeletedRow` failing on PostgreSQL when the column is a `boolean` (Serenity.Net.Services).
+- Fix clearing a translation also deleting the ones of fields that were not sent, for rows with `[LocalizationRow]` (Serenity.Net.Services).
+- A soft delete records users whose ID is a GUID or a text in `DeleteUserId` and `UpdateUserId` (Serenity.Net.Services).
+- An undelete checks `[Unique]` and `[UniqueConstraint]` with `IgnoreDeleted`. If you override `BuildUniqueConstraintQuery` in your own behavior, override the new `BuildUndeleteUniqueConstraintQuery` too (Serenity.Net.Services).
+- Fix the display order: a record without a number failed the deletes and moves in its group, a record that moves to another parent kept its number, and clearing the number in an update was an error. Such records now go to the end of their group, and rows with only a delete date are left out (Serenity.Net.Services).
+- Deleting a record with many ordered details is much faster, as the details are not numbered again after each one (Serenity.Net.Services).
+- Fix equality filters of a translated field comparing the original text (Serenity.Net.Services).
+- Fix your own `ISaveExceptionBehavior`, `IDeleteExceptionBehavior` and `IUndeleteExceptionBehavior` never being called for constraint errors. They run before the built-in one now (Serenity.Net.Services).
+- Fix a server error for a `FullTextContains` quick search with several words. It finds the records that have all of them (Serenity.Net.Services).
+- Spaces around the text of a quick search are ignored (Serenity.Net.Services).
+- The version of an `IConcurrencyVersionRow` is also checked when only the details of a record are saved (Serenity.Net.Services).
+- A check constraint of SQL Server isn't reported as a missing record any more (Serenity.Net.Services).
+- `IParentIdRow` also refuses deleted parents with an `IIsDeletedRow` or a delete date (Serenity.Net.Services).
 
 ## 10.19.0 (2026-12-22)
 

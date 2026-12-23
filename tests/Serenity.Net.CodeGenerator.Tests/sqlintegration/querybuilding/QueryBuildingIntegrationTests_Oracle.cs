@@ -10,6 +10,8 @@ public class QueryBuildingIntegrationTests_Oracle : QueryBuildingIntegrationTest
 
     protected override int LongListLength => 3000;
 
+    protected override IEnumerable<string> BooleanTypes => ["NUMBER(1)"];
+
     [Fact]
     public void Take_In_A_Subquery()
     {

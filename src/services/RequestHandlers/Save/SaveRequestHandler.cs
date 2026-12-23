@@ -73,11 +73,8 @@ public class SaveRequestHandler<TRow, TSaveRequest, TSaveResponse> :
         }
         catch (Exception exception)
         {
-            foreach (var behavior in behaviors.Value)
-            {
-                if (((behavior as IWrappedBehavior)?.WrappedBehavior ?? behavior) is ISaveExceptionBehavior exceptionBehavior)
-                    exceptionBehavior.OnException(this, exception);
-            }
+            foreach (var exceptionBehavior in behaviors.Value.OfExceptionType<ISaveExceptionBehavior>())
+                exceptionBehavior.OnException(this, exception);
 
             throw;
         }
@@ -123,6 +120,8 @@ public class SaveRequestHandler<TRow, TSaveRequest, TSaveResponse> :
 
                 InvalidateCacheOnCommit();
             }
+            else
+                ValidateConcurrencyVersion();
 
             Response.EntityId = idField.AsObject(Row) ?? idField.AsObject(Old!);
         }
@@ -169,12 +168,19 @@ public class SaveRequestHandler<TRow, TSaveRequest, TSaveResponse> :
             var value = displayOrderRow.DisplayOrderField.AsObject(Row);
             if (value == null || Convert.ToInt32(value) <= 0)
             {
+                displayOrderFix = false;
                 var filter = GetDisplayOrderFilter();
                 displayOrderRow.DisplayOrderField.AsObject(Row,
                     DisplayOrderHelper.GetNextValue(Connection!, displayOrderRow, filter));
             }
             else
                 displayOrderFix = true;
+        }
+        else if (!afterSave)
+        {
+            if (NeedsNextDisplayOrder(displayOrderRow))
+                displayOrderRow.DisplayOrderField.AsObject(Row,
+                    DisplayOrderHelper.GetNextValue(Connection!, displayOrderRow, GetDisplayOrderFilter()));
         }
         else if (afterSave &&
             ((IsCreate && displayOrderFix) ||
@@ -185,7 +191,14 @@ public class SaveRequestHandler<TRow, TSaveRequest, TSaveResponse> :
                 row: displayOrderRow,
                 filter: GetDisplayOrderFilter(),
                 recordID: Row.GetIdField().AsObject(Row),
-                newDisplayOrder: displayOrderRow.DisplayOrderField[Row]!.Value,
+                newDisplayOrder: displayOrderRow.DisplayOrderField[Row] ?? int.MaxValue,
+                hasUniqueConstraint: displayOrderRow.DisplayOrderField.Flags.HasFlag(FieldFlags.Unique));
+        }
+
+        // close the gap in the group that the record is moved from
+        if (afterSave && IsUpdate && IsDisplayOrderGroupChanged(out var oldFilter))
+        {
+            DisplayOrderHelper.ReorderValues(Connection!, displayOrderRow, oldFilter,
                 hasUniqueConstraint: displayOrderRow.DisplayOrderField.Flags.HasFlag(FieldFlags.Unique));
         }
     }
@@ -289,9 +302,10 @@ public class SaveRequestHandler<TRow, TSaveRequest, TSaveResponse> :
     /// </summary>
     protected virtual void SetInternalFields()
     {
+        HandleDisplayOrder(afterSave: false);
+
         if (IsCreate)
         {
-            HandleDisplayOrder(afterSave: false);
             SetTrimToEmptyFields();
             SetDefaultValues();
         }

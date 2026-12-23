@@ -45,6 +45,7 @@ internal class AsyncToSyncListRequestProcessorWrapper<TRow>(IListRequestProcesso
     IDbConnection IListRequestHandler.Connection => handler.Connection;
     IRequestContext IListRequestHandler.Context => handler.Context;
     bool IListRequestHandler.AllowSelectField(Field field) => handler.AllowSelectField(field);
+    bool IListRequestHandler.AllowFilterField(Field field) => handler.AllowFilterField(field);
     bool IListRequestHandler.ShouldSelectField(Field field) => handler.ShouldSelectField(field);
     void IListRequestHandler.IgnoreEqualityFilter(string field) => handler.IgnoreEqualityFilter(field);
     ListExecutionMode IListRequestHandler.ExecutionMode => handler.ExecutionMode;

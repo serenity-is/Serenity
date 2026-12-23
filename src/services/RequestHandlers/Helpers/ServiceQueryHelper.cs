@@ -224,26 +224,32 @@ public static class ServiceQueryHelper
     /// <param name="row">Row instance</param>
     public static BaseCriteria? GetNotDeletedCriteria(IRow row)
     {
-        if (row is IIsActiveDeletedRow isActiveDeletedRow)
-        {
-            var criteria = isActiveDeletedRow.IsActiveField >= 0;
-            if ((isActiveDeletedRow.IsActiveField.Flags & FieldFlags.NotNull) != FieldFlags.NotNull)
-                return isActiveDeletedRow.IsActiveField.IsNull() | criteria;
+        return GetNotDeletedCriteria(row, alias: null);
+    }
 
-            return criteria;
+    /// <summary>
+    /// Gets not deleted criteria for a row type, e.g. for
+    /// rows that support soft delete.
+    /// </summary>
+    /// <param name="row">Row instance</param>
+    /// <param name="alias">The alias of the table of the row in the query. The default is the one of the fields (T0).</param>
+    public static BaseCriteria? GetNotDeletedCriteria(IRow row, Alias? alias)
+    {
+        BaseCriteria notDeleted(Field field, Func<BaseCriteria, BaseCriteria> compare)
+        {
+            BaseCriteria operand = alias is null ? new Criteria(field) : new Criteria(alias[field]);
+            var criteria = compare(operand);
+            return (field.Flags & FieldFlags.NotNull) != FieldFlags.NotNull ? operand.IsNull() | criteria : criteria;
         }
+
+        if (row is IIsActiveDeletedRow isActiveDeletedRow)
+            return notDeleted(isActiveDeletedRow.IsActiveField, x => x >= 0);
 
         if (row is IIsDeletedRow isDeletedRow)
-        {
-            var criteria = isDeletedRow.IsDeletedField == 0;
-            if ((isDeletedRow.IsDeletedField.Flags & FieldFlags.NotNull) != FieldFlags.NotNull)
-                return isDeletedRow.IsDeletedField.IsNull() | criteria;
-
-            return criteria;
-        }
+            return notDeleted(isDeletedRow.IsDeletedField, x => x == new BooleanValueCriteria(false));
 
         if (row is IDeleteLogRow deleteLogRow)
-            return deleteLogRow.DeleteDateField.IsNull();
+            return (alias is null ? new Criteria(deleteLogRow.DeleteDateField) : new Criteria(alias[deleteLogRow.DeleteDateField])).IsNull();
 
         return null;
     }

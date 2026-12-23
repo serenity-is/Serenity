@@ -7,7 +7,8 @@ namespace Serenity.Services;
 /// is built, for example to apply row-level (tenant/owner) scoping so the pre-check matches
 /// the actual database unique constraint.
 /// </summary>
-public abstract class BaseUniqueConstraintSaveBehavior : BaseSaveBehaviorAsync, ISaveBehaviorSync
+public abstract class BaseUniqueConstraintSaveBehavior : BaseSaveBehaviorAsync, ISaveBehaviorSync,
+    IUndeleteBehaviorSync, IUndeleteBehaviorAsync
 {
     /// <summary>
     /// Validates that no record violates the unique constraint defined by the passed fields.
@@ -71,26 +72,76 @@ public abstract class BaseUniqueConstraintSaveBehavior : BaseSaveBehaviorAsync, 
     protected virtual SqlQuery BuildUniqueConstraintQuery(ISaveRequestHandler handler,
         IEnumerable<Field> fields, BaseCriteria? groupCriteria)
     {
+        return BuildQuery(handler.Connection, handler.Row, handler.IsUpdate ? handler.Old : null,
+            fields, groupCriteria);
+    }
+
+    /// <summary>
+    /// Throws a unique violation error if there is another record with the same values as the one that is undeleted.
+    /// The deleted records are not in the check, so it is only needed if they were not in the check of the save.
+    /// </summary>
+    /// <param name="handler">The undelete request handler</param>
+    /// <param name="fields">The list of unique constraint fields</param>
+    /// <param name="localizer">Text localizer</param>
+    /// <param name="errorMessage">Error message</param>
+    protected virtual void ValidateUndeleteUniqueConstraint(IUndeleteRequestHandler handler, IEnumerable<Field> fields,
+        ITextLocalizer localizer, string? errorMessage = null)
+    {
+        if (BuildUndeleteUniqueConstraintQuery(handler, fields, ServiceQueryHelper.GetNotDeletedCriteria(handler.Row))
+                .Exists(handler.UnitOfWork.Connection))
+            throw UniqueViolation(fields, localizer, errorMessage);
+    }
+
+    /// <inheritdoc cref="ValidateUndeleteUniqueConstraint"/>
+    /// <param name="handler">The undelete request handler</param>
+    /// <param name="fields">The list of unique constraint fields</param>
+    /// <param name="localizer">Text localizer</param>
+    /// <param name="errorMessage">Error message</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    protected virtual async Task ValidateUndeleteUniqueConstraintAsync(IUndeleteRequestHandler handler, IEnumerable<Field> fields,
+        ITextLocalizer localizer, string? errorMessage = null, CancellationToken cancellationToken = default)
+    {
+        if (await BuildUndeleteUniqueConstraintQuery(handler, fields, ServiceQueryHelper.GetNotDeletedCriteria(handler.Row))
+                .ExistsAsync(handler.UnitOfWork.Connection, cancellationToken: cancellationToken).ConfigureAwait(false))
+            throw UniqueViolation(fields, localizer, errorMessage);
+    }
+
+    /// <summary>
+    /// Builds the query that is used to check the unique constraint before an undelete. If a derived class
+    /// overrides <see cref="BuildUniqueConstraintQuery"/>, e.g. to apply tenant scoping, it should override this too.
+    /// </summary>
+    /// <param name="handler">The undelete request handler</param>
+    /// <param name="fields">The list of unique constraint fields</param>
+    /// <param name="groupCriteria">The criteria for the records to check</param>
+    /// <returns>The query to run.</returns>
+    protected virtual SqlQuery BuildUndeleteUniqueConstraintQuery(IUndeleteRequestHandler handler,
+        IEnumerable<Field> fields, BaseCriteria? groupCriteria)
+    {
+        return BuildQuery(handler.Connection, handler.Row, handler.Row, fields, groupCriteria);
+    }
+
+    private static SqlQuery BuildQuery(IDbConnection connection, IRow row, IRow? exclude,
+        IEnumerable<Field> fields, BaseCriteria? groupCriteria)
+    {
         var criteria = groupCriteria ?? Criteria.Empty;
 
         // Delegate equality to the database (see remarks); do not apply an in-memory comparer here.
         foreach (var field in fields)
         {
-            if (field.IsNull(handler.Row))
+            if (field.IsNull(row))
                 criteria &= field.IsNull();
             else
-                criteria &= field == new ValueCriteria(field.AsSqlValue(handler.Row));
+                criteria &= field == new ValueCriteria(field.AsSqlValue(row));
         }
 
-        var idField = handler.Row.GetIdField();
+        var idField = row.GetIdField();
 
-        if (handler.IsUpdate)
-            criteria &= idField != new ValueCriteria(idField.AsSqlValue(handler.Old!));
+        if (exclude is not null)
+            criteria &= idField != new ValueCriteria(idField.AsSqlValue(exclude));
 
-        var row = handler.Row.CreateNew();
         return new SqlQuery()
-            .Dialect(handler.Connection.GetDialect())
-            .From(row)
+            .Dialect(connection.GetDialect())
+            .From(row.CreateNew())
             .Select("1")
             .Where(criteria);
     }

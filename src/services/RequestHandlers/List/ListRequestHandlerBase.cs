@@ -123,6 +123,8 @@ public abstract class ListRequestHandlerBase<TRow, TListRequest, TListResponse>(
     protected virtual bool AllowFilterField(Field field) =>
         CriteriaFieldExpressionReplacer.IsFieldFilterAllowed(field, Permissions, lookupAccessMode, Row);
 
+    bool IListRequestHandler.AllowFilterField(Field field) => AllowFilterField(field);
+
     /// <summary>
     /// Returns true if the field should be allowed to affect sort order.
     /// </summary>
@@ -361,8 +363,15 @@ public abstract class ListRequestHandlerBase<TRow, TListRequest, TListResponse>(
                 break;
 
             case SearchType.FullTextContains:
+                var condition = GetFullTextCondition(containsText);
+                if (condition.Length == 0)
+                {
+                    orFalse = true;
+                    return;
+                }
+
                 criteria |= new Criteria("CONTAINS(" + (MapFieldExpression(field, Query) ?? field.Expression) + ", " +
-                    containsText.ToSql(Connection.GetDialect()) + ")");
+                    condition.ToSql(Connection.GetDialect()) + ")");
                 break;
 
             case SearchType.StartsWith:
@@ -409,6 +418,20 @@ public abstract class ListRequestHandlerBase<TRow, TListRequest, TListResponse>(
             default:
                 throw new ArgumentOutOfRangeException(nameof(searchType));
         }
+    }
+
+    /// <summary>
+    /// Gets the full-text search condition for a quick search text. Every word is quoted, as a condition with
+    /// more than one word, or with characters like &amp; and ( is a syntax error otherwise. The records should have
+    /// words that start with all of them.
+    /// </summary>
+    /// <param name="containsText">Contains text</param>
+    /// <returns>The condition, or an empty string if the text has no words</returns>
+    protected virtual string GetFullTextCondition(string containsText)
+    {
+        return string.Join(" AND ", containsText.Replace('"', ' ')
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            .Select(x => "\"" + x + "*\""));
     }
 
     /// <summary>
@@ -460,7 +483,7 @@ public abstract class ListRequestHandlerBase<TRow, TListRequest, TListResponse>(
             bool orFalse = false;
 
             foreach (var field in fields)
-                ApplyFieldContainsText(field, containsText!, id, ref criteria, ref orFalse);
+                ApplyFieldContainsText(field, text, id, ref criteria, ref orFalse);
 
             if (orFalse && criteria.IsEmpty)
                 criteria |= new Criteria("1 = 0");
@@ -575,14 +598,14 @@ public abstract class ListRequestHandlerBase<TRow, TListRequest, TListResponse>(
             foreach (var val in enumerable)
                 values.Add(field.ConvertValue(val, CultureInfo.InvariantCulture)!);
             if (values.Count > 0)
-                query.Where(field.In(values));
+                query.Where(ToCriteria(field).In(values));
         }
         else
         {
             value = field.ConvertValue(value, CultureInfo.InvariantCulture)!;
             if (value == null)
                 return;
-            query.WhereEqual(field, value);
+            query.Where(ToCriteria(field) == new ValueCriteria(value));
         }
     }
 

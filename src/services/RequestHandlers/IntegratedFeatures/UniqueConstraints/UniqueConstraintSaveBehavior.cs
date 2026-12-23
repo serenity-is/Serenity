@@ -36,7 +36,7 @@ public class UniqueConstraintSaveBehavior(ITextLocalizer localizer) : BaseUnique
         if (attrList == null)
             return;
 
-        EnsureAttrFields(handler);
+        EnsureAttrFields(handler.Row);
 
         for (var i = 0; i < attrList.Length; i++)
         {
@@ -54,7 +54,7 @@ public class UniqueConstraintSaveBehavior(ITextLocalizer localizer) : BaseUnique
         if (attrList == null)
             return;
 
-        EnsureAttrFields(handler);
+        EnsureAttrFields(handler.Row);
 
         for (var i = 0; i < attrList.Length; i++)
         {
@@ -67,7 +67,38 @@ public class UniqueConstraintSaveBehavior(ITextLocalizer localizer) : BaseUnique
         }
     }
 
-    private void EnsureAttrFields(ISaveRequestHandler handler)
+    /// <inheritdoc/>
+    public virtual void OnBeforeUndelete(IUndeleteRequestHandler handler)
+    {
+        if (attrList == null)
+            return;
+
+        EnsureAttrFields(handler.Row);
+
+        for (var i = 0; i < attrList.Length; i++)
+        {
+            if (attrList[i].IgnoreDeleted)
+                ValidateUndeleteUniqueConstraint(handler, attrFields![i], localizer, attrList[i].ErrorMessage);
+        }
+    }
+
+    /// <inheritdoc/>
+    public virtual async Task OnBeforeUndeleteAsync(IUndeleteRequestHandler handler, CancellationToken cancellationToken = default)
+    {
+        if (attrList == null)
+            return;
+
+        EnsureAttrFields(handler.Row);
+
+        for (var i = 0; i < attrList.Length; i++)
+        {
+            if (attrList[i].IgnoreDeleted)
+                await ValidateUndeleteUniqueConstraintAsync(handler, attrFields![i], localizer, attrList[i].ErrorMessage,
+                    cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private void EnsureAttrFields(IRow row)
     {
         if (attrFields != null)
             return;
@@ -76,11 +107,11 @@ public class UniqueConstraintSaveBehavior(ITextLocalizer localizer) : BaseUnique
         {
             return attr.Fields.Select(x =>
             {
-                var field = handler.Row.FindFieldByPropertyOrFieldName(x);
+                var field = row.FindFieldByPropertyOrFieldName(x);
                 return field is null
                     ? throw new InvalidOperationException(string.Format(
                         "Can't find field '{0}' of unique constraint in row type '{1}'",
-                            x, handler.Row.GetType().FullName))
+                            x, row.GetType().FullName))
                     : field;
             });
         })];

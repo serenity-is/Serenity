@@ -25,6 +25,11 @@ public abstract class QueryBuildingIntegrationTests_Base
     protected abstract int LongListLength { get; }
 
     /// <summary>
+    /// The column types that are used for booleans in the server.
+    /// </summary>
+    protected virtual IEnumerable<string> BooleanTypes => ["SMALLINT"];
+
+    /// <summary>
     /// Creates a connection to the database of the tests.
     /// </summary>
     protected virtual DbConnection CreateConnection() => SqlIntegrationConnections.CreateConnection(Provider);
@@ -170,6 +175,49 @@ public abstract class QueryBuildingIntegrationTests_Base
         {
             var criteria = new BinaryCriteria(new Criteria("NAME"), CriteriaOperator.Like, new ValueCriteria("50\\%"), '\\');
             Assert.Equal("5", Run(Query(table, connection).Where(criteria), connection).Values);
+        });
+    }
+
+    private class FlagRow : Row<FlagRow.RowFields>, IIsDeletedRow
+    {
+        [Column("isdeleted")]
+        public bool? Isdeleted { get => fields.Isdeleted[this]; set => fields.Isdeleted[this] = value; }
+
+        BooleanField IIsDeletedRow.IsDeletedField => fields.Isdeleted;
+
+        public class RowFields : RowFieldsBase
+        {
+            public BooleanField Isdeleted = null!;
+        }
+    }
+
+    [Fact]
+    public void Deleted_State_In_Boolean_Columns()
+    {
+        Using((table, connection) =>
+        {
+            connection.EnsureOpen();
+            foreach (var type in BooleanTypes)
+            {
+                var flags = table + "2";
+                var yes = type == "BOOLEAN" ? "TRUE" : "1";
+                var no = type == "BOOLEAN" ? "FALSE" : "0";
+                SqlIntegrationConnections.ExecuteSql(connection, $"CREATE TABLE {flags} (ID INTEGER NOT NULL, ISDELETED {type})");
+                try
+                {
+                    foreach (var values in new[] { $"1, {no}", $"2, {yes}", "3, NULL" })
+                        SqlIntegrationConnections.ExecuteSql(connection, $"INSERT INTO {flags} (ID, ISDELETED) VALUES ({values})");
+
+                    var query = new SqlQuery().Dialect(connection.Dialect).From(flags, Alias.T0).Select("ID").OrderBy("ID")
+                        .Where(Serenity.Services.ServiceQueryHelper.GetNotDeletedCriteria(new FlagRow()));
+
+                    Assert.Equal("1,3", Run(query, connection).Values);
+                }
+                finally
+                {
+                    SqlIntegrationConnections.ExecuteSql(connection, $"DROP TABLE {flags}");
+                }
+            }
         });
     }
 }

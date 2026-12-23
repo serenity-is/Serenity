@@ -616,7 +616,7 @@ public class LinkingSetRelationBehaviorTests
     {
         var row = new LkMainRow { ID = 1 };
         var behavior = CreateBehavior(row, row.GetFields().SelectedItems);
-        var handler = new MockListHandler<LkMainRow> { Row = row };
+        var handler = new MockListHandler<LkMainRow> { Row = row, Context = new NullRequestContext().WithPermissions(_ => true) };
         var query = new SqlQuery().Select("1");
 
         behavior.OnPrepareQuery(handler, query);
@@ -629,7 +629,7 @@ public class LinkingSetRelationBehaviorTests
     {
         var row = new LkNoEqualityMainRow { ID = 1 };
         var behavior = CreateBehavior(row, row.GetFields().SelectedItems);
-        var handler = new MockListHandler<LkNoEqualityMainRow> { Row = row };
+        var handler = new MockListHandler<LkNoEqualityMainRow> { Row = row, Context = new NullRequestContext().WithPermissions(_ => true) };
         handler.Request.EqualityFilter = new Dictionary<string, object?>
         {
             [nameof(LkNoEqualityMainRow.SelectedItems)] = 5
@@ -646,7 +646,7 @@ public class LinkingSetRelationBehaviorTests
     {
         var row = new LkMainRow { ID = 1 };
         var behavior = CreateBehavior(row, row.GetFields().SelectedItems);
-        var handler = new MockListHandler<LkMainRow> { Row = row };
+        var handler = new MockListHandler<LkMainRow> { Row = row, Context = new NullRequestContext().WithPermissions(_ => true) };
         handler.Request.EqualityFilter = new Dictionary<string, object?>
         {
             [nameof(LkMainRow.SelectedItems)] = ""
@@ -663,7 +663,7 @@ public class LinkingSetRelationBehaviorTests
     {
         var row = new LkMainRow { ID = 1 };
         var behavior = CreateBehavior(row, row.GetFields().SelectedItems);
-        var handler = new MockListHandler<LkMainRow> { Row = row };
+        var handler = new MockListHandler<LkMainRow> { Row = row, Context = new NullRequestContext().WithPermissions(_ => true) };
         handler.Request.EqualityFilter = new Dictionary<string, object?> { ["Other"] = 5 };
         var query = new SqlQuery().Select("1");
 
@@ -677,7 +677,7 @@ public class LinkingSetRelationBehaviorTests
     {
         var row = new LkMainRow { ID = 1 };
         var behavior = CreateBehavior(row, row.GetFields().SelectedItems);
-        var handler = new MockListHandler<LkMainRow> { Row = row };
+        var handler = new MockListHandler<LkMainRow> { Row = row, Context = new NullRequestContext().WithPermissions(_ => true) };
         handler.Request.EqualityFilter = new Dictionary<string, object?>
         {
             [nameof(LkMainRow.SelectedItems)] = 5
@@ -694,7 +694,7 @@ public class LinkingSetRelationBehaviorTests
     {
         var row = new LkMainRow { ID = 1 };
         var behavior = CreateBehavior(row, row.GetFields().SelectedItems);
-        var handler = new MockListHandler<LkMainRow> { Row = row };
+        var handler = new MockListHandler<LkMainRow> { Row = row, Context = new NullRequestContext().WithPermissions(_ => true) };
         handler.Request.EqualityFilter = new Dictionary<string, object?>
         {
             [nameof(LkMainRow.SelectedItems)] = new[] { 5, 6 }
@@ -711,7 +711,7 @@ public class LinkingSetRelationBehaviorTests
     {
         var row = new LkTwoSetMainRow();
         var fields = row.GetFields();
-        var handler = new MockListHandler<LkTwoSetMainRow> { Row = row };
+        var handler = new MockListHandler<LkTwoSetMainRow> { Row = row, Context = new NullRequestContext().WithPermissions(_ => true) };
         handler.Request.EqualityFilter = new Dictionary<string, object?>
         {
             [nameof(LkTwoSetMainRow.SelectedItems)] = new[] { 5 },

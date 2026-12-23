@@ -24,11 +24,8 @@ public class DisplayOrderFilterHelper
 
         if (row is IIsActiveRow activeRow)
             flt &= activeRow.IsActiveField >= 0;
-        else
-        {
-            if (row is IIsDeletedRow deletedRow)
-                flt &= deletedRow.IsDeletedField == 0;
-        }
+        else if (ServiceQueryHelper.GetNotDeletedCriteria(row) is { } notDeleted)
+            flt &= notDeleted;
 
         return flt;
     }

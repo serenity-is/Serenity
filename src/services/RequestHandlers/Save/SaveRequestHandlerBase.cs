@@ -55,6 +55,48 @@ public abstract class SaveRequestHandlerBase<TRow, TSaveRequest, TSaveResponse>(
     }
 
     /// <summary>
+    /// Returns true if the record is moved to another display order group, e.g. another parent, by an update
+    /// </summary>
+    /// <param name="oldFilter">The display order filter for the group the record is moved from</param>
+    private protected bool IsDisplayOrderGroupChanged(out BaseCriteria? oldFilter)
+    {
+        var row = Row;
+        try
+        {
+            Row = Old!;
+            oldFilter = GetDisplayOrderFilter();
+        }
+        finally
+        {
+            Row = row;
+        }
+
+        static (string, object?[]) render(BaseCriteria? filter)
+        {
+            var query = new SqlQuery();
+            var sb = new StringBuilder();
+            filter?.ToString(sb, query);
+            return (sb.ToString(), [.. query.Params?.Values ?? []]);
+        }
+
+        var (oldText, oldParams) = render(oldFilter);
+        var (text, param) = render(GetDisplayOrderFilter());
+        return oldText != text || !oldParams.SequenceEqual(param);
+    }
+
+    /// <summary>
+    /// Returns true if the updated record should be placed at the end of its display order group: if its
+    /// order is cleared, or if it is moved to another group without a new order.
+    /// </summary>
+    /// <param name="row">The row</param>
+    private protected bool NeedsNextDisplayOrder(IDisplayOrderRow row)
+    {
+        var order = row.DisplayOrderField[Row];
+        var oldOrder = row.DisplayOrderField[Old!];
+        return order == oldOrder ? IsDisplayOrderGroupChanged(out _) : order is null;
+    }
+
+    /// <summary>
     /// Gets the list of editable fields. These are fields that have
     /// Insertable (if Create), or Updatable (if Update) flags,
     /// and have the insert or update permission based on the type
@@ -109,7 +151,8 @@ public abstract class SaveRequestHandlerBase<TRow, TSaveRequest, TSaveResponse>(
     /// <param name="field">The field to handle.</param>
     protected virtual void HandleNonEditable(Field field)
     {
-        if (IsUpdate && field.IndexCompare(Row, Old!, StringComparer.Ordinal) == 0)
+        // the result should not depend on the current value if the user can't read the field
+        if (IsUpdate && this.CanRead(field) && field.IndexCompare(Row, Old!, StringComparer.Ordinal) == 0)
         {
             field.CopyNoAssignment(Old!, Row);
             Row.ClearAssignment(field);
@@ -250,6 +293,20 @@ public abstract class SaveRequestHandlerBase<TRow, TSaveRequest, TSaveResponse>(
         }
 
         Row.ClearAssignment(versionField);
+    }
+
+    /// <summary>
+    /// Compares the version sent by the client with the current one. It is used when there is nothing to update in the
+    /// table of the row, e.g. if only the details are changed, as the version is in the condition of the update otherwise.
+    /// </summary>
+    private protected void ValidateConcurrencyVersion()
+    {
+        if (concurrencyVersion is null || Row is not IConcurrencyVersionRow { ConcurrencyVersionField: { } versionField })
+            return;
+
+        var current = versionField.AsObject(Old!);
+        if (!(concurrencyVersion is byte[] a && current is byte[] b ? a.AsSpan().SequenceEqual(b) : Equals(concurrencyVersion, current)))
+            throw DataValidation.ConcurrencyConflictError(Localizer);
     }
 
     /// <summary>
@@ -436,6 +493,17 @@ public abstract class SaveRequestHandlerBase<TRow, TSaveRequest, TSaveResponse>(
         if (Old is IIsDeletedRow isDeletedRow &&
             isDeletedRow.IsDeletedField[Old] == true)
             throw DataValidation.RecordNotActive(Old, Localizer);
+
+        // records are deleted by the delete handler, which has its own permission and behaviors
+        if (Row is IIsActiveDeletedRow newActiveRow &&
+            Row.IsAssigned(newActiveRow.IsActiveField) &&
+            newActiveRow.IsActiveField[Row] < 0)
+            throw DataValidation.InvalidValueError(Row, newActiveRow.IsActiveField, Localizer);
+
+        if (Row is IIsDeletedRow newDeletedRow &&
+            Row.IsAssigned(newDeletedRow.IsDeletedField) &&
+            newDeletedRow.IsDeletedField[Row] == true)
+            throw DataValidation.InvalidValueError(Row, newDeletedRow.IsDeletedField, Localizer);
     }
 
     /// <summary>

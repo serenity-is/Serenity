@@ -48,7 +48,7 @@ public class UndeleteRequestHandler<TRow, TUndeleteRequest, TUndeleteResponse> :
         {
             var filter = GetDisplayOrderFilter();
             DisplayOrderHelper.ReorderValues(Connection!, displayOrderRow, filter,
-                Row.GetIdField().AsObject(Row), displayOrderRow.DisplayOrderField[Row]!.Value,
+                Row.GetIdField().AsObject(Row), displayOrderRow.DisplayOrderField[Row] ?? int.MaxValue,
                 hasUniqueConstraint: displayOrderRow.DisplayOrderField.Flags.HasFlag(FieldFlags.Unique));
         }
 
@@ -108,11 +108,8 @@ public class UndeleteRequestHandler<TRow, TUndeleteRequest, TUndeleteResponse> :
         }
         catch (Exception exception)
         {
-            foreach (var behavior in behaviors.Value)
-            {
-                if (((behavior as IWrappedBehavior)?.WrappedBehavior ?? behavior) is IUndeleteExceptionBehavior exceptionBehavior)
-                    exceptionBehavior.OnException(this, exception);
-            }
+            foreach (var exceptionBehavior in behaviors.Value.OfExceptionType<IUndeleteExceptionBehavior>())
+                exceptionBehavior.OnException(this, exception);
 
             throw;
         }
@@ -135,6 +132,7 @@ public class UndeleteRequestHandler<TRow, TUndeleteRequest, TUndeleteResponse> :
         var isDeletedRow = Row as IIsDeletedRow;
 
         var update = new SqlUpdate(Row.Table)
+            .Dialect(Connection.GetDialect())
             .WhereEqual(idField, id);
 
         if (isActiveDeletedRow != null)
@@ -145,7 +143,7 @@ public class UndeleteRequestHandler<TRow, TUndeleteRequest, TUndeleteResponse> :
         else if (isDeletedRow != null)
         {
             update.Set(isDeletedRow.IsDeletedField, false)
-                .WhereEqual(isDeletedRow.IsDeletedField, 1);
+                .Where(new Criteria(isDeletedRow.IsDeletedField) == new BooleanValueCriteria(true));
         }
 
         if (Row is IDeleteLogRow deleteLogRow)
