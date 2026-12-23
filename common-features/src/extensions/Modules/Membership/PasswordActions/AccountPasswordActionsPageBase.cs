@@ -139,11 +139,13 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
 #endif
     }
 
+#if !(IsPublicDemo)
     /// <summary>
     /// The user that the current user asks a link for, see <see cref="SendResetPassword"/>, instead of the ones that have
-    /// the email address.
+    /// the email address. The public demo returns the link without an email.
     /// </summary>
     private string? resetOnlyUserId;
+#endif
 
     /// <summary>
     /// Changes the password of the current user after validating the old password and strength. A user without a password
@@ -376,8 +378,10 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
     protected virtual IReadOnlyList<TUserRow> FindUsersToReset(IDbConnection connection, string email)
     {
         var row = new TUserRow();
+#if !(IsPublicDemo)
         if (resetOnlyUserId != null)
             return connection.TryById<TUserRow>(row.GetIdField().ConvertValue(resetOnlyUserId, CultureInfo.InvariantCulture)!) is { } own ? [own] : [];
+#endif
 
         var normalizedEmail = BaseUserRetrieveService.NormalizeEmail(email.Trim());
         BaseCriteria criteria = row is INormalizedEmailRow normalizedEmailRow
