@@ -79,6 +79,34 @@ public static class ExcelReportGenerator
     }
 
     /// <summary>
+    /// The longest text that a cell can have.
+    /// </summary>
+    private const int MaxTextLength = 32767;
+
+    /// <summary>
+    /// Replaces a value that a cell can't have, as otherwise a single one would make the whole export fail. A text that
+    /// is too long is cut, with an ellipsis at its end, and a number that is not finite is left empty.
+    /// </summary>
+    private static object? FixCellValue(object? value)
+    {
+        switch (value)
+        {
+            case string s when s.Length > MaxTextLength:
+                var length = MaxTextLength - 1;
+                if (char.IsHighSurrogate(s[length - 1]))
+                    length--;
+                return string.Concat(s.AsSpan(0, length), "\u2026");
+
+            case double d when !double.IsFinite(d):
+            case float f when !float.IsFinite(f):
+                return null;
+
+            default:
+                return value;
+        }
+    }
+
+    /// <summary>
     /// Populates the specified worksheet with the given columns and rows.
     /// </summary>
     /// <param name="worksheet">The worksheet to populate.</param>
@@ -203,6 +231,9 @@ public static class ExcelReportGenerator
                 }
             }
 
+            for (var c = 0; c < colCount; c++)
+                data[c] = FixCellValue(data[c])!;
+
             dataList.Add(data);
         }
 
@@ -270,7 +301,7 @@ public static class ExcelReportGenerator
                     object? value = null;
                     if (obj is IRow row)
                     {
-                        var field = fields![colNum - 1];
+                        var field = fields![colNum - startCol];
                         if (field is not null)
                             value = field.AsObject(row);
                     }
@@ -323,7 +354,7 @@ public static class ExcelReportGenerator
                             cell.Style.NumberFormat.Format = FixFormatSpecifier(decorator.Format, col.DataType);
 
                         if (!Equals(decorator.Value, value))
-                            cell.SetValue(XLCellValue.FromObject(decorator.Value));
+                            cell.SetValue(XLCellValue.FromObject(FixCellValue(decorator.Value)));
                     }
                 }
             }

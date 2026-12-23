@@ -10,7 +10,7 @@ namespace Serenity.Web;
 /// Initializes a new instance of the <see cref="StartedProcess"/> class.
 /// </remarks>
 /// <param name="process">The wrapped process.</param>
-internal sealed class StartedProcess(Process process) : IStartedProcess
+internal sealed class StartedProcess(Process process) : IStartedProcess, IDisposable
 {
     private readonly Process process = process ?? throw new ArgumentNullException(nameof(process));
 
@@ -41,4 +41,7 @@ internal sealed class StartedProcess(Process process) : IStartedProcess
 
     /// <inheritdoc/>
     public void Kill(bool entireProcessTree) => process.Kill(entireProcessTree);
+
+    /// <inheritdoc/>
+    public void Dispose() => process.Dispose();
 }

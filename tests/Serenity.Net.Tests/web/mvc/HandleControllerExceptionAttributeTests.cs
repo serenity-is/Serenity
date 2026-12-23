@@ -18,6 +18,7 @@ public class HandleControllerExceptionAttributeTests
         Assert.True(context.ExceptionHandled);
         var result = Assert.IsType<ViewResult>(context.Result);
         Assert.Equal("~/Views/Errors/ValidationError.cshtml", result.ViewName);
+        Assert.Equal(400, result.StatusCode);
         Assert.Equal("test error", Assert.IsType<ValidationError>(result.ViewData.Model).Message);
         Assert.Equal("TestCode", Assert.IsType<ValidationError>(result.ViewData.Model).ErrorCode);
     }
@@ -29,6 +30,7 @@ public class HandleControllerExceptionAttributeTests
         new HandleControllerExceptionAttribute().OnException(context);
 
         var result = Assert.IsType<ViewResult>(context.Result);
+        Assert.Equal(500, result.StatusCode);
         Assert.Equal("An error occurred while processing your request.",
             Assert.IsType<ValidationError>(result.ViewData.Model).Message);
     }

@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Threading;
 
 namespace Serenity.Web;
 
@@ -83,5 +84,34 @@ public class ScriptContentTests
 
         Assert.True(script.BrotliContent.Length > 0);
         Assert.True(script.CompressedContent.Length > 0);
+    }
+
+    [Fact]
+    public void Requests_At_The_Same_Time_Get_The_Same_Compressed_Bytes()
+    {
+        for (var round = 0; round < 5; round++)
+        {
+            var random = new Random(round);
+            var content = Enumerable.Range(0, 300_000).Select(_ => (byte)random.Next('a', 'z')).ToArray();
+            var script = new ScriptContent(content, DateTime.UtcNow, CompressionLevel.Optimal);
+            var gzip = new byte[4][];
+            var brotli = new byte[4][];
+            using var barrier = new Barrier(4);
+            var threads = Enumerable.Range(0, 4).Select(i => new Thread(() =>
+            {
+                barrier.SignalAndWait();
+                gzip[i] = script.CompressedContent;
+                barrier.SignalAndWait();
+                brotli[i] = script.BrotliContent;
+            })).ToArray();
+
+            foreach (var thread in threads)
+                thread.Start();
+            foreach (var thread in threads)
+                thread.Join();
+
+            Assert.All(gzip, x => Assert.Same(gzip[0], x));
+            Assert.All(brotli, x => Assert.Same(brotli[0], x));
+        }
     }
 }

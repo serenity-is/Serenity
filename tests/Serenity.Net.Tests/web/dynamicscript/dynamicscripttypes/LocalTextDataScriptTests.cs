@@ -102,4 +102,52 @@ public class LocalTextDataScriptTests
         Assert.Equal("Required", data["Validation.Required"]);
         Assert.DoesNotContain("Other.Key", data.Keys);
     }
+
+    [Theory]
+    [InlineData("?lang=en&pack=site", "en:Site")]
+    [InlineData("?lang=en&pack=OTHER", "en:Other")]
+    // uses the texts of its fallback
+    [InlineData("?lang=en-GB&pack=Site", "en:Site")]
+    [InlineData("?lang=tr-TR", "tr-TR:Site")]
+    // languages without texts have the invariant ones
+    [InlineData("?lang=tr", ":Site")]
+    [InlineData("?lang=xx-YY", ":Site")]
+    [InlineData("?lang=xx", ":Site")]
+    public void CacheSuffix_Is_The_Same_For_The_Same_Texts(string query, string expected)
+    {
+        var (script, registry) = Create(query);
+        registry.Add("tr-TR", "Site.Title", "Baslik");
+
+        Assert.Equal(expected, script.CacheSuffix);
+    }
+
+    [Fact]
+    public void CacheSuffix_Does_Not_Accept_A_Line_Break_After_The_Language()
+    {
+        var (script, _) = Create("?lang=en%0A");
+        var languageId = CultureInfo.CurrentUICulture.Name.TrimToNull() ?? "invariant";
+        Assert.Equal(languageId + ":Site", script.CacheSuffix);
+    }
+
+    [Theory]
+    [InlineData("en-GB", null)]
+    [InlineData("xx", null)]
+    [InlineData("tr-TR", null)]
+    [InlineData("tr", "tr")]
+    [InlineData("tr-TR", "tr")]
+    [InlineData("de", "tr")]
+    public void Texts_Are_The_Same_As_The_Ones_Of_The_Requested_Language(string languageId, string? baseLanguageId)
+    {
+        var (script, registry) = Create("?lang=" + languageId);
+        registry.BaseLanguageID = baseLanguageId;
+        registry.SetLanguageFallback("de", "tr");
+        registry.SetLanguageFallback("tr", "en");
+        registry.Add("tr", "Site.Title", "Baslik");
+        registry.Add("", "Site.Invariant", "Invariant");
+
+        var expected = LocalTextDataScript.GetPackageData(registry, "^Site\\.", languageId, false, "Site");
+
+        Assert.Equal(expected.OrderBy(x => x.Key),
+            ((IDictionary<string, string>)script.GetScriptData()).OrderBy(x => x.Key));
+    }
 }

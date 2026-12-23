@@ -20,8 +20,10 @@ public class ScriptContent(byte[] content, DateTime time, CompressionLevel compr
     private readonly CompressionLevel compressionLevel = compressionLevel;
     private string? hash;
     private readonly byte[] content = content ?? throw new ArgumentNullException(nameof(content));
-    private byte[]? gzipContent;
-    private byte[]? brotliContent;
+    // several requests may ask for a new content at the same time, and only one of them should compress it
+    private readonly Lock compressionLock = new();
+    private volatile byte[]? gzipContent;
+    private volatile byte[]? brotliContent;
 
     /// <summary>
     /// Gets the script generation time.
@@ -60,16 +62,8 @@ public class ScriptContent(byte[] content, DateTime time, CompressionLevel compr
                 throw new InvalidOperationException("Script does not allow compression!");
 
             if (gzipContent == null)
-            {
-                using var cs = new MemoryStream(content.Length);
-                using (var gz = new GZipStream(cs, compressionLevel))
-                {
-                    gz.Write(content, 0, content.Length);
-                    gz.Flush();
-                }
-
-                gzipContent = cs.ToArray();
-            }
+                lock (compressionLock)
+                    gzipContent ??= CompressGzip();
 
             return gzipContent;
         }
@@ -84,41 +78,57 @@ public class ScriptContent(byte[] content, DateTime time, CompressionLevel compr
                 throw new InvalidOperationException("Script does not allow compression!");
 
             if (brotliContent == null)
-            {
-                CompressionLevel brotliLevel;
-                if (Environment.Version.Major >= 7)
-                {
-                    // .NET 7 does not allow custom levels
-                    brotliLevel = compressionLevel switch
-                    {
-                        CompressionLevel.Optimal => CompressionLevel.Optimal,
-                        // CompressionLevel.SmallestSize is too slow with Brotli
-                        CompressionLevel.SmallestSize => CompressionLevel.Optimal, 
-                        _ => CompressionLevel.Fastest
-                    };
-                }
-                else
-                {
-                    brotliLevel = compressionLevel switch
-                    {
-                        CompressionLevel.Optimal => (CompressionLevel)4,
-                        // level 5-9 almost same compression, and 10+ is much slower
-                        CompressionLevel.SmallestSize => (CompressionLevel)5,
-                        _ => (CompressionLevel)1
-                    };
-                }
-
-                using var cs = new MemoryStream(content.Length);
-                using (var br = new BrotliStream(cs, brotliLevel))
-                {
-                    br.Write(content, 0, content.Length);
-                    br.Flush();
-                }
-
-                brotliContent = cs.ToArray();
-            }
+                lock (compressionLock)
+                    brotliContent ??= CompressBrotli();
 
             return brotliContent;
         }
+    }
+
+    private byte[] CompressGzip()
+    {
+        using var cs = new MemoryStream(content.Length);
+        using (var gz = new GZipStream(cs, compressionLevel))
+        {
+            gz.Write(content, 0, content.Length);
+            gz.Flush();
+        }
+
+        return cs.ToArray();
+    }
+
+    private byte[] CompressBrotli()
+    {
+        CompressionLevel brotliLevel;
+        if (Environment.Version.Major >= 7)
+        {
+            // .NET 7 does not allow custom levels
+            brotliLevel = compressionLevel switch
+            {
+                CompressionLevel.Optimal => CompressionLevel.Optimal,
+                // CompressionLevel.SmallestSize is too slow with Brotli
+                CompressionLevel.SmallestSize => CompressionLevel.Optimal, 
+                _ => CompressionLevel.Fastest
+            };
+        }
+        else
+        {
+            brotliLevel = compressionLevel switch
+            {
+                CompressionLevel.Optimal => (CompressionLevel)4,
+                // level 5-9 almost same compression, and 10+ is much slower
+                CompressionLevel.SmallestSize => (CompressionLevel)5,
+                _ => (CompressionLevel)1
+            };
+        }
+
+        using var cs = new MemoryStream(content.Length);
+        using (var br = new BrotliStream(cs, brotliLevel))
+        {
+            br.Write(content, 0, content.Length);
+            br.Flush();
+        }
+
+        return cs.ToArray();
     }
 }

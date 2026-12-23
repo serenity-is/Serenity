@@ -46,13 +46,13 @@ public static class ReportColumnConverter
             var dtf = baseField as DateTimeField;
             if (dtf is not null && !dtf.DateOnly)
             {
-                result.Format = "dd/MM/yyyy HH:mm";
+                result.Format = DateHelper.CurrentDateTimeFormat.Replace(":ss", "", StringComparison.Ordinal);
             }
             else if (dtf is not null ||
                 dataType == typeof(DateTime) ||
                 dataType == typeof(DateTime?))
             {
-                result.Format = "dd/MM/yyyy";
+                result.Format = DateHelper.CurrentDateFormat;
             }
         }
 

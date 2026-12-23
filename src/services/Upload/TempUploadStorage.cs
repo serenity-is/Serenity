@@ -1,3 +1,5 @@
+using Serenity.IO;
+
 namespace Serenity.Web;
 
 /// <summary>
@@ -14,25 +16,36 @@ public class TempUploadStorage : DiskUploadStorage
     public TempUploadStorage(DiskUploadStorageOptions options, IDiskUploadFileSystem? fileSystem = null)
         : base(options, fileSystem)
     {
-        if (!this.fileSystem.DirectoryExists(RootPath))
+        EnsureCheckFile();
+    }
+
+    /// <summary>
+    /// Creates the folder, and the file that marks it as a temporary one, if they are missing. Without the mark, which a
+    /// folder that is copied, created by a script or emptied does not have, its old files would never be purged.
+    /// </summary>
+    private void EnsureCheckFile()
+    {
+        try
         {
-            try
-            {
-                this.fileSystem.CreateDirectory(RootPath);
-                this.fileSystem.WriteAllText(this.fileSystem.Combine(RootPath, ".temporary"), "");
-            }
-            catch
-            {
-                // swallow exception as this causes startup errors
-                // and application pool crashes if upload folder
-                // can't be accessed, better to ignore
-            }
+            if (!fileSystem.DirectoryExists(RootPath))
+                fileSystem.CreateDirectory(RootPath);
+
+            var checkFile = fileSystem.Combine(RootPath, TemporaryFileHelper.DefaultTemporaryCheckFile);
+            if (!fileSystem.FileExists(checkFile))
+                fileSystem.WriteAllText(checkFile, "");
+        }
+        catch
+        {
+            // swallow exception as this causes startup errors
+            // and application pool crashes if upload folder
+            // can't be accessed, better to ignore
         }
     }
 
     /// <inheritdoc/>
     public override void PurgeTemporaryFiles()
     {
+        EnsureCheckFile();
         fileSystem.PurgeDirectory(RootPath);
     }
 }

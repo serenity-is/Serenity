@@ -6,6 +6,7 @@ import { DataChangeInfo } from "../../types";
 import { Attributes, PanelAttribute } from "../../types/attributes";
 import { IRowDefinition } from "../datagrid/irowdefinition";
 import { EditorUtils } from "../editors/editorutils";
+import { FileUploadEditor, MultipleFileUploadEditor } from "../editors/uploadeditors";
 import type { RecordNavigationSource, RecordPosition } from "../helpers/recordnavigationsource";
 import { SubDialogHelper } from "../helpers/subdialoghelper";
 import { TabsExtensions } from "../helpers/tabsextensions";
@@ -1775,7 +1776,8 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
     }
 
     /**
-     * Returns a clone of the current entity with identity and state fields removed.
+     * Returns a clone of the current entity with identity and state fields removed. The fields of the upload editors
+     * are left out, too, as their files belong to the current entity, and only new uploads are accepted for another one.
      * @returns The cloning entity.
      */
     protected getCloningEntity(): TItem {
@@ -1793,6 +1795,14 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         const isDeletedField = this.getIsDeletedProperty();
         if (isDeletedField)
             delete clone[isDeletedField];
+
+        this.propertyGrid?.enumerateItems?.((item, editor) => {
+            if (!(editor instanceof FileUploadEditor || editor instanceof MultipleFileUploadEditor))
+                return;
+            delete clone[item.name];
+            if (editor["options"].originalNameProperty)
+                delete clone[editor["options"].originalNameProperty];
+        });
 
         return clone;
     }

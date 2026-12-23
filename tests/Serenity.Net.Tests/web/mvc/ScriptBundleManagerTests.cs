@@ -371,4 +371,110 @@ public class ScriptBundleManagerTests
 
         Assert.Contains("JQUERY", scripts.Registered["Bundle.App"].GetScript());
     }
+
+    [Fact]
+    public void ScriptsChanged_Resets_First_And_Raises_The_Changes_Outside_Of_Its_Lock()
+    {
+        var (manager, scripts, env, options, _) = Create(options =>
+        {
+            options.Enabled = true;
+            options.Bundles["Old"] = ["~/a.js"];
+        });
+        env.AddWebFile("a.js", "a");
+        options.Bundles.Remove("Old");
+        options.Bundles["New"] = ["~/a.js"];
+
+        scripts.ScriptChanged += _ =>
+        {
+            Assert.Equal(["~/a.js"], manager.GetBundleIncludes("New"));
+
+            // e.g. a request, or the other bundle manager that handles a change at the same time
+            Assert.True(Task.Run(() => manager.IsEnabled).Wait(TimeSpan.FromSeconds(3)), "The lock is held.");
+        };
+
+        manager.ScriptsChanged();
+
+        Assert.Equal(["Bundle.New", "Bundle.Old"], scripts.ChangedNames.Order());
+    }
+
+    [Theory]
+    [InlineData("~/Scripts/a.js")]
+    [InlineData("/app/Scripts/a.js")]
+    [InlineData("/APP/scripts/a.js")]
+    public void GetScriptBundle_Finds_The_Bundle_In_A_Virtual_Folder(string url)
+    {
+        // the manager is created without a request
+        var accessor = new MockHttpContextAccessor();
+        var (manager, _, _, _, _) = Create(options =>
+        {
+            options.Enabled = true;
+            options.Bundles["App"] = ["~/Scripts/a.js"];
+        }, accessor);
+
+        accessor.HttpContext = new DefaultHttpContext();
+        accessor.HttpContext.Request.PathBase = "/app";
+
+        Assert.StartsWith("/app/DynJS.axd/Bundle.App.js", manager.GetScriptBundle(url));
+        Assert.Equal("/app/Scripts/other.js", manager.GetScriptBundle("~/Scripts/other.js"));
+        Assert.Equal("/app/Scripts/other.js", manager.GetScriptBundle("/app/Scripts/other.js"));
+        Assert.Equal("//cdn.example/a.js", manager.GetScriptBundle("//cdn.example/a.js"));
+    }
+
+    [Fact]
+    public void Static_File_Is_Minified_Again_Only_When_It_Changes()
+    {
+        var (manager, scripts, env, _, minifier) = Create(options =>
+        {
+            options.Enabled = true;
+            options.NoMinimize = ["~/no.js"];
+            options.Bundles["App"] = ["~/a.js", "~/no.js", "~/pre.js", "dynamic://Dyn"];
+            options.Bundles["Other"] = ["~/a.js"];
+        });
+        env.AddWebFile("a.js", "a1");
+        env.AddWebFile("no.js", "no");
+        env.AddWebFile("pre.js", "pre");
+        env.AddWebFile("pre.min.js", "ready");
+        scripts.SetScriptText("Dyn", "dyn");
+        var minified = new List<string>();
+        minifier.MinifyCallback = (content, _) =>
+        {
+            minified.Add(content);
+            return new() { Code = "min(" + content + ")" };
+        };
+
+        var first = scripts.Registered["Bundle.App"].GetScript();
+        Assert.Contains("min(a1)", first);
+        Assert.Contains("ready", first);
+        Assert.DoesNotContain("min(no)", first);
+        Assert.Equal(first, scripts.Registered["Bundle.App"].GetScript());
+        Assert.Contains("min(a1)", scripts.Registered["Bundle.Other"].GetScript());
+        Assert.Equal(["a1", "dyn", "dyn"], minified.Order());
+
+        env.AddWebFile("a.js", "a2");
+        Assert.Contains("min(a2)", scripts.Registered["Bundle.App"].GetScript());
+
+        manager.ScriptsChanged();
+        env.AddWebFile("a.js", "a3");
+        Assert.Contains("min(a3)", scripts.Registered["Bundle.App"].GetScript());
+        Assert.Equal(["a1", "a2", "a3"], minified.Where(x => x != "dyn"));
+    }
+
+    [Fact]
+    public void File_That_Can_Not_Be_Minified_Is_Tried_Again()
+    {
+        var (_, scripts, env, _, minifier) = Create(options =>
+        {
+            options.Enabled = true;
+            options.Bundles["App"] = ["~/a.js"];
+        });
+        env.AddWebFile("a.js", "source");
+        minifier.MinifyCallback = (_, _) => new() { Code = "broken", HasErrors = true };
+        Assert.Contains("source", scripts.Registered["Bundle.App"].GetScript());
+
+        minifier.MinifyCallback = (_, _) => throw new InvalidOperationException();
+        Assert.Contains("source", scripts.Registered["Bundle.App"].GetScript());
+
+        minifier.MinifyCallback = (_, _) => new() { Code = "minified" };
+        Assert.Contains("minified", scripts.Registered["Bundle.App"].GetScript());
+    }
 }

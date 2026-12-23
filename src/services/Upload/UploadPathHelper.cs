@@ -77,14 +77,15 @@ public static class UploadPathHelper
             return false;
 
         if (!int.TryParse(suffix[2..idx], out width) ||
-            width <= 0)
+            width < 0)
             return false;
 
         if (!int.TryParse(suffix[(idx + 1)..^4], out height) ||
-            height <= 0)
+            height < 0)
             return false;
 
-        return true;
+        // one of them can be zero, when the thumbnail is as wide or as high as the ratio of the image makes it
+        return width > 0 || height > 0;
     }
 
     /// <summary>
@@ -113,6 +114,18 @@ public static class UploadPathHelper
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Encodes the parts of a path so that it can be used in a URL, as a file name can have characters like # or %.
+    /// </summary>
+    /// <param name="path">File path, which is not encoded</param>
+    /// <returns>The encoded path with forward slashes.</returns>
+    [return: NotNullIfNotNull(nameof(path))]
+    public static string? EncodePath(string? path)
+    {
+        return string.IsNullOrEmpty(path) ? path :
+            string.Join('/', PathHelper.ToUrl(path).Split('/').Select(Uri.EscapeDataString));
     }
 
     /// <summary>

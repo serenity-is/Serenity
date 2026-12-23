@@ -23,6 +23,14 @@ public class ServiceEndpointMoreTests
         public ITextLocalizer LocalizerPublic => Localizer;
         public IPermissionService PermissionsPublic => Permissions;
         public void SetContext(IRequestContext context) => Context = context;
+        public bool IsDisposed { get; private set; }
+
+        protected override void Dispose(bool disposing)
+        {
+            IsDisposed |= disposing;
+            base.Dispose(disposing);
+        }
+
         public void ExecutedSync(ActionExecutedContext context) => OnActionExecuted(context);
     }
 
@@ -54,12 +62,21 @@ public class ServiceEndpointMoreTests
     private class LevelConnection : MockDbConnection
     {
         public IsolationLevel? Level { get; private set; }
+        public bool FailCommit { get; set; }
 
         protected override System.Data.Common.DbTransaction BeginDbTransaction(IsolationLevel isolationLevel)
         {
             Level = isolationLevel;
-            return base.BeginDbTransaction(isolationLevel);
+            return FailCommit ? new FailingTransaction(this) : base.BeginDbTransaction(isolationLevel);
         }
+    }
+
+    private class FailingTransaction(LevelConnection connection) : System.Data.Common.DbTransaction
+    {
+        public override IsolationLevel IsolationLevel => IsolationLevel.ReadCommitted;
+        protected override System.Data.Common.DbConnection DbConnection => connection;
+        public override void Commit() => throw new InvalidOperationException("This transaction has completed.");
+        public override void Rollback() { }
     }
 
     private class NonActionResult : IActionResult
@@ -69,10 +86,10 @@ public class ServiceEndpointMoreTests
 #pragma warning restore IDE0060 // Remove unused parameter
 #pragma warning restore CA1822 // Mark members as static
 
-    private static TestEndpoint CreateEndpoint(bool withRequestContext = true)
+    private static TestEndpoint CreateEndpoint(bool withRequestContext = true, IDbConnection? connection = null)
     {
         var services = new ServiceCollection();
-        services.AddSingleton<ISqlConnections>(new MockSqlConnections { OnNewByKey = _ => new MockDbConnection() });
+        services.AddSingleton<ISqlConnections>(new MockSqlConnections { OnNewByKey = _ => connection ?? new MockDbConnection() });
         if (withRequestContext)
             services.AddSingleton<IRequestContext>(new NullRequestContext());
 
@@ -218,6 +235,73 @@ public class ServiceEndpointMoreTests
         endpoint.ExecutedSync(executedContext);
 
         Assert.Equal(1, rollbacks);
+    }
+
+    private static async Task Execute(ServiceEndpoint endpoint, ActionExecutingContext context, Action<UnitOfWork> action)
+    {
+        await endpoint.OnActionExecutionAsync(context, () =>
+        {
+            action((UnitOfWork)context.ActionArguments["uow"]!);
+            return Task.FromResult(new ActionExecutedContext(context, [], endpoint));
+        });
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task An_Error_Of_The_Commit_Is_Not_Hidden(bool async)
+    {
+        var connection = new LevelConnection { FailCommit = true };
+        var endpoint = CreateEndpoint(connection: connection);
+        var context = CreateExecutingContext(endpoint, nameof(TestEndpoint.UowAction));
+        int commits = 0, rollbacks = 0;
+        void action(UnitOfWork uow)
+        {
+            uow.OnCommit += () => commits++;
+            uow.OnRollback += () => rollbacks++;
+        }
+
+        if (async)
+            await Assert.ThrowsAsync<InvalidOperationException>(() => Execute(endpoint, context, action));
+        else
+        {
+            endpoint.OnActionExecuting(context);
+            action((UnitOfWork)context.ActionArguments["uow"]!);
+            Assert.Throws<InvalidOperationException>(() => endpoint.ExecutedSync(new ActionExecutedContext(context, [], endpoint)));
+        }
+
+        Assert.Equal(0, commits);
+        Assert.Equal(1, rollbacks);
+        Assert.Equal(ConnectionState.Closed, connection.State);
+    }
+
+    [Fact]
+    public async Task An_Action_May_Commit_Or_Dispose_The_UnitOfWork_Itself()
+    {
+        var endpoint = CreateEndpoint();
+
+        await Execute(endpoint, CreateExecutingContext(endpoint, nameof(TestEndpoint.UowAction)), uow =>
+        {
+            Assert.False(uow.IsCompleted);
+            uow.Commit();
+            Assert.True(uow.IsCompleted);
+        });
+
+        await Execute(endpoint, CreateExecutingContext(endpoint, nameof(TestEndpoint.UowAction)), uow =>
+        {
+            uow.Dispose();
+            Assert.True(uow.IsCompleted);
+        });
+    }
+
+    [Fact]
+    public async Task DisposeAsync_Also_Calls_The_Sync_One()
+    {
+        var endpoint = CreateEndpoint();
+
+        await ((IAsyncDisposable)endpoint).DisposeAsync();
+
+        Assert.True(endpoint.IsDisposed);
     }
 
     [Fact]

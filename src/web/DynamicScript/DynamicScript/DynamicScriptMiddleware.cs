@@ -110,25 +110,19 @@ public class DynamicScriptMiddleware(RequestDelegate next)
         cacheControl.MustRevalidate = false;
         responseHeaders.CacheControl = cacheControl;
 
-        var supportsBrotli = scriptContent.CanCompress &&
-            context.Request.Headers.AcceptEncoding.Any(x => x?.Contains("br", StringComparison.Ordinal) == true);
-
-        var supportsGzip = !supportsBrotli && scriptContent.CanCompress && 
-            context.Request.Headers.AcceptEncoding.Any(x => x?.Contains("gzip", StringComparison.Ordinal) == true);
-
-        byte[] contentBytes;
-        if (supportsBrotli)
+        byte[] contentBytes = scriptContent.Content;
+        if (scriptContent.CanCompress)
         {
-            context.Response.Headers.ContentEncoding = "br";
-            contentBytes = scriptContent.BrotliContent;
+            // also when it is sent uncompressed, as a cache may otherwise give that to all clients
+            context.Response.Headers.Vary = AcceptEncodingHelper.AddToVary(context.Response.Headers.Vary);
+
+            var encoding = AcceptEncodingHelper.Select(context.Request.Headers.AcceptEncoding, "br", "gzip");
+            if (encoding != null)
+            {
+                context.Response.Headers.ContentEncoding = encoding;
+                contentBytes = encoding == "br" ? scriptContent.BrotliContent : scriptContent.CompressedContent;
+            }
         }
-        else if (supportsGzip)
-        {
-            context.Response.Headers.ContentEncoding = "gzip";
-            contentBytes = scriptContent.CompressedContent;
-        }
-        else
-            contentBytes = scriptContent.Content;
 
         await WriteWithIfModifiedSinceControl(context, contentBytes,
             scriptContent.Time);

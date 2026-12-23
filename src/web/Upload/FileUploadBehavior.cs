@@ -294,12 +294,37 @@ public class FileUploadBehavior(IUploadStorage? storage, IUploadProcessor? uploa
             }
             else
             {
+                // set before the copy, as the format of the file name can have this field
                 originalNameField?[handler.Row] = storage.GetOriginalName(newValue).TrimToNull();
 
                 if (handler.IsUpdate)
-                    valueField[handler.Row] = CopyTemporaryFile(handler, filesToDelete, newValue).Path;
+                {
+                    var copyResult = CopyTemporaryFile(handler, filesToDelete, newValue);
+                    valueField[handler.Row] = copyResult.Path;
+                    UpdateOriginalName(handler, newValue, copyResult);
+                }
             }
         }
+    }
+
+    /// <summary>
+    /// Updates the original name in the row if the copied file has another one, e.g. with the .jpg extension, as an image
+    /// is saved as JPEG when it is scaled. A name that is set by another behavior or the handler is kept.
+    /// </summary>
+    /// <returns>True if the name is changed.</returns>
+    private bool UpdateOriginalName(ISaveRequestHandler handler, string temporaryFile, CopyTemporaryFileResult copyResult)
+    {
+        if (originalNameField is null)
+            return false;
+
+        var uploadedName = storage.GetOriginalName(temporaryFile).TrimToNull();
+        if (uploadedName is null ||
+            uploadedName == copyResult.OriginalName ||
+            uploadedName != originalNameField[handler.Row])
+            return false;
+
+        originalNameField[handler.Row] = copyResult.OriginalName;
+        return true;
     }
 
     internal static void DeleteOldFile(IUploadStorage storage, FilesToDelete filesToDelete, 
@@ -310,7 +335,10 @@ public class FileUploadBehavior(IUploadStorage? storage, IUploadProcessor? uploa
             
         filesToDelete.RegisterOldFile(oldFilename);
         if (copyToHistory && storage.FileExists(oldFilename))
-            storage.ArchiveFile(oldFilename);
+        {
+            // deleted if the transaction is rolled back, as the file itself stays then
+            filesToDelete.RegisterNewFile(storage.ArchiveFile(oldFilename));
+        }
     }
 
     /// <inheritdoc/>
@@ -349,7 +377,13 @@ public class FileUploadBehavior(IUploadStorage? storage, IUploadProcessor? uploa
             if (oldFileList.Any(x => string.Compare(x.Filename!.Trim(), filename, StringComparison.OrdinalIgnoreCase) == 0))
                 continue;
 
-            file.Filename = CopyTemporaryFile(handler, filesToDelete, filename).Path;
+            var uploadedName = storage.GetOriginalName(filename);
+            var copyResult = CopyTemporaryFile(handler, filesToDelete, filename);
+            file.Filename = copyResult.Path;
+
+            // an image is saved as JPEG when it is scaled, so its name can have another extension
+            if (!string.IsNullOrEmpty(uploadedName) && file.OriginalName == uploadedName)
+                file.OriginalName = copyResult.OriginalName;
         }
 
         return JSON.Stringify(newFileList, writeNulls: false);
@@ -413,6 +447,7 @@ public class FileUploadBehavior(IUploadStorage? storage, IUploadProcessor? uploa
         if (string.IsNullOrEmpty(newValue) || (editorAttr.IsMultiple && newValue == "[]"))
             return;
 
+        var originalNameChanged = false;
         var filesToDelete = handler.StateBag[GetType().FullName + "_" + Target!.Name + "_FilesToDelete"] as FilesToDelete;
 
         if (editorAttr.IsMultiple)
@@ -422,12 +457,19 @@ public class FileUploadBehavior(IUploadStorage? storage, IUploadProcessor? uploa
         }
         else
         {
-            valueField[handler.Row] = CopyTemporaryFile(handler, filesToDelete, newValue).Path;
+            var copyResult = CopyTemporaryFile(handler, filesToDelete, newValue);
+            valueField[handler.Row] = copyResult.Path;
+            originalNameChanged = UpdateOriginalName(handler, newValue, copyResult);
         }
 
         var idField = handler.Row.GetIdField();
-        new SqlUpdate(handler.Row.Table)
-            .Set(valueField, valueField[handler.Row])
+        var update = new SqlUpdate(handler.Row.Table)
+            .Set(valueField, valueField[handler.Row]);
+
+        if (originalNameChanged && originalNameField!.IsTableField())
+            update.Set(originalNameField!, originalNameField![handler.Row]);
+
+        update
             .Where(idField == new ValueCriteria(idField.AsObject(handler.Row)))
             .Execute(handler.UnitOfWork.Connection);
     }

@@ -46,9 +46,11 @@ public class CssBundlingOptions : IOptions<CssBundlingOptions>
 
     /// <summary>
     /// Gets or sets whether CSS <c>@import</c> statements in bundle source files
-    /// should be processed and their contents embedded into the bundle. Only plain
-    /// (non media qualified), relative imports at the start of a file are processed;
-    /// external, absolute and conditional imports are left as is. Defaults to <c>true</c>.
+    /// should be processed and their contents embedded into the bundle. Relative imports at
+    /// the start of a file are embedded, and put in a block with the same condition if they have
+    /// a media query, <c>layer</c> or <c>supports</c>. External and absolute imports, and the ones that
+    /// can't be embedded are moved to the top of the bundle, as browsers ignore them after
+    /// the first rule. Defaults to <c>true</c>.
     /// Set to <c>false</c> to disable import processing entirely.
     /// </summary>
     public bool? ProcessImports { get; set; }

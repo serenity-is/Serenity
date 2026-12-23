@@ -82,4 +82,18 @@ public class WKHtmlToPdfConverterTests
         var exception = Assert.Throws<ValidationError>(() => converter.Convert(new HtmlToPdfOptions()));
         Assert.Contains("Can't locate wkhtmltopdf executable", exception.Message);
     }
+
+    [Fact]
+    public void GetExecutablePath_Finds_In_The_Path_Of_The_System()
+    {
+        var folder = (Environment.GetEnvironmentVariable("PATH") ?? "").Split(System.IO.Path.PathSeparator)
+            .FirstOrDefault(System.IO.Path.IsPathRooted);
+        Assert.SkipWhen(folder is null, "There is no folder in the PATH.");
+
+        var fileSystem = new FakeServerFileSystem();
+        var path = System.IO.Path.Combine(folder, OperatingSystem.IsWindows() ? "wkhtmltopdf.exe" : "wkhtmltopdf");
+        fileSystem.Files.Add(path);
+
+        Assert.Equal(path, new WKHtmlToPdfConverter(null, null, fileSystem).GetExecutablePath());
+    }
 }

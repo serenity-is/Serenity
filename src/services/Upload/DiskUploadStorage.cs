@@ -61,7 +61,12 @@ public class DiskUploadStorage : IUploadStorage
         if (IsInternalFile(path))
             throw new ArgumentOutOfRangeException(nameof(path));
 
-        return PathHelper.SecureCombine(RootUrl, PathHelper.ToUrl(path));
+        path = PathHelper.ToUrl(path);
+
+        // checked before it is encoded
+        PathHelper.SecureCombine(RootUrl, path);
+
+        return System.IO.Path.Combine(RootUrl, UploadPathHelper.EncodePath(path));
     }
 
     private bool IsInternalFile(string path)
@@ -87,16 +92,23 @@ public class DiskUploadStorage : IUploadStorage
 
         var parts = path.Split('/', '\\');
         for (var i = 0; i < parts.Length - 1; i++)
-            if (UploadPathHelper.LooksLikeShortName(parts[i]))
+            if (UploadPathHelper.LooksLikeShortName(parts[i]) &&
+                !HasOwnName(string.Join('/', parts[..(i + 1)]), fileSystem.GetDirectories))
                 return true;
 
-        if (!UploadPathHelper.LooksLikeShortName(parts[^1]))
-            return false;
+        return UploadPathHelper.LooksLikeShortName(parts[^1]) && !HasOwnName(path, fileSystem.GetFiles);
+    }
 
-        // a file can have such a name itself
-        var filePath = FilePath(path);
-        return !fileSystem.GetFiles(fileSystem.GetDirectoryName(filePath), parts[^1])
-            .Any(x => string.Equals(fileSystem.GetFileName(x), parts[^1], StringComparison.OrdinalIgnoreCase));
+    /// <summary>
+    /// Returns true if there is a file or folder that has the name itself, as such a name can also be a real one.
+    /// </summary>
+    private bool HasOwnName(string path, Func<string, string, bool, string[]> getEntries)
+    {
+        var fullPath = FilePath(path);
+        var parent = fileSystem.GetDirectoryName(fullPath);
+        var name = fileSystem.GetFileName(fullPath);
+        return fileSystem.DirectoryExists(parent) && getEntries(parent, name, false)
+            .Any(x => string.Equals(fileSystem.GetFileName(x), name, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <inheritdoc/>

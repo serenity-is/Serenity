@@ -64,4 +64,22 @@ public class HtmlLazyTypesExtensionsTests
         Assert.Throws<ArgumentNullException>(() => new LazyLoadTypesAttribute(null!, "One"));
         Assert.Throws<ArgumentNullException>(() => new LazyLoadTypesAttribute("~/a.js", null!));
     }
+
+    [Fact]
+    public void LazyTypes_Reads_The_Attributes_Once_Until_The_Type_Source_Changes()
+    {
+        var typeSource = new CountingAttributeTypeSource(new LazyLoadTypesAttribute("~/a.js", "One"));
+        var services = new ServiceCollection()
+            .AddSingleton<IContentHashCache>(new MockContentHashCache { ResolveWithHashCallback = (_, url) => url })
+            .AddSingleton<ITypeSource>(typeSource)
+            .BuildServiceProvider();
+
+        Assert.Contains("[\"One\"]", MockHtmlHelper.Create(services).LazyTypes().Value);
+        Assert.Contains("[\"One\"]", MockHtmlHelper.Create(services).LazyTypes().Value);
+        Assert.Equal(1, typeSource.ReadCount);
+
+        typeSource.Change(new LazyLoadTypesAttribute("~/a.js", "Two"));
+        Assert.Contains("[\"Two\"]", MockHtmlHelper.Create(services).LazyTypes().Value);
+        Assert.Equal(2, typeSource.ReadCount);
+    }
 }

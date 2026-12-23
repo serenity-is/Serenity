@@ -84,6 +84,50 @@ public class ServiceAuthorizeAttributeTests
         Assert.Equal(AccessDeniedErrorCode, sutResult.Error.Code);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Fails_If_Permission_Of_Both_Levels_Is_Missing(bool withScopes)
+    {
+        var sutResult = TestResourceFilters(
+            [
+                new ServiceAuthorizeAttribute("Test:DoesntHave"),
+                new ServiceAuthorizeAttribute("Test:DoesntHave")
+            ],
+            scopes: withScopes ? [FilterScope.Controller, FilterScope.Action] : null);
+
+        Assert.Equal(AccessDeniedErrorCode, sutResult.Error.Code);
+    }
+
+    [Fact]
+    public void Passes_If_Action_Overrides_Controller()
+    {
+        var sutResult = TestResourceFilters(
+            [
+                new ServiceAuthorizeAttribute("Test:DoesntHave"),
+                new ServiceAuthorizeAttribute("Test:Permission")
+            ],
+            permissions: testPermissionArray, scopes: [FilterScope.Controller, FilterScope.Action]);
+
+        Assert.Null(sutResult);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Fails_If_Only_An_Attribute_Of_The_Same_Level_Passes(bool action)
+    {
+        var scope = action ? FilterScope.Action : FilterScope.Controller;
+        var sutResult = TestResourceFilters(
+            [
+                new ServiceAuthorizeAttribute("Test:DoesntHave"),
+                new OrPermissionSetAttribute("Test:Permission", "Test:Other")
+            ],
+            permissions: testPermissionArray, scopes: [scope, scope]);
+
+        Assert.Equal(AccessDeniedErrorCode, sutResult.Error.Code);
+    }
+
     [Fact]
     public void Passes_If_Permission_Is_LoggedIn_And_User_Is_Logged_In_And_Have_No_Permissions()
     {
@@ -202,8 +246,10 @@ public class ServiceAuthorizeAttributeTests
     /// <param name="testFilters"><see cref="IResourceFilter"/>'s to run.</param>
     /// <param name="isLoggedIn">Sets if the user is logged in.</param>
     /// <param name="permissions">Sets the permissions to grant.</param>
+    /// <param name="scopes">Sets the scopes of the filters.</param>
     /// <returns>Returns <see cref="ResourceExecutingContext"/>'s result casted as <see cref="ServiceResponse"/>.</returns>
-    private static ServiceResponse TestResourceFilters(IResourceFilter[] testFilters, bool isLoggedIn = true, IEnumerable<string> permissions = null)
+    private static ServiceResponse TestResourceFilters(IResourceFilter[] testFilters, bool isLoggedIn = true, IEnumerable<string> permissions = null,
+        int[] scopes = null)
     {
         var serviceCollection = new ServiceCollection();
         serviceCollection.AddSingleton<ITextLocalizer, MockTextLocalizer>();
@@ -218,7 +264,11 @@ public class ServiceAuthorizeAttributeTests
         };
 
         var routeData = new RouteData();
-        var actionDescriptor = new ActionDescriptor();
+        var actionDescriptor = new ActionDescriptor
+        {
+            FilterDescriptors = scopes == null ? [] :
+                [.. testFilters.Zip(scopes, (filter, scope) => new FilterDescriptor(filter, scope))]
+        };
         var modelStateDictionary = new ModelStateDictionary();
         var actionContext = new ActionContext(httpContext, routeData, actionDescriptor, modelStateDictionary);
 

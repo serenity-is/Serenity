@@ -45,4 +45,12 @@ public class RegisteredScriptsTests
         Assert.Contains("setRegisteredScripts", result);
         Assert.Contains("\"A\":\"h1\"", result);
     }
+
+    [Fact]
+    public void GetScript_Fallback_Keeps_The_Hash_Of_Each_Script()
+    {
+        var script = new RegisteredScripts(new MockDynamicScriptManager());
+
+        Assert.Contains("for(var k in v)g[k]=v[k]||t", script.GetScript());
+    }
 }

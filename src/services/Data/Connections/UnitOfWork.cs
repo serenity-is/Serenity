@@ -329,6 +329,11 @@ public class UnitOfWork : IDisposable, IAsyncDisposable, IUnitOfWork
     public bool HasStartedTransaction => transactionStarted;
 
     /// <summary>
+    /// Gets whether the unit of work is already committed or disposed.
+    /// </summary>
+    public bool IsCompleted => commited || disposed;
+
+    /// <summary>
     /// Occurs when Commit completes without error. This signals operation
     /// success, not necessarily a database transaction commit: when no
     /// underlying transaction exists the event still fires. All the handlers are

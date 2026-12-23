@@ -319,4 +319,65 @@ public class ExcelReportGeneratorTests
         Assert.Equal(XLError.DivisionByZero, sheet.Cell(6, 1).Value.AsObject());
         Assert.Null(sheet.Cell(7, 1).Value.AsObject());
     }
+
+    private static IXLWorksheet Generate(object?[] values, ICellDecorator? decorator = null, int startCol = 1)
+    {
+        var rows = values.Select(x => new Dictionary<string, object?> { ["A"] = "x", ["B"] = x }).ToList();
+        var bytes = ExcelReportGenerator.GeneratePackageBytes(
+            [new() { Name = "A" }, new() { Name = "B", Decorator = decorator }], rows, startCol: startCol);
+
+        // read again, as the library checks some of the values when it saves
+        return new XLWorkbook(new System.IO.MemoryStream(bytes)).Worksheet(1);
+    }
+
+    [Fact]
+    public void A_Text_That_Is_Longer_Than_A_Cell_Is_Cut()
+    {
+        var longest = new string('x', 32767);
+        var sheet = Generate([longest, longest + "y", new string('x', 32765) + "\U0001F600\U0001F600", "after"]);
+
+        Assert.Equal(longest, sheet.Cell(2, 2).GetText());
+        Assert.Equal(new string('x', 32766) + "\u2026", sheet.Cell(3, 2).GetText());
+        Assert.Equal(new string('x', 32765) + "\u2026", sheet.Cell(4, 2).GetText()); // no half of an emoji
+        Assert.Equal("after", sheet.Cell(5, 2).GetText());
+    }
+
+    [Fact]
+    public void A_Number_That_Is_Not_Finite_Is_Left_Empty()
+    {
+        var sheet = Generate([double.NaN, double.PositiveInfinity, float.NaN, float.NegativeInfinity, 1.5]);
+
+        for (var row = 2; row <= 5; row++)
+            Assert.True(sheet.Cell(row, 2).IsEmpty());
+        Assert.Equal(1.5, sheet.Cell(6, 2).GetDouble());
+    }
+
+    private class ValueDecorator(object value) : BaseCellDecorator
+    {
+        public override void Decorate() => Value = value;
+    }
+
+    [Fact]
+    public void The_Value_Of_A_Decorator_Is_Also_Fixed()
+    {
+        Assert.Equal(32767, Generate(["x"], new ValueDecorator(new string('y', 40000))).Cell(2, 2).GetText().Length);
+        Assert.True(Generate(["x"], new ValueDecorator(double.NaN)).Cell(2, 2).IsEmpty());
+    }
+
+    [Fact]
+    public void A_Decorator_Gets_The_Value_Of_Its_Own_Column_When_The_Table_Starts_At_Another_Column()
+    {
+        var decorator = new CollectingDecorator();
+        using var workbook = ExcelReportGenerator.GeneratePackage(
+            [new() { Name = "Name", Decorator = decorator }, new() { Name = "Email", Decorator = decorator }],
+            new List<object> { new MockUserRow { Name = "A", Email = "a@b.c" } }, startCol: 2);
+
+        Assert.Equal(["A", "a@b.c"], decorator.Values);
+    }
+
+    private class CollectingDecorator : BaseCellDecorator
+    {
+        public List<object?> Values { get; } = [];
+        public override void Decorate() => Values.Add(Value);
+    }
 }

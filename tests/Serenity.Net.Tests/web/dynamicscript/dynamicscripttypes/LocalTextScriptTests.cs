@@ -96,4 +96,22 @@ public class LocalTextScriptTests
 
         Assert.Contains("addLocalText", script);
     }
+
+    [Fact]
+    public void GetLocalTextPackageScript_Keeps_Keys_That_Are_Also_The_Start_Of_Others()
+    {
+        var registry = new LocalTextRegistry();
+        foreach (var key in new[] { "Site.A", "Site.A.C", "Site.A-B", "Site.A-B.D", "Site.A.C.E", "Site.a", "Site.AB", "Site" })
+            registry.Add("en", key, "text of " + key);
+
+        var script = LocalTextScript.GetLocalTextPackageScript(registry, ".*", "en", false, "Site");
+
+        Assert.EndsWith("({\"Site\":{\"\":\"text of Site\"," +
+            "\"A\":{\"\":\"text of Site.A\",\"C\":{\"\":\"text of Site.A.C\",\"E\":\"text of Site.A.C.E\"}}," +
+            "\"A-B\":{\"\":\"text of Site.A-B\",\"D\":\"text of Site.A-B.D\"}," +
+            "\"AB\":\"text of Site.AB\",\"a\":\"text of Site.a\"}});", script);
+
+        // the fallback for pages without corelib, see addLocalText
+        Assert.Contains("var u=k===''?p.slice(0,-1):p+k", script);
+    }
 }

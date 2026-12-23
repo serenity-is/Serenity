@@ -13,7 +13,7 @@ namespace Serenity.Reporting;
 public class ReportRegistry(ITypeSource typeSource, IPermissionService permissions, ITextLocalizer localizer) : IReportRegistry
 {
     private Dictionary<string, Report>? reportByKey;
-    private Dictionary<string, List<Report>>? reportsByCategory;
+    private volatile Dictionary<string, List<Report>>? reportsByCategory;
     private readonly IEnumerable<Type> types = (typeSource ?? throw new ArgumentNullException(nameof(typeSource)))
             .GetTypesWithAttribute(typeof(ReportAttribute));
     private readonly IPermissionService permissions = permissions ?? throw new ArgumentNullException(nameof(permissions));
@@ -35,6 +35,18 @@ public class ReportRegistry(ITypeSource typeSource, IPermissionService permissio
         return attr.ReportKey;
     }
 
+    /// <summary>
+    /// Gets a function that localizes the text of an attribute each time, as the registry is shared by all users, who can
+    /// have different languages, and the texts can be changed while the application is running.
+    /// </summary>
+    private static Func<string?> GetTextGetter(Attribute attribute, string? value, ITextLocalizer localizer)
+    {
+        var resolved = LocalText.ResolveFromAttribute(attribute, value, defaultKey: null);
+        return resolved.Key is string key ?
+            () => localizer.TryGet(key) ?? resolved.Text ?? key :
+            () => resolved.Text;
+    }
+
     private static Category GetReportCategory(Type type, ITextLocalizer localizer)
     {
         var attrs = type.GetCustomAttributes(typeof(CategoryAttribute), false);
@@ -45,14 +57,11 @@ public class ReportRegistry(ITypeSource typeSource, IPermissionService permissio
 
             if (attr is IHasTextKey)
             {
-                var resolved = LocalText.ResolveFromAttribute(attr, attr.Category,
-                    defaultKey: null);
-                var title = resolved.Key is string textKey ?
-                    localizer.TryGet(textKey) ?? resolved.Text ?? textKey : resolved.Text ?? string.Empty;
-                return new Category(key, title);
+                var getTitle = GetTextGetter(attr, attr.Category, localizer);
+                return new Category(key, () => getTitle() ?? string.Empty);
             }
 
-            return new Category(key, GetReportCategoryTitle(key, localizer));
+            return new Category(key, () => GetReportCategoryTitle(key, localizer));
         }
 
         return new Category(string.Empty, string.Empty);
@@ -109,8 +118,9 @@ public class ReportRegistry(ITypeSource typeSource, IPermissionService permissio
             reports.Add(report);
         }
 
-        reportsByCategory = reportsByCategoryNew;
+        // last, as another request takes it as the sign that both are ready
         reportByKey = reportByKeyNew;
+        reportsByCategory = reportsByCategoryNew;
     }
 
     /// <summary>
@@ -127,14 +137,7 @@ public class ReportRegistry(ITypeSource typeSource, IPermissionService permissio
     {
         EnsureTypes();
 
-        if (!reportsByCategory!.TryGetValue(categoryKey, out List<Report>? reports))
-            return false;
-
-        foreach (var report in reports)
-            if (!report.Unlisted && permissions.HasPermission(GetRequiredPermission(report)))
-                return true;
-
-        return false;
+        return GetReportsInCategory(categoryKey).Any();
     }
 
     /// <inheritdoc/>
@@ -142,23 +145,21 @@ public class ReportRegistry(ITypeSource typeSource, IPermissionService permissio
     {
         EnsureTypes();
 
-        var list = new List<Report>();
+        return [.. GetReportsInCategory(categoryKey).OrderBy(x => x.Title ?? "")];
+    }
 
-        foreach (var k in reportsByCategory!)
-            if (string.IsNullOrEmpty(categoryKey) ||
-                string.Compare(k.Key, categoryKey, StringComparison.OrdinalIgnoreCase) == 0 ||
-                (k.Key + "/").StartsWith(categoryKey ?? "", StringComparison.OrdinalIgnoreCase))
-            {
-                foreach (var report in k.Value)
-                    if (!report.Unlisted && permissions.HasPermission(GetRequiredPermission(report)))
-                    {
-                        list.Add(report);
-                    }
-            }
+    /// <summary>
+    /// Gets the listed reports of a category and its subcategories that the current user can use, or the ones of all
+    /// categories if the key is empty. "Northwind" doesn't include "NorthwindPro".
+    /// </summary>
+    private IEnumerable<Report> GetReportsInCategory(string? categoryKey)
+    {
+        var prefix = string.IsNullOrEmpty(categoryKey) ? "" : categoryKey.TrimEnd('/') + "/";
 
-        list.Sort((x, y) => (x.Title ?? "").CompareTo(y.Title ?? ""));
-
-        return list;
+        return reportsByCategory!
+            .Where(x => (x.Key + "/").StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            .SelectMany(x => x.Value)
+            .Where(x => !x.Unlisted && permissions.HasPermission(GetRequiredPermission(x)));
     }
 
     /// <summary>
@@ -214,6 +215,9 @@ public class ReportRegistry(ITypeSource typeSource, IPermissionService permissio
     /// </summary>
     public class Report
     {
+        private readonly Func<string?>? getTitle;
+        private readonly Func<string?>? getDescription;
+
         /// <summary>
         /// Gets the type of the report.
         /// </summary>
@@ -231,9 +235,9 @@ public class ReportRegistry(ITypeSource typeSource, IPermissionService permissio
         public string? Permission { get; private set; }
 
         /// <summary>
-        /// Gets the report title.
+        /// Gets the report title in the current language.
         /// </summary>
-        public string? Title { get; private set; }
+        public string? Title => getTitle?.Invoke();
 
         /// <summary>
         /// Gets the category.
@@ -241,9 +245,9 @@ public class ReportRegistry(ITypeSource typeSource, IPermissionService permissio
         public Category? Category { get; private set; }
 
         /// <summary>
-        /// Gets the description of the report, from its <see cref="DescriptionAttribute"/>.
+        /// Gets the description of the report in the current language, from its <see cref="DescriptionAttribute"/>.
         /// </summary>
-        public string? Description { get; private set; }
+        public string? Description => getDescription?.Invoke();
 
         /// <summary>
         /// Gets the icon class of the report, from its <see cref="IconClassAttribute"/>.
@@ -283,22 +287,14 @@ public class ReportRegistry(ITypeSource typeSource, IPermissionService permissio
             if (attr.Length == 1)
             {
                 var displayName = (DisplayNameAttribute)attr[0];
-                var resolved = LocalText.ResolveFromAttribute(displayName,
-                    displayName.DisplayName, defaultKey: null);
-                Title = resolved.Key is string key ?
-                    localizer.TryGet(key) ?? resolved.Text ?? key : resolved.Text;
+                getTitle = GetTextGetter(displayName, displayName.DisplayName, localizer);
             }
 
             Category = GetReportCategory(type, localizer);
 
             var descriptionAttr = type.GetCustomAttribute<DescriptionAttribute>(inherit: false);
             if (descriptionAttr != null)
-            {
-                var resolved = LocalText.ResolveFromAttribute(descriptionAttr,
-                    descriptionAttr.Description, defaultKey: null);
-                Description = resolved.Key is string key ?
-                    localizer.TryGet(key) ?? resolved.Text ?? key : resolved.Text;
-            }
+                getDescription = GetTextGetter(descriptionAttr, descriptionAttr.Description, localizer);
 
             IconClass = type.GetCustomAttribute<IconClassAttribute>(inherit: false)?.Value;
             var reportAttr = type.GetCustomAttribute<ReportAttribute>(inherit: false);
@@ -320,6 +316,16 @@ public class ReportRegistry(ITypeSource typeSource, IPermissionService permissio
     /// <param name="title">Category title</param>
     public class Category(string key, string title)
     {
+        private readonly Func<string>? getTitle;
+
+        /// <summary>
+        /// Initializes a new instance of the class with a title that is localized each time it is read.
+        /// </summary>
+        internal Category(string key, Func<string> getTitle) : this(key, title: "")
+        {
+            this.getTitle = getTitle;
+        }
+
         /// <summary>
         /// Gets the key for the category.
         /// </summary>
@@ -328,7 +334,7 @@ public class ReportRegistry(ITypeSource typeSource, IPermissionService permissio
         /// <summary>
         /// Gets the category title.
         /// </summary>
-        public string Title { get; private set; } = title;
+        public string Title => getTitle?.Invoke() ?? title;
 
         /// <summary>
         /// Gets the description of the category, from its <see cref="ReportCategoryAttribute"/>.

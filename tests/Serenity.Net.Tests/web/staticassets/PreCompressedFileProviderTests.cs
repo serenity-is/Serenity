@@ -228,7 +228,7 @@ public class PreCompressedFileProviderTests
     [Fact]
     public void Serves_Original_When_Both_Encodings_Disabled_In_Options()
     {
-        var (provider, context) = CreateProvider(CreateWithVariants(), "gzip, br", new());
+        var (provider, context) = CreateProvider(CreateWithVariants(), "gzip, br", new() { Brotli = false, Gzip = false });
 
         var file = provider.GetFileInfo("/app.js");
 
@@ -270,5 +270,33 @@ public class PreCompressedFileProviderTests
         var names = provider.GetDirectoryContents("/scripts").Select(x => x.Name).OrderBy(x => x).ToArray();
 
         Assert.Equal(["app.js", "app.js.br"], names);
+    }
+
+    [Theory]
+    [InlineData("br;q=0, gzip", "app.js.gz")]
+    [InlineData("br;q=0, gzip;q=0", "app.js")]
+    [InlineData("gzip;q=0", "app.js")]
+    [InlineData("br;q=0.1, gzip;q=1.0", "app.js.gz")]
+    [InlineData("*", "app.js.br")]
+    [InlineData("vibrant", "app.js")]
+    public void Reads_The_Quality_Values_Of_Accept_Encoding(string acceptEncoding, string expected)
+    {
+        var (provider, context) = CreateProvider(CreateWithVariants(), acceptEncoding);
+
+        Assert.Equal(expected, provider.GetFileInfo("/app.js").Name);
+        Assert.Equal("Accept-Encoding", context.Response.Headers.Vary.ToString());
+    }
+
+    [Fact]
+    public void Encodings_Are_Enabled_Unless_They_Are_Turned_Off_In_Options()
+    {
+        var (provider, _) = CreateProvider(CreateWithVariants(), "gzip, br", new() { Extensions = [".js"] });
+        Assert.Equal("app.js.br", provider.GetFileInfo("/app.js").Name);
+
+        (provider, _) = CreateProvider(CreateWithVariants(), "gzip, br", new() { Brotli = false });
+        Assert.Equal("app.js.gz", provider.GetFileInfo("/app.js").Name);
+
+        (provider, _) = CreateProvider(CreateWithVariants(), "gzip", new() { Gzip = false });
+        Assert.Equal("app.js", provider.GetFileInfo("/app.js").Name);
     }
 }

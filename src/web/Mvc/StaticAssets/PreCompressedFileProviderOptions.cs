@@ -11,12 +11,12 @@ public class PreCompressedFileProviderOptions
     public HashSet<string>? Extensions { get; set; }
 
     /// <summary>
-    /// Gets or sets a value indicating whether Brotli compressed files should be served.
+    /// Gets or sets a value indicating whether Brotli compressed files should be served. Default is <c>true</c>.
     /// </summary>
-    public bool Brotli { get; set; }
+    public bool Brotli { get; set; } = true;
 
     /// <summary>
-    /// Gets or sets a value indicating whether Gzip compressed files should be served.
+    /// Gets or sets a value indicating whether Gzip compressed files should be served. Default is <c>true</c>.
     /// </summary>
-    public bool Gzip { get; set; }
+    public bool Gzip { get; set; } = true;
 }

@@ -16,6 +16,36 @@ public class ServiceAuthorizeAttribute : Attribute, IResourceFilter
     {
     }
 
+    /// <summary>
+    /// Checks if there is an attribute closer to the action that overrides this one.
+    /// </summary>
+    private bool IsOverridden(ResourceExecutingContext context)
+    {
+        var filters = context.Filters;
+
+        // the position of this instance
+        var index = 0;
+        while (index < filters.Count && !ReferenceEquals(filters[index], this))
+            index++;
+
+        var scope = GetScope(context, this);
+        for (var i = index + 1; i < filters.Count; i++)
+        {
+            // inherited attributes come after the ones of the derived class or method with the same scope
+            if (filters[i] is ServiceAuthorizeAttribute { Override: true } other &&
+                (scope is null || GetScope(context, other) is not int otherScope || otherScope > scope))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static int? GetScope(ResourceExecutingContext context, IFilterMetadata filter)
+    {
+        return context.ActionDescriptor.FilterDescriptors?
+            .FirstOrDefault(x => ReferenceEquals(x.Filter, filter))?.Scope;
+    }
+
     /// <inheritdoc/>
     public void OnResourceExecuting(ResourceExecutingContext context)
     {
@@ -35,9 +65,7 @@ public class ServiceAuthorizeAttribute : Attribute, IResourceFilter
             context.HttpContext.RequestServices.GetRequiredService<IPermissionService>().HasPermission(OrPermission))
             return;
 
-        var myIndex = context.Filters.IndexOf(this);
-        if (myIndex >= 0 && context.Filters.Skip(myIndex + 1)
-            .Any(x => x is ServiceAuthorizeAttribute a && a.Override == true))
+        if (IsOverridden(context))
             return;
 
         var localizer = context.HttpContext.RequestServices.GetRequiredService<ITextLocalizer>();
@@ -175,7 +203,8 @@ public class ServiceAuthorizeAttribute : Attribute, IResourceFilter
 
     /// <summary>
     /// Gets or sets whether this attribute should override the controller level attribute if any.
-    /// The default is <c>true</c>.
+    /// The default is <c>true</c>. Attributes of the same level, e.g. the one of an action and an inherited
+    /// one of another type, never override each other, so the user needs the permissions of both.
     /// </summary>
     public bool Override { get; set; } = true;
 }

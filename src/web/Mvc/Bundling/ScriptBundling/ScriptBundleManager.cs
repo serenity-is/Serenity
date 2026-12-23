@@ -9,7 +9,7 @@ namespace Serenity.Web;
 /// </summary>
 public class ScriptBundleManager : IScriptBundleManager
 {
-    private static readonly Lock sync = new();
+    private readonly Lock sync = new();
 
     private bool isEnabled;
     private Dictionary<string, string>? bundleKeyBySourceUrl;
@@ -53,8 +53,6 @@ public class ScriptBundleManager : IScriptBundleManager
                 if (bundleKeysBySourceUrl == null ||
                     !bundleKeysBySourceUrl.TryGetValue("dynamic://" + name, out bundleKeys))
                     bundleKeys = null;
-                {
-                }
             }
 
             if (bundleKeys != null)
@@ -130,13 +128,11 @@ public class ScriptBundleManager : IScriptBundleManager
                     }
 
                     string sourceUrl = BundleUtils.ExpandVersionVariable(hostEnvironment.WebRootFileProvider, sourceFile);
-                    sourceUrl = VirtualPathUtility.ToAbsolute(contextAccessor, sourceUrl);
-                    var rootUrl = VirtualPathUtility.ToAbsolute(contextAccessor, "~/");
-
-                    if (string.IsNullOrEmpty(sourceUrl) || !sourceUrl.StartsWith(rootUrl, StringComparison.Ordinal))
+                    var appRelativeUrl = BundleUtils.ToAppRelative(contextAccessor, sourceUrl);
+                    if (appRelativeUrl == null)
                         continue;
 
-                    registerInBundle(sourceUrl);
+                    registerInBundle(appRelativeUrl);
                 }
 
                 scriptManager.Register(bundleName, bundleBuilder.BuildBundle(sourceFiles));
@@ -162,16 +158,22 @@ public class ScriptBundleManager : IScriptBundleManager
     {
         BundleUtils.ClearVersionCache();
 
+        HashSet<string> changedKeys;
         lock (sync)
         {
             if (bundleKeys == null)
                 return;
 
-            foreach (var bundleKey in bundleKeys)
-                scriptManager.Changed("Bundle." + bundleKey);
-
+            changedKeys = new(bundleKeys, StringComparer.OrdinalIgnoreCase);
             Reset();
+            if (bundleKeys != null)
+                changedKeys.UnionWith(bundleKeys);
         }
+
+        // these are outside of the lock, as they raise an event that other bundle managers also handle with their
+        // own locks, and after the reset, so that the content of the previous registration is not cached again
+        foreach (var bundleKey in changedKeys)
+            scriptManager.Changed("Bundle." + bundleKey);
     }
 
     /// <inheritdoc/>
@@ -212,11 +214,12 @@ public class ScriptBundleManager : IScriptBundleManager
         else
         {
             scriptUrl = BundleUtils.ExpandVersionVariable(hostEnvironment.WebRootFileProvider, scriptUrl);
-            scriptUrl = VirtualPathUtility.ToAbsolute(contextAccessor, scriptUrl);
+            var appRelativeUrl = BundleUtils.ToAppRelative(contextAccessor, scriptUrl);
 
             if (bySrcUrl == null ||
-                !bySrcUrl.TryGetValue(scriptUrl, out bundleKey))
-                return scriptUrl;
+                appRelativeUrl == null ||
+                !bySrcUrl.TryGetValue(appRelativeUrl, out bundleKey))
+                return VirtualPathUtility.ToAbsolute(contextAccessor, scriptUrl);
         }
 
         string include = scriptManager.GetScriptInclude("Bundle." + bundleKey);

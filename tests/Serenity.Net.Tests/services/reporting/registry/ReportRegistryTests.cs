@@ -517,4 +517,59 @@ public class ReportRegistryTests
         Assert.Equal("Verkauf", sales.Title);
         Assert.Equal("Umsatz", sales.Description);
     }
+
+    [Fact]
+    public void Texts_Are_In_The_Current_Language_Each_Time_They_Are_Read()
+    {
+        var language = "tr";
+        var registry = new ReportRegistry(new MockTypeSource(typeof(ReportWithTextKey), typeof(ReportWithDescription),
+                typeof(ReportWithCategoryTextKey), typeof(ReportOne)),
+            new MockPermissions(_ => true), new MockTextLocalizer(key => key + "." + language));
+
+        void check()
+        {
+            Assert.Equal("Site.ReportTitle." + language, registry.GetReport("Report.Four")?.Title);
+            Assert.Equal("Site.ReportDescription." + language, registry.GetReport("Report.Eleven")?.Description);
+            Assert.Equal("Site.ReportCategory." + language, registry.GetReport("Report.Eight")?.Category?.Title);
+            Assert.Equal("Report.Category.Cat1." + language, registry.GetReport("Report.Eleven")?.Category?.Title);
+        }
+
+        check();
+        language = "en";
+        check();
+    }
+
+    [Report("Report.OtherPrefix")]
+    [Category("Cat1Pro")]
+    private class OtherPrefixReport
+    {
+    }
+
+    [Theory]
+    [InlineData("Cat1")]
+    [InlineData("cat1")]
+    [InlineData("Cat1/")]
+    public void A_Category_Includes_Its_Subcategories_But_Not_One_That_Starts_With_Its_Name(string category)
+    {
+        var registry = new ReportRegistry(new MockTypeSource(typeof(ReportOne), typeof(ReportTwo), typeof(OtherPrefixReport)),
+            new MockPermissions(_ => true), NullTextLocalizer.Instance);
+        Assert.Equal([typeof(ReportOne), typeof(ReportTwo)], registry.GetAvailableReportsInCategory(category).Select(x => x.Type));
+
+        var other = new ReportRegistry(new MockTypeSource(typeof(OtherPrefixReport)), new MockPermissions(_ => true), NullTextLocalizer.Instance);
+        Assert.False(other.HasAvailableReportsInCategory(category));
+        Assert.Empty(other.GetAvailableReportsInCategory(category));
+    }
+
+    [Theory]
+    [InlineData("Cat1", true)]
+    [InlineData("cat1", true)]
+    [InlineData("CAT1/SUB", true)]
+    [InlineData("", true)]
+    [InlineData("Cat1/S", false)]
+    public void HasAvailableReportsInCategory_Finds_The_Same_Reports_As_The_List(string category, bool expected)
+    {
+        var registry = new ReportRegistry(new MockTypeSource(typeof(ReportTwo)), new MockPermissions(_ => true), NullTextLocalizer.Instance);
+        Assert.Equal(expected, registry.HasAvailableReportsInCategory(category));
+        Assert.Equal(expected, registry.GetAvailableReportsInCategory(category).Any());
+    }
 }

@@ -87,7 +87,7 @@ public class LocalTextScript(ILocalTextRegistry registry, string package, string
         Func<string, bool>? keyFilter = null)
     {
         var list = LocalTextDataScript.GetPackageData(registry, includes, languageId, isPending, packageId, keyFilter).ToList();
-        list.Sort((i1, i2) => string.CompareOrdinal(i1.Key, i2.Key));
+        list.Sort((i1, i2) => CompareKeys(i1.Key, i2.Key));
 
         var ms = new System.IO.MemoryStream();
         var jw = new Utf8JsonWriter(ms);
@@ -139,7 +139,7 @@ public class LocalTextScript(ILocalTextRegistry registry, string package, string
                 if (i + 1 < list.Count)
                 {
                     var next = list[i + 1];
-                    if (next.Key.StartsWith(pair.Key, StringComparison.OrdinalIgnoreCase) &&
+                    if (next.Key.StartsWith(pair.Key, StringComparison.Ordinal) &&
                         next.Key.Length > pair.Key.Length &&
                         next.Key[pair.Key.Length] == '.')
                         nextStartsWithThis = true;
@@ -170,8 +170,32 @@ public class LocalTextScript(ILocalTextRegistry registry, string package, string
         jw.Flush();
 
         return "((typeof Serenity!=='undefined'&&Serenity.addLocalText)||(function(l){var s=Symbol.for('Serenity.localTextTable');var g=globalThis[s];if(!g)g=globalThis[s]={};" + 
-            "function a(t,p){p||='';for (var k of Object.keys(t)){var u=p+k,o=t[k];if(typeof o==='object'){a(o,u+'.')}else{g[u]=o}}}" + 
+            "function a(t,p){p||='';for (var k of Object.keys(t)){var u=k===''?p.slice(0,-1):p+k,o=t[k];if(typeof o==='object'){a(o,u+'.')}else{g[u]=o}}}" + 
             "a(l);}))(" +  Encoding.UTF8.GetString(ms.ToArray()) + ");";
+    }
+
+    /// <summary>
+    /// Compares the keys by their parts, so the ones that start with the same parts are next to each other. A plain
+    /// comparison has e.g. <c>Site.A-B</c> between <c>Site.A</c> and <c>Site.A.C</c>, as a dash comes before a dot.
+    /// </summary>
+    private static int CompareKeys(string x, string y)
+    {
+        var length = Math.Min(x.Length, y.Length);
+        for (var i = 0; i < length; i++)
+        {
+            if (x[i] == y[i])
+                continue;
+
+            if (x[i] == '.')
+                return -1;
+
+            if (y[i] == '.')
+                return 1;
+
+            return x[i].CompareTo(y[i]);
+        }
+
+        return x.Length.CompareTo(y.Length);
     }
 
     /// <inheritdoc/>

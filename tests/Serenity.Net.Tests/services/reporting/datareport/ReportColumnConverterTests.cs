@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Serenity.Reporting;
 
 public class ReportColumnConverterTests
@@ -115,7 +117,7 @@ public class ReportColumnConverterTests
         var property = typeof(TestColumns).GetProperty(nameof(TestColumns.PlainDate));
         var column = ReportColumnConverter.FromPropertyInfo(property, NullTextLocalizer.Instance);
 
-        Assert.Equal("dd/MM/yyyy", column.Format);
+        Assert.Equal(DateHelper.CurrentDateFormat, column.Format);
         Assert.Equal(typeof(DateTime?), column.DataType);
     }
 
@@ -128,7 +130,30 @@ public class ReportColumnConverterTests
 
         var column = ReportColumnConverter.FromPropertyInfo(property, NullTextLocalizer.Instance, baseField);
 
-        Assert.Equal("dd/MM/yyyy HH:mm", column.Format);
+        Assert.Equal(DateHelper.CurrentDateTimeFormat.Replace(":ss", ""), column.Format);
+    }
+
+    [Theory]
+    [InlineData("en-US", "MM/dd/yyyy HH:mm", "MM/dd/yyyy")]
+    [InlineData("tr-TR", "dd/MM/yyyy HH:mm", "dd/MM/yyyy")]
+    [InlineData("ja-JP", "yyyy/MM/dd HH:mm", "yyyy/MM/dd")]
+    public void FromPropertyInfo_Uses_The_Date_Order_Of_The_Culture(string culture, string dateTimeFormat, string dateFormat)
+    {
+        var previous = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo(culture);
+            var property = typeof(TestColumns).GetProperty(nameof(TestColumns.PlainDate));
+            var baseField = new SourceRow().GetFields().Created;
+            baseField.DateOnly = false;
+
+            Assert.Equal(dateTimeFormat, ReportColumnConverter.FromPropertyInfo(property, NullTextLocalizer.Instance, baseField).Format);
+            Assert.Equal(dateFormat, ReportColumnConverter.FromPropertyInfo(property, NullTextLocalizer.Instance).Format);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
     }
 
     [Fact]
@@ -140,7 +165,7 @@ public class ReportColumnConverterTests
 
         var column = ReportColumnConverter.FromPropertyInfo(property, NullTextLocalizer.Instance, baseField);
 
-        Assert.Equal("dd/MM/yyyy", column.Format);
+        Assert.Equal(DateHelper.CurrentDateFormat, column.Format);
     }
 
     [Fact]

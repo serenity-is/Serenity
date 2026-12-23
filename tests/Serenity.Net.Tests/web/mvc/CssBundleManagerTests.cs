@@ -454,7 +454,7 @@ public class CssBundleManagerTests
     }
 
     [Fact]
-    public void Media_External_And_Absolute_Imports_Are_Left_As_Is()
+    public void External_And_Absolute_Imports_Are_Not_Embedded()
     {
         var (manager, scripts, env, _, _) = Create(options =>
         {
@@ -474,9 +474,9 @@ public class CssBundleManagerTests
 
         var content = scripts.Registered["CssBundle.App"].GetScript();
 
-        Assert.Equal(3, CountOccurrences(content, "@import"));
+        Assert.Equal(2, CountOccurrences(content, "@import"));
         Assert.Contains("B_MARK", content);
-        Assert.DoesNotContain("C_MARK", content);
+        Assert.Contains("@media screen{\nC_MARK{}\n}", content);
     }
 
     [Fact]
@@ -623,5 +623,85 @@ public class CssBundleManagerTests
 
         Assert.Contains("B_MINIFIED", content);
         Assert.DoesNotContain("B_ORIGINAL", content);
+    }
+
+    [Fact]
+    public void CssChanged_Resets_First_And_Raises_The_Changes_Outside_Of_Its_Lock()
+    {
+        var (manager, scripts, env, options, _) = Create(options =>
+        {
+            options.Enabled = true;
+            options.Bundles["Old"] = ["~/a.css"];
+        });
+        env.AddWebFile("a.css", "a");
+        options.Bundles.Remove("Old");
+        options.Bundles["New"] = ["~/a.css"];
+
+        scripts.ScriptChanged += _ =>
+        {
+            Assert.Equal(["~/a.css"], manager.GetBundleIncludes("New"));
+
+            // e.g. a request, or the other bundle manager that handles a change at the same time
+            Assert.True(Task.Run(() => manager.IsEnabled).Wait(TimeSpan.FromSeconds(3)), "The lock is held.");
+        };
+
+        manager.CssChanged();
+
+        Assert.Equal(["CssBundle.New", "CssBundle.Old"], scripts.ChangedNames.Order());
+    }
+
+    [Theory]
+    [InlineData("~/Content/a.css")]
+    [InlineData("/app/Content/a.css")]
+    [InlineData("/APP/content/a.css")]
+    public void GetCssBundle_Finds_The_Bundle_In_A_Virtual_Folder(string url)
+    {
+        // the manager is created without a request
+        var accessor = new MockHttpContextAccessor();
+        var (manager, _, _, _, _) = Create(options =>
+        {
+            options.Enabled = true;
+            options.Bundles["App"] = ["~/Content/a.css"];
+        }, accessor);
+
+        accessor.HttpContext = new DefaultHttpContext();
+        accessor.HttpContext.Request.PathBase = "/app";
+
+        Assert.StartsWith("/app/DynJS.axd/CssBundle.App.css", manager.GetCssBundle(url));
+        Assert.Equal("~/Content/other.css", manager.GetCssBundle("/app/Content/other.css"));
+        Assert.Equal("//cdn.example/a.css", manager.GetCssBundle("//cdn.example/a.css"));
+    }
+
+    [Fact]
+    public void Static_File_Is_Minified_Again_Only_When_It_Changes()
+    {
+        var (_, scripts, env, _, minifier) = Create(options =>
+        {
+            options.Enabled = true;
+            options.NoMinimize = ["~/no.css"];
+            options.Bundles["App"] = ["~/a.css", "~/no.css", "dynamic://Dyn"];
+            options.Bundles["Sub/App"] = ["~/a.css"];
+        });
+        env.AddWebFile("a.css", ".a{background:url(i.png)}");
+        env.AddWebFile("no.css", ".no{}");
+        scripts.SetScriptText("Dyn", ".dyn{}");
+        var minified = new List<string>();
+        minifier.MinifyCallback = (content, _) =>
+        {
+            minified.Add(content);
+            return new() { Code = "min" + content };
+        };
+
+        var first = scripts.Registered["CssBundle.App"].GetScript();
+        Assert.Contains("min.a{background:url(../i.png)}", first);
+        Assert.DoesNotContain("min.no", first);
+        Assert.Equal(first, scripts.Registered["CssBundle.App"].GetScript());
+        Assert.Single(minified, x => x.Contains(".a{"));
+
+        // another address in the bundle
+        Assert.Contains("min.a{background:url(../../i.png)}", scripts.Registered["CssBundle.Sub/App"].GetScript());
+
+        env.AddWebFile("a.css", ".changed{}");
+        Assert.Contains("min.changed{}", scripts.Registered["CssBundle.App"].GetScript());
     }
 }

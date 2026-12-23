@@ -190,13 +190,15 @@ export namespace UploadHelper {
     }
 
     /**
-     * Returns the resolved URL for a database-stored file.
-     * @param filename - The filename.
+     * Returns the resolved URL for a database-stored file. The parts of its path are encoded, as a file name can have
+     * characters like # or %, so the filename should not be encoded before.
+     * @param filename - The filename, as it is stored.
      * @returns The resolved file URL.
      */
     export function dbFileUrl(filename: string): string {
         filename = (filename ?? '').replaceAll('\\', '/');
-        return resolveUrl('~/upload/') + filename;
+        // the apostrophe is one of the few characters that encodeURIComponent leaves, but it ends a url('...') in CSS
+        return resolveUrl('~/upload/') + filename.split('/').map(encodeURIComponent).join('/').replaceAll("'", "%27");
     }
 
     /**

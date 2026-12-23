@@ -76,12 +76,17 @@ public class LayoutScriptFileProvider(ITypeSource typeSource,
     public string? GetPermission(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
-        permissions ??= LayoutFilePermissions.ByPath(typeSource.GetAssemblyAttributes<LayoutScriptFileAttribute>()
-            .Select(x => ((string?)x.Path, (string?)x.Permission)));
-        return permissions.TryGetValue(path.Trim(), out var permission) ? permission : null;
+
+        var attributes = AssemblyAttributeCache<LayoutScriptFileAttribute>.Get(typeSource);
+        var current = permissions;
+        if (current is null || !ReferenceEquals(current.Item1, attributes))
+            permissions = current = Tuple.Create(attributes, LayoutFilePermissions.ByPath(attributes
+                .Select(x => ((string?)x.Path, (string?)x.Permission))));
+
+        return current.Item2.TryGetValue(path.Trim(), out var permission) ? permission : null;
     }
 
-    private IReadOnlyDictionary<string, string>? permissions;
+    private Tuple<LayoutScriptFileAttribute[], IReadOnlyDictionary<string, string>>? permissions;
 
     private List<string> GetFiles(bool module, bool checkPermissions)
     {
@@ -89,7 +94,7 @@ public class LayoutScriptFileProvider(ITypeSource typeSource,
         var permissionService = checkPermissions ? serviceProvider.GetService<IPermissionService>() : null;
         var result = new List<(decimal Order, string Path)>();
 
-        foreach (var attr in typeSource.GetAssemblyAttributes<LayoutScriptFileAttribute>())
+        foreach (var attr in AssemblyAttributeCache<LayoutScriptFileAttribute>.Get(typeSource))
         {
             if (attr.Module != module)
                 continue;

@@ -44,9 +44,10 @@ public static class UploadFormatting
 
         var formatted = options.Format;
         if (formatted.Contains("{3}", StringComparison.OrdinalIgnoreCase))
-            formatted = formatted.Replace("{3}", "{3:yyyyMMddhhmmss}");
+            formatted = formatted.Replace("{3}", "{3:yyyyMMddHHmmss}");
 
-        formatted = string.Format(formatted, identity, groupKey, 
+        // the names of the files don't depend on the language of the user, whose calendar can also be another one
+        formatted = string.Format(CultureInfo.InvariantCulture, formatted, identity, groupKey, 
             TemporaryFileHelper.RandomFileCode(), DateTime.Now,
             Path.GetFileNameWithoutExtension(originalName)) + Path.GetExtension(options.OriginalName);
 
@@ -74,9 +75,9 @@ public static class UploadFormatting
     {
         var byteSize = Math.Round(bytes * 100m / 1024m) * 0.01m;
         var suffix = "KB";
-        if (byteSize > 1000)
+        if (byteSize >= 1024)
         {
-            byteSize = Math.Round(byteSize * 0.001m * 100m) * 0.01m;
+            byteSize = Math.Round(byteSize * 100m / 1024m) * 0.01m;
             suffix = "MB";
         }
 

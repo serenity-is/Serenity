@@ -55,6 +55,40 @@ public class UploadPathHelperTests
         Assert.Equal(200, height);
     }
 
+    [Theory]
+    [InlineData("a/file_t40x0.jpg", 40, 0)]
+    [InlineData("a/file_t0x40.jpg", 0, 40)]
+    public void TryParseThumbSuffix_Accepts_A_Zero_For_One_Of_The_Sizes(string path, int expectedWidth, int expectedHeight)
+    {
+        Assert.True(UploadPathHelper.TryParseThumbSuffix(path, out var baseName, out _, out var width, out var height));
+        Assert.Equal("a/file", baseName);
+        Assert.Equal(expectedWidth, width);
+        Assert.Equal(expectedHeight, height);
+        Assert.Equal(path, UploadPathHelper.GetThumbnailName("a/file.png", expectedWidth, expectedHeight));
+    }
+
+    [Theory]
+    [InlineData("file_t0x0.jpg")]
+    [InlineData("file_t-1x40.jpg")]
+    [InlineData("file_t40x-1.jpg")]
+    public void TryParseThumbSuffix_Refuses_Other_Sizes_Without_Pixels(string path)
+    {
+        Assert.False(UploadPathHelper.TryParseThumbSuffix(path, out _, out _, out _, out _));
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("", "")]
+    [InlineData("a/b.txt", "a/b.txt")]
+    [InlineData("a\\b c.txt", "a/b%20c.txt")]
+    [InlineData("a/Agenda #3 100%.pdf", "a/Agenda%20%233%20100%25.pdf")]
+    [InlineData("a/John's (1).jpg", "a/John%27s%20%281%29.jpg")]
+    [InlineData("a/ş.jpg", "a/%C5%9F.jpg")]
+    public void EncodePath_Encodes_The_Parts(string? path, string? expected)
+    {
+        Assert.Equal(expected, UploadPathHelper.EncodePath(path));
+    }
+
     [Fact]
     public void CheckFileNameSecurity_AcceptsRelativeFile()
     {

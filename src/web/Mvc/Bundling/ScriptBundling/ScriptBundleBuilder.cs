@@ -33,6 +33,7 @@ public class ScriptBundleBuilder(IOptions<ScriptBundlingOptions> options,
     private readonly IHttpContextAccessor? contextAccessor = contextAccessor;
     private readonly ILogger<ScriptBundleBuilder>? logger = logger;
     private readonly ScriptBundlingOptions options = (options ?? throw new ArgumentNullException(nameof(options))).Value;
+    private readonly MinifiedCodeCache minifiedCode = new();
 
     [ThreadStatic]
     private static HashSet<string>? recursionCheck;
@@ -101,13 +102,14 @@ public class ScriptBundleBuilder(IOptions<ScriptBundlingOptions> options,
 
                     try
                     {
-                        var result = scriptMinifier.MinifyScript(code, new()
+                        return minifiedCode.GetOrMinify(sourcePath, code, source =>
                         {
-                            LineBreakThreshold = 1000
+                            var result = scriptMinifier.MinifyScript(source, new()
+                            {
+                                LineBreakThreshold = 1000
+                            });
+                            return result.HasErrors ? null : result.Code;
                         });
-                        if (result.HasErrors)
-                            return code;
-                        return result.Code;
                     }
                     catch (Exception ex)
                     {

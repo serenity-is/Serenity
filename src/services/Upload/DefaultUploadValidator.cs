@@ -93,7 +93,7 @@ public class DefaultUploadValidator(IImageProcessor imageProcessor, ITextLocaliz
 
             throw new ValidationError(string.Format(CultureInfo.CurrentCulture,
                 FileUploadTexts.NotAnImageWithExtensions.ToString(localizer),
-                fileExtension, constraints.ImageExtensions));
+                fileExtension, imageExtensions));
         }
 
         isImageExtension = true;

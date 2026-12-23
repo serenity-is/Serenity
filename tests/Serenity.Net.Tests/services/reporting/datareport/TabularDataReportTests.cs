@@ -353,12 +353,26 @@ public class TabularDataReportTests
     }
 
     [Fact]
-    public void FromPropertyItem_Uses_DateFormat_For_Unspecified_Field()
+    public void FromPropertyItem_Uses_DateTimeFormat_For_Field_With_Unspecified_Kind()
     {
         var provider = CreateProvider();
         var row = new TestRow();
         var fields = row.GetFields();
         fields.Created.DateTimeKind = DateTimeKind.Unspecified;
+        var item = new PropertyItem { Name = "Created", DisplayFormat = " " };
+
+        var column = TabularDataReport.FromPropertyItem(item, fields.Created, null, provider,
+            NullTextLocalizer.Instance);
+
+        Assert.Equal(DateHelper.CurrentDateTimeFormat, column.Format);
+    }
+
+    [Fact]
+    public void FromPropertyItem_Uses_DateFormat_For_DateOnly_Field()
+    {
+        var provider = CreateProvider();
+        var fields = new TestRow().GetFields();
+        fields.Created.DateOnly = true;
         var item = new PropertyItem { Name = "Created", DisplayFormat = " " };
 
         var column = TabularDataReport.FromPropertyItem(item, fields.Created, null, provider,

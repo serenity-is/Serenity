@@ -121,6 +121,11 @@ describe("UploadHelper", () => {
             expect(url).not.toContain("\\");
         });
 
+        it("encodes the parts of the path", () => {
+            const url = UploadHelper.dbFileUrl("Customer's files\\Agenda #3 100% ş?.pdf");
+            expect(url.endsWith("upload/Customer%27s%20files/Agenda%20%233%20100%25%20%C5%9F%3F.pdf")).toBe(true);
+        });
+
         it("handles null filename", () => {
             const url = UploadHelper.dbFileUrl(null as any);
             expect(url).toBeTruthy();
@@ -275,6 +280,15 @@ describe("UploadHelper", () => {
     });
 
     describe("populateFileSymbols", () => {
+        it("encodes the addresses of the file and its thumbnail once", () => {
+            const container = document.createElement("ul");
+            UploadHelper.populateFileSymbols(container, [{ Filename: "a/John's #1.jpg" }], false, "Some Folder/");
+
+            const thumb = container.querySelector<HTMLAnchorElement>("a.thumb")!;
+            expect(thumb.getAttribute("href")!.endsWith("upload/Some%20Folder/a/John%27s%20%231.jpg")).toBe(true);
+            expect(thumb.style.backgroundImage).toContain("upload/a/John%27s%20%231_t.jpg");
+        });
+
         it("does nothing for null container", () => {
             expect(() => UploadHelper.populateFileSymbols(null as any, [])).not.toThrow();
         });

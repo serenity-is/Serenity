@@ -264,8 +264,7 @@ public class TabularDataReport : IDataOnlyReport
         else
         {
             var dtf = field as DateTimeField;
-            if (dtf is not null &&
-                dtf.DateTimeKind != DateTimeKind.Unspecified)
+            if (dtf is not null && !dtf.DateOnly)
             {
                 result.Format = DateHelper.CurrentDateTimeFormat;
             }

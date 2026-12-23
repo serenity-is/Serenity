@@ -28,6 +28,77 @@ public class NavigationHelperMoreTests
     }
 
     [Fact]
+    public void ByCategory_Ignores_The_Case_Of_Menu_Titles()
+    {
+        var lookup = NavigationHelper.ByCategory(
+        [
+            new NavigationMenuAttribute(1, "Admin"),
+            new NavigationLinkAttribute(2, "Admin/Users", "~/u", null),
+            new NavigationLinkAttribute(3, "admin/Roles", "~/r", null),
+            new NavigationLinkAttribute(4, "Other/A/One", "~/1", null),
+            new NavigationLinkAttribute(5, "OTHER/a/Two", "~/2", null)
+        ]);
+
+        Assert.Equal(["Admin", "Other"], lookup[""].Select(x => x.Title));
+        Assert.Equal(2, lookup["Admin"].Count());
+        Assert.Equal(2, lookup["Other/A"].Count());
+        Assert.Single(lookup["Other"]);
+    }
+
+    [Fact]
+    public void ByCategory_Uses_The_Smallest_Order_For_Missing_Menus()
+    {
+        var lookup = NavigationHelper.ByCategory(
+        [
+            new NavigationLinkAttribute(500, "X/A/One", "~/1", null),
+            new NavigationLinkAttribute(100, "X/B/Two", "~/2", null),
+            new NavigationLinkAttribute(300, "Y/Three", "~/3", null)
+        ]);
+
+        Assert.Equal(["X", "Y"], lookup[""].Select(x => x.Title));
+        Assert.Equal(["B", "A"], lookup["X"].Select(x => x.Title));
+        Assert.Equal(100, lookup[""].First().Order);
+    }
+
+    [Fact]
+    public void ByCategory_Uses_The_Order_Of_The_Menu_Itself_For_The_Ones_Above()
+    {
+        var lookup = NavigationHelper.ByCategory(
+        [
+            new NavigationMenuAttribute(500, "X/A"),
+            new NavigationLinkAttribute(1, "X/A/One", "~/1", null)
+        ]);
+
+        Assert.Equal(500, Assert.Single(lookup[""]).Order);
+        Assert.Equal(500, Assert.Single(lookup["X"]).Order);
+    }
+
+    public class FeatureSource : INavigationItemSource
+    {
+        public List<NavigationItemAttribute> GetItems() =>
+        [
+            new NavigationLinkAttribute(1, "Off", "~/off", null) { RequireFeatures = ["Off"] },
+            new NavigationLinkAttribute(2, "On", "~/on", null) { RequireFeatures = ["On"] }
+        ];
+    }
+
+    private class OnlyOn : IFeatureToggles
+    {
+        public bool IsEnabled(string feature) => feature == "On";
+    }
+
+    [Fact]
+    public void GetNavigationItems_Checks_The_Features_Of_Sources()
+    {
+        var services = new ServiceCollection().AddSingleton<IFeatureToggles>(new OnlyOn()).BuildServiceProvider();
+
+        var items = NavigationHelper.GetNavigationItems(new MockPermissions(_ => true),
+            new MockTypeSource(typeof(FeatureSource)), services);
+
+        Assert.Equal("On", Assert.Single(items).Title);
+    }
+
+    [Fact]
     public void ByCategory_Does_Not_Create_Parent_When_Present()
     {
         var lookup = NavigationHelper.ByCategory(

@@ -1,4 +1,6 @@
+using Microsoft.Extensions.Caching.Memory;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using CompressionLevel = System.IO.Compression.CompressionLevel;
 
@@ -17,7 +19,17 @@ public partial class DynamicScriptManager : IDynamicScriptManager
     private readonly IPermissionService permissions;
     private readonly ITextLocalizer localizer;
 
+    private readonly Dictionary<string, ScriptGeneration> generations = [];
+    private readonly AsyncLocal<ScriptGeneration?> currentGeneration = new();
+    private long lastGenerationNumber;
+
     private static readonly UTF8Encoding utf8Encoding = new(true);
+
+    /// <summary>
+    /// The contents that depend on e.g. the permissions of the user are dropped when nobody
+    /// asks for them or their hash in this time, as there may be one for each user.
+    /// </summary>
+    private static readonly TimeSpan variantSlidingExpiration = TimeSpan.FromHours(1);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DynamicScriptManager"/> class.
@@ -82,7 +94,10 @@ public partial class DynamicScriptManager : IDynamicScriptManager
             if (key != "RegisteredScripts" &&
                 s.Value.HasPermission(permissions))
             {
-                result[key] = PeekScriptHash(key, s.Value);
+                // the client loads the ones with data as JSON, so the hash of that form is used. If nobody
+                // has asked for it yet, the hash of the script form also identifies the current data
+                result[key] = (s.Value is IGetScriptData ? PeekScriptContent(key, s.Value, json: true)?.Hash : null) ??
+                    PeekScriptHash(key, s.Value);
             }
         }
         return result;
@@ -105,8 +120,19 @@ public partial class DynamicScriptManager : IDynamicScriptManager
     {
         ArgumentNullException.ThrowIfNull(name);
 
-        var cacheKey = GetCacheKey(name, script, json: false);
+        // when it is not generated yet, use a unique value so that a stale copy is never
+        // used from browser cache, e.g. after a deployment
+        return PeekScriptContent(name, script, json: false)?.Hash ??
+            DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture);
+    }
 
+    private ScriptContent? PeekScriptContent(string name, IDynamicScript script, bool json)
+    {
+        return PeekScriptContent(name, script, GetCacheKey(name, script, json));
+    }
+
+    private ScriptContent? PeekScriptContent(string name, IDynamicScript script, string cacheKey)
+    {
         var groupKey = script.GroupKey;
 
         ScriptContent? scriptContent;
@@ -116,30 +142,34 @@ public partial class DynamicScriptManager : IDynamicScriptManager
             scriptContent = cache.GetLocalStoreOnly<ScriptContent>(cacheKey, TimeSpan.Zero, groupKey, null);
 
         if (scriptContent != null &&
-            scriptLastChange.TryGetValue(name, out DateTime lastChange) &&
-            lastChange >= scriptContent.Time)
+            IsChangedSince(name, scriptContent.Time))
         {
             if (groupKey == null)
                 cache.Memory.Remove(cacheKey);
             else
                 cache.Remove(cacheKey);
 
-            scriptContent = null;
+            return null;
         }
 
-        var hash = scriptContent?.Hash;
-        // not generated yet, use a unique value so that a stale copy is never
-        // used from browser cache, e.g. after a deployment
-        hash ??= DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture);
+        return scriptContent;
+    }
 
-        return hash;
+    private bool IsChangedSince(string name, DateTime time)
+    {
+        return scriptLastChange.TryGetValue(name, out DateTime lastChange) && lastChange >= time;
     }
 
     private static string GetCacheKey(string name, IDynamicScript script, bool json)
     {
-        // the names of the scripts are not case sensitive, so all spellings should have the same content
-        var cacheKey = (json ? "DynamicData:" : "DynamicScript:") + name.ToUpperInvariant();
+        var cacheKey = GetCacheKeyWithoutSuffix(name, json);
         return script is ICacheSuffix ics ? cacheKey + ":" + ics.CacheSuffix : cacheKey;
+    }
+
+    private static string GetCacheKeyWithoutSuffix(string name, bool json)
+    {
+        // the names of the scripts are not case sensitive, so all spellings should have the same content
+        return (json ? "DynamicData:" : "DynamicScript:") + name.ToUpperInvariant();
     }
 
     private ScriptContent EnsureScriptContent(string name, IDynamicScript script, bool json)
@@ -148,63 +178,173 @@ public partial class DynamicScriptManager : IDynamicScriptManager
 
         var cacheKey = GetCacheKey(name, script, json);
 
-        ScriptContent factory() 
+        var scriptContent = PeekScriptContent(name, script, cacheKey);
+        if (scriptContent != null)
+            return scriptContent;
+
+        // it is not kept, and may be different for each request
+        if (script.Expiration < TimeSpan.Zero)
+            return GenerateScriptContent(name, script, json);
+
+        // a script that always asks for itself gets an exception instead of ending the process
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+
+        var current = currentGeneration.Value;
+        var requestNumber = Interlocked.Read(ref lastGenerationNumber);
+
+        while (true)
         {
-            byte[] content;
-            
-            if (json) 
+            ScriptGeneration? generation;
+            Task<ScriptContent>? running = null;
+            lock (generations)
             {
-                if (script is IGetScriptData scriptData)
+                if (generations.TryGetValue(cacheKey, out generation) &&
+                    !IsChangedSince(name, generation.Time))
                 {
-                    using var ms = new MemoryStream();
-                    using var jsonWriter = new Utf8JsonWriter(ms);
-                    JsonSerializer.Serialize(jsonWriter, scriptData.GetScriptData(),
-                        JSON.Defaults.Strict);
-                    jsonWriter.Flush();
-                    content = ms.ToArray();
+                    // the script asks for itself, directly or by another one, so waiting would never end
+                    if (current != null && generation.DependsOn(current))
+                        break;
+
+                    running = generation.Completion!.Task;
                 }
                 else
                 {
-                    throw new ValidationError(script.GetType().Name + " Doesn't implement " + nameof(IGetScriptData));
+                    generation = new(Interlocked.Increment(ref lastGenerationNumber), DateTime.UtcNow);
+                    generations[cacheKey] = generation;
                 }
+
+                current?.AddDependency(generation);
             }
-            else
+
+            if (running == null)
+                return RunGeneration(generation, current, cacheKey, name, script, json);
+
+            try
             {
-                content = utf8Encoding.GetBytes(script.GetScript());
+                scriptContent = running.GetAwaiter().GetResult();
+            }
+            catch (OperationCanceledException)
+            {
+                // the request that has started it was canceled, which is not a reason for this one to fail
+                continue;
+            }
+            finally
+            {
+                lock (generations)
+                    current?.RemoveDependency(generation);
             }
 
-            var compressionLevel = content.Length < 4096 ? CompressionLevel.NoCompression
-                : ((script.Expiration != TimeSpan.Zero &&
-                    script.Expiration < TimeSpan.FromSeconds(30)) ? CompressionLevel.Fastest :
-                    (name.StartsWith("Bundle", StringComparison.OrdinalIgnoreCase) ? CompressionLevel.SmallestSize :
-                        content.Length < 5 * 1024 * 1024 ? CompressionLevel.Optimal : CompressionLevel.Fastest));
+            // when it was started before this request, a change in between may be missing
+            if (generation.Number > requestNumber)
+                return scriptContent;
 
-            return new ScriptContent(content, DateTime.UtcNow, compressionLevel);
+            scriptContent = PeekScriptContent(name, script, cacheKey);
+            if (scriptContent != null)
+                return scriptContent;
         }
-        
+
+        return GenerateScriptContent(name, script, json);
+    }
+
+    private ScriptContent RunGeneration(ScriptGeneration generation, ScriptGeneration? parent, string cacheKey,
+        string name, IDynamicScript script, bool json)
+    {
+        var completion = generation.Completion!;
+        currentGeneration.Value = generation;
+        try
+        {
+            // another request may have just ended
+            var scriptContent = PeekScriptContent(name, script, cacheKey);
+            if (scriptContent == null)
+            {
+                scriptContent = GenerateAndCacheScriptContent(cacheKey, name, script, json);
+
+                // it has changed meanwhile, or it is the one of a generation that was started before a change
+                if (IsChangedSince(name, scriptContent.Time))
+                    scriptContent = PeekScriptContent(name, script, cacheKey) ??
+                        GenerateAndCacheScriptContent(cacheKey, name, script, json);
+            }
+
+            completion.SetResult(scriptContent);
+            return scriptContent;
+        }
+        catch (Exception ex)
+        {
+            completion.SetException(ex);
+            // avoids an unobserved task exception when no other request waits for it
+            _ = completion.Task.Exception;
+            throw;
+        }
+        finally
+        {
+            currentGeneration.Value = parent;
+            lock (generations)
+            {
+                parent?.RemoveDependency(generation);
+                if (generations.TryGetValue(cacheKey, out var registered) &&
+                    ReferenceEquals(registered, generation))
+                    generations.Remove(cacheKey);
+                generation.End();
+            }
+        }
+    }
+
+    private ScriptContent GenerateAndCacheScriptContent(string cacheKey, string name, IDynamicScript script, bool json)
+    {
+        ScriptContent factory() => GenerateScriptContent(name, script, json);
+
         var groupKey = script.GroupKey;
+        var scriptContent = groupKey == null ?
+            cache.Memory.Get(cacheKey, script.Expiration, factory)! :
+            cache.GetLocalStoreOnly(cacheKey, script.Expiration, groupKey, factory)!;
 
-        ScriptContent getOrCreate()
+        if (cacheKey.Length > GetCacheKeyWithoutSuffix(name, json).Length + 1)
         {
-            if (groupKey == null)
-                return cache.Memory.Get(cacheKey, script.Expiration, factory)!;
-            else
-                return cache.GetLocalStoreOnly(cacheKey, script.Expiration, groupKey, factory)!;
-        };
+            var options = new MemoryCacheEntryOptions { SlidingExpiration = variantSlidingExpiration };
+            if (script.Expiration > TimeSpan.Zero)
+                options.AbsoluteExpirationRelativeToNow = script.Expiration;
 
-        var scriptContent = getOrCreate();
-        if (scriptLastChange.TryGetValue(name, out DateTime lastChange) &&
-            lastChange >= scriptContent.Time)
-        {
-            if (groupKey == null)
-                cache.Memory.Remove(cacheKey);
-            else
-                cache.Remove(cacheKey);
-
-            return getOrCreate();
+            cache.Memory.Set(cacheKey, scriptContent, options);
         }
 
         return scriptContent;
+    }
+
+    private static ScriptContent GenerateScriptContent(string name, IDynamicScript script, bool json)
+    {
+        // taken before the script is generated, so that a change during that counts as a later one
+        var time = DateTime.UtcNow;
+
+        byte[] content;
+
+        if (json)
+        {
+            if (script is IGetScriptData scriptData)
+            {
+                using var ms = new MemoryStream();
+                using var jsonWriter = new Utf8JsonWriter(ms);
+                JsonSerializer.Serialize(jsonWriter, scriptData.GetScriptData(),
+                    JSON.Defaults.Strict);
+                jsonWriter.Flush();
+                content = ms.ToArray();
+            }
+            else
+            {
+                throw new ValidationError(script.GetType().Name + " Doesn't implement " + nameof(IGetScriptData));
+            }
+        }
+        else
+        {
+            content = utf8Encoding.GetBytes(script.GetScript());
+        }
+
+        var compressionLevel = content.Length < 4096 ? CompressionLevel.NoCompression
+            : ((script.Expiration != TimeSpan.Zero &&
+                script.Expiration < TimeSpan.FromSeconds(30)) ? CompressionLevel.Fastest :
+                (name.StartsWith("Bundle", StringComparison.OrdinalIgnoreCase) ? CompressionLevel.SmallestSize :
+                    content.Length < 5 * 1024 * 1024 ? CompressionLevel.Optimal : CompressionLevel.Fastest));
+
+        return new ScriptContent(content, time, compressionLevel);
     }
 
     /// <inheritdoc/>

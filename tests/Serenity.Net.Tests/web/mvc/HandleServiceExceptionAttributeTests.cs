@@ -33,4 +33,13 @@ public class HandleServiceExceptionAttributeTests
         Assert.Equal(500, result.StatusCode);
         Assert.NotNull(result.Data?.Error);
     }
+
+    [Fact]
+    public void OnException_Uses_The_Status_Of_Bad_Requests()
+    {
+        var context = CreateContext(new BadHttpRequestException("too large", 413));
+        new HandleServiceExceptionAttribute().OnException(context);
+
+        Assert.Equal(413, Assert.IsType<ResultWithStatus<ServiceResponse>>(context.Result).StatusCode);
+    }
 }

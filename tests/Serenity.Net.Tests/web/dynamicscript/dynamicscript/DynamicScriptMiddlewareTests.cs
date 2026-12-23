@@ -220,4 +220,58 @@ public class DynamicScriptMiddlewareTests
         Assert.Equal(3, context.Response.Body.Length);
         Assert.False(string.IsNullOrEmpty(context.Response.Headers.LastModified.ToString()));
     }
+
+    [Theory]
+    [InlineData("br, gzip", "br")]
+    [InlineData("gzip, br", "br")]
+    [InlineData("br;q=0, gzip", "gzip")]
+    [InlineData("br; q=0, gzip;q=0", "")]
+    [InlineData("br;q=0.5, gzip;q=0.8", "gzip")]
+    [InlineData("*", "br")]
+    [InlineData("*, br;q=0", "gzip")]
+    [InlineData("*;q=0", "")]
+    [InlineData("identity", "")]
+    [InlineData("vibrant", "")]
+    [InlineData("", "")]
+    [InlineData(null, "")]
+    public async Task ReturnScript_Reads_Accept_Encoding_And_Sends_Vary(string? acceptEncoding, string expected)
+    {
+        var (_, manager, context, _) = Create("/DynJS.axd/X.js");
+        context.Request.Headers.AcceptEncoding = acceptEncoding;
+        manager.ReadScriptContentCallback = (_, _) =>
+            new ScriptContent(System.Text.Encoding.UTF8.GetBytes(new string('a', 2000)), DateTime.UtcNow, CompressionLevel.Optimal);
+
+        await DynamicScriptMiddleware.ReturnScript(context, "X", "text/javascript", json: false);
+
+        Assert.Equal(expected, context.Response.Headers.ContentEncoding.ToString());
+        Assert.Equal("Accept-Encoding", context.Response.Headers.Vary.ToString());
+    }
+
+    [Fact]
+    public async Task ReturnScript_Sends_Vary_With_NotModified_And_Keeps_The_Existing_One()
+    {
+        var time = new DateTime(2024, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        var (_, manager, context, _) = Create("/DynJS.axd/X.js");
+        context.Request.Headers.IfModifiedSince = time.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+        context.Response.Headers.Vary = "Origin";
+        manager.ReadScriptContentCallback = (_, _) => new ScriptContent(new byte[2000], time, CompressionLevel.Optimal);
+
+        await DynamicScriptMiddleware.ReturnScript(context, "X", "text/javascript", json: false);
+
+        Assert.Equal(304, context.Response.StatusCode);
+        Assert.Equal("Origin,Accept-Encoding", context.Response.Headers.Vary.ToString());
+    }
+
+    [Fact]
+    public async Task ReturnScript_Does_Not_Send_Vary_For_Content_That_Is_Never_Compressed()
+    {
+        var (_, manager, context, _) = Create("/DynJS.axd/X.js");
+        context.Request.Headers.AcceptEncoding = "br";
+        manager.ReadScriptContentCallback = (_, _) =>
+            new ScriptContent("x"u8.ToArray(), DateTime.UtcNow, CompressionLevel.NoCompression);
+
+        await DynamicScriptMiddleware.ReturnScript(context, "X", "text/javascript", json: false);
+
+        Assert.Equal("", context.Response.Headers.Vary.ToString());
+    }
 }

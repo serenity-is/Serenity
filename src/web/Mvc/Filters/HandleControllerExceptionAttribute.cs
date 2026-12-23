@@ -17,6 +17,7 @@ public class HandleControllerExceptionAttribute : ExceptionFilterAttribute
         var result = context.Exception.ConvertToResponse<ServiceResponse>(context.HttpContext);
         context.Result = new ViewResult()
         {
+            StatusCode = context.Exception.GetServiceStatusCode(context.HttpContext),
             ViewName = "~/Views/Errors/ValidationError.cshtml",
             ViewData = new ViewDataDictionary<ValidationError>(new EmptyModelMetadataProvider(), context.ModelState)
             {

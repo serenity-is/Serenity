@@ -41,6 +41,8 @@ public abstract class ServiceEndpoint : ControllerBase, IActionFilter, IAsyncAct
     public async ValueTask DisposeAsync()
     {
         await DisposeAsync(disposing: true);
+        // MVC only calls this one, so the overrides of the other one would not be called
+        Dispose(disposing: true);
         GC.SuppressFinalize(this);
     }
 
@@ -132,28 +134,56 @@ public abstract class ServiceEndpoint : ControllerBase, IActionFilter, IAsyncAct
     [NonAction]
     public virtual void OnActionExecuted(ActionExecutedContext context)
     {
-        if (unitOfWork != null)
+        var uow = unitOfWork;
+        unitOfWork = null;
+        try
         {
-            try
+            if (uow != null)
             {
-                if (context.Exception != null)
-                    unitOfWork.Dispose();
-                else
-                    unitOfWork.Commit();
+                try
+                {
+                    // the action might have committed it itself
+                    if (context.Exception == null && !uow.IsCompleted)
+                        uow.Commit();
+                }
+                finally
+                {
+                    DisposeUnitOfWork(uow);
+                }
             }
-            catch (InvalidOperationException)
-            {
-                // if a DDL error occurs transaction might turn into a zombie
-                // and we'll get an error here
-            }
-
-            unitOfWork = null;
+        }
+        finally
+        {
+            connection?.Dispose();
+            connection = null;
         }
 
-        connection?.Dispose();
-        connection = null;
-
         context.Result = (context.Result as ActionResult) ?? new Result<object?>(context.Result);
+    }
+
+    private static void DisposeUnitOfWork(UnitOfWork unitOfWork)
+    {
+        try
+        {
+            unitOfWork.Dispose();
+        }
+        catch (InvalidOperationException)
+        {
+            // the server might have ended the transaction already, e.g. after a DDL error,
+            // and this should not replace the original error
+        }
+    }
+
+    private static async Task DisposeUnitOfWorkAsync(UnitOfWork unitOfWork)
+    {
+        try
+        {
+            await unitOfWork.DisposeAsync();
+        }
+        catch (InvalidOperationException)
+        {
+            // see DisposeUnitOfWork
+        }
     }
 
     /// <summary>
@@ -167,33 +197,32 @@ public abstract class ServiceEndpoint : ControllerBase, IActionFilter, IAsyncAct
     [NonAction]
     protected virtual async Task OnActionExecutedAsync(ActionExecutedContext context)
     {
-        if (unitOfWork != null)
+        var uow = unitOfWork;
+        unitOfWork = null;
+        try
         {
-            try
+            if (uow != null)
             {
-                if (context.Exception != null)
-                    await unitOfWork.DisposeAsync();
-                else
-                    await unitOfWork.CommitAsync();
+                try
+                {
+                    // the action might have committed it itself
+                    if (context.Exception == null && !uow.IsCompleted)
+                        await uow.CommitAsync();
+                }
+                finally
+                {
+                    await DisposeUnitOfWorkAsync(uow);
+                }
             }
-            catch (InvalidOperationException)
-            {
-                // if a DDL error occurs transaction might turn into a zombie
-                // and we'll get an error here
-            }
-
-            unitOfWork = null;
         }
-
-        if (connection is IAsyncDisposable asyncDisposable)
+        finally
         {
+            var cnn = connection;
             connection = null;
-            await asyncDisposable.DisposeAsync();
-        }
-        else
-        {
-            connection?.Dispose();
-            connection = null;
+            if (cnn is IAsyncDisposable asyncDisposable)
+                await asyncDisposable.DisposeAsync();
+            else
+                cnn?.Dispose();
         }
 
         context.Result = (context.Result as ActionResult) ?? new Result<object?>(context.Result);
@@ -207,7 +236,7 @@ public abstract class ServiceEndpoint : ControllerBase, IActionFilter, IAsyncAct
     /// of <see cref="OnActionExecutionAsync" /> to continue execution of the action.</param>
     /// <returns>A <see cref="Task"/> instance.</returns>
     [NonAction]
-    public virtual Task OnActionExecutionAsync(
+    public virtual async Task OnActionExecutionAsync(
         ActionExecutingContext context,
         ActionExecutionDelegate next)
     {
@@ -215,24 +244,13 @@ public abstract class ServiceEndpoint : ControllerBase, IActionFilter, IAsyncAct
 
         ArgumentNullException.ThrowIfNull(next);
 
+        // the transaction begins in OnActionExecuting, and should not be open while the client sends its request
+        if (context.ActionDescriptor.Parameters.Any(x => x.ParameterType == typeof(IUnitOfWork)))
+            await HttpContext.Request.ReceiveJsonContentAsync();
+
         OnActionExecuting(context);
         if (context.Result == null)
-        {
-            var task = next();
-            if (!task.IsCompletedSuccessfully)
-            {
-                return Awaited(this, task);
-            }
-
-            return OnActionExecutedAsync(task.Result);
-        }
-
-        return Task.CompletedTask;
-
-        static async Task Awaited(ServiceEndpoint controller, Task<ActionExecutedContext> task)
-        {
-            await controller.OnActionExecutedAsync(await task);
-        }
+            await OnActionExecutedAsync(await next());
     }
 
     /// <summary>

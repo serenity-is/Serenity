@@ -1,6 +1,7 @@
 import { Column, FormatterContext, FormatterResult } from "@serenity-is/sleekgrid";
-import { commonIcons, formatterTypeInfo, iconClassName, nsSerenity, registerType, resolveUrl, stringFormat } from "../../base";
+import { commonIcons, formatterTypeInfo, iconClassName, nsSerenity, registerType, stringFormat } from "../../base";
 import { Formatter } from "../../slick";
+import { UploadHelper } from "../helpers/uploadhelper";
 import { IInitializeColumn } from "./iinitializecolumn";
 
 /** Renders a DB file path as a download link with an icon and optional original name. */
@@ -42,13 +43,12 @@ export class FileDownloadFormatter implements Formatter, IInitializeColumn {
     }
 
     /**
-     * Builds the download URL for a temp/upload file.
-     * @param filename - Stored file path.
+     * Builds the download URL for a temp/upload file, see {@link UploadHelper.dbFileUrl}.
+     * @param filename - Stored file path, which is not encoded.
      * @returns Resolved URL under `~/upload/`.
      */
     static dbFileUrl(filename: string): string {
-        filename = (filename ?? '').replaceAll('\\', '/');
-        return resolveUrl('~/upload/') + filename;
+        return UploadHelper.dbFileUrl(filename);
     }
 
     /**

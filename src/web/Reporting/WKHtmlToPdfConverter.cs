@@ -55,7 +55,7 @@ public class WKHtmlToPdfConverter(IOptions<WKHtmlToPdfSettings>? options = null,
                 fileSystem.Combine(contentRootPath, "bin")
             ]);
 
-        paths = paths.Concat((Environment.GetEnvironmentVariable("PATH") ?? "").Split(';'));
+        paths = paths.Concat((Environment.GetEnvironmentVariable("PATH") ?? "").Split(System.IO.Path.PathSeparator));
 
         executablePath = paths.SelectMany(path =>
             wkhtmlFileNames.Select(f => fileSystem.Combine(path, f)))

@@ -148,4 +148,34 @@ public class DiskUploadStorageTests
         var storage = new MockUploadStorage();
         storage.PurgeTemporaryFiles();
     }
+
+    [Fact]
+    public void GetFileUrl_Encodes_The_Name()
+    {
+        var storage = new MockUploadStorage();
+        Assert.Equal("/upload/a/Agenda%20%233.pdf", storage.GetFileUrl("a\\Agenda #3.pdf"));
+        Assert.Throws<ArgumentOutOfRangeException>(() => storage.GetFileUrl("../a.txt"));
+    }
+
+    [Fact]
+    public void CopyFrom_Copies_A_Thumbnail_With_A_Zero_In_Its_Size()
+    {
+        var root = System.IO.Directory.CreateTempSubdirectory("upload-").FullName;
+        try
+        {
+            var storage = new DiskUploadStorage(new() { RootPath = root, RootUrl = "/upload/" });
+            foreach (var name in new[] { "temporary/a.png", "temporary/a_t.jpg", "temporary/a_t40x0.jpg" })
+                storage.WriteFile(name, new System.IO.MemoryStream([1]), OverwriteOption.Disallowed);
+
+            var target = storage.CopyFrom(storage, "temporary/a.png", "Target/b.png", OverwriteOption.Disallowed);
+
+            Assert.Equal("Target/b.png", target);
+            Assert.True(storage.FileExists("Target/b_t.jpg"));
+            Assert.True(storage.FileExists("Target/b_t40x0.jpg"));
+        }
+        finally
+        {
+            System.IO.Directory.Delete(root, recursive: true);
+        }
+    }
 }

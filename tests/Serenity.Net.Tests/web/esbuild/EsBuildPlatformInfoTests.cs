@@ -22,4 +22,13 @@ public class EsBuildPlatformInfoTests
 
         Assert.Contains(architecture, new[] { "x64", "x86", "arm64" });
     }
+
+    [Theory]
+    [InlineData(true, false, "win32")]
+    [InlineData(false, true, "darwin")]
+    [InlineData(false, false, "linux")]
+    public void Platform_Is_The_One_In_The_Package_Name(bool isWindows, bool isMacOS, string expected)
+    {
+        Assert.Equal(expected, EsBuildPlatformInfo.GetPlatform(isWindows, isMacOS));
+    }
 }

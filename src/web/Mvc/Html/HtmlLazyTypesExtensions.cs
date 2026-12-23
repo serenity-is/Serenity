@@ -24,11 +24,10 @@ public static class HtmlLazyTypesExtensions
 
         var context = helper.ViewContext.HttpContext;
         var modules = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-        var attributes = context.RequestServices.GetService<ITypeSource>()?.GetAssemblyAttributes<LazyLoadTypesAttribute>();
-        if (attributes != null)
+        if (context.RequestServices.GetService<ITypeSource>() is { } typeSource)
         {
             var contentHashCache = context.RequestServices.GetRequiredService<IContentHashCache>();
-            foreach (var attr in attributes)
+            foreach (var attr in AssemblyAttributeCache<LazyLoadTypesAttribute>.Get(typeSource))
             {
                 if (attr.Keys.Length == 0)
                     continue;

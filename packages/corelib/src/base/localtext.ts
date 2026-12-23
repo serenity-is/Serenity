@@ -13,6 +13,7 @@ function getTable(): { [key: string]: string } {
  * @param obj - Either a single key (string) whose value is `pre`, or a nested object map where leaf string values are stored under dot-joined keys (recursively). Pass `null`/`undefined`/empty to no-op.
  * @param pre - Prefix prepended to each key, or the value when `obj` is a string. Defaults to `""` for object mode.
  * @remarks The table is stored on the global object under {@link localTextTableSymbol} and is shared across the application. Nested objects are flattened with `.` separators (e.g. `{ a: { b: "x" } }` with `pre="Ns."` registers `"Ns.a.b"`).
+ * An empty key has the text of the parent itself (e.g. `{ a: { "": "y", b: "x" } }` registers `"a"` and `"a.b"`).
  * @example
  * ```ts
  * addLocalText({ "Db.Northwind.CustomerName": "Customer Name" });
@@ -33,7 +34,8 @@ export function addLocalText(obj: string | Record<string, string | Record<string
 
     pre ??= '';
     for (let k of Object.keys(obj)) {
-        let actual = pre + k;
+        // an empty key is the text of the prefix itself, e.g. of "Site.X" when there is also a "Site.X.Y"
+        let actual = k === '' && pre.endsWith('.') ? pre.slice(0, -1) : pre + k;
         let o = obj[k];
         if (typeof (o) === 'object') {
             addLocalText(o, actual + '.');

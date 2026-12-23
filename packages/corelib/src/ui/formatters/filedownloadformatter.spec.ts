@@ -15,6 +15,13 @@ describe("FileDownloadFormatter", () => {
             .toContain("file/with/backward/slashes");
     });
 
+    it("encodes the address, but not the texts", () => {
+        const formatter = new FileDownloadFormatter({ displayFormat: "{1}" });
+        const link = formatter.format(ctx({ value: "Meetings/Agenda #3.pdf" })) as HTMLAnchorElement;
+        expect(link.getAttribute("href")!.endsWith("/upload/Meetings/Agenda%20%233.pdf")).toBe(true);
+        expect(link.textContent!.trim()).toBe("Meetings/Agenda #3.pdf");
+    });
+
     it("shows empty string if fileOriginalName is not specified", () => {
         const formatter = new FileDownloadFormatter();
         expect((formatter.format(ctx({ value: "file" })) as HTMLElement).outerHTML.replace(/\s/g, ""))

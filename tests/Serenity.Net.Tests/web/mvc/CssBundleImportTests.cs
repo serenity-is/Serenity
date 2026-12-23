@@ -85,17 +85,17 @@ public class CssBundleImportTests
     [Theory]
     [InlineData("@import \"b.css\" screen;\n.own{color:red}")]
     [InlineData("@import url(\"b.css\") print;\n.own{color:red}")]
-    public void Media_Qualified_Imports_Are_Left_As_Is(string content)
+    public void Media_Qualified_Imports_Are_Embedded_In_A_Block(string content)
     {
         var env = new MockHostEnvironment();
         env.AddWebFile("a.css", content);
         env.AddWebFile("b.css", ".imported{color:blue}");
 
-        var actual = BuildBundle(env, files: ["a.css"]);
+        var actual = Normalize(BuildBundle(env, files: ["a.css"]));
 
-        Assert.Contains("@import", actual);
-        Assert.DoesNotContain(".imported", actual);
-        Assert.Contains(".own{color:red}", actual);
+        Assert.DoesNotContain("@import", actual);
+        Assert.StartsWith("@media", actual);
+        Assert.EndsWith("{.imported{color:blue}}.own{color:red}", actual);
     }
 
     [Theory]
@@ -103,7 +103,7 @@ public class CssBundleImportTests
     [InlineData("@import url(\"//cdn.example/x.css\");\n.own{color:red}")]
     [InlineData("@import url(\"/absolute/x.css\");\n.own{color:red}")]
     [InlineData("@import url(\"data:text/css,a{};\");\n.own{color:red}")]
-    public void External_Absolute_And_Data_Imports_Are_Left_As_Is(string content)
+    public void External_Absolute_And_Data_Imports_Are_Not_Embedded(string content)
     {
         var env = new MockHostEnvironment();
         env.AddWebFile("a.css", content);

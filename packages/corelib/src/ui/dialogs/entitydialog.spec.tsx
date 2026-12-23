@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Authorization, Fluent, PropertyItemsData, Validator } from "../../base";
+import { Authorization, Fluent, PropertyItem, PropertyItemsData, Validator } from "../../base";
 import { ScriptData } from "../../compat";
+import { StringEditor } from "../editors/stringeditor";
+import { ImageUploadEditor, MultipleFileUploadEditor } from "../editors/uploadeditors";
 import { SubDialogHelper } from "../helpers/subdialoghelper";
 import { Widget } from "../widgets/widget";
 import { BaseDialog } from "./basedialog";
@@ -1108,6 +1110,36 @@ describe("EntityDialog.getCloningEntity", () => {
         expect(clone.IsActive).toBeUndefined();
         expect(clone.IsDeleted).toBeUndefined();
         expect(clone.Name).toBe("Test");
+        dialog.destroy();
+    });
+});
+
+describe("EntityDialog.getCloningEntity with upload editors", () => {
+    it("leaves out the files and their original names", async () => {
+        class CustomUploadEditor extends ImageUploadEditor {
+            static override[Symbol.typeInfo] = this.registerEditor("MyProject.Test.");
+        }
+        class UploadDialog extends EntityDialog<any, any> {
+            getPropertyItemsData() {
+                return {
+                    items: [
+                        { name: "Name", editorType: StringEditor },
+                        { name: "Photo", editorType: ImageUploadEditor, editorParams: { originalNameProperty: "PhotoName" } },
+                        { name: "Document", editorType: CustomUploadEditor },
+                        { name: "Files", editorType: MultipleFileUploadEditor, editorParams: { jsonEncodeValue: true } }
+                    ] as PropertyItem[],
+                    additionalItems: []
+                };
+            }
+        }
+        const dialog = await new UploadDialog({}).initAsync();
+        const entity = {
+            Name: "Test", Photo: "Test/00000/1.jpg", PhotoName: "me.jpg", Document: "Test/00000/2.pdf",
+            Files: `[{"Filename":"Test/00000/3.pdf"}]`, FileCount: 1
+        };
+        (dialog as any).entity = entity;
+        expect({ ...getCloningEntity(dialog) }).toEqual({ Name: "Test", FileCount: 1 });
+        expect(entity.Photo).toBe("Test/00000/1.jpg");
         dialog.destroy();
     });
 });

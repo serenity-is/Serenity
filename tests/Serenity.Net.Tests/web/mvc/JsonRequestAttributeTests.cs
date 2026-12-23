@@ -167,6 +167,40 @@ public class JsonRequestAttributeTests
     }
 
     [Fact]
+    public async Task OnActionExecutionAsync_Uses_The_Charset_Of_The_Content_Type()
+    {
+        var httpContext = CreateHttpContext("", "application/json; charset=utf-16");
+        httpContext.Request.Body = new System.IO.MemoryStream(Encoding.Unicode.GetBytes("""{"ID":9}"""));
+        var context = CreateContext(httpContext, nameof(TestController.OneRequest));
+
+        await Invoke(context, new JsonRequestAttribute());
+
+        Assert.Equal(9, Assert.IsType<MyRequest>(context.ActionArguments["request"]).ID);
+    }
+
+    [Fact]
+    public async Task OnActionExecutionAsync_Refuses_A_Compressed_Body()
+    {
+        var httpContext = CreateHttpContext("{}", "application/json");
+        httpContext.Request.Headers.ContentEncoding = "gzip";
+        var context = CreateContext(httpContext, nameof(TestController.OneRequest));
+
+        Assert.False(await Invoke(context, new JsonRequestAttribute()));
+        Assert.Equal(415, Assert.IsType<ResultWithStatus<ServiceResponse>>(context.Result).StatusCode);
+    }
+
+    [Fact]
+    public async Task OnActionExecutionAsync_Throws_A_Validation_Error_For_Invalid_Json()
+    {
+        var context = CreateContext(CreateHttpContext("{ID:", "application/json"), nameof(TestController.OneRequest));
+
+        var error = await Assert.ThrowsAsync<ValidationError>(() => Invoke(context, new JsonRequestAttribute()));
+
+        Assert.Equal("BadRequest", error.ErrorCode);
+        Assert.True(error.IsSensitiveMessage);
+    }
+
+    [Fact]
     public async Task OnActionExecutionAsync_Deserializes_Form_Value()
     {
         var httpContext = new DefaultHttpContext();

@@ -12,7 +12,7 @@ public class HandleServiceExceptionAttribute : ExceptionFilterAttribute
     public override void OnException(ExceptionContext context)
     {
         context.ExceptionHandled = true;
-        context.Result = new ResultWithStatus<ServiceResponse>(context.Exception is ValidationError ? 400 : 500,
+        context.Result = new ResultWithStatus<ServiceResponse>(context.Exception.GetServiceStatusCode(context.HttpContext),
             context.Exception.ConvertToResponse<ServiceResponse>(context.HttpContext));
     }
 }

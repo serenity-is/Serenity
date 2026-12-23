@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -29,6 +30,7 @@ public partial class CssBundleBuilder(IOptions<CssBundlingOptions> options,
     private readonly IWebHostEnvironment hostEnvironment = hostEnvironment ?? throw new ArgumentNullException(nameof(hostEnvironment));
     private readonly ILogger<CssBundleBuilder>? logger = logger;
     private readonly CssBundlingOptions options = (options ?? throw new ArgumentNullException(nameof(options))).Value;
+    private readonly MinifiedCodeCache minifiedCode = new();
 
     [ThreadStatic]
     private static HashSet<string>? recursionCheck;
@@ -49,7 +51,13 @@ public partial class CssBundleBuilder(IOptions<CssBundlingOptions> options,
 
         var bundleParts = new List<ConcatenatedScriptPart>();
         var parts = new List<ConcatenatedScriptPart>();
-        var dedupHolder = new HashSet<string>?[1];
+        var loaders = new List<Func<CssBundleContext, string>>();
+
+        void addPart(Func<CssBundleContext, string> loader, Func<bool>? hasPermission = null, Func<string?>? getCacheSuffix = null)
+        {
+            loaders.Add(loader);
+            parts.Add(new ConcatenatedScriptPart(() => loader(new(null)), hasPermission, getCacheSuffix));
+        }
 
         foreach (var sourceFile in sourceFiles)
         {
@@ -59,10 +67,10 @@ public partial class CssBundleBuilder(IOptions<CssBundlingOptions> options,
             if (sourceFile.StartsWith("dynamic://", StringComparison.OrdinalIgnoreCase))
             {
                 var scriptName = sourceFile[10..];
-                parts.Add(new ConcatenatedScriptPart(
-                    () => LoadDynamicScript(scriptName, minimize, rootPrefix),
+                addPart(
+                    context => LoadDynamicScript(scriptName, minimize, rootPrefix, processImports, context),
                     () => WithRecursionCheck(scriptName, () => scriptManager.HasScriptPermission(scriptName)),
-                    () => WithRecursionCheck(scriptName, () => scriptManager.GetScriptCacheSuffix(scriptName))));
+                    () => WithRecursionCheck(scriptName, () => scriptManager.GetScriptCacheSuffix(scriptName)));
                 continue;
             }
 
@@ -72,13 +80,13 @@ public partial class CssBundleBuilder(IOptions<CssBundlingOptions> options,
 
             var sourcePath = sourceUrl[2..];
 
-            parts.Add(new ConcatenatedScriptPart(() =>
+            addPart(context =>
             {
                 var stack = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { sourceUrl };
                 return LoadCssFile(sourcePath, sourceUrl, minimize,
                     options.UseMinCSS == true, rootPrefix,
-                    processImports, noMinimize, dedupHolder[0], stack);
-            }));
+                    processImports, noMinimize, context, stack);
+            });
         }
 
         if (parts.Count > 0)
@@ -89,28 +97,23 @@ public partial class CssBundleBuilder(IOptions<CssBundlingOptions> options,
 
             bundleParts.Add(new ConcatenatedScriptPart(() =>
             {
-                dedupHolder[0] = dedupImports ? NewHashSet() : null;
+                // it is not shared by the calls, as they may be at the same time for different users
+                var context = new CssBundleContext(dedupImports ? NewHashSet() : null);
 
-                try
+                var sb = new StringBuilder();
+                for (var i = 0; i < parts.Count; i++)
                 {
-                    var sb = new StringBuilder();
-                    foreach (var part in parts)
-                    {
-                        if (part.HasPermission is not null && !part.HasPermission())
-                            continue;
+                    var hasPermission = parts[i].HasPermission;
+                    if (hasPermission is not null && !hasPermission())
+                        continue;
 
-                        if (sb.Length > 0)
-                            sb.Append("\n\n");
+                    if (sb.Length > 0)
+                        sb.Append("\n\n");
 
-                        sb.Append(part.GetScript());
-                    }
-
-                    return sb.ToString();
+                    sb.Append(loaders[i](context));
                 }
-                finally
-                {
-                    dedupHolder[0] = null;
-                }
+
+                return context.MoveImportsToTop(sb.ToString());
             }, getCacheSuffix: () => partsSuffix.CacheSuffix));
         }
 
@@ -149,7 +152,8 @@ public partial class CssBundleBuilder(IOptions<CssBundlingOptions> options,
         return set;
     }
 
-    private string LoadDynamicScript(string scriptName, bool minimize, string rootPrefix)
+    private string LoadDynamicScript(string scriptName, bool minimize, string rootPrefix,
+        bool processImports, CssBundleContext context)
     {
         if (recursionCheck != null)
         {
@@ -188,7 +192,19 @@ public partial class CssBundleBuilder(IOptions<CssBundlingOptions> options,
                 }
             }
 
-            return RewriteUrls("~/DynJS.axd/" + scriptName, code, rootPrefix);
+            var sourceUrl = "~/DynJS.axd/" + scriptName;
+
+            var pos = 0;
+            var sb = new StringBuilder();
+            if (processImports)
+            {
+                // e.g. the ones that a bundle in this one could not embed
+                foreach (var statement in ReadImports(code, sourceUrl, out pos))
+                    sb.Append(statement.Text ?? context.AddTopImport(
+                        RewriteUrl(GetContentPath(sourceUrl), statement.Url, rootPrefix), statement.Condition));
+            }
+
+            return sb.Append(RewriteUrls(sourceUrl, code[pos..], rootPrefix)).ToString();
         }
         finally
         {
@@ -196,63 +212,77 @@ public partial class CssBundleBuilder(IOptions<CssBundlingOptions> options,
         }
     }
 
-    private static string RewriteUrl(string contentPath, string contentRelative, string rootPrefix)
+    /// <summary>
+    /// Gets the folder of a file as an address that starts and ends with a slash.
+    /// </summary>
+    private static string GetContentPath(string sourceUrl)
     {
-        if (string.IsNullOrWhiteSpace(contentRelative) ||
-            (contentRelative.Contains("://", StringComparison.Ordinal)))
-            return contentRelative;
+        var path = sourceUrl.StartsWith('~') ? sourceUrl[1..] : sourceUrl;
+        path = path[..(path.LastIndexOf('/') + 1)];
 
-        contentRelative = contentRelative.TrimStart();
-        if (string.IsNullOrWhiteSpace(contentRelative) || contentRelative[0] == '/')
-            return contentRelative;
-
-        if (contentRelative.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
-            return contentRelative;
-
-        var question = contentRelative.IndexOf('?', StringComparison.Ordinal);
-        string? query = null;
-        if (question >= 0)
-        {
-            query = contentRelative[question..];
-            contentRelative = contentRelative[..question];
-        }
-
-        var rewrittenUrl = new Uri("x:" + contentPath + contentRelative).AbsolutePath[2..];
-        if (question >= 0)
-            rewrittenUrl += query;
-
-        if (rootPrefix != null && rewrittenUrl.StartsWith('/'))
-            rewrittenUrl = rootPrefix + rewrittenUrl[1..];
-
-        return rewrittenUrl;
+        // a folder may have characters that can't be in an address, or in one without quotes
+        return new PathString(path.StartsWith('/') ? path : "/" + path).ToUriComponent()
+            .Replace("(", "%28", StringComparison.Ordinal)
+            .Replace(")", "%29", StringComparison.Ordinal)
+            .Replace("'", "%27", StringComparison.Ordinal);
     }
 
-    private string RewriteUrls(string contentPath, string content, string rootPrefix)
+    /// <summary>
+    /// Returns true for an address that is relative to the file, so not for one with
+    /// a protocol, a data address, one from the root, or an element in the same document.
+    /// </summary>
+    private static bool IsRelativeUrl(string url)
     {
-        var sourceUrl = contentPath;
+        return !string.IsNullOrWhiteSpace(url) &&
+            url[0] != '/' &&
+            url[0] != '#' &&
+            !UrlSchemeRegex().IsMatch(url);
+    }
 
+    private static string RewriteUrl(string contentPath, string url, string rootPrefix)
+    {
+        var original = url;
+        url = RemoveLineBreaks(url).Trim();
+        if (!IsRelativeUrl(url))
+            return original;
+
+        // the part after the path is kept as it is
+        var end = url.IndexOfAny(['?', '#']);
+        var suffix = end >= 0 ? url[end..] : "";
+        var path = end >= 0 ? url[..end] : url;
+        var isFolder = path.Length == 0 || path.EndsWith('/');
+
+        return rootPrefix + ResolveRelativePath(contentPath, path) + (isFolder ? "/" : "") + suffix;
+    }
+
+    /// <summary>
+    /// Removes the escaped line breaks, which are not a part of the address, e.g.
+    /// esbuild adds one before a data address when the line is too long.
+    /// </summary>
+    private static string RemoveLineBreaks(string url)
+    {
+        return url.Contains('\n') ? url.Replace("\\\r\n", "", StringComparison.Ordinal)
+            .Replace("\\\n", "", StringComparison.Ordinal) : url;
+    }
+
+    private string RewriteUrls(string sourceUrl, string content, string rootPrefix)
+    {
         if (string.IsNullOrEmpty(content) ||
-            string.IsNullOrEmpty(contentPath))
+            string.IsNullOrEmpty(sourceUrl))
             return content;
 
-        contentPath = (System.IO.Path.GetDirectoryName(contentPath) ?? "")
-            .Replace('\\', '/');
-
-        if (string.IsNullOrWhiteSpace(contentPath))
-            return content;
-
-        if (contentPath.StartsWith('~'))
-            contentPath = contentPath[1..];
-
-        if (!contentPath.EndsWith("/", StringComparison.OrdinalIgnoreCase))
-            contentPath += "/";
+        var contentPath = GetContentPath(sourceUrl);
 
         try
         {
-            return CssUrlRegex().Replace(content, match => "url(" +
-                match.Groups["prefix"].Value +
-                RewriteUrl(contentPath, match.Groups["url"].Value, rootPrefix) +
-                match.Groups["suffix"].Value + ")");
+            return CssUrlRegex().Replace(content, match =>
+            {
+                var url = match.Groups["url"];
+                var start = url.Index - match.Index;
+                return string.Concat(match.ValueSpan[..start],
+                    RewriteUrl(contentPath, url.Value, rootPrefix),
+                    match.ValueSpan[(start + url.Length)..]);
+            });
         }
         catch (RegexMatchTimeoutException ex)
         {
@@ -263,9 +293,56 @@ public partial class CssBundleBuilder(IOptions<CssBundlingOptions> options,
         }
     }
 
+    /// <summary>
+    /// Reads the <c>@import</c> statements in front of the rules, and the <c>@layer</c> statements before them.
+    /// </summary>
+    /// <param name="code">The code.</param>
+    /// <param name="sourceUrl">The address of the file.</param>
+    /// <param name="end">The position after the last import, zero if there are none.</param>
+    private List<CssImportStatement> ReadImports(string code, string sourceUrl, out int end)
+    {
+        var statements = new List<CssImportStatement>();
+        end = 0;
+        try
+        {
+            var pos = 0;
+            Match match;
+            while ((match = ImportRegex().Match(code, pos)).Success)
+            {
+                pos = match.Index + match.Length;
+                if (match.Groups["import"].Success)
+                {
+                    statements.Add(new(null, ExtractImportUrl(match.Groups["import"].Value),
+                        match.Groups["condition"].Value.Trim()));
+                    end = pos;
+                }
+                else if (end > 0)
+                {
+                    // an import after this one is not valid
+                    break;
+                }
+                else if (match.Groups["layer"].Success)
+                    statements.Add(new(match.Groups["layer"].Value, "", ""));
+            }
+        }
+        catch (RegexMatchTimeoutException ex)
+        {
+            // a bundle request must never hang on a file, so the file
+            // is included as is, with its @import statements untouched
+            logger?.LogWarning(ex, "Timed out while looking for @import statements in {sourceFile}, " +
+                "its imports are not processed", sourceUrl);
+            end = 0;
+        }
+
+        if (end == 0)
+            statements.Clear();
+
+        return statements;
+    }
+
     private string LoadCssFile(string sourcePath, string sourceUrl,
         bool minimize, bool useMinCSS, string rootPrefix, bool processImports,
-        HashSet<string> noMinimize, HashSet<string>? dedup, HashSet<string> stack)
+        HashSet<string> noMinimize, CssBundleContext context, HashSet<string> stack)
     {
         var info = hostEnvironment.WebRootFileProvider.GetFileInfo(sourcePath);
         if (!info.Exists)
@@ -314,40 +391,19 @@ public partial class CssBundleBuilder(IOptions<CssBundlingOptions> options,
         if (!processImports)
         {
             if (minifyThis && !usedMin)
-                code = MinifyCss(code, sourceUrl);
+                code = MinifyCss(code, sourceUrl, "");
 
             return RewriteUrls(sourceUrl, code, rootPrefix);
         }
 
-        var pos = 0;
-        var imports = new List<(string Raw, string Url, string Media)>();
-        try
-        {
-            var match = ImportRegex().Match(code);
-            while (match.Success && match.Index == pos)
-            {
-                imports.Add((match.Value, ExtractImportUrl(match.Groups["st"].Value),
-                    match.Groups["media"].Value.Trim()));
-                pos = match.Index + match.Length;
-                match = ImportRegex().Match(code, pos);
-            }
-        }
-        catch (RegexMatchTimeoutException ex)
-        {
-            // a bundle request must never hang on a file, so the file
-            // is included as is, with its @import statements untouched
-            logger?.LogWarning(ex, "Timed out while looking for @import statements in {sourceFile}, " +
-                "its imports are not processed", sourceUrl);
-            imports.Clear();
-            pos = 0;
-        }
+        var imports = ReadImports(code, sourceUrl, out var pos);
 
         // only the file's own content (excluding the leading @import lines) is
         // minified here; imported files are minified independently on their own
         var rest = RewriteUrls(sourceUrl, code[pos..], rootPrefix);
 
         if (minifyThis && !usedMin)
-            rest = MinifyCss(rest, sourceUrl);
+            rest = MinifyCss(rest, sourceUrl, rootPrefix);
 
         if (imports.Count == 0)
             return rest;
@@ -356,55 +412,71 @@ public partial class CssBundleBuilder(IOptions<CssBundlingOptions> options,
 
         foreach (var import in imports)
         {
-            if (import.Media.Length > 0 || !IsRelativeImportUrl(import.Url))
+            if (import.Text != null)
             {
-                sb.Append(import.Raw);
+                sb.Append(import.Text).Append('\n');
                 continue;
             }
 
-            var resolvedPath = ResolveRelativePath(sourcePath, import.Url);
-            if (string.IsNullOrEmpty(resolvedPath))
+            // one of another site, or with a condition that isn't known, can't be embedded
+            var condition = CssImportCondition.TryParse(import.Condition);
+            var importPath = condition != null && IsRelativeUrl(import.Url) ?
+                ResolveRelativePath(sourcePath, GetFilePath(import.Url)) : "";
+            if (importPath.Length == 0)
             {
-                sb.Append(import.Raw);
+                addTopImport(import);
                 continue;
             }
 
-            var resolvedUrl = "~/" + resolvedPath;
-
-            if (dedup != null && !dedup.Add(resolvedUrl))
-                continue;
-
-            if (!stack.Add(resolvedUrl))
+            var importUrl = "~/" + importPath;
+            if (!context.ShouldEmbed(importUrl, condition!.IsEmpty ? "" : import.Condition) ||
+                !stack.Add(importUrl))
                 continue;
 
             try
             {
-                sb.Append(LoadCssFile(resolvedPath, resolvedUrl, minimize, useMinCSS,
-                    rootPrefix, true, noMinimize, dedup, stack));
+                var importContext = condition.IsEmpty ? context : context.CreateForBlock();
+                var imported = LoadCssFile(importPath, importUrl, minimize, useMinCSS,
+                    rootPrefix, true, noMinimize, importContext, stack);
+
+                if (condition.IsEmpty)
+                    sb.Append(imported);
+                else if (!importContext.HasTopImports && new CssScanner(imported).CanBeWrapped)
+                    sb.Append(condition.Wrap(imported));
+                else
+                    addTopImport(import);
             }
             finally
             {
-                stack.Remove(resolvedUrl);
+                stack.Remove(importUrl);
             }
 
             sb.Append('\n');
+        }
+
+        void addTopImport(CssImportStatement import)
+        {
+            sb.Append(context.AddTopImport(RewriteUrl(GetContentPath(sourceUrl), import.Url, rootPrefix), import.Condition));
         }
 
         sb.Append(rest);
         return sb.ToString();
     }
 
-    private string MinifyCss(string code, string sourceUrl)
+    private string MinifyCss(string code, string sourceUrl, string rootPrefix)
     {
         try
         {
-            var result = cssMinifier.MinifyCss(code, new()
+            // the addresses in the code are already rewritten for the root of the bundle
+            return minifiedCode.GetOrMinify(rootPrefix + "|" + sourceUrl, code, source =>
             {
-                LineBreakThreshold = 1000
-            });
+                var result = cssMinifier.MinifyCss(source, new()
+                {
+                    LineBreakThreshold = 1000
+                });
 
-            if (!result.HasErrors)
-                return result.Code;
+                return result.HasErrors ? null : result.Code;
+            });
         }
         catch (Exception ex)
         {
@@ -425,18 +497,13 @@ public partial class CssBundleBuilder(IOptions<CssBundlingOptions> options,
              (statement[0] == '\'' && statement[^1] == '\'')))
             statement = statement[1..^1];
 
-        return statement.Trim();
+        return RemoveLineBreaks(statement).Trim();
     }
 
-    private static bool IsRelativeImportUrl(string url)
+    private static string GetFilePath(string url)
     {
-        if (string.IsNullOrWhiteSpace(url))
-            return false;
-
-        return !url.StartsWith("data:", StringComparison.OrdinalIgnoreCase) &&
-            !url.StartsWith("//", StringComparison.Ordinal) &&
-            !url.StartsWith('/') &&
-            !url.Contains("://", StringComparison.Ordinal);
+        var end = url.IndexOfAny(['?', '#']);
+        return Uri.UnescapeDataString(end >= 0 ? url[..end] : url).Replace('\\', '/');
     }
 
     private static string ResolveRelativePath(string sourcePath, string relativePath)
@@ -446,7 +513,7 @@ public partial class CssBundleBuilder(IOptions<CssBundlingOptions> options,
         var combined = (baseDir.Length > 0 ? baseDir + "/" : "") + relativePath;
 
         var segments = new List<string>();
-        foreach (var part in combined.Replace('\\', '/').Split('/'))
+        foreach (var part in combined.Split('/'))
         {
             if (part.Length == 0 || part == ".")
                 continue;
@@ -477,8 +544,18 @@ public partial class CssBundleBuilder(IOptions<CssBundlingOptions> options,
     // linear for a stylesheet that anyone would write, and quadratic for e.g.
     // thousands of blank lines in a row, or of "url(" with no ")" after them,
     // so they have the same timeout, as a bundle request must never hang.
-    [GeneratedRegex(@"\G(?:(?:/\*(?:[^*]|\*(?!/))*\*/)|\s)*@import\s+(?<st>url\([^)]*\)|""[^""]*""|'[^']*')\s*(?<media>[^;]*);", RegexOptions.Singleline | RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 5000)]
+    [GeneratedRegex(@"\G(?:/\*(?:[^*]|\*(?!/))*\*/|\s)*(?:" +
+        @"@charset\s+""[^""]*""\s*;|" +
+        @"(?<layer>@layer\s[^;{}@]+;)|" +
+        @"@import(?=[\s""'/])(?:/\*(?:[^*]|\*(?!/))*\*/|\s)*" +
+        @"(?<import>url\((?:\s*""[^""]*""\s*|\s*'[^']*'\s*|[^)]*)\)|""[^""]*""|'[^']*')" +
+        @"(?<condition>(?:/\*(?:[^*]|\*(?!/))*\*/|[^;{}/]|/(?!\*))*);)",
+        RegexOptions.Singleline | RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 5000)]
     private static partial Regex ImportRegex();
-    [GeneratedRegex("url\\((?<prefix>['\"]?)(?<url>[^)]+?)(?<suffix>['\"]?)\\)", RegexOptions.None, matchTimeoutMilliseconds: 5000)]
+    // an address in quotes is matched as a whole, as e.g. an image inside a data address may have a url() itself
+    [GeneratedRegex(@"url\(\s*(?:""(?<url>(?:[^""\\\n]|\\(?:\r\n|[\s\S]))*)""\s*|'(?<url>(?:[^'\\\n]|\\(?:\r\n|[\s\S]))*)'\s*|" +
+        @"(?<url>(?:[^\\)""'\s]|\\[\s\S])(?:[^\\)]|\\[\s\S])*))\)", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 5000)]
     private static partial Regex CssUrlRegex();
+    [GeneratedRegex(@"^[a-z][a-z0-9+.\-]*:", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 5000)]
+    private static partial Regex UrlSchemeRegex();
 }

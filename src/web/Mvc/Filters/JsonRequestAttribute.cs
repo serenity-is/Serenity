@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.Net.Http.Headers;
 using System.IO;
 using System.Text.Json;
 
@@ -56,35 +57,37 @@ public class JsonRequestAttribute : ActionFilterAttribute
         if (method.Equals("POST", StringComparison.OrdinalIgnoreCase) ||
             method.Equals("PUT", StringComparison.OrdinalIgnoreCase))
         {
-            if ((request.ContentType ?? string.Empty)
-                .Contains("application/json", StringComparison.OrdinalIgnoreCase))
+            if (request.HasJsonContent())
             {
-                if (context.HttpContext.Request.Body.CanSeek)
-                    context.HttpContext.Request.Body.Seek(0, SeekOrigin.Begin);
+                if (request.Body.CanSeek)
+                    request.Body.Seek(0, SeekOrigin.Begin);
 
-                var encoding = (string?)context.HttpContext.Request.Headers.ContentEncoding ?? "utf-8";
-                object? obj;
-                if (string.Equals(encoding, "utf-8", StringComparison.OrdinalIgnoreCase))
+                if (GetEncoding(request) is not Encoding encoding)
                 {
-                    obj = await JsonSerializer.DeserializeAsync(context.HttpContext.Request.Body, prm.ParameterType,
-                        JSON.Defaults.Strict);
-                }
-                else
-                {
-                    using var sr = new StreamReader(context.HttpContext.Request.Body,
-                        Encoding.GetEncoding(encoding)); 
-                    obj = JsonSerializer.Deserialize(await sr.ReadToEndAsync(), prm.ParameterType, JSON.Defaults.Strict);
+                    context.Result = UnsupportedMediaType();
+                    return;
                 }
 
-                context.ActionArguments[prm.Name] = obj;
+                try
+                {
+                    context.ActionArguments[prm.Name] = await DeserializeBodyAsync(request.Body, encoding, prm.ParameterType);
+                }
+                catch (JsonException ex)
+                {
+                    throw InvalidRequest(ex);
+                }
             }
             else 
             {
                 var req = FromFormOrQuery(request, prm.Name);
                 if (req != null)
+                    context.ActionArguments[prm.Name] = Deserialize(req, prm.ParameterType);
+                else if (!request.HasFormContentType &&
+                    (!context.ActionArguments.TryGetValue(prm.Name, out var argument) || argument is null) &&
+                    request.HasBody())
                 {
-                    var obj = JsonSerializer.Deserialize(req, prm.ParameterType, JSON.Defaults.Strict);
-                    context.ActionArguments[prm.Name] = obj;
+                    context.Result = UnsupportedMediaType();
+                    return;
                 }
             }
         }
@@ -93,13 +96,79 @@ public class JsonRequestAttribute : ActionFilterAttribute
         {
             var req = FromFormOrQuery(request, prm.Name);
             if (req != null)
-            {
-                var obj = JsonSerializer.Deserialize(req, prm.ParameterType, JSON.Defaults.Strict);
-                context.ActionArguments[prm.Name] = obj;
-            }
+                context.ActionArguments[prm.Name] = Deserialize(req, prm.ParameterType);
         }
 
         await next();
+    }
+
+    private static object? Deserialize(string json, Type type)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize(json, type, JSON.Defaults.Strict);
+        }
+        catch (JsonException ex)
+        {
+            throw InvalidRequest(ex);
+        }
+    }
+
+    private static async Task<object?> DeserializeBodyAsync(Stream body, Encoding encoding, Type type)
+    {
+        if (encoding.CodePage == Encoding.UTF8.CodePage)
+            return await JsonSerializer.DeserializeAsync(body, type, JSON.Defaults.Strict);
+
+        using var sr = new StreamReader(body, encoding);
+        return JsonSerializer.Deserialize(await sr.ReadToEndAsync(), type, JSON.Defaults.Strict);
+    }
+
+    /// <summary>
+    /// Gets the encoding of the body, or <c>null</c> if it is not known, or the body is compressed.
+    /// </summary>
+    private static Encoding? GetEncoding(HttpRequest request)
+    {
+        var charset = MediaTypeHeaderValue.TryParse(request.ContentType, out var mediaType) ?
+            HeaderUtilities.RemoveQuotes(mediaType.Charset).ToString() : null;
+
+        // older versions only looked for the character set in this header
+        var contentEncoding = request.Headers.ContentEncoding.ToString();
+        if (!string.IsNullOrEmpty(contentEncoding) &&
+            !string.Equals(contentEncoding, "identity", StringComparison.OrdinalIgnoreCase))
+            charset = contentEncoding;
+
+        if (string.IsNullOrEmpty(charset))
+            return Encoding.UTF8;
+
+        try
+        {
+            return Encoding.GetEncoding(charset);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    // the message has names of types and properties, so users only see it in the development environment
+    private static ValidationError InvalidRequest(JsonException exception)
+    {
+        return new ValidationError("BadRequest", null, "The request is not valid. " + exception.Message, innerException: exception)
+        {
+            IsSensitiveMessage = true
+        };
+    }
+
+    private static ResultWithStatus<ServiceResponse> UnsupportedMediaType()
+    {
+        return new ResultWithStatus<ServiceResponse>(StatusCodes.Status415UnsupportedMediaType, new ServiceResponse
+        {
+            Error = new ServiceError
+            {
+                Code = "UnsupportedMediaType",
+                Message = "The content type of the request is not supported, please use application/json."
+            }
+        });
     }
 
     private string? FromFormOrQuery(HttpRequest request, string name)

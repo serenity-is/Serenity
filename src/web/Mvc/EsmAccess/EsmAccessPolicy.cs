@@ -7,7 +7,7 @@ namespace Serenity.Web;
 /// Determines who can load the files under an <c>esm</c> folder from the <c>build.esm-manifest</c>
 /// in the folder and <see cref="EsmAccessControlOptions"/>. See <see cref="EsmAccessControlOptions"/> for the rules.
 /// </summary>
-public class EsmAccessPolicy
+public partial class EsmAccessPolicy
 {
     private const string EsmSegment = "/esm/";
     private const int MaxCachedRoots = 1000;
@@ -86,12 +86,21 @@ public class EsmAccessPolicy
         if (state.Manifest is null)
             return state.MissingManifestAccess ?? EsmFileAccess.NotHandled;
 
+        // some file systems have a second name for a file or folder, e.g. UserPa~1.js. Only
+        // the full names are in the manifest and in the pages, so others are not served
+        var isListed = state.Manifest.Files.ContainsKey(relativePath);
+        if (AlternateNameRegex().IsMatch(isListed ? root : fullPath))
+            return EsmFileAccess.Hidden;
+
         // others are not kept, as a request can have any path
-        if (!state.Manifest.Files.ContainsKey(relativePath))
+        if (!isListed)
             return ComputeAccess(state.Manifest, root, relativePath, fullPath);
 
         return state.Access.GetOrAdd(relativePath, _ => ComputeAccess(state.Manifest, root, relativePath, fullPath));
     }
+
+    [GeneratedRegex("~[0-9]")]
+    private static partial Regex AlternateNameRegex();
 
     /// <summary>
     /// Gets the path as the file system sees it, e.g. Windows ignores the dots and spaces at the end of a name.

@@ -97,10 +97,10 @@ public class UploadOptions : IUploadFileConstraints, IUploadFileOptions, IUpload
     public string? AllowedExtensions { get; set; }
 
     /// <summary>
-    /// Default list of image extensions: ".gif;.jpg;.jpeg;.png;"
+    /// Default list of image extensions: ".gif;.jpg;.jpeg;.png;.webp;"
     /// </summary>
     public static string DefaultImageExtensions =
-        ".gif;.jpg;.jpeg;.png;";
+        ".gif;.jpg;.jpeg;.png;.webp;";
 
     /// <inheritdoc/>
     public string? ImageExtensions { get; set; } = DefaultImageExtensions;

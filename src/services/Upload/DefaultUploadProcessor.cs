@@ -77,10 +77,10 @@ public class DefaultUploadProcessor(IImageProcessor imageProcessor, IUploadStora
                         stream, filename, out image);
                 try
                 {
-                    uploadStorage.PurgeTemporaryFiles();
-
                     if (!isExistingTemporary)
                     {
+                        uploadStorage.PurgeTemporaryFiles();
+
                         var basePath = UploadPathHelper.TemporaryFilePrefix + Guid.NewGuid().ToString("N");
                         stream.Seek(0, System.IO.SeekOrigin.Begin);
                         result.TemporaryFile = uploadStorage.WriteFile(basePath + System.IO.Path.GetExtension(filename),
@@ -96,6 +96,7 @@ public class DefaultUploadProcessor(IImageProcessor imageProcessor, IUploadStora
                     if (result.IsImage)
                     {
                         stream.Close();
+                        (result.ImageWidth, result.ImageHeight) = imageProcessor.GetImageSize(image!);
                         result.TemporaryFile = ProcessImage(image!, options as IUploadImageOptions ?? new UploadOptions(), result.TemporaryFile);
                     }
                     success = true;
@@ -105,7 +106,7 @@ public class DefaultUploadProcessor(IImageProcessor imageProcessor, IUploadStora
                     (image as IDisposable)?.Dispose();
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not ValidationError)
             {
                 logger?.LogError(ex, "Error occurred while processing upload!");
                 throw;

@@ -185,9 +185,13 @@ public class WKHtmlToPdf(IHtmlToPdfOptions? options = null) : IHtmlToPdfOptions
 
             var process = ProcessFactory?.Invoke(startInfo) ??
                 new StartedProcess(Process.Start(startInfo) ?? throw invalidOperation("An error occurred while starting PDF generator!"));
+            using var disposeProcess = process as IDisposable;
 
             if (!process.WaitForExit(TimeoutSeconds * 1000)) // max 300 seconds
+            {
+                KillProcess(process);
                 throw invalidOperation("Timeout while PDF generation!");
+            }
 
             if (process.ExitCode != 0 && process.ExitCode != 1)
                 throw invalidOperation(string.Format(CultureInfo.CurrentCulture,
@@ -205,6 +209,21 @@ public class WKHtmlToPdf(IHtmlToPdfOptions? options = null) : IHtmlToPdfOptions
         finally
         {
             TemporaryFileHelper.TryDelete(tempFile, fileSystem: null);
+        }
+    }
+
+    private static void KillProcess(IStartedProcess process)
+    {
+        try
+        {
+            process.Kill(entireProcessTree: true);
+
+            // it has the output file open until it ends, which is deleted next
+            process.WaitForExit(5000);
+        }
+        catch
+        {
+            // it may have ended in the meantime
         }
     }
 

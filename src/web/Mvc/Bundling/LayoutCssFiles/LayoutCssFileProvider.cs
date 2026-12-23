@@ -63,12 +63,17 @@ public class LayoutCssFileProvider(ITypeSource typeSource,
     public string? GetPermission(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
-        permissions ??= LayoutFilePermissions.ByPath(typeSource.GetAssemblyAttributes<LayoutCssFileAttribute>()
-            .Select(x => ((string?)x.Path, (string?)x.Permission)));
-        return permissions.TryGetValue(path.Trim(), out var permission) ? permission : null;
+
+        var attributes = AssemblyAttributeCache<LayoutCssFileAttribute>.Get(typeSource);
+        var current = permissions;
+        if (current is null || !ReferenceEquals(current.Item1, attributes))
+            permissions = current = Tuple.Create(attributes, LayoutFilePermissions.ByPath(attributes
+                .Select(x => ((string?)x.Path, (string?)x.Permission))));
+
+        return current.Item2.TryGetValue(path.Trim(), out var permission) ? permission : null;
     }
 
-    private IReadOnlyDictionary<string, string>? permissions;
+    private Tuple<LayoutCssFileAttribute[], IReadOnlyDictionary<string, string>>? permissions;
 
     private List<string> GetFiles(bool checkPermissions)
     {
@@ -76,7 +81,7 @@ public class LayoutCssFileProvider(ITypeSource typeSource,
         var permissionService = checkPermissions ? serviceProvider.GetService<IPermissionService>() : null;
         var result = new List<(decimal Order, string Path)>();
 
-        foreach (var attr in typeSource.GetAssemblyAttributes<LayoutCssFileAttribute>())
+        foreach (var attr in AssemblyAttributeCache<LayoutCssFileAttribute>.Get(typeSource))
         {
             if (attr.RequireFeatures?.Length > 0 &&
                 featureToggles != null &&

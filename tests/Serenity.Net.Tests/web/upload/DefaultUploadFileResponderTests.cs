@@ -147,4 +147,21 @@ public class DefaultUploadFileResponderTests
         Assert.Equal(inline, UploadResponseHelper.IsInlineMimeType(mimeType));
         Assert.Equal(sandboxed, UploadResponseHelper.IsSandboxedMimeType(mimeType));
     }
+
+    [Fact]
+    public void Read_Writes_A_Long_Name_Without_Line_Breaks()
+    {
+        var name = "Müşteri Sözleşmesi Taslağı " + new string('ş', 60) + ".docx";
+        var storage = CreateStorage();
+        WriteFile(storage, "a/" + name, "content");
+        var headers = new HeaderDictionary();
+
+        var result = Assert.IsType<FileStreamResult>(new DefaultUploadFileResponder(storage).Read("a/" + name, headers));
+        result.FileStream.Dispose();
+
+        var header = headers["Content-Disposition"].ToString();
+        Assert.All(header, x => Assert.InRange(x, ' ', '~'));
+        Assert.StartsWith("attachment", header);
+        Assert.Contains("filename*=UTF-8''" + Uri.EscapeDataString(name), header);
+    }
 }

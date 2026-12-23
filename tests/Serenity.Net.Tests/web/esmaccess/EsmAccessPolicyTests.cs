@@ -300,4 +300,35 @@ public class EsmAccessPolicyTests
 
         AssertPublic(policy.GetAccess("/esm/_chunks/chunk-NEW.js"));
     }
+
+    [Theory]
+    [InlineData("/esm/Modules/ADMINI~1/User/UserPage.js")]
+    [InlineData("/esm/Modules/Administration/User/USERPA~1.JS")]
+    [InlineData("/esm/Modules/Administration/User/USERPA~1.JS.gz")]
+    [InlineData("/esm/BUILD~1.ESM")]
+    public void Alternate_Name_Of_A_File_Is_Not_Served(string path)
+    {
+        var (policy, _) = Create();
+        Assert.Equal(EsmFileAccessKind.Hidden, policy.GetAccess(path).Kind);
+    }
+
+    [Fact]
+    public void Alternate_Name_Of_A_Package_Folder_Is_Not_Served()
+    {
+        var (policy, _) = Create(root: "SERENI~1/esm/");
+        Assert.Equal(EsmFileAccessKind.Hidden, policy.GetAccess("/SERENI~1/esm/" + User).Kind);
+    }
+
+    [Fact]
+    public void Name_With_A_Tilde_In_The_Manifest_Is_Served()
+    {
+        var (policy, _) = Create(manifest: JSON.Stringify(new
+        {
+            version = 1,
+            entries = new[] { "Page~1.js" },
+            files = new Dictionary<string, int[]> { ["Page~1.js"] = [0] }
+        }));
+        AssertRestricted(policy.GetAccess("/esm/Page~1.js"), "?");
+        AssertRestricted(policy.GetAccess("/esm/added~manually.js"), "?");
+    }
 }

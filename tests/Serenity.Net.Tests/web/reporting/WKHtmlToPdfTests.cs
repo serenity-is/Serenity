@@ -2,7 +2,7 @@ namespace Serenity.Reporting;
 
 public class WKHtmlToPdfTests
 {
-    private sealed class FakeStartedProcess : IStartedProcess
+    private sealed class FakeStartedProcess : IStartedProcess, IDisposable
     {
         public System.IO.StreamReader StandardOutput { get; set; } = new(System.IO.Stream.Null);
         public System.IO.StreamReader StandardError { get; set; } = new(System.IO.Stream.Null);
@@ -19,9 +19,11 @@ public class WKHtmlToPdfTests
             return WaitForExitResult;
         }
 
-        public void Kill(bool entireProcessTree)
-        {
-        }
+        public List<string> Calls { get; } = [];
+
+        public void Kill(bool entireProcessTree) => Calls.Add(entireProcessTree ? "KillTree" : "Kill");
+
+        public void Dispose() => Calls.Add("Dispose");
     }
 
     private static string CreateExeFile()
@@ -146,6 +148,7 @@ public class WKHtmlToPdfTests
             var bytes = converter.Execute();
 
             Assert.Equal([1, 2, 3], bytes);
+            Assert.Equal(["Dispose"], process.Calls);
         }
         finally
         {
@@ -191,6 +194,7 @@ public class WKHtmlToPdfTests
 
             var exception = Assert.Throws<InvalidOperationException>(() => converter.Execute());
             Assert.Contains("Timeout", exception.Message);
+            Assert.Equal(["KillTree", "Dispose"], process.Calls);
         }
         finally
         {

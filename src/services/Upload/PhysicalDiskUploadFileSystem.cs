@@ -22,9 +22,22 @@ public class PhysicalDiskUploadFileSystem : PhysicalFileSystem, IDiskUploadFileS
     /// <inheritdoc/>
     public void PurgeDirectory(string directoryToClean, TimeSpan? autoExpireTime = null, int? maxFilesInDirectory = null, string? checkFileName = null)
     {
+        if (maxFilesInDirectory is null)
+        {
+            TemporaryFileHelper.PurgeDirectory(directoryToClean,
+                autoExpireTime ?? TemporaryFileHelper.DefaultAutoExpireTime,
+                TemporaryFileHelper.DefaultMaxFilesInDirectory,
+                checkFileName ?? TemporaryFileHelper.DefaultTemporaryCheckFile,
+                TemporaryFileHelper.DefaultMinAgeForMaxFiles,
+                TemporaryFileHelper.DefaultMaxTotalSize,
+                fileSystem: null);
+            return;
+        }
+
+        // the number of files that the caller asks for, whatever their age is
         TemporaryFileHelper.PurgeDirectory(directoryToClean, 
             autoExpireTime ?? TemporaryFileHelper.DefaultAutoExpireTime, 
-            maxFilesInDirectory ?? TemporaryFileHelper.DefaultMaxFilesInDirectory, 
+            maxFilesInDirectory.Value, 
             checkFileName ?? TemporaryFileHelper.DefaultTemporaryCheckFile,
             fileSystem: null);
     }

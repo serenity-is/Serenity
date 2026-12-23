@@ -1,4 +1,4 @@
-import { EntityGrid, Formatter, IInitializeColumn, formatterTypeInfo, gridPageInit, registerType, resolveUrl } from "@serenity-is/corelib";
+import { EntityGrid, Formatter, IInitializeColumn, UploadHelper, formatterTypeInfo, gridPageInit, registerType, resolveUrl } from "@serenity-is/corelib";
 import { ProductDialog, ProductRow, ProductService } from "@serenity-is/demo.northwind";
 import { Column, FormatterContext, FormatterResult, GridOptions } from "@serenity-is/sleekgrid";
 import { SampleInfo } from "../../../sample-info";
@@ -42,8 +42,8 @@ export class InlineImageFormatter implements Formatter, IInitializeColumn {
             file = parts.slice(0, parts.length - 1).join('.') + '_t.jpg';
         }
 
-        return <a class="inline-image" target="_blank" href={resolveUrl("~/upload/" + file)}>
-            <img src={resolveUrl('~/upload/' + file)} alt="" style={style} /></a>;
+        return <a class="inline-image" target="_blank" href={UploadHelper.dbFileUrl(file)}>
+            <img src={UploadHelper.dbFileUrl(file)} alt="" style={style} /></a>;
     }
 
     initializeColumn(column: Column): void {

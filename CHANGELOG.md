@@ -1,8 +1,42 @@
 ## Unreleased
 
-### Bugfixes
-- Fix *MSBuild server unavailable* warnings and waits in builds with the .NET 11 SDK. Sergen now reads your project without the MSBuild server (sergen).
+### Features
+- Your pages open faster under load: a bundle or script that many users ask for at once is now created only once, and an unchanged file is minified only once. In our test, 24 first requests started one esbuild process instead of 24 (Serenity.Net.Web).
+- Browsers can now keep lookups, forms and columns in their cache while the data is the same, instead of downloading them for each page (Serenity.Net.Web).
+- CSS bundles can now include `@import` statements with a condition, e.g. `print` or `layer(base)`. External ones are moved to the top of the bundle, as browsers ignore them elsewhere (Serenity.Net.Web).
 - Your application starts faster, about half a second for a StartSharp site in our tests, as the types are no longer scanned again for each row when it starts (Serenity.Net.Core).
+- You can now upload `.webp` files as images without a setting (Serenity.Net.Core).
+
+### Bugfixes
+- Fix security: the permissions of services are checked more strictly in a few cases. Please update soon (Serenity.Net.Web).
+- Fix security: the addresses of script files are checked more strictly when `EsmAccessControl` is on (Serenity.Net.Web).
+- **[Breaking Change]** Your services answer with HTTP 400 instead of 500 for invalid JSON, and with 415 when the content isn't JSON or a form. Send `Content-Type: application/json` if you call them from another application (Serenity.Net.Web).
+- **[Breaking Change]** `UploadHelper.dbFileUrl`, `FileDownloadFormatter.dbFileUrl` and `IUploadStorage.GetFileUrl` now return encoded addresses, so files with characters like `#` or `%` in their name open. Don't encode the result again (Serenity.Net.Services, @serenity-is/corelib).
+- Fix published sites that kept the scripts and styles of an older Serenity version after an update, as their compressed files were not made again (Serenity.Net.Web).
+- Fix services that answered with success when their transaction couldn't be committed. The caller gets the error now (Serenity.Net.Web).
+- Fix photos of phones that were saved sideways when they are scaled, and their thumbnails (Serene, StartSharp).
+- Fix sites that could stop answering when script and style files changed at the same time (Serenity.Net.Web).
+- Fix changes that were missing in a lookup or script when they were made while it was being created (Serenity.Net.Web).
+- Slow uploads of a request no longer keep a database connection and a transaction open, as your services open them after the request is received (Serenity.Net.Web).
+- Fix uploads that failed at save when more than 1000 files were uploaded in a short time. New files are now kept for 6 hours, up to 10 GB in total (Serenity.Net.Core, Serenity.Net.Services).
+- Fix *Clone* in dialogs with uploaded files, which failed at save. The clone starts without the files now (@serenity-is/corelib).
+- Fix image fields with a `MinWidth` or `MinHeight`, which refused every image (Serenity.Net.Services).
+- Fix Excel exports that failed for texts longer than 32,767 characters, which are cut now, and for values that are not a number (Serenity.Extensions).
+- Dates in Excel exports now follow the format of the user's language, and show the time unless the field is `DateOnly` (Serenity.Net.Services).
+- Fix report titles that stayed in the language of the first user, and report categories like `Northwind` that also had the reports of `NorthwindPro` (Serenity.Net.Services).
+- Fix sites that waited a long time for each file when esbuild couldn't be downloaded. The files are served without being minified, and the download is tried again after 5 minutes (Serenity.Net.Web).
+- Fix wkhtmltopdf and esbuild processes that went on after a timeout, and esbuild on macOS (Serenity.Net.Web).
+- Fix uploads whose original name kept the old extension when the image was saved as JPEG, and history copies that stayed when a save was rolled back (Serenity.Net.Web).
+- Fix download names with non-English characters, thumbnails with only a width or height that were not deleted, and file name formats whose time had 12 hours (Serenity.Net.Web, Serenity.Net.Services).
+- Fix image addresses in CSS bundles for data addresses, quotes and folders with special characters (Serenity.Net.Web).
+- Fix bundles that were not used when your site is under a virtual folder, and `{version}` with numbers over 9, e.g. `3.10.2` (Serenity.Net.Web).
+- Fix compressed files that were sent to clients that refuse them, and the missing `Vary` header of scripts (Serenity.Net.Web).
+- Fix a text whose key is also the start of another key, e.g. `Site.X` and `Site.X.Y`, which was missing in the browser (Serenity.Net.Web, @serenity-is/corelib).
+- `new PreCompressedFileProviderOptions()` now has `Brotli` and `Gzip` on (Serenity.Net.Web).
+- Fix navigation menus that were shown twice when their titles differ only by case, and links of an `INavigationItemSource` that ignored `RequireFeatures`. A menu without its own attribute now takes the smallest order of its links (Serenity.Net.Web).
+- Requests that the browser cancels no longer fill your exception log (Serenity.Net.Web).
+- Error pages of `HandleControllerException` now have the status 400 or 500 instead of 200, and the `Dispose(bool)` of your endpoints is called (Serenity.Net.Web).
+- Fix *MSBuild server unavailable* warnings and waits in builds with the .NET 11 SDK. Sergen now reads your project without the MSBuild server (sergen).
 
 ## 10.20.0 (2026-12-23)
 

@@ -4,18 +4,15 @@ using System.IO;
 namespace Serenity.Web.EsBuild;
 
 internal class EsBuildMinifier(ILogger<EsBuildMinifier>? logger = null,
-    Func<IEsBuildCLI>? cliFactory = null) : ICssMinifier, IScriptMinifier
+    Func<IEsBuildCLI>? cliFactory = null, TimeProvider? timeProvider = null) : ICssMinifier, IScriptMinifier
 {
-    private IEsBuildCLI? cli;
+    // shared, as the minifiers of the scripts and styles are different instances
+    private static readonly EsBuildCLISource sharedCLISource = new(CreateCLI);
 
-    private IEsBuildCLI GetCLI()
+    private readonly EsBuildCLISource cliSource = cliFactory is null ? sharedCLISource : new(cliFactory, timeProvider);
+
+    private static EsBuildCLI CreateCLI()
     {
-        if (cli != null)
-            return cli;
-
-        if (cliFactory != null)
-            return (cli = cliFactory());
-
         var downloader = new EsBuildDownloader();
         string executablePath;
         try
@@ -27,7 +24,7 @@ internal class EsBuildMinifier(ILogger<EsBuildMinifier>? logger = null,
             // e.g. a service account that can't write to its profile
             executablePath = downloader.Download(targetDirectory: Directory.CreateTempSubdirectory("esbuild-").FullName);
         }
-        return (cli = new EsBuildCLI(executablePath));
+        return new EsBuildCLI(executablePath);
     }
 
     /// <summary>
@@ -46,9 +43,12 @@ internal class EsBuildMinifier(ILogger<EsBuildMinifier>? logger = null,
     {
         try
         {
+            if (cliSource.Get() is not { } cli)
+                return new CssMinifyResult { Code = source, HasErrors = true };
+
             return new CssMinifyResult
             {
-                Code = GetCLI().MinifyCss(source, options.LineBreakThreshold == 0 ?
+                Code = cli.MinifyCss(source, options.LineBreakThreshold == 0 ?
                     int.MaxValue - 1000 : options.LineBreakThreshold)
             };
         }
@@ -63,9 +63,12 @@ internal class EsBuildMinifier(ILogger<EsBuildMinifier>? logger = null,
     {
         try
         {
+            if (cliSource.Get() is not { } cli)
+                return new ScriptMinifyResult { Code = source, HasErrors = true };
+
             return new ScriptMinifyResult
             {
-                Code = GetCLI().MinifyScript(source, options.LineBreakThreshold == 0 ?
+                Code = cli.MinifyScript(source, options.LineBreakThreshold == 0 ?
                     int.MaxValue - 1000 : options.LineBreakThreshold)
             };
         }

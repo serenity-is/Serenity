@@ -112,7 +112,7 @@ public class TemporaryFileHelperTests
         var fileSystem = CreateTestFileSystem();
         var tempPath = fileSystem.Directory.GetCurrentDirectory();
         for (var i = 1; i <= 1002; i++)
-            fileSystem.AddFile($"file{i:0000}.txt", new MockFile([]) { CreationTime = DateTime.Now.AddHours(-2).AddSeconds(i) });
+            fileSystem.AddFile($"file{i:0000}.txt", new MockFile([]) { CreationTime = DateTime.Now.AddHours(-12).AddSeconds(i) });
         TemporaryFileHelper.PurgeDirectoryDefault(tempPath, fileSystem);
         var files = fileSystem.GetFiles(tempPath)
             .Select(fileSystem.GetFileName)
@@ -123,6 +123,70 @@ public class TemporaryFileHelperTests
         Assert.Equal(".temporary", files[0]);
         Assert.Equal("file0004.txt", files[1]);
         Assert.Equal("file1002.txt", files[^1]);
+    }
+
+    [Fact]
+    public void PurgeDirectoryDefault_KeepsNewFiles_IfMoreThan1000()
+    {
+        var fileSystem = CreateTestFileSystem();
+        var tempPath = fileSystem.Directory.GetCurrentDirectory();
+        for (var i = 1; i <= 3; i++)
+            fileSystem.AddFile($"old{i:0000}.txt", new MockFile([]) { CreationTime = DateTime.Now.AddHours(-12) });
+        for (var i = 1; i <= 1200; i++)
+            fileSystem.AddFile($"new{i:0000}.txt", new MockFile([]) { CreationTime = DateTime.Now.AddHours(-3).AddSeconds(i) });
+
+        TemporaryFileHelper.PurgeDirectoryDefault(tempPath, fileSystem);
+
+        var files = fileSystem.GetFiles(tempPath).Select(fileSystem.GetFileName).ToArray();
+        Assert.Equal(1200, files.Count(x => x.StartsWith("new")));
+        Assert.DoesNotContain(files, x => x.StartsWith("old"));
+    }
+
+    [Fact]
+    public void PurgeDirectory_DeletesOldestFiles_IfTheyTakeMoreThanTotalSize()
+    {
+        var fileSystem = CreateTestFileSystem();
+        var tempPath = fileSystem.Directory.GetCurrentDirectory();
+        for (var i = 1; i <= 5; i++)
+            fileSystem.AddFile($"file{i}.txt", new MockFile(new byte[100]) { CreationTime = DateTime.Now.AddMinutes(-10 + i) });
+
+        void purge(long maxTotalSize) => TemporaryFileHelper.PurgeDirectory(tempPath, TimeSpan.FromDays(1), 1000,
+            ".temporary", TimeSpan.FromHours(6), maxTotalSize, fileSystem);
+        string[] files() => [.. fileSystem.GetFiles(tempPath).Select(fileSystem.GetFileName).Order(StringComparer.Ordinal)];
+
+        purge(-1);
+        purge(500);
+        Assert.Equal(6, files().Length);
+
+        purge(250);
+        Assert.Equal([".temporary", "file4.txt", "file5.txt"], files());
+    }
+
+    [Fact]
+    public void PurgeDirectory_DeletesOldestFiles_IfTheyTakeMoreThanTotalSize_InPhysicalFileSystem()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "The creation time of a file can't be set on other systems.");
+
+        var root = System.IO.Directory.CreateTempSubdirectory("purge-").FullName;
+        try
+        {
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(root, ".temporary"), []);
+            for (var i = 1; i <= 5; i++)
+            {
+                var file = System.IO.Path.Combine(root, $"file{i}.txt");
+                System.IO.File.WriteAllBytes(file, new byte[100]);
+                System.IO.File.SetCreationTime(file, DateTime.Now.AddMinutes(-10 + i));
+            }
+
+            TemporaryFileHelper.PurgeDirectory(root, TimeSpan.FromDays(1), 1000, ".temporary", TimeSpan.FromHours(6), 250);
+
+            Assert.Equal([".temporary", "file4.txt", "file5.txt"],
+                System.IO.Directory.GetFiles(root).Select(System.IO.Path.GetFileName).Order(StringComparer.Ordinal));
+        }
+        finally
+        {
+            System.IO.Directory.Delete(root, recursive: true);
+        }
     }
 
     [Fact]

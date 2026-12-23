@@ -16,7 +16,7 @@ public class SkiaSharpImageProcessor : IImageProcessor
 
     /// <summary>
     /// The largest image that is loaded, in pixels, 100 million by default. An image takes 4 bytes of memory per pixel
-    /// when it is loaded, while its file can be very small.
+    /// when it is loaded, while its file can be very small. One that has to be turned takes it twice for a moment.
     /// </summary>
     public long MaxPixels { get; set; } = 100_000_000;
 
@@ -51,6 +51,13 @@ public class SkiaSharpImageProcessor : IImageProcessor
 
         var bitmap = SKBitmap.Decode(data)
             ?? throw new ArgumentException("Error loading image.", nameof(source));
+
+        // phones save a photo as the sensor sees it, and only note how it has to be turned
+        if (codec.EncodedOrigin != SKEncodedOrigin.TopLeft)
+        {
+            using var encoded = bitmap;
+            bitmap = ApplyOrigin(encoded, codec.EncodedOrigin);
+        }
 
         formatInfo = new ImageFormatInfo
         {
@@ -127,6 +134,37 @@ public class SkiaSharpImageProcessor : IImageProcessor
             ?? throw new InvalidOperationException($"Cannot encode image as {mimeType}.");
 
         data.SaveTo(target);
+    }
+
+    /// <summary>
+    /// Creates a bitmap whose pixels are in the order that the image is shown, as the ones that are saved have no origin.
+    /// </summary>
+    private static SKBitmap ApplyOrigin(SKBitmap source, SKEncodedOrigin origin)
+    {
+        float width = source.Width;
+        float height = source.Height;
+
+        // the values are scaleX, skewX, transX, skewY, scaleY, transY and the perspective
+        var matrix = origin switch
+        {
+            SKEncodedOrigin.TopRight => new SKMatrix(-1, 0, width, 0, 1, 0, 0, 0, 1), // mirrored
+            SKEncodedOrigin.BottomRight => new SKMatrix(-1, 0, width, 0, -1, height, 0, 0, 1), // upside down
+            SKEncodedOrigin.BottomLeft => new SKMatrix(1, 0, 0, 0, -1, height, 0, 0, 1), // upside down and mirrored
+            SKEncodedOrigin.LeftTop => new SKMatrix(0, 1, 0, 1, 0, 0, 0, 0, 1), // turned left and mirrored
+            SKEncodedOrigin.RightTop => new SKMatrix(0, -1, height, 1, 0, 0, 0, 0, 1), // turned left
+            SKEncodedOrigin.RightBottom => new SKMatrix(0, -1, height, -1, 0, width, 0, 0, 1), // turned right and mirrored
+            SKEncodedOrigin.LeftBottom => new SKMatrix(0, 1, 0, -1, 0, width, 0, 0, 1), // turned right
+            _ => SKMatrix.Identity
+        };
+
+        var result = matrix.ScaleX == 0 ? new SKBitmap(source.Height, source.Width) : new SKBitmap(source.Width, source.Height);
+        using var canvas = new SKCanvas(result);
+        canvas.SetMatrix(matrix);
+
+        source.SetImmutable(); // so that the image uses its pixels instead of a copy
+        using var image = SKImage.FromBitmap(source);
+        canvas.DrawImage(image, 0, 0, SKSamplingOptions.Default);
+        return result;
     }
 
     private static SKBitmap ScaleTo(SKBitmap source, int width, int height)

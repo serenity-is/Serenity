@@ -166,9 +166,9 @@ public class CompressStaticAssetsTaskTests : IDisposable
     public void Reuses_Cached_Files_Until_The_Source_Changes()
     {
         var file = File(@"wwwroot\app.js");
-        var first = Run([file]).CompressedFiles.Single(x => x.ItemSpec.EndsWith(".gz")).ItemSpec;
         var cachedTime = DateTime.UtcNow.AddMinutes(-10);
         System.IO.File.SetLastWriteTimeUtc(file.ItemSpec, cachedTime.AddMinutes(-1));
+        var first = Run([file]).CompressedFiles.Single(x => x.ItemSpec.EndsWith(".gz")).ItemSpec;
         System.IO.File.SetLastWriteTimeUtc(first, cachedTime);
 
         Run([file]);
@@ -178,6 +178,27 @@ public class CompressStaticAssetsTaskTests : IDisposable
         Run([file]);
         Assert.NotEqual(cachedTime, System.IO.File.GetLastWriteTimeUtc(first));
         Assert.Equal("changed changed changed", Decompress(first));
+    }
+
+    [Fact]
+    public void Creates_Files_Again_When_The_Source_Is_Another_Older_File()
+    {
+        // e.g. a package is upgraded to a version that was made before the last publish
+        var file = File(@"wwwroot\app.js", "version one");
+        System.IO.File.SetLastWriteTimeUtc(file.ItemSpec, DateTime.UtcNow.AddDays(-20));
+        Run([file]);
+
+        System.IO.File.WriteAllText(file.ItemSpec, "version two");
+        System.IO.File.SetLastWriteTimeUtc(file.ItemSpec, DateTime.UtcNow.AddDays(-3));
+
+        var task = Run([file]);
+
+        Assert.Equal(2, task.CompressedFiles.Length);
+        Assert.All(task.CompressedFiles, x =>
+        {
+            Assert.Equal("version two", Decompress(x.ItemSpec));
+            Assert.True(System.IO.File.GetLastWriteTimeUtc(x.ItemSpec) >= System.IO.File.GetLastWriteTimeUtc(file.ItemSpec));
+        });
     }
 
     [Fact]

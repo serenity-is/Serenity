@@ -21,8 +21,12 @@ public static class EndpointExtensions
     public static TResponse ConvertToResponse<TResponse>(this Exception exception, HttpContext httpContext)
         where TResponse : ServiceResponse, new()
     {
+        // there is nobody to see the response, and nothing to fix
+        var logger = exception.IsCanceledByClient(httpContext) ? null :
+            httpContext?.RequestServices?.GetService<ILogger<ServiceEndpoint>>();
+
         return ConvertToResponse<TResponse>(exception,
-            httpContext?.RequestServices?.GetService<ILogger<ServiceEndpoint>>(),
+            logger,
             httpContext?.RequestServices?.GetService<ITextLocalizer>(),
             string.Equals(httpContext?.RequestServices?.GetService<IWebHostEnvironment>()?
                 .EnvironmentName, "development", StringComparison.OrdinalIgnoreCase));
@@ -97,7 +101,7 @@ public static class EndpointExtensions
         {
             response = exception.ConvertToResponse<TResponse>(controller.HttpContext);
             controller.HttpContext.Response.Clear();
-            controller.HttpContext.Response.StatusCode = exception is ValidationError ? 400 : 500;
+            controller.HttpContext.Response.StatusCode = exception.GetServiceStatusCode(controller.HttpContext);
         }
 
         return new Result<TResponse>(response);
@@ -122,7 +126,7 @@ public static class EndpointExtensions
         {
             response = exception.ConvertToResponse<TResponse>(controller.HttpContext);
             controller.HttpContext.Response.Clear();
-            controller.HttpContext.Response.StatusCode = exception is ValidationError ? 400 : 500;
+            controller.HttpContext.Response.StatusCode = exception.GetServiceStatusCode(controller.HttpContext);
         }
 
         return new Result<TResponse>(response);
@@ -151,7 +155,7 @@ public static class EndpointExtensions
         {
             response = exception.ConvertToResponse<TResponse>(controller.HttpContext);
             controller.HttpContext.Response.Clear();
-            controller.HttpContext.Response.StatusCode = exception is ValidationError ? 400 : 500;
+            controller.HttpContext.Response.StatusCode = exception.GetServiceStatusCode(controller.HttpContext);
         }
 
         return new Result<TResponse>(response);
@@ -184,7 +188,7 @@ public static class EndpointExtensions
         {
             response = exception.ConvertToResponse<TResponse>(controller.HttpContext);
             controller.HttpContext.Response.Clear();
-            controller.HttpContext.Response.StatusCode = exception is ValidationError ? 400 : 500;
+            controller.HttpContext.Response.StatusCode = exception.GetServiceStatusCode(controller.HttpContext);
         }
 
         return new Result<TResponse>(response);
@@ -219,7 +223,7 @@ public static class EndpointExtensions
         {
             response = exception.ConvertToResponse<TResponse>(controller.HttpContext);
             controller.HttpContext.Response.Clear();
-            controller.HttpContext.Response.StatusCode = exception is ValidationError ? 400 : 500;
+            controller.HttpContext.Response.StatusCode = exception.GetServiceStatusCode(controller.HttpContext);
         }
 
         return new Result<TResponse>(response);

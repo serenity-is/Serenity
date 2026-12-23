@@ -4,6 +4,7 @@ using Microsoft.Build.Utilities;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -113,6 +114,10 @@ public class CompressStaticAssetsTask : Microsoft.Build.Utilities.Task
             if (!File.Exists(source) || new FileInfo(source).Length == 0)
                 return;
 
+            var info = new FileInfo(source);
+            var stamp = source + "|" + info.Length.ToString(CultureInfo.InvariantCulture) + "|" +
+                info.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture);
+
             foreach (var pair in extensions)
             {
                 // e.g. already compressed by the static web assets SDK, or a pre-compressed source file
@@ -122,10 +127,15 @@ public class CompressStaticAssetsTask : Microsoft.Build.Utilities.Task
                 var target = Path.Combine(IntermediateDirectory, relativePath.Replace('/', Path.DirectorySeparatorChar) + pair.Key);
                 try
                 {
+                    // files of a package keep the date the package was made, so another version of
+                    // the source might be older than the compressed file of the previous one
+                    var stampFile = target + ".source";
                     if (!File.Exists(target) ||
-                        File.GetLastWriteTimeUtc(target) < File.GetLastWriteTimeUtc(source))
+                        !File.Exists(stampFile) ||
+                        File.ReadAllText(stampFile) != stamp)
                     {
                         Directory.CreateDirectory(Path.GetDirectoryName(target));
+                        File.Delete(stampFile);
                         var temp = target + ".tmp";
                         using (var input = File.OpenRead(source))
                         using (var output = File.Create(temp))
@@ -136,6 +146,7 @@ public class CompressStaticAssetsTask : Microsoft.Build.Utilities.Task
                             File.Delete(target);
 
                         File.Move(temp, target);
+                        File.WriteAllText(stampFile, stamp);
                         System.Threading.Interlocked.Increment(ref created);
                     }
 

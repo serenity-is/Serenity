@@ -38,7 +38,7 @@ public class RegisteredScripts : DynamicScript, INamedDynamicScript, IGetScriptD
             "var s=Symbol.for('Serenity.scriptDataHash');" +
             "var g=globalThis[s];" +
             "if(!g)g=globalThis[s]={{}};" +
-            "for(var k in v)g[v]=v[k]||t" +
+            "for(var k in v)g[k]=v[k]||t" +
         "}}))({0});",
             ToJsonFast(scriptManager.GetRegisteredScripts()));
     }

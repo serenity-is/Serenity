@@ -30,25 +30,54 @@ public partial class LocalTextDataScript(ILocalTextRegistry localTextRegistry, I
 
     private static readonly Regex LanguageIDRegex = LanguageIDRegexGen();
 
-    [GeneratedRegex(@"^[a-z]{2}(-[A-Z]{2})?$")]
+    [GeneratedRegex(@"^[a-z]{2}(-[A-Z]{2})?\z")]
     private static partial Regex LanguageIDRegexGen();
 
     private string GetLanguageId(out string packageId)
     {
         string? languageId = httpContextAccessor?.HttpContext?.Request?.Query["lang"];
         string? pack = httpContextAccessor?.HttpContext?.Request?.Query["pack"];
-        packageId = pack ?? "Site";
 
-        if (localTextPackages?.Value.ContainsKey(packageId) != true)
-            packageId = "Site";
+        // the name as it is registered, so that all spellings have the same content
+        var packages = localTextPackages.Value;
+        packageId = (pack != null && packages.ContainsKey(pack) ?
+            packages.Keys.FirstOrDefault(x => packages.Comparer.Equals(x, pack)) : null) ?? "Site";
 
         if (!string.IsNullOrEmpty(languageId) &&
             LanguageIDRegex.IsMatch(languageId))
         {
-            return languageId;
+            return GetRegisteredLanguageId(languageId);
         }
 
         return CultureInfo.CurrentUICulture.Name.TrimToNull() ?? "invariant";
+    }
+
+    /// <summary>
+    /// Gets the language that has the same texts as the requested one, which is the language itself if the
+    /// registry has texts in it, or its first fallback that has. So there is no separate content for
+    /// every possible code.
+    /// </summary>
+    private string GetRegisteredLanguageId(string languageId)
+    {
+        if (localTextRegistry is not IGetAllTexts allTexts)
+            return languageId;
+
+        var texts = allTexts.GetAllTexts(pending: false);
+        var baseLanguageId = (localTextRegistry as IBaseLanguage)?.BaseLanguageID;
+        var fallbacks = (localTextRegistry as ILanguageFallbacks)?.GetLanguageFallbacks(languageId) ?? [];
+
+        foreach (var candidate in fallbacks.Prepend(languageId))
+        {
+            // the texts of the base language are the invariant ones
+            if (candidate == LocalText.InvariantLanguageID ||
+                string.Equals(candidate, baseLanguageId, StringComparison.OrdinalIgnoreCase))
+                break;
+
+            if (texts.Any(x => x.Key.LanguageId == candidate))
+                return candidate;
+        }
+
+        return LocalText.InvariantLanguageID;
     }
 
     /// <summary>

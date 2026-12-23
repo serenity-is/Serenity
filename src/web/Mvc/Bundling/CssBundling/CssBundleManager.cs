@@ -175,16 +175,22 @@ public partial class CssBundleManager : ICssBundleManager
     {
         BundleUtils.ClearVersionCache();
 
+        HashSet<string> changedKeys;
         lock (sync)
         {
             if (bundleKeys == null)
                 return;
 
-            foreach (var bundleKey in bundleKeys)
-                scriptManager.Changed("CssBundle." + bundleKey);
-
+            changedKeys = new(bundleKeys, StringComparer.OrdinalIgnoreCase);
             Reset();
+            if (bundleKeys != null)
+                changedKeys.UnionWith(bundleKeys);
         }
+
+        // these are outside of the lock, as they raise an event that other bundle managers also handle with their
+        // own locks, and after the reset, so that the content of the previous registration is not cached again
+        foreach (var bundleKey in changedKeys)
+            scriptManager.Changed("CssBundle." + bundleKey);
     }
 
     /// <inheritdoc/>
@@ -227,11 +233,11 @@ public partial class CssBundleManager : ICssBundleManager
             cssUrl = BundleUtils.ExpandVersionVariable(hostEnvironment.WebRootFileProvider, cssUrl);
             if (cssUrl.StartsWith('/'))
             {
-                var rootUrl = VirtualPathUtility.ToAbsolute(contextAccessor, "~/");
-                if (cssUrl.StartsWith(rootUrl))
-                    cssUrl = "~" + cssUrl;
-                else
+                var appRelativeUrl = BundleUtils.ToAppRelative(contextAccessor, cssUrl);
+                if (appRelativeUrl == null)
                     return cssUrl;
+
+                cssUrl = appRelativeUrl;
             }
 
             if (bySrcUrl == null ||

@@ -11,6 +11,17 @@ internal class EsBuildDownloader(IEsBuildPlatformInfo? platformInfo = null, Http
     private readonly HttpClient httpClient = httpClient ?? new HttpClient();
     private static readonly SemaphoreSlim sync = new(1);
 
+    /// <summary>
+    /// The time to wait for the answer of the server. It is short, as a request may wait for the minified file, and a
+    /// firewall can drop the packets without an answer.
+    /// </summary>
+    internal TimeSpan ResponseTimeout { get; set; } = TimeSpan.FromSeconds(15);
+
+    /// <summary>
+    /// The time that the whole download can take, as the package has several megabytes.
+    /// </summary>
+    internal TimeSpan DownloadTimeout { get; set; } = TimeSpan.FromSeconds(60);
+
     public async Task<string> DownloadAsync(string? targetDirectory, string? version)
     {
         var executable = platformInfo.Platform switch
@@ -37,10 +48,7 @@ internal class EsBuildDownloader(IEsBuildPlatformInfo? platformInfo = null, Http
 
             var url = $"https://registry.npmjs.org/@esbuild/{binString}/-/{binString}-{version}.tgz";
 
-            using var response = await httpClient.GetAsync(url);
-            response.EnsureSuccessStatusCode();
-
-            var package = await response.Content.ReadAsByteArrayAsync();
+            var package = await DownloadPackageAsync(url);
             if (version == KnownLatestVersion && KnownHashes.TryGetValue(binString, out var hash) &&
                 Convert.ToBase64String(SHA512.HashData(package)) != hash)
                 throw new InvalidDataException("The downloaded esbuild package is not the expected one.");
@@ -92,6 +100,23 @@ internal class EsBuildDownloader(IEsBuildPlatformInfo? platformInfo = null, Http
         }
 
         throw new Exception("Failed to find esbuild executable in the downloaded package.");
+    }
+
+    private async Task<byte[]> DownloadPackageAsync(string url)
+    {
+        using var cancellation = new CancellationTokenSource(ResponseTimeout);
+        try
+        {
+            using var response = await httpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellation.Token);
+            response.EnsureSuccessStatusCode();
+
+            cancellation.CancelAfter(DownloadTimeout);
+            return await response.Content.ReadAsByteArrayAsync(cancellation.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            throw new TimeoutException($"The download of esbuild from {url} timed out.");
+        }
     }
 
     public string Download(string? targetDirectory = null, string? version = null) => DownloadAsync(targetDirectory, version).Result;

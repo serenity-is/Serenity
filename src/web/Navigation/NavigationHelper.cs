@@ -170,16 +170,19 @@ public class NavigationHelper
         var list = new List<NavigationItemAttribute>();
         var featureToggles = serviceProvider.GetService<IFeatureToggles>();
 
+        bool isIncluded(NavigationItemAttribute item)
+        {
+            return (featureToggles == null ||
+                item.RequireFeatures == null ||
+                item.RequireFeatures.Length == 0 ||
+                featureToggles.IsEnabled(item.RequireFeatures, item.RequireAnyFeature)) &&
+                (filter == null || filter(item));
+        }
+
         foreach (NavigationItemAttribute attr in typeSource
             .GetAssemblyAttributes<NavigationItemAttribute>())
         {
-            if (featureToggles != null &&
-                attr.RequireFeatures != null &&
-                attr.RequireFeatures.Length > 0 &&
-                !featureToggles.IsEnabled(attr.RequireFeatures, attr.RequireAnyFeature))
-                continue;
-
-            if (filter == null || filter(attr))
+            if (isIncluded(attr))
                 list.Add(attr);
         }
 
@@ -190,7 +193,7 @@ public class NavigationHelper
                 serviceProvider, navItemType);
             foreach (var item in navItem.GetItems())
             {
-                if (filter == null || filter(item))
+                if (isIncluded(item))
                     list.Add(item);
             }
         }
@@ -219,12 +222,24 @@ public class NavigationHelper
         var byCategory = Sort(list, x => x.Category)
             .ToLookup(x => x.Category ?? "", StringComparer.OrdinalIgnoreCase);
 
-        var missing = new Dictionary<string, NavigationItemAttribute>();
+        // menus without an attribute of their own, ordered by the first of their items
+        var missing = new Dictionary<string, NavigationItemAttribute>(StringComparer.OrdinalIgnoreCase);
         foreach (var group in byCategory)
         {
             string path = group.Key;
-            while (!string.IsNullOrEmpty(path) && !missing.ContainsKey(path))
+            var minOrder = group.Min(x => x.Order);
+            while (!string.IsNullOrEmpty(path))
             {
+                if (missing.TryGetValue(path, out var existing))
+                {
+                    if (existing.Order <= minOrder)
+                        break;
+
+                    existing.Order = minOrder;
+                    path = existing.Category ?? "";
+                    continue;
+                }
+
                 var idx = path.Replace("//", "\x1\x1", StringComparison.Ordinal).LastIndexOf('/');
                 string parent;
                 string title;
@@ -239,14 +254,14 @@ public class NavigationHelper
                     title = path[(idx + 1)..];
                 }
 
-                if (!byCategory[parent].Any(x => x.Title == title))
+                // the menus above it are found by the category of the attribute itself
+                if (byCategory[parent].Any(x => string.Equals(x.Title, title, StringComparison.OrdinalIgnoreCase)))
+                    break;
+
+                missing.Add(path, new NavigationMenuAttribute(0, path)
                 {
-                    var menu = new NavigationMenuAttribute(0, path)
-                    {
-                        Order = group.Min(x => x.Order)
-                    };
-                    missing.Add(path, menu);
-                }
+                    Order = minOrder
+                });
 
                 path = parent;
             }

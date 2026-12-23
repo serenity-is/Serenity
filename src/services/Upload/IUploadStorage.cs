@@ -37,7 +37,7 @@ public interface IUploadStorage
     bool FileExists(string path);
 
     /// <summary>
-    /// Gets the URL for a file.
+    /// Gets the URL for a file, whose parts are encoded, e.g. <c>%23</c> for a <c>#</c> in its name.
     /// </summary>
     /// <param name="path">File path</param>
     string GetFileUrl(string path);

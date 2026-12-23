@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Net.Http.Headers;
 
 namespace Serenity.Web;
 
@@ -64,7 +65,6 @@ public static class UploadResponseHelper
 
         var mimeType = KnownMimeTypes.Get(pathInfo);
 
-        var stream = uploadStorage.OpenFile(pathInfo);
         responseHeaders.Append("X-Content-Type-Options", "nosniff");
 
         if (IsInlineMimeType(mimeType))
@@ -72,17 +72,16 @@ public static class UploadResponseHelper
             if (IsSandboxedMimeType(mimeType))
                 responseHeaders.Append("Content-Security-Policy", SandboxContentSecurityPolicy);
 
-            return new FileStreamResult(stream, mimeType);
+            return new FileStreamResult(uploadStorage.OpenFile(pathInfo), mimeType);
         }
 
-        var cd = new System.Net.Mime.ContentDisposition
-        {
-            FileName = System.IO.Path.GetFileName(pathInfo),
-            Inline = false
-        };
+        // not the class in System.Net.Mime, which writes a mail header, whose long encoded names are folded into lines
+        var contentDisposition = new ContentDispositionHeaderValue("attachment");
+        contentDisposition.SetHttpFileName(System.IO.Path.GetFileName(pathInfo));
 
-        responseHeaders.Append("Content-Disposition", cd.ToString());
+        responseHeaders.Append("Content-Disposition", contentDisposition.ToString());
 
-        return new FileStreamResult(stream, "application/octet-stream");
+        // opened last, so that nothing before can leave it open
+        return new FileStreamResult(uploadStorage.OpenFile(pathInfo), "application/octet-stream");
     }
 }

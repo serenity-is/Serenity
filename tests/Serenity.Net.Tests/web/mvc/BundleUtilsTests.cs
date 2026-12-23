@@ -182,4 +182,64 @@ public class BundleUtilsTests
         Assert.Throws<InvalidOperationException>(() =>
             BundleUtils.ExpandBundleIncludes(bundles, "dynamic://Bundle.", "script"));
     }
+
+    [Fact]
+    public void DoReplacements_Replaces_Placeholders_Next_To_Each_Other()
+    {
+        var replacements = new Dictionary<string, object>
+        {
+            ["a"] = "",
+            ["first"] = "1",
+            ["second"] = "22",
+            ["flag"] = false,
+            ["withBraces"] = "{first}"
+        };
+
+        Assert.Equal("~/122.js", BundleUtils.DoReplacements("~/{first}{second}.js", replacements));
+        Assert.Equal("~/11.js", BundleUtils.DoReplacements("~/{a}{first}{!flag}{first}.js", replacements));
+        Assert.Equal("22", BundleUtils.DoReplacements("{a}{second}", replacements));
+        Assert.Equal("{version}22", BundleUtils.DoReplacements("{version}{second}", replacements));
+        Assert.Null(BundleUtils.DoReplacements("~/{first}{missing}.js", replacements));
+
+        // a value is not a template
+        Assert.Equal("{first}1", BundleUtils.DoReplacements("{withBraces}{first}", replacements));
+    }
+
+    [Fact]
+    public void ExpandVersionVariable_Knows_Versions_With_Several_Digits()
+    {
+        var env = new MockHostEnvironment();
+        env.AddWebFile("Scripts/jquery-3.9.1.js", "a");
+        env.AddWebFile("Scripts/jquery-3.10.2.js", "b");
+        env.AddWebFile("Scripts/jquery-3.11.0-beta.js", "c");
+        env.AddWebFile("Scripts/moment-2.30.1.js", "d");
+        env.AddWebFile("Scripts/a+b(c)-1.12.js", "e");
+
+        Assert.Equal("~/Scripts/jquery-3.10.2.js",
+            BundleUtils.ExpandVersionVariable(env.WebRootFileProvider, "~/Scripts/jquery-{version}.js"));
+        Assert.Equal("~/Scripts/moment-2.30.1.js",
+            BundleUtils.ExpandVersionVariable(env.WebRootFileProvider, "~/Scripts/moment-{version}.js"));
+        Assert.Equal("~/Scripts/a+b(c)-1.12.js",
+            BundleUtils.ExpandVersionVariable(env.WebRootFileProvider, "~/Scripts/a+b(c)-{version}.js"));
+    }
+
+    [Theory]
+    [InlineData("dynamic://Bundle.")]
+    [InlineData("dynamic://CssBundle.")]
+    public void ExpandBundleIncludes_Expands_Nested_Bundles_For_Any_Prefix(string prefix)
+    {
+        var result = BundleUtils.ExpandBundleIncludes(new Dictionary<string, string[]>
+        {
+            ["main"] = ["~/a", prefix + "sub"],
+            ["sub"] = ["~/b"]
+        }, prefix, "any");
+
+        Assert.Equal(["~/a", "~/b"], result["main"]);
+
+        Assert.Throws<InvalidOperationException>(() => BundleUtils.ExpandBundleIncludes(new Dictionary<string, string[]>
+        {
+            ["a"] = [prefix + "b"],
+            ["b"] = [prefix + "a"]
+        }, prefix, "any"));
+    }
 }

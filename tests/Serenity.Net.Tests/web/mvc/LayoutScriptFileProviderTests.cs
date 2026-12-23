@@ -89,4 +89,42 @@ public class LayoutScriptFileProviderTests
 
         Assert.Empty(provider.GetFiles());
     }
+
+    [Fact]
+    public void Attributes_Are_Read_Once_Until_The_Type_Source_Changes()
+    {
+        var typeSource = new CountingAttributeTypeSource(
+            new LayoutScriptFileAttribute("~/a.js") { RequireFeatures = ["A"], Permission = "*" },
+            new LayoutScriptFileAttribute("~/b.js") { Permission = "B" });
+        var isEnabled = true;
+        var hasPermission = true;
+        var isIncluded = true;
+        var services = new ServiceCollection()
+            .AddSingleton<IFeatureToggles>(new MockFeatureToggles { IsEnabledCallback = _ => isEnabled })
+            .AddSingleton<IPermissionService>(new MockPermissions(_ => hasPermission))
+            .BuildServiceProvider();
+        var provider = new LayoutScriptFileProvider(typeSource, services,
+            Options.Create(new LayoutScriptFileOptions { Filter = _ => isIncluded }));
+
+        Assert.Equal(["~/a.js", "~/b.js"], provider.GetFiles());
+        Assert.Equal("B", provider.GetPermission("~/b.js"));
+
+        // these are still checked each time
+        isEnabled = false;
+        Assert.Equal(["~/b.js"], provider.GetFiles());
+        hasPermission = false;
+        Assert.Empty(provider.GetFiles());
+        isEnabled = true;
+        Assert.Equal(["~/a.js"], provider.GetFiles());
+        isIncluded = false;
+        Assert.Empty(provider.GetFiles());
+        Assert.Equal(1, typeSource.ReadCount);
+
+        isIncluded = hasPermission = true;
+        typeSource.Change(new LayoutScriptFileAttribute("~/b.js") { Permission = "C" });
+        Assert.Equal(["~/b.js"], provider.GetFiles());
+        Assert.Equal("C", provider.GetPermission("~/b.js"));
+        Assert.Null(provider.GetPermission("~/a.js"));
+        Assert.Equal(2, typeSource.ReadCount);
+    }
 }

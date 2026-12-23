@@ -66,6 +66,19 @@ public class UploadAlternateNameTests
             System.IO.File.WriteAllText(System.IO.Path.Combine(root, "00000001_abcdefgh.txt"), "x");
             System.IO.File.WriteAllText(System.IO.Path.Combine(root, "own~1.txt"), "x");
 
+            foreach (var folder in new[] { "X~2", "Customer/ACME~1" })
+            {
+                System.IO.Directory.CreateDirectory(System.IO.Path.Combine(root, folder));
+                System.IO.File.WriteAllText(System.IO.Path.Combine(root, folder, "a.txt"), "y");
+                Assert.True(storage.FileExists(folder + "/a.txt"));
+                using var stream = storage.OpenFile(folder + "/a.txt");
+                Assert.Equal('y', stream.ReadByte());
+            }
+
+            System.IO.Directory.CreateDirectory(System.IO.Path.Combine(root, "A long folder name"));
+            System.IO.File.WriteAllText(System.IO.Path.Combine(root, "A long folder name", "a.txt"), "z");
+            Assert.False(storage.FileExists("ALONGF~1/a.txt"));
+
             Assert.True(storage.FileExists("00000001_abcdefgh.txt"));
             Assert.True(storage.FileExists("own~1.txt"));
 

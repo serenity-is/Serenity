@@ -152,4 +152,25 @@ public partial class DefaultUploadValidatorTests
 
         validator.ValidateFile(new UploadOptions(), new MemoryStream(), "test.com", out _);
     }
+
+    [Fact]
+    public void The_Message_For_Another_File_Type_Has_The_Default_Image_Extensions()
+    {
+        var validator = new DefaultUploadValidator(new MockImageProcessor(), new MockTextLocalizer(_ => "{0}: {1}"));
+
+        var ex = Assert.Throws<ValidationError>(() => validator.ValidateFile(
+            new UploadOptions { ImageExtensions = null, AllowNonImage = false }, new MemoryStream(), "test.txt", out _));
+
+        Assert.Equal(".txt: " + UploadOptions.DefaultImageExtensions, ex.Message);
+    }
+
+    [Fact]
+    public void Webp_Is_One_Of_The_Default_Image_Extensions()
+    {
+        var validator = new DefaultUploadValidator(new MockImageProcessor(), NullTextLocalizer.Instance);
+
+        validator.ValidateFile(new UploadOptions(), new MemoryStream(), "test.webp", out var isImageExtension);
+
+        Assert.True(isImageExtension);
+    }
 }

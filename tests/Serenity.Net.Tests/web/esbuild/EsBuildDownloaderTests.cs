@@ -174,4 +174,36 @@ public class EsBuildDownloaderTests
                 System.IO.Directory.Delete(targetDirectory, recursive: true);
         }
     }
+
+    private sealed class SilentHandler : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(20), cancellationToken);
+            throw new HttpRequestException("The request was not canceled.");
+        }
+    }
+
+    [Fact]
+    public async Task DownloadAsync_Gives_Up_When_The_Server_Does_Not_Answer()
+    {
+        var targetDirectory = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+            "esbuildtest-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Assert.Equal(TimeSpan.FromSeconds(15), new EsBuildDownloader(new FakePlatformInfo()).ResponseTimeout);
+
+            var downloader = new EsBuildDownloader(new FakePlatformInfo(), new HttpClient(new SilentHandler()))
+            {
+                ResponseTimeout = TimeSpan.FromMilliseconds(100)
+            };
+
+            await Assert.ThrowsAsync<TimeoutException>(() => downloader.DownloadAsync(targetDirectory, "1.0.0"));
+        }
+        finally
+        {
+            if (System.IO.Directory.Exists(targetDirectory))
+                System.IO.Directory.Delete(targetDirectory, recursive: true);
+        }
+    }
 }

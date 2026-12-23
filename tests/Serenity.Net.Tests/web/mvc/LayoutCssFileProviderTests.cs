@@ -87,4 +87,42 @@ public class LayoutCssFileProviderTests
 
         Assert.Empty(provider.GetFiles());
     }
+
+    [Fact]
+    public void Attributes_Are_Read_Once_Until_The_Type_Source_Changes()
+    {
+        var typeSource = new CountingAttributeTypeSource(
+            new LayoutCssFileAttribute("~/a.css") { RequireFeatures = ["A"], Permission = "*" },
+            new LayoutCssFileAttribute("~/b.css") { Permission = "B" });
+        var isEnabled = true;
+        var hasPermission = true;
+        var isIncluded = true;
+        var services = new ServiceCollection()
+            .AddSingleton<IFeatureToggles>(new MockFeatureToggles { IsEnabledCallback = _ => isEnabled })
+            .AddSingleton<IPermissionService>(new MockPermissions(_ => hasPermission))
+            .BuildServiceProvider();
+        var provider = new LayoutCssFileProvider(typeSource, services,
+            Options.Create(new LayoutCssFileOptions { Filter = _ => isIncluded }));
+
+        Assert.Equal(["~/a.css", "~/b.css"], provider.GetFiles());
+        Assert.Equal("B", provider.GetPermission("~/b.css"));
+
+        // these are still checked each time
+        isEnabled = false;
+        Assert.Equal(["~/b.css"], provider.GetFiles());
+        hasPermission = false;
+        Assert.Empty(provider.GetFiles());
+        isEnabled = true;
+        Assert.Equal(["~/a.css"], provider.GetFiles());
+        isIncluded = false;
+        Assert.Empty(provider.GetFiles());
+        Assert.Equal(1, typeSource.ReadCount);
+
+        isIncluded = hasPermission = true;
+        typeSource.Change(new LayoutCssFileAttribute("~/b.css") { Permission = "C" });
+        Assert.Equal(["~/b.css"], provider.GetFiles());
+        Assert.Equal("C", provider.GetPermission("~/b.css"));
+        Assert.Null(provider.GetPermission("~/a.css"));
+        Assert.Equal(2, typeSource.ReadCount);
+    }
 }

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.FileProviders;
 
 namespace Serenity.Web;
@@ -66,8 +67,8 @@ internal static class BundleUtils
 
         var beforeName = System.IO.Path.GetFileName(before);
 
-        var latest = GetLatestVersion(fileProvider, path, "^" + beforeName.Replace(".", "\\.") + 
-            @"([0-9]?(\.[0-9])*)" + (extension ?? "").Replace(".", "\\.") + "$");
+        var latest = GetLatestVersion(fileProvider, path, "^" + Regex.Escape(beforeName) +
+            @"([0-9]+(\.[0-9]+)*)" + Regex.Escape(extension ?? "") + "$");
         if (latest == null)
         {
             expandVersion[scriptUrl] = scriptUrl;
@@ -77,6 +78,29 @@ internal static class BundleUtils
         result = PathHelper.ToUrl(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(before) ?? "", latest));
         expandVersion[scriptUrl] = result;
         return result;
+    }
+
+    /// <summary>
+    /// Converts an address to the form that starts with <c>~/</c>, which is the same with and without a request,
+    /// e.g. at the start of the application, when the site is under a virtual folder.
+    /// </summary>
+    /// <param name="contextAccessor">The HTTP context accessor.</param>
+    /// <param name="url">The address.</param>
+    /// <returns>The app relative address, or null if it is not one of the application.</returns>
+    public static string? ToAppRelative(IHttpContextAccessor? contextAccessor, string url)
+    {
+        if (string.IsNullOrEmpty(url))
+            return null;
+
+        if (url.StartsWith("~/", StringComparison.Ordinal))
+            return url;
+
+        // an address of another host without the protocol
+        if (url.StartsWith("//", StringComparison.Ordinal))
+            return null;
+
+        var rootUrl = VirtualPathUtility.ToAbsolute(contextAccessor, "~/");
+        return url.StartsWith(rootUrl, StringComparison.OrdinalIgnoreCase) ? "~/" + url[rootUrl.Length..] : null;
     }
 
     public static string? DoReplacements(string scriptUrl, Dictionary<string, object> replacements)
@@ -141,7 +165,7 @@ internal static class BundleUtils
             }
 
             scriptUrl = scriptUrl[..idx] + replace + scriptUrl[(end + 1)..];
-            idx = end + 1 + (replace.Length - key.Length - (falsey ? 1 : 0));
+            idx += replace.Length;
         }
         while (idx < scriptUrl.Length - 1);
 
@@ -170,7 +194,7 @@ internal static class BundleUtils
 
                 if (sourceFile.StartsWith(bundlePrefix, StringComparison.OrdinalIgnoreCase))
                 {
-                    var subBundleKey = sourceFile[17..];
+                    var subBundleKey = sourceFile[bundlePrefix.Length..];
                     if (recursionCheck != null)
                     {
                         if (recursionCheck.Contains(subBundleKey) || recursionCheck.Count > 100)

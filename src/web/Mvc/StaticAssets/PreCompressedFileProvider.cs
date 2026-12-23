@@ -58,21 +58,14 @@ public class PreCompressedFileProvider(IFileProvider provider, IHttpContextAcces
                     // the response depends on Accept-Encoding whenever a compressed variant exists,
                     // even if the uncompressed file is served, so that caches / CDNs don't mix them up
                     var responseHeaders = context.Response.Headers;
-                    if (!responseHeaders.Vary.Any(x => x?.Contains("Accept-Encoding", StringComparison.OrdinalIgnoreCase) == true))
-                        responseHeaders.Vary = StringValues.Concat(responseHeaders.Vary, "Accept-Encoding");
+                    responseHeaders.Vary = AcceptEncodingHelper.AddToVary(responseHeaders.Vary);
 
-                    var acceptEncoding = context.Request.Headers.AcceptEncoding;
-
-                    if (brotliFile != null && AcceptsEncoding(acceptEncoding, "br"))
+                    string[] available = brotliFile == null ? ["gzip"] : gzipFile == null ? ["br"] : ["br", "gzip"];
+                    var encoding = AcceptEncodingHelper.Select(context.Request.Headers.AcceptEncoding, available);
+                    if (encoding != null)
                     {
-                        responseHeaders.ContentEncoding = "br";
-                        return brotliFile;
-                    }
-
-                    if (gzipFile != null && AcceptsEncoding(acceptEncoding, "gzip"))
-                    {
-                        responseHeaders.ContentEncoding = "gzip";
-                        return gzipFile;
+                        responseHeaders.ContentEncoding = encoding;
+                        return encoding == "br" ? brotliFile! : gzipFile!;
                     }
                 }
             }
@@ -85,11 +78,6 @@ public class PreCompressedFileProvider(IFileProvider provider, IHttpContextAcces
     {
         var variant = provider.GetFileInfo(variantPath);
         return variant.Exists && variant.LastModified >= original.LastModified ? variant : null;
-    }
-
-    private static bool AcceptsEncoding(StringValues acceptEncoding, string encoding)
-    {
-        return acceptEncoding.Any(x => x?.Contains(encoding, StringComparison.Ordinal) == true);
     }
 
     /// <summary>

@@ -397,4 +397,24 @@ describe('addLocalTexts', () => {
         });
     });
 
+    it('uses the prefix without its dot for an empty key', async () => {
+        const texts = mockLocalTextTable({});
+        const addLocalText = (await import('./localtext')).addLocalText;
+        addLocalText({
+            Site: {
+                X: { "": 'text of X', Y: { "": 'text of Y', Z: 'text of Z' } },
+            },
+            "": 'empty'
+        });
+        addLocalText({ "": 'text of Ns', a: 'A' }, 'Ns.');
+        expect(texts).toEqual({
+            '': 'empty',
+            'Ns': 'text of Ns',
+            'Ns.a': 'A',
+            'Site.X': 'text of X',
+            'Site.X.Y': 'text of Y',
+            'Site.X.Y.Z': 'text of Z'
+        });
+    });
+
 });
