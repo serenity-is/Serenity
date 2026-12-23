@@ -1,17 +1,63 @@
-﻿namespace Serenity.Reflection;
+﻿using Microsoft.Extensions.Primitives;
+
+namespace Serenity.Reflection;
 
 /// <summary>
 /// The default annotation type registry.
 /// </summary>
 /// <seealso cref="IAnnotationTypeRegistry" />
 /// <remarks>
-/// Creates a new instance.
+/// Scans the <see cref="ITypeSource"/> on first use and keeps the annotation types, as scanning all types again
+/// for each row type takes a noticeable part of the application start. When the type source also implements
+/// <see cref="IChangeTokenProvider"/>, they are scanned again after its change token fires.
 /// </remarks>
-/// <param name="typeSource">The type source.</param>
-public class AnnotationTypeRegistry(ITypeSource typeSource) : IAnnotationTypeRegistry
+public class AnnotationTypeRegistry : IAnnotationTypeRegistry, IDisposable
 {
-    private readonly IEnumerable<Type> annotationTypes = (typeSource ?? throw new ArgumentNullException(nameof(typeSource)))
-            .GetTypesWithAttribute(typeof(AnnotationTypeAttribute));
+    private readonly ITypeSource typeSource;
+    private readonly object annotationTypesLock = new();
+    private volatile (Type Type, AnnotationTypeAttribute[] Attributes)[]? annotationTypes;
+    private IDisposable? changeSubscription;
+
+    /// <summary>
+    /// Creates a new instance.
+    /// </summary>
+    /// <param name="typeSource">The type source.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="typeSource"/> is <c>null</c>.</exception>
+    public AnnotationTypeRegistry(ITypeSource typeSource)
+    {
+        this.typeSource = typeSource ?? throw new ArgumentNullException(nameof(typeSource));
+
+        if (typeSource is IChangeTokenProvider changeTokenProvider)
+            changeSubscription = ChangeToken.OnChange(changeTokenProvider.GetChangeToken, ResetAnnotationTypes);
+    }
+
+    private (Type Type, AnnotationTypeAttribute[] Attributes)[] GetAnnotationTypes()
+    {
+        if (annotationTypes is { } types)
+            return types;
+
+        lock (annotationTypesLock)
+        {
+            return annotationTypes ??= [.. typeSource.GetTypesWithAttribute(typeof(AnnotationTypeAttribute))
+                .Select(type => (type, type.GetCustomAttributes<AnnotationTypeAttribute>().ToArray()))];
+        }
+    }
+
+    private void ResetAnnotationTypes()
+    {
+        lock (annotationTypesLock)
+        {
+            annotationTypes = null;
+        }
+    }
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        GC.SuppressFinalize(this);
+        changeSubscription?.Dispose();
+        changeSubscription = null;
+    }
 
     /// <summary>
     /// Gets the annotation types for the given type.
@@ -22,11 +68,11 @@ public class AnnotationTypeRegistry(ITypeSource typeSource) : IAnnotationTypeReg
     {
         var list = new List<Type>();
 
-        foreach (var annotationType in annotationTypes)
+        foreach (var (annotationType, attributes) in GetAnnotationTypes())
         {
             var annotationMatch = false;
 
-            foreach (var attr in annotationType.GetCustomAttributes<AnnotationTypeAttribute>())
+            foreach (var attr in attributes)
             {
                 if (attr.AnnotatedType.IsSubclassOf(typeof(Attribute)))
                 {

@@ -1,3 +1,6 @@
+using Microsoft.Extensions.Primitives;
+using System.Threading;
+
 namespace Serenity.Reflection;
 
 public class AnnotationTypeRegistryTests
@@ -154,5 +157,64 @@ public class AnnotationTypeRegistryTests
     {
         var registry = new AnnotationTypeRegistry(new MockTypeSource(typeof(MissingPropertyAnnotation)));
         Assert.Empty(registry.GetAnnotationTypesFor(typeof(SomeClass)));
+    }
+    private sealed class ChangingTypeSource(params Type[] types) : ITypeSource, IChangeTokenProvider, IDisposable
+    {
+        private CancellationTokenSource cts = new();
+
+        public Type[] Types { get; set; } = types;
+        public int ScanCount { get; private set; }
+
+        public IEnumerable<Attribute> GetAssemblyAttributes(Type attributeType) => [];
+        public IEnumerable<Type> GetTypes() => Types;
+        public IEnumerable<Type> GetTypesWithInterface(Type interfaceType) => Types.Where(interfaceType.IsAssignableFrom);
+
+        // counts when it is enumerated, like the real type source, which scans the types then
+        public IEnumerable<Type> GetTypesWithAttribute(Type attributeType)
+        {
+            ScanCount++;
+            foreach (var type in Types)
+                if (type.GetCustomAttributes(attributeType).Any())
+                    yield return type;
+        }
+
+        public IChangeToken GetChangeToken() => new CancellationChangeToken(cts.Token);
+
+        public void Fire()
+        {
+            var old = cts;
+            cts = new CancellationTokenSource();
+            old.Cancel();
+            old.Dispose();
+        }
+
+        public void Dispose() => cts.Dispose();
+    }
+
+    [Fact]
+    public void GetAnnotationTypesFor_ScansTheTypesOnce()
+    {
+        using var typeSource = new ChangingTypeSource(typeof(ClassAnnotation), typeof(InterfaceAnnotation));
+        using var registry = new AnnotationTypeRegistry(typeSource);
+        Assert.Equal(0, typeSource.ScanCount);
+
+        Assert.Contains(typeof(ClassAnnotation), registry.GetAnnotationTypesFor(typeof(SomeClass)));
+        Assert.Empty(registry.GetAnnotationTypesFor(typeof(string)));
+        Assert.Contains(typeof(ClassAnnotation), registry.GetAnnotationTypesFor(typeof(SomeClass)));
+
+        Assert.Equal(1, typeSource.ScanCount);
+    }
+
+    [Fact]
+    public void GetAnnotationTypesFor_ScansAgainAfterTheTypesChange()
+    {
+        using var typeSource = new ChangingTypeSource();
+        using var registry = new AnnotationTypeRegistry(typeSource);
+        Assert.Empty(registry.GetAnnotationTypesFor(typeof(SomeClass)));
+
+        typeSource.Types = [typeof(ClassAnnotation)];
+        typeSource.Fire();
+
+        Assert.Equal([typeof(ClassAnnotation)], registry.GetAnnotationTypesFor(typeof(SomeClass)));
     }
 }
