@@ -132,11 +132,11 @@ public class AccountSessionTests
 
         private static AuthenticationScheme Scheme => new(CookieAuthenticationDefaults.AuthenticationScheme, null, typeof(CookieAuthenticationHandler));
 
-        public ClaimsPrincipal SignIn(ClaimsPrincipal? current = null, ClaimsPrincipal? next = null)
+        public ClaimsPrincipal SignIn(ClaimsPrincipal? current = null, ClaimsPrincipal? next = null, AuthenticationProperties? properties = null)
         {
             var principal = next ?? Principal("nancy", "5");
             Validator.SigningIn(new CookieSigningInContext(Http(current), Scheme, new CookieAuthenticationOptions(), principal,
-                new AuthenticationProperties(), new CookieOptions()));
+                properties ?? new AuthenticationProperties(), new CookieOptions()));
             return principal;
         }
 
@@ -265,6 +265,31 @@ public class AccountSessionTests
         Assert.Null(setup.Validate(principal, validated: null).Principal);
         Assert.Equal(1, setup.SignOuts.Count);
         Assert.Equal(AccountSessionEndReason.Deactivated, Assert.Single(setup.Store.Sessions.Values).EndReason);
+    }
+
+    [Fact]
+    public void An_Impersonator_Whose_Session_Ended_Meanwhile_Returns_To_Be_Signed_Out()
+    {
+        var setup = new Setup();
+        var admin = setup.SignIn(next: Setup.Principal("admin", "1"));
+        var sessionId = admin.GetSessionId()!;
+        var nancy = Setup.Principal("nancy", "5");
+        ((ClaimsIdentity)nancy.Identity!).Actor = new ClaimsIdentity((ClaimsIdentity)admin.Identity!);
+        setup.SignIn(admin, nancy);
+
+        // e.g. signed out everywhere, before the next check of the cookie
+        setup.Manager.EndAll("1", AccountSessionEndReason.RevokedByAdmin);
+        var sessions = setup.Store.Sessions.Count;
+
+        var back = new ClaimsPrincipal(new ClaimsIdentity(((ClaimsIdentity)nancy.Identity!).Actor!));
+        var properties = new AuthenticationProperties();
+        setup.SignIn(nancy, back, properties);
+        Assert.Equal(sessionId, back.GetSessionId());
+        Assert.Equal(sessions, setup.Store.Sessions.Count);
+        Assert.False(properties.Items.ContainsKey(AccountSessionCookieValidator.ValidatedItem));
+
+        Assert.Null(setup.Validate(back, validated: null).Principal);
+        Assert.Equal(1, setup.SignOuts.Count);
     }
 
     [Fact]

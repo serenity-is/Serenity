@@ -11,6 +11,6 @@ public interface IUserGrantedPermissionsProvider
     /// Gets the permission keys that a user is granted.
     /// </summary>
     /// <param name="userId">The ID of the user.</param>
-    /// <returns>The permission keys.</returns>
+    /// <returns>The permission keys, with the ones of the user's roles themselves, e.g. "Role:Board".</returns>
     IEnumerable<string> GetGrantedPermissions(string userId);
 }

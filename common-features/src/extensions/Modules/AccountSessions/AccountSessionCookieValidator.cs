@@ -38,7 +38,7 @@ public class AccountSessionCookieValidator(IOptionsMonitor<AccountSessionOptions
 
     /// <summary>
     /// Notes the time of a sign-in, and starts a session for it, ending the one of the cookie it replaces, if any, and the other sessions of the user
-    /// when only one is allowed.
+    /// when only one is allowed. An impersonator who returns goes on with the own session, and is signed out if it ended meanwhile.
     /// </summary>
     /// <param name="context">The context of the sign-in.</param>
     public virtual void SigningIn(CookieSigningInContext context)
@@ -71,6 +71,11 @@ public class AccountSessionCookieValidator(IOptionsMonitor<AccountSessionOptions
                 store!.End(previous, AccountSessionEndReason.SignedOut, now);
 
             if (user == null)
+                return;
+
+            // e.g. the impersonator was signed out everywhere meanwhile, so the cookie doesn't get another session: it is
+            // not marked as checked, and the next request signs it out
+            if (existing != null && !resumed)
                 return;
 
             context.Properties.Items[ValidatedItem] = now.Ticks.ToString(CultureInfo.InvariantCulture);

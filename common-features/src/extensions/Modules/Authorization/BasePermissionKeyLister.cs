@@ -223,7 +223,8 @@ public abstract class BasePermissionKeyLister(ITwoLevelCache cache, ITypeSource 
         if (includeRoles)
         {
             foreach (var role in GetRoleKeys())
-                if (!string.IsNullOrWhiteSpace(role))
+                // a name like "R&D" can't be checked, as it is taken for an expression
+                if (!string.IsNullOrWhiteSpace(role) && !PermissionExpressionParser.IsExpression(role))
                     target.Add("Role:" + role);
         }
         else
@@ -253,22 +254,26 @@ public abstract class BasePermissionKeyLister(ITwoLevelCache cache, ITypeSource 
     }
 
     /// <summary>
-    /// Set of characters used to split permissions.
+    /// The characters of an expression that are not a part of a permission key: the operators and the parentheses.
     /// </summary>
-
-    protected static readonly char[] SplitChars = ['|', '&'];
+    protected static readonly char[] SplitChars = ['|', '&', '!', '(', ')'];
 
     /// <summary>
-    /// Splits permission string into multiple permissions.
+    /// Splits a permission into its permission keys, if it is a logical expression, as <see cref="PermissionExpressionParser"/>
+    /// reads it when it is checked, e.g. "A:X", "B:Y" and "C:Z" for "(A:X | B:Y) &amp; !C:Z".
     /// </summary>
-    /// <param name="permission">Permission</param>
-    /// <returns></returns>
+    /// <param name="permission">Permission, or permission expression</param>
+    /// <returns>The permission keys</returns>
     protected virtual IEnumerable<string> SplitPermissions(string permission)
     {
         if (string.IsNullOrEmpty(permission))
             return [];
 
-        return permission.Split(SplitChars, StringSplitOptions.RemoveEmptyEntries);
+        if (!PermissionExpressionParser.IsExpression(permission))
+            return [permission];
+
+        return PermissionExpressionParser.Tokenize(permission)
+            .Where(token => token.IndexOfAny(SplitChars) < 0);
     }
 
     /// <summary>

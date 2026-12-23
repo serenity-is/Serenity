@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
+using System.Security.Cryptography;
 
 namespace Serenity;
 
@@ -8,30 +9,6 @@ namespace Serenity;
 /// </summary>
 public static class TwoLevelCacheExtensions
 {
-    private static readonly Random GenerationRandomizer;
-
-    static TwoLevelCacheExtensions()
-    {
-        GenerationRandomizer = new Random(GetSeed());
-    }
-
-    /// <summary>
-    /// Generates a seed for Random object.
-    /// </summary>
-    /// <returns>Random 32 bit seed</returns>
-    private static int GetSeed()
-    {
-        byte[] raw = Guid.NewGuid().ToByteArray();
-        int i1 = BitConverter.ToInt32(raw, 0);
-        int i2 = BitConverter.ToInt32(raw, 4);
-        int i3 = BitConverter.ToInt32(raw, 8);
-        int i4 = BitConverter.ToInt32(raw, 12);
-        long val = (long)i1 + i2 + i3 + i4;
-        while (val > int.MaxValue)
-            val -= int.MaxValue;
-        return (int)val;
-    }
-
     /// <summary>
     /// Generates a 64 bit random generation number (version key)
     /// </summary>
@@ -39,7 +16,8 @@ public static class TwoLevelCacheExtensions
     private static ulong RandomGeneration()
     {
         var buffer = new byte[sizeof(ulong)];
-        GenerationRandomizer.NextBytes(buffer);
+        // it is safe for several threads at once, unlike an instance of Random, which can give only zeros after that
+        RandomNumberGenerator.Fill(buffer);
         var value = BitConverter.ToUInt64(buffer, 0);
 
         if (value == 0)

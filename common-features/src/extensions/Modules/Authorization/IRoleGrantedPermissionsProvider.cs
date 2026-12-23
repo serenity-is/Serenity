@@ -11,6 +11,6 @@ public interface IRoleGrantedPermissionsProvider
     /// Gets the permission keys that any of the roles grants.
     /// </summary>
     /// <param name="roleIds">The IDs of the roles, as strings.</param>
-    /// <returns>The permission keys.</returns>
+    /// <returns>The permission keys, with the ones of the roles themselves, e.g. "Role:Board", which their members have.</returns>
     IEnumerable<string> GetGrantedPermissions(IEnumerable<string> roleIds);
 }

@@ -21,6 +21,12 @@ namespace Serenity.Extensions;
 /// <c>"SuperAdminOnly": "!Administration:Settings"</c> for a key that declares that tier. An excluded key gets the tier of
 /// the other lists. An exclusion only takes away what the same tier gives, so a list of exclusions alone matches nothing,
 /// and a "Grantable" list that excludes something has to include the rest, e.g. <c>"*, !MyModule:Secret"</c>.
+/// </para>
+/// <para>
+/// The members of a role have its key as a permission, e.g. "Role:Board", so a "HolderOnly" or "SuperAdminOnly" pattern
+/// for it, e.g. "Role:Board" or "Role:*", decides who can add members to the role or remove them, besides the permissions
+/// of the role. Only the patterns that start with "Role:" match such a key: with "*", a role can still be given by who
+/// can grant its permissions.
 /// </para> The lists are texts rather than arrays, as a settings file or an environment variable replaces
 /// a text as a whole, where the items of an array would be merged by their index.
 /// </summary>
@@ -91,6 +97,14 @@ public class PermissionGrantOptions
         return tier;
     }
 
+    /// <summary>The prefix of the permission key that the members of a role have, e.g. "Role:Board".</summary>
+    public const string RoleKeyPrefix = "Role:";
+
+    /// <summary>Whether a permission key is the one that the members of a role have, e.g. "Role:Board".</summary>
+    /// <param name="permissionKey">The permission key.</param>
+    public static bool IsRoleKey(string? permissionKey) =>
+        permissionKey?.StartsWith(RoleKeyPrefix, StringComparison.OrdinalIgnoreCase) == true;
+
     /// <summary>The list of a tier.</summary>
     private string? GetList(PermissionGrantTier tier) => tier switch
     {
@@ -107,6 +121,10 @@ public class PermissionGrantOptions
         if (IsMatch(HolderOnly, permissionKey))
             return PermissionGrantTier.HolderOnly;
 
+        // no rule names the role, so its permissions decide who can give it
+        if (IsRoleKey(permissionKey))
+            return PermissionGrantTier.Grantable;
+
         if (IsMatch(Grantable ?? DefaultGrantable, permissionKey))
             return PermissionGrantTier.Grantable;
 
@@ -116,10 +134,14 @@ public class PermissionGrantOptions
     /// <summary>The prefix of a pattern that excludes the keys it matches from its tier.</summary>
     public const char ExcludePrefix = '!';
 
-    /// <summary>Whether a pattern of a list includes the key, and none of its exclusions excludes it.</summary>
+    /// <summary>
+    /// Whether a pattern of a list includes the key, and none of its exclusions excludes it. The key of a role is only
+    /// included by a pattern that is for roles, e.g. "Role:Board" or "Role:*".
+    /// </summary>
     private static bool IsMatch(string? patterns, string permissionKey)
     {
         var included = false;
+        var isRoleKey = IsRoleKey(permissionKey);
         foreach (var pattern in SettingsList.Split(patterns))
         {
             if (pattern.Length > 0 && pattern[0] == ExcludePrefix)
@@ -127,7 +149,7 @@ public class PermissionGrantOptions
                 if (PermissionPattern.IsMatch(pattern[1..], permissionKey))
                     return false;
             }
-            else if (!included && PermissionPattern.IsMatch(pattern, permissionKey))
+            else if (!included && (!isRoleKey || IsRoleKey(pattern)) && PermissionPattern.IsMatch(pattern, permissionKey))
                 included = true;
         }
 

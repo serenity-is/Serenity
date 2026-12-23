@@ -7,4 +7,21 @@ public interface IRoleDeleteHandler : IDeleteHandlerAsync<MyRow> { }
 public class RoleDeleteHandler(IRequestContext context)
     : DeleteRequestHandlerAsync<MyRow>(context), IRoleDeleteHandler
 {
+    protected override async Task OnBeforeDeleteAsync(CancellationToken cancellationToken = default)
+    {
+        await base.OnBeforeDeleteAsync(cancellationToken);
+
+        Cache.InvalidateOnCommit(UnitOfWork, RolePermissionRow.Fields);
+        Cache.InvalidateOnCommit(UnitOfWork, UserRoleRow.Fields);
+        Cache.InvalidateOnCommit(UnitOfWork, UserPermissionRow.Fields);
+
+        // the permissions and the members of the role go with it, as their foreign keys would stop the delete
+        var roleId = Row.RoleId!.Value;
+        new SqlDelete(RolePermissionRow.Fields.TableName)
+            .Where(RolePermissionRow.Fields.RoleId == roleId)
+            .Execute(Connection, ExpectedRows.Ignore);
+        new SqlDelete(UserRoleRow.Fields.TableName)
+            .Where(UserRoleRow.Fields.RoleId == roleId)
+            .Execute(Connection, ExpectedRows.Ignore);
+    }
 }

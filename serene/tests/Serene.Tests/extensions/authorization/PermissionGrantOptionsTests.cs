@@ -171,4 +171,18 @@ public class PermissionGrantOptionsTests
     }
 
     private static System.IO.MemoryStream Stream(string json) => new(System.Text.Encoding.UTF8.GetBytes(json));
+
+    [Theory]
+    [InlineData(null, null, PermissionGrantTier.Grantable)] // the permissions of the role decide
+    [InlineData("*", null, PermissionGrantTier.Grantable)] // a pattern for all the permissions is not for the roles
+    [InlineData("*:Board", "R*", PermissionGrantTier.Grantable)]
+    [InlineData("Role:*", null, PermissionGrantTier.HolderOnly)]
+    [InlineData("Role:*", "role:board", PermissionGrantTier.SuperAdminOnly)]
+    [InlineData("Role:*, !Role:Board", null, PermissionGrantTier.Grantable)]
+    [InlineData("Role:Sales", "Role:Auditors", PermissionGrantTier.Grantable)]
+    public void The_Key_Of_A_Role_Gets_Only_The_Tier_Of_A_Pattern_For_Roles(string? holderOnly, string? superAdminOnly, PermissionGrantTier expected)
+    {
+        var options = new PermissionGrantOptions { Grantable = "Northwind:*", HolderOnly = holderOnly, SuperAdminOnly = superAdminOnly };
+        Assert.Equal(expected, options.GetTier("Role:Board"));
+    }
 }

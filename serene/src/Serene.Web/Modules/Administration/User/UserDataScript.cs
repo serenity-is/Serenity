@@ -35,7 +35,7 @@ public class UserDataScript(ITwoLevelCache cache, IPermissionService permissions
                 var permissionsUsedFromScript = cache.GetLocalStoreOnly("PermissionsUsedFromScript",
                     TimeSpan.Zero, RoleRow.Fields.GenerationKey, () =>
                     {
-                        return permissionKeyLister.ListPermissionKeys(includeRoles: false)
+                        return permissionKeyLister.ListPermissionKeys(includeRoles: true)
                             .Where(permissionKey =>
                             {
                                 // this sends permission information for all permission keys to client side.

@@ -158,8 +158,10 @@ public class PermissionGrantValidatorTests
             }
         }
 
-        // without a lister, any key
+        // without a lister, any key, other than the one of a role
         Validator("sec", _ => false).ValidateListed(["Anything"]);
+        Assert.Equal("PermissionNotListed", Assert.Throws<ValidationError>(() =>
+            Validator("admin", _ => false).ValidateListed(["role:Administrators"])).ErrorCode);
     }
 
     [Fact]

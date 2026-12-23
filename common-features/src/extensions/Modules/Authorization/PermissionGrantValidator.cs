@@ -7,7 +7,7 @@ namespace Serenity.Extensions;
 /// <see cref="PermissionGrantOptions"/> that it and each permission it implies have; a super admin can grant anything. The
 /// account of a user can be changed by the user, by a super admin, or by someone who could grant all the permissions that
 /// <see cref="IUserGrantedPermissionsProvider"/> gives for the user, but not by anyone else for a super admin. Only the
-/// permissions that the <see cref="IPermissionKeyLister"/> lists can be added, when there is one.
+/// permissions that the <see cref="IPermissionKeyLister"/> lists can be added, when there is one, and never the key of a role.
 /// </summary>
 /// <param name="permissions">The permission service, for the permissions of the current user.</param>
 /// <param name="userAccessor">Gives the current user.</param>
@@ -17,7 +17,7 @@ namespace Serenity.Extensions;
 /// <param name="typeSource">The types, for the implicit permissions.</param>
 /// <param name="localizer">The localizer of the messages.</param>
 /// <param name="grantedPermissions">Gives the permissions of a user, without which only super admins are protected.</param>
-/// <param name="keyLister">Lists the permissions that can be added, without which any key can.</param>
+/// <param name="keyLister">Lists the permissions that can be added, without which any key can, other than the key of a role.</param>
 /// <param name="elevation">Checks that the user confirmed the password lately, for the sensitive permissions, without
 /// which it is not asked for.</param>
 public class PermissionGrantValidator(IPermissionService permissions,
@@ -112,13 +112,14 @@ public class PermissionGrantValidator(IPermissionService permissions,
     /// <inheritdoc/>
     public void ValidateListed(IEnumerable<string> permissionKeys)
     {
-        if (keyLister == null || permissionKeys == null)
+        if (permissionKeys == null)
             return;
 
-        var listed = keyLister.ListPermissionKeys(includeRoles: false);
-        var set = listed as ISet<string> ?? new HashSet<string>(listed, StringComparer.OrdinalIgnoreCase);
+        var listed = keyLister?.ListPermissionKeys(includeRoles: false);
+        var set = listed == null ? null : listed as ISet<string> ?? new HashSet<string>(listed, StringComparer.OrdinalIgnoreCase);
         foreach (var key in permissionKeys)
-            if (!set.Contains(key ?? ""))
+            // only the members of a role have its key, also when there is no list
+            if (PermissionGrantOptions.IsRoleKey(key) || set?.Contains(key ?? "") == false)
                 throw new ValidationError("PermissionNotListed", key, string.Format(CultureInfo.CurrentCulture,
                     PermissionGrantTexts.NotListed.ToString(localizer), key));
     }

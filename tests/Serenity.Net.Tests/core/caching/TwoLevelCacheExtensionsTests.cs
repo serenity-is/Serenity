@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
+using System.Threading;
 
 namespace Serenity;
 
@@ -366,5 +367,30 @@ public class TwoLevelCacheExtensionsTests
         Assert.Equal("x", result.Value);
         // Distributed entries should be removed
         Assert.Null(cache.Distributed.GetString("key"));
+    }
+
+    [Fact]
+    public void The_Generations_Stay_Different_After_Many_Threads_Asked_For_One_At_Once()
+    {
+        var cache = NewCache();
+        ulong NewGeneration(string group)
+        {
+            cache.Get("item:" + group, TimeSpan.FromMinutes(1), group, () => new TestItem { Value = "x" });
+            return Assert.IsType<ulong>(cache.Memory.Get("item:" + group + "$Generation$"));
+        }
+
+        var start = new Barrier(4);
+        var threads = Enumerable.Range(0, 4).Select(t => new Thread(() =>
+        {
+            start.SignalAndWait();
+            for (var i = 0; i < 10000; i++)
+                NewGeneration("many:" + t + ":" + i);
+        })).ToArray();
+        foreach (var thread in threads)
+            thread.Start();
+        foreach (var thread in threads)
+            thread.Join();
+
+        Assert.Equal(20, Enumerable.Range(0, 20).Select(i => NewGeneration("after:" + i)).Distinct().Count());
     }
 }

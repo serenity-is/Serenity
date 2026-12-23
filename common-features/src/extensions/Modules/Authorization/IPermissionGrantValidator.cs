@@ -33,7 +33,8 @@ public interface IPermissionGrantValidator
     /// is sensitive (see <see cref="IsSensitive"/>), has not confirmed the password lately, with the "RequiresElevation"
     /// code, which a page handles by asking for the password and calling the service again.
     /// </summary>
-    /// <param name="permissionKeys">The permissions that change, e.g. the ones granted to a role and the ones removed.</param>
+    /// <param name="permissionKeys">The permissions that change, e.g. the ones granted to a role and the ones removed. When a
+    /// role is given or taken, they are its permissions and its key, e.g. "Role:Board", which its members have.</param>
     void ValidateGrants(IEnumerable<string> permissionKeys);
 
     /// <summary>

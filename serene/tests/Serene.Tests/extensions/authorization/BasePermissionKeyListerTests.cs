@@ -145,8 +145,22 @@ public class BasePermissionKeyListerTests
     {
         var lister = new TestPermissionKeyLister(new TestTwoLevelCache(), new MockTypeSource());
         Assert.Equal(["A", "B", "C"], lister.Split("A|B&C"));
+        Assert.Equal(["A:X", "B:Y", "C:Z"], lister.Split("(A:X | B:Y) & !C:Z"));
+        Assert.Equal(["A:X"], lister.Split("!A:X"));
+        Assert.Equal(["A:X"], lister.Split("A:X"));
         Assert.Empty(lister.Split(""));
         Assert.Empty(lister.Split(null!));
+    }
+
+    [Fact]
+    public void A_Role_Whose_Name_Would_Be_Taken_For_An_Expression_Is_Left_Out()
+    {
+        var lister = new TestPermissionKeyLister(new TestTwoLevelCache(), new MockTypeSource())
+        {
+            RoleKeysFunc = () => ["Sales", "R&D", "Sales (EU)", "Board"]
+        };
+        var keys = lister.ListPermissionKeys(includeRoles: true);
+        Assert.Equal(["Role:Board", "Role:Sales"], keys.Where(x => x.StartsWith("Role:", StringComparison.Ordinal)).Order());
     }
 
     [Fact]

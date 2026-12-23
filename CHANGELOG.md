@@ -8,10 +8,22 @@
 - New *OpenID token cleanup* background job that removes the tokens that are no longer valid after `OpenIdSettings:TokenRetentionDays`, 14 by default, and new indexes for the token requests (Pro.OpenIddict).
 - Your site logs a warning at startup when it uses the development certificates of OpenIddict outside the development environment (Pro.OpenIddict).
 - Sign in with Apple works with the new `TeamId`, `KeyId` and `SigningKey` settings of the provider, instead of a client secret, which Apple doesn't have (Pro.OpenIdClient).
+- You can limit who can give a role to others or take it, by listing its key in `PermissionGrants`, e.g. `"SuperAdminOnly": "Role:Board"`. Only patterns that start with `Role:` apply to roles, so your other settings don't change who can give them (Serenity.Extensions, StartSharp).
+- The *Roles* and *User Management* pages show permissions that your application doesn't list anymore, e.g. after you removed a module, in a group of their own, so you can remove them (Pro.Extensions).
 
 ### Bugfixes
 - Fix security: the email client services only accept POST requests and all of them check the mailbox permission, and the cookie of your mailbox login is hidden from scripts and only sent over HTTPS when you use HTTPS. Please update if you use the email client (Pro.EmailClient).
 - Fix security: the OpenID server checks codes, tokens and sign-ins more strictly. Please update if your site is an OpenID server (Pro.OpenIddict).
+- Fix security: returning from *Sign in as this user* checks that your own session is still active (Serenity.Extensions).
+- Fix security: the services of *Sign in as this user* tell less to users who aren't allowed to use it (Pro.Extensions).
+- Fix cached data that could stay old after a change on a busy site, until its cache expired or the site restarted (Serenity.Net.Core).
+- Fix losing the changes of another administrator when two of you change the same role or user at the same time. The *Roles* and *User Management* pages now save only what you changed, with the new `sendOriginals` option and `OriginalPermissions` and `OriginalRoles` of the services (Pro.Extensions, StartSharp).
+- Fix cloning a role, or copying its permissions, when it has a permission that your application doesn't list anymore. The clone failed, and left a role without permissions behind (Pro.Extensions).
+- The *Roles* and *User Management* pages show a message with a *Retry* button when something can't be loaded, instead of loading forever (Pro.Extensions).
+- The *Roles* tab of a user opens faster when there are many roles. It asked for the permissions of each role, and now the role list has a `GrantDenial` for each (Pro.Extensions, StartSharp).
+- Fix parts of permission expressions, e.g. `(A:X` or `!A:X`, being listed as permissions (Serenity.Extensions).
+- Fix `Authorization.hasPermission("Role:Sales")` being false in the browser for a role without a key, and for every role in Serene (Serene, StartSharp).
+- Fix deleting a role that has permissions or members, which gave an error (Serene).
 - Fix signing up again with an address whose account was never activated, e.g. as its link expired. It was refused as already in use; it now replaces the name and password and sends a new link (Serene, StartSharp).
 - Fix *Forgot password* when several users have the same email address: it could reset the password of a deactivated one. Its email now has a link for each active user, with the username, from `FindUsersToReset` and `ResetPasswordEmailModel.Links` (Serenity.Extensions).
 - Fix about half of the password reset links being refused as invalid on MySQL, which rounds the time they depend on (Serenity.Extensions).
