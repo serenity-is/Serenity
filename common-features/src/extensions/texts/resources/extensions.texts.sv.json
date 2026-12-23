@@ -138,5 +138,5 @@
   "Validation.PermissionGrant.UserNotHeld": "Du kan inte ändra kontot för {0}, som har behörigheter du inte kan bevilja.",
   "Validation.PermissionGrant.UserSuperAdmin": "Endast en superadministratör kan ändra kontot för {0}.",
   "Validation.TooManyRequests": "För många försök. Vänta en stund och försök igen.",
-  "Validation.UserPasswordNotChangeable": null
+  "Validation.UserPasswordNotChangeable": "Det går inte att ändra användarens lösenord här eftersom det inte hanteras av det här programmet."
 }

@@ -138,5 +138,5 @@
   "Validation.PermissionGrant.UserNotHeld": "{0} にはあなたが付与できない権限があるため、そのアカウントを変更できません。",
   "Validation.PermissionGrant.UserSuperAdmin": "{0} のアカウントを変更できるのはスーパー管理者のみです。",
   "Validation.TooManyRequests": "試行回数が多すぎます。しばらく待ってからもう一度お試しください。",
-  "Validation.UserPasswordNotChangeable": null
+  "Validation.UserPasswordNotChangeable": "このユーザーのパスワードはこのアプリケーションで管理されていないため、ここでは変更できません。"
 }

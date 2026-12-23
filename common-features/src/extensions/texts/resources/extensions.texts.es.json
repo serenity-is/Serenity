@@ -138,5 +138,5 @@
   "Validation.PermissionGrant.UserNotHeld": "No puede cambiar la cuenta de {0}, que tiene permisos que usted no puede conceder.",
   "Validation.PermissionGrant.UserSuperAdmin": "Solo un superadministrador puede cambiar la cuenta de {0}.",
   "Validation.TooManyRequests": "Demasiados intentos. Espere un momento e inténtelo de nuevo.",
-  "Validation.UserPasswordNotChangeable": null
+  "Validation.UserPasswordNotChangeable": "No se puede cambiar aquí la contraseña de este usuario porque esta aplicación no la gestiona."
 }

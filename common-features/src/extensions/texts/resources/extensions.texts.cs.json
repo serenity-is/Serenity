@@ -138,5 +138,5 @@
   "Validation.PermissionGrant.UserNotHeld": "Nemůžete změnit účet {0}, který má oprávnění, jež nemůžete přidělit.",
   "Validation.PermissionGrant.UserSuperAdmin": "Pouze super administrátor může změnit účet {0}.",
   "Validation.TooManyRequests": "Příliš mnoho pokusů. Počkejte prosím chvíli a zkuste to znovu.",
-  "Validation.UserPasswordNotChangeable": null
+  "Validation.UserPasswordNotChangeable": "Heslo tohoto uživatele zde nelze změnit, protože ho tato aplikace nespravuje."
 }

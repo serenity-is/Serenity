@@ -138,5 +138,5 @@
   "Validation.PermissionGrant.UserNotHeld": "Anda tidak dapat mengubah akun {0}, yang memiliki izin yang tidak dapat Anda berikan.",
   "Validation.PermissionGrant.UserSuperAdmin": "Hanya super admin yang dapat mengubah akun {0}.",
   "Validation.TooManyRequests": "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.",
-  "Validation.UserPasswordNotChangeable": null
+  "Validation.UserPasswordNotChangeable": "Kata sandi pengguna ini tidak dapat diubah di sini karena tidak dikelola oleh aplikasi ini."
 }

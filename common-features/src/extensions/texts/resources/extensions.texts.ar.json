@@ -138,5 +138,5 @@
   "Validation.PermissionGrant.UserNotHeld": "لا يمكنك تغيير حساب {0} لأنه يملك أذونات لا يمكنك منحها.",
   "Validation.PermissionGrant.UserSuperAdmin": "لا يمكن إلا لمسؤول أعلى تغيير حساب {0}.",
   "Validation.TooManyRequests": "محاولات كثيرة جدًا. يُرجى الانتظار قليلًا ثم المحاولة مرة أخرى.",
-  "Validation.UserPasswordNotChangeable": null
+  "Validation.UserPasswordNotChangeable": "لا يمكن تغيير كلمة مرور هذا المستخدم هنا لأن هذا التطبيق لا يديرها."
 }

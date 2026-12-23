@@ -138,5 +138,5 @@
   "Validation.PermissionGrant.UserNotHeld": "{0} 拥有您无法授予的权限，因此无法更改其账户。",
   "Validation.PermissionGrant.UserSuperAdmin": "只有超级管理员才能更改 {0} 的账户。",
   "Validation.TooManyRequests": "尝试次数过多。请稍后再试。",
-  "Validation.UserPasswordNotChangeable": null
+  "Validation.UserPasswordNotChangeable": "此应用程序不管理该用户的密码，因此无法在此处更改该密码。"
 }

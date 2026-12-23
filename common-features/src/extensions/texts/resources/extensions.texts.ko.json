@@ -138,5 +138,5 @@
   "Validation.PermissionGrant.UserNotHeld": "{0}에게는 부여할 수 없는 권한이 있어 해당 계정을 변경할 수 없습니다.",
   "Validation.PermissionGrant.UserSuperAdmin": "슈퍼 관리자만 {0}의 계정을 변경할 수 있습니다.",
   "Validation.TooManyRequests": "시도가 너무 많습니다. 잠시 기다린 후 다시 시도하세요.",
-  "Validation.UserPasswordNotChangeable": null
+  "Validation.UserPasswordNotChangeable": "이 사용자의 비밀번호는 이 애플리케이션에서 관리하지 않으므로 여기에서 변경할 수 없습니다."
 }

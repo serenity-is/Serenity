@@ -138,5 +138,5 @@
   "Validation.PermissionGrant.UserNotHeld": "আপনি {0}-এর অ্যাকাউন্ট পরিবর্তন করতে পারবেন না, যাঁর এমন অনুমতি আছে যা আপনি প্রদান করতে পারেন না।",
   "Validation.PermissionGrant.UserSuperAdmin": "কেবল একজন সুপার অ্যাডমিন {0}-এর অ্যাকাউন্ট পরিবর্তন করতে পারেন।",
   "Validation.TooManyRequests": "অনেকবার চেষ্টা করা হয়েছে। অনুগ্রহ করে কিছুক্ষণ অপেক্ষা করে আবার চেষ্টা করুন।",
-  "Validation.UserPasswordNotChangeable": null
+  "Validation.UserPasswordNotChangeable": "এই অ্যাপ্লিকেশনটি এই ব্যবহারকারীর পাসওয়ার্ড পরিচালনা করে না, তাই এখানে তা পরিবর্তন করা যায় না।"
 }

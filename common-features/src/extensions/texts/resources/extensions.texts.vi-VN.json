@@ -138,5 +138,5 @@
   "Validation.PermissionGrant.UserNotHeld": "Bạn không thể thay đổi tài khoản của {0}, người có các quyền bạn không thể cấp.",
   "Validation.PermissionGrant.UserSuperAdmin": "Chỉ quản trị viên cấp cao mới có thể thay đổi tài khoản của {0}.",
   "Validation.TooManyRequests": "Quá nhiều lần thử. Vui lòng đợi một lúc rồi thử lại.",
-  "Validation.UserPasswordNotChangeable": null
+  "Validation.UserPasswordNotChangeable": "Không thể đổi mật khẩu của người dùng này tại đây vì ứng dụng này không quản lý mật khẩu đó."
 }

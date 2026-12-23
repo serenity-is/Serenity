@@ -138,5 +138,5 @@
   "Validation.PermissionGrant.UserNotHeld": "{0} 擁有您無法授予的權限，因此無法變更其帳戶。",
   "Validation.PermissionGrant.UserSuperAdmin": "只有超級管理員才能變更 {0} 的帳戶。",
   "Validation.TooManyRequests": "嘗試次數過多。請稍後再試。",
-  "Validation.UserPasswordNotChangeable": null
+  "Validation.UserPasswordNotChangeable": "此應用程式未管理這位使用者的密碼，因此無法在此變更該密碼。"
 }

@@ -138,5 +138,5 @@
   "Validation.PermissionGrant.UserNotHeld": "Nu puteți modifica contul lui {0}, care are permisiuni pe care nu le puteți acorda.",
   "Validation.PermissionGrant.UserSuperAdmin": "Doar un super administrator poate modifica contul lui {0}.",
   "Validation.TooManyRequests": "Prea multe încercări. Așteptați puțin și încercați din nou.",
-  "Validation.UserPasswordNotChangeable": null
+  "Validation.UserPasswordNotChangeable": "Parola acestui utilizator nu poate fi schimbată aici deoarece nu este gestionată de această aplicație."
 }

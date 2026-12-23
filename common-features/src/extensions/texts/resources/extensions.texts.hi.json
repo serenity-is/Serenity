@@ -138,5 +138,5 @@
   "Validation.PermissionGrant.UserNotHeld": "आप {0} का खाता नहीं बदल सकते, जिसके पास ऐसी अनुमतियाँ हैं जो आप प्रदान नहीं कर सकते।",
   "Validation.PermissionGrant.UserSuperAdmin": "केवल सुपर एडमिन {0} का खाता बदल सकता है।",
   "Validation.TooManyRequests": "बहुत अधिक प्रयास। कृपया थोड़ी देर प्रतीक्षा करें और फिर से प्रयास करें।",
-  "Validation.UserPasswordNotChangeable": null
+  "Validation.UserPasswordNotChangeable": "यह एप्लिकेशन इस उपयोगकर्ता का पासवर्ड प्रबंधित नहीं करता है, इसलिए इसे यहाँ नहीं बदला जा सकता।"
 }

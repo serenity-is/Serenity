@@ -138,5 +138,5 @@
   "Validation.PermissionGrant.UserNotHeld": "Je kunt het account van {0} niet wijzigen, omdat het machtigingen heeft die je niet kunt toekennen.",
   "Validation.PermissionGrant.UserSuperAdmin": "Alleen een superbeheerder kan het account van {0} wijzigen.",
   "Validation.TooManyRequests": "Te veel pogingen. Wacht even en probeer het opnieuw.",
-  "Validation.UserPasswordNotChangeable": null
+  "Validation.UserPasswordNotChangeable": "Het wachtwoord van deze gebruiker kan hier niet worden gewijzigd omdat deze toepassing het niet beheert."
 }
