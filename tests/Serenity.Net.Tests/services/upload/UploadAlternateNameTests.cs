@@ -1,0 +1,82 @@
+namespace Serenity.Web;
+
+public class UploadAlternateNameTests
+{
+    [Theory]
+    [InlineData("a/b.txt.")]
+    [InlineData("a/b.txt ")]
+    [InlineData("a./b.txt")]
+    [InlineData("a /b.txt")]
+    [InlineData("a//b.txt")]
+    [InlineData("a\\\\b.txt")]
+    [InlineData("a/./b.txt")]
+    [InlineData("a/")]
+    public void CheckFileNameSecurity_Refuses_Other_Spellings(string path)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => UploadPathHelper.CheckFileNameSecurity(path));
+    }
+
+    [Theory]
+    [InlineData("a/b.txt")]
+    [InlineData("a\\b.txt")]
+    [InlineData(".a/b c.txt")]
+    [InlineData("00000/00000001_abc~1.txt")]
+    public void CheckFileNameSecurity_Accepts_Normal_Names(string path)
+    {
+        UploadPathHelper.CheckFileNameSecurity(path);
+    }
+
+    [Theory]
+    [InlineData("REPORT~1.PDF", true)]
+    [InlineData("a~12", true)]
+    [InlineData("REPORT~1.jpeg", false)]
+    [InlineData("REPORTS~1.PDF", false)]
+    [InlineData("a~b.pdf", false)]
+    [InlineData("~1.pdf", false)]
+    [InlineData("report.pdf", false)]
+    public void LooksLikeShortName_Knows_The_Form(string name, bool expected)
+    {
+        Assert.Equal(expected, UploadPathHelper.LooksLikeShortName(name));
+    }
+
+    [Fact]
+    public void The_Metadata_File_Is_Not_Read_By_Another_Spelling()
+    {
+        var storage = new MockUploadStorage();
+        storage.MockFileSystem.WriteAllText("a.txt", "x");
+        storage.MockFileSystem.WriteAllText("a.txt.meta", "{}");
+
+        Assert.True(storage.FileExists("a.txt"));
+        foreach (var name in new[] { "a.txt.meta", "a.txt.meta.", "a.txt.meta ", "a.txt." })
+        {
+            Assert.False(storage.FileExists(name));
+            Assert.Throws<ArgumentOutOfRangeException>(() => storage.OpenFile(name));
+        }
+    }
+
+    [Fact]
+    public void A_File_Is_Not_Read_By_Its_Short_Name()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows has short names.");
+
+        var root = System.IO.Directory.CreateTempSubdirectory("upload-").FullName;
+        try
+        {
+            var storage = new DiskUploadStorage(new() { RootPath = root, RootUrl = "/upload/" });
+            System.IO.File.WriteAllText(System.IO.Path.Combine(root, "00000001_abcdefgh.txt"), "x");
+            System.IO.File.WriteAllText(System.IO.Path.Combine(root, "own~1.txt"), "x");
+
+            Assert.True(storage.FileExists("00000001_abcdefgh.txt"));
+            Assert.True(storage.FileExists("own~1.txt"));
+
+            // the volume may not have short names, so the file may not exist with it at all
+            Assert.False(storage.FileExists("000000~1.TXT"));
+            Assert.Throws<ArgumentOutOfRangeException>(() => storage.OpenFile("000000~1.TXT"));
+            Assert.Throws<ArgumentOutOfRangeException>(() => storage.OpenFile("FOLDER~1/a.txt"));
+        }
+        finally
+        {
+            System.IO.Directory.Delete(root, recursive: true);
+        }
+    }
+}

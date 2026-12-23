@@ -66,13 +66,43 @@ public class DiskUploadStorage : IUploadStorage
 
     private bool IsInternalFile(string path)
     {
-        return path != null && fileSystem.GetExtension(path)?.ToLowerInvariant()?.Trim() == ".meta";
+        // Windows ignores the dots and spaces at the end of a name
+        return path != null && fileSystem.GetExtension(path.TrimEnd('.', ' '))?.ToLowerInvariant()?.Trim() == ".meta";
+    }
+
+    /// <summary>
+    /// Returns true if the path is another name that Windows accepts for a file, e.g. the short one. The metadata,
+    /// and so the permissions of a file, are only found by its own name.
+    /// </summary>
+    private bool IsAlternateName(string path)
+    {
+        if (string.IsNullOrEmpty(path))
+            return false;
+
+        if (!UploadPathHelper.HasCanonicalSegments(path))
+            return true;
+
+        if (!OperatingSystem.IsWindows() || !path.Contains('~'))
+            return false;
+
+        var parts = path.Split('/', '\\');
+        for (var i = 0; i < parts.Length - 1; i++)
+            if (UploadPathHelper.LooksLikeShortName(parts[i]))
+                return true;
+
+        if (!UploadPathHelper.LooksLikeShortName(parts[^1]))
+            return false;
+
+        // a file can have such a name itself
+        var filePath = FilePath(path);
+        return !fileSystem.GetFiles(fileSystem.GetDirectoryName(filePath), parts[^1])
+            .Any(x => string.Equals(fileSystem.GetFileName(x), parts[^1], StringComparison.OrdinalIgnoreCase));
     }
 
     /// <inheritdoc/>
     public bool FileExists(string path)
     {
-        return fileSystem.FileExists(FilePath(path)) && !IsInternalFile(path);
+        return fileSystem.FileExists(FilePath(path)) && !IsInternalFile(path) && !IsAlternateName(path);
     }
 
     /// <inheritdoc/>
@@ -248,6 +278,9 @@ public class DiskUploadStorage : IUploadStorage
     /// <inheritdoc/>
     public System.IO.Stream OpenFile(string path)
     {
+        if (IsInternalFile(path) || IsAlternateName(path))
+            throw new ArgumentOutOfRangeException(nameof(path));
+
         return fileSystem.OpenRead(FilePath(path));
     }
 

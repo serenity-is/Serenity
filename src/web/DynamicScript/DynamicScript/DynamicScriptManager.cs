@@ -32,7 +32,7 @@ public partial class DynamicScriptManager : IDynamicScriptManager
         this.permissions = permissions ?? throw new ArgumentNullException(nameof(permissions));
         this.localizer = localizer;
         registeredScripts = new ConcurrentDictionary<string, IDynamicScript>(StringComparer.OrdinalIgnoreCase);
-        scriptLastChange = new ConcurrentDictionary<string, DateTime>();
+        scriptLastChange = new ConcurrentDictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
         Register(new RegisteredScripts(this));
     }
 
@@ -105,9 +105,7 @@ public partial class DynamicScriptManager : IDynamicScriptManager
     {
         ArgumentNullException.ThrowIfNull(name);
 
-        var cacheKey = "DynamicScript:" + name;
-        if (script is ICacheSuffix ics)
-            cacheKey = cacheKey + ":" + ics.CacheSuffix;
+        var cacheKey = GetCacheKey(name, script, json: false);
 
         var groupKey = script.GroupKey;
 
@@ -137,13 +135,18 @@ public partial class DynamicScriptManager : IDynamicScriptManager
         return hash;
     }
 
+    private static string GetCacheKey(string name, IDynamicScript script, bool json)
+    {
+        // the names of the scripts are not case sensitive, so all spellings should have the same content
+        var cacheKey = (json ? "DynamicData:" : "DynamicScript:") + name.ToUpperInvariant();
+        return script is ICacheSuffix ics ? cacheKey + ":" + ics.CacheSuffix : cacheKey;
+    }
+
     private ScriptContent EnsureScriptContent(string name, IDynamicScript script, bool json)
     {
         ArgumentNullException.ThrowIfNull(name);
 
-        var cacheKey = (json ? "DynamicData:" : "DynamicScript:") + name;
-        if (script is ICacheSuffix ics)
-            cacheKey = cacheKey + ":" + ics.CacheSuffix;
+        var cacheKey = GetCacheKey(name, script, json);
 
         ScriptContent factory() 
         {

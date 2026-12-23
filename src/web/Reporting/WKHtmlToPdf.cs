@@ -161,6 +161,14 @@ public class WKHtmlToPdf(IHtmlToPdfOptions? options = null) : IHtmlToPdfOptions
 
             var commandLineArgs = CommandLineTools.EscapeArguments([.. args]);
 
+            // the values of the cookies are left out of the log, as they can be used to sign in
+            for (var i = 0; i < args.Count - 2; i++)
+                if (args[i] is "--cookie" or "--custom-header" or "--post")
+                    args[i + 2] = "***";
+                else if (args[i] is "--password")
+                    args[i + 1] = "***";
+            var loggedArgs = CommandLineTools.EscapeArguments([.. args]);
+
             var startInfo = new ProcessStartInfo(exePath, commandLineArgs)
             {
                 UseShellExecute = false,
@@ -171,7 +179,7 @@ public class WKHtmlToPdf(IHtmlToPdfOptions? options = null) : IHtmlToPdfOptions
             {
                 var exception = new InvalidOperationException(message);
                 exception.SetData("log:WKHtmlToPdfExecutable", exePath);
-                exception.SetData("log:CommandLineArguments", commandLineArgs);
+                exception.SetData("log:CommandLineArguments", loggedArgs);
                 return exception;
             };
 

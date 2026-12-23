@@ -85,7 +85,7 @@ public static class SqlConversions
         if (value.Value.Date == value.Value)
             return value.Value.ToString((dialect ?? SqlSettings.DefaultDialect).DateFormat, Invariants.DateTimeFormat);
 
-        return value.Value.ToString((dialect ?? SqlSettings.DefaultDialect).DateTimeFormat, Invariants.DateTimeFormat);
+        return DateTimeToSql(value.Value, dialect ?? SqlSettings.DefaultDialect);
     }
 
     /// <summary>
@@ -99,7 +99,37 @@ public static class SqlConversions
         if (value.Date == value)
             return value.ToString((dialect ?? SqlSettings.DefaultDialect).DateFormat, Invariants.DateTimeFormat);
 
-        return value.ToString((dialect ?? SqlSettings.DefaultDialect).DateTimeFormat, Invariants.DateTimeFormat);
+        return DateTimeToSql(value, dialect ?? SqlSettings.DefaultDialect);
+    }
+
+    /// <summary>
+    /// Writes a date with as many digits of the second as the database can keep, when it has more than milliseconds.
+    /// Oracle reads the text by the settings of the session, so it always gets the format of the dialect.
+    /// </summary>
+    private static string DateTimeToSql(DateTime value, ISqlDialect dialect)
+    {
+        var format = dialect.DateTimeFormat;
+        if (value.Ticks % TimeSpan.TicksPerMillisecond != 0 &&
+            format.Contains("fff", StringComparison.Ordinal) &&
+            !format.Contains("ffff", StringComparison.Ordinal))
+        {
+            var isDateTime2 = dialect.ServerType == nameof(ServerType.SqlServer) && dialect.UseDateTime2;
+            var digits = dialect.ServerType switch
+            {
+                nameof(ServerType.SqlServer) => isDateTime2 ? 7 : 3,
+                nameof(ServerType.Postgres) or nameof(ServerType.MySql) => 6,
+                nameof(ServerType.Firebird) => 4,
+                nameof(ServerType.Sqlite) => 7,
+                _ => 3
+            };
+
+            var text = value.ToString(format.Replace("fff", new string('f', digits), StringComparison.Ordinal), Invariants.DateTimeFormat);
+
+            // a text with more than three digits can't be compared with a DATETIME column
+            return isDateTime2 ? "CAST(" + text + " AS DATETIME2)" : text;
+        }
+
+        return value.ToString(format, Invariants.DateTimeFormat);
     }
 
     /// <summary>

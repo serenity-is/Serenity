@@ -10,6 +10,7 @@ namespace Serenity.Web;
 public class EsmAccessPolicy
 {
     private const string EsmSegment = "/esm/";
+    private const int MaxCachedRoots = 1000;
 
     private readonly IFileProvider fileProvider;
     private readonly EsmAccessControlOptions options;
@@ -85,15 +86,34 @@ public class EsmAccessPolicy
         if (state.Manifest is null)
             return state.MissingManifestAccess ?? EsmFileAccess.NotHandled;
 
+        // others are not kept, as a request can have any path
+        if (!state.Manifest.Files.ContainsKey(relativePath))
+            return ComputeAccess(state.Manifest, root, relativePath, fullPath);
+
         return state.Access.GetOrAdd(relativePath, _ => ComputeAccess(state.Manifest, root, relativePath, fullPath));
     }
 
+    /// <summary>
+    /// Gets the path as the file system sees it, e.g. Windows ignores the dots and spaces at the end of a name.
+    /// </summary>
     private static string NormalizePath(string path)
     {
-        path = path.Replace('\\', '/');
-        while (path.Contains("//", StringComparison.Ordinal))
-            path = path.Replace("//", "/", StringComparison.Ordinal);
-        return path;
+        var parts = new List<string>();
+        foreach (var part in path.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (part == "..")
+            {
+                if (parts.Count > 0)
+                    parts.RemoveAt(parts.Count - 1);
+                continue;
+            }
+
+            var name = part.TrimEnd('.', ' ');
+            if (name.Length > 0)
+                parts.Add(name);
+        }
+
+        return "/" + string.Join('/', parts) + (path[^1] is '/' or '\\' && parts.Count > 0 ? "/" : "");
     }
 
     private EsmFileAccess ComputeAccess(EsmManifest manifest, string root, string relativePath, string fullPath)
@@ -228,6 +248,11 @@ public class EsmAccessPolicy
         else
         {
             missingManifestAccess = GetMissingManifestAccess(root);
+
+            // a request can have any path, so only a limited number of them is kept and logged
+            if (state is null && roots.Count >= MaxCachedRoots)
+                return new EsmRootState(null, null, now, missingManifestAccess);
+
             if (missingManifestLogged.TryAdd(root, true))
             {
                 var servedAs = missingManifestAccess.Kind == EsmFileAccessKind.NotHandled ?

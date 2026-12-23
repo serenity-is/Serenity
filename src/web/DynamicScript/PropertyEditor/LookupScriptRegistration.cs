@@ -82,6 +82,9 @@ public class LookupScriptRegistration
             if (attr.Permission != null)
                 script.Permission = attr.Permission;
 
+            if (attr.IncludeDeleted)
+                script.IncludeDeleted = true;
+
             if (attr.Expiration != 0)
                 script.Expiration = TimeSpan.FromSeconds(attr.Expiration);
 

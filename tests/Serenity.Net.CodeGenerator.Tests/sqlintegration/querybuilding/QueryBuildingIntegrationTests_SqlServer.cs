@@ -9,5 +9,7 @@ public class QueryBuildingIntegrationTests_SqlServer : QueryBuildingIntegrationT
 
     protected override int LongListLength => 3000;
 
+    protected override string DateTimeType => "DATETIME2";
+
     protected override IEnumerable<string> BooleanTypes => ["BIT"];
 }

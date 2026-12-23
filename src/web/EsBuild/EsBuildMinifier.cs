@@ -17,9 +17,29 @@ internal class EsBuildMinifier(ILogger<EsBuildMinifier>? logger = null,
             return (cli = cliFactory());
 
         var downloader = new EsBuildDownloader();
-        var targetDirectory = Path.Combine(Path.GetTempPath(), ".esbuild");
-        var executablePath = downloader.Download(targetDirectory: targetDirectory);
+        string executablePath;
+        try
+        {
+            executablePath = downloader.Download(targetDirectory: GetUserDirectory());
+        }
+        catch (Exception ex) when (ex.GetBaseException() is IOException or UnauthorizedAccessException)
+        {
+            // e.g. a service account that can't write to its profile
+            executablePath = downloader.Download(targetDirectory: Directory.CreateTempSubdirectory("esbuild-").FullName);
+        }
         return (cli = new EsBuildCLI(executablePath));
+    }
+
+    /// <summary>
+    /// Gets a folder that only the current user can write to, as the executable in it is run, unlike the shared
+    /// temporary folder.
+    /// </summary>
+    internal static string GetUserDirectory()
+    {
+        var localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        return string.IsNullOrEmpty(localData) ?
+            Directory.CreateTempSubdirectory("esbuild-").FullName :
+            Path.Combine(localData, "Serenity", "esbuild");
     }
 
     public CssMinifyResult MinifyCss(string source, CssMinifyOptions options)

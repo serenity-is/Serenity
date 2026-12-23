@@ -152,11 +152,12 @@ public class LinkingSetRelationBehavior(IDefaultHandlerFactory handlerFactory) :
             if (value is not string && value is IEnumerable enumerable)
             {
                 foreach (var val in enumerable)
-                    values.Add(itemKeyField.ConvertValue(val, CultureInfo.InvariantCulture)!);
+                    if (itemKeyField.ConvertValue(val, CultureInfo.InvariantCulture) is { } item)
+                        values.Add(item);
             }
-            else
+            else if (itemKeyField.ConvertValue(value, CultureInfo.InvariantCulture) is { } item)
             {
-                values.Add(itemKeyField.ConvertValue(value, CultureInfo.InvariantCulture)!);
+                values.Add(item);
             }
 
             if (values.Count > 0)
@@ -189,17 +190,24 @@ public class LinkingSetRelationBehavior(IDefaultHandlerFactory handlerFactory) :
     }
 
     /// <summary>
-    /// The records of the linking row are read by its list handler for the values of the field, so the same permission
-    /// is required to filter by them.
+    /// The records of the linking row are read by its list handler for the values of the field, so the same permissions
+    /// are required to filter by them.
     /// </summary>
     private bool CanReadLinkingRow(IRequestContext context)
     {
-        if (context.Permissions.HasPermission(rowType.GetCustomAttribute<ReadPermissionAttribute>(true)?.Permission ??
+        var lookupAccessMode = false;
+        if (!context.Permissions.HasPermission(rowType.GetCustomAttribute<ReadPermissionAttribute>(true)?.Permission ??
             SpecialPermissionKeys.Deny))
-            return true;
+        {
+            var lookupPermission = rowType.GetCustomAttribute<ServiceLookupPermissionAttribute>()?.Permission;
+            if (string.IsNullOrEmpty(lookupPermission) || !context.Permissions.HasPermission(lookupPermission))
+                return false;
 
-        var lookupPermission = rowType.GetCustomAttribute<ServiceLookupPermissionAttribute>()?.Permission;
-        return !string.IsNullOrEmpty(lookupPermission) && context.Permissions.HasPermission(lookupPermission);
+            lookupAccessMode = true;
+        }
+
+        return CriteriaFieldExpressionReplacer.IsFieldFilterAllowed(itemKeyField, context.Permissions, lookupAccessMode) &&
+            CriteriaFieldExpressionReplacer.IsFieldFilterAllowed(thisKeyField, context.Permissions, lookupAccessMode);
     }
 
     /// <inheritdoc/>

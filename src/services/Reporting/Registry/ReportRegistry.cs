@@ -113,6 +113,15 @@ public class ReportRegistry(ITypeSource typeSource, IPermissionService permissio
         reportByKey = reportByKeyNew;
     }
 
+    /// <summary>
+    /// Gets the permission required to use the report. The ones without a <see cref="RequiredPermissionAttribute"/> are
+    /// for all signed-in users. A report for everybody should have <c>[RequiredPermission("*")]</c>.
+    /// </summary>
+    private static string GetRequiredPermission(Report report)
+    {
+        return report.Permission ?? SpecialPermissionKeys.LoggedIn;
+    }
+
     /// <inheritdoc/>
     public bool HasAvailableReportsInCategory(string categoryKey)
     {
@@ -122,7 +131,7 @@ public class ReportRegistry(ITypeSource typeSource, IPermissionService permissio
             return false;
 
         foreach (var report in reports)
-            if (!report.Unlisted && (report.Permission == null || permissions.HasPermission(report.Permission)))
+            if (!report.Unlisted && permissions.HasPermission(GetRequiredPermission(report)))
                 return true;
 
         return false;
@@ -141,7 +150,7 @@ public class ReportRegistry(ITypeSource typeSource, IPermissionService permissio
                 (k.Key + "/").StartsWith(categoryKey ?? "", StringComparison.OrdinalIgnoreCase))
             {
                 foreach (var report in k.Value)
-                    if (!report.Unlisted && (report.Permission == null || permissions.HasPermission(report.Permission)))
+                    if (!report.Unlisted && permissions.HasPermission(GetRequiredPermission(report)))
                     {
                         list.Add(report);
                     }
@@ -168,8 +177,8 @@ public class ReportRegistry(ITypeSource typeSource, IPermissionService permissio
 
         if (reportByKey!.TryGetValue(reportKey, out Report? report))
         {
-            if (validatePermission && report.Permission != null)
-                permissions.ValidatePermission(report.Permission, localizer);
+            if (validatePermission)
+                permissions.ValidatePermission(GetRequiredPermission(report), localizer);
 
             return report;
         }
@@ -216,7 +225,8 @@ public class ReportRegistry(ITypeSource typeSource, IPermissionService permissio
         public string Key { get; private set; }
 
         /// <summary>
-        /// Gets the report permission.
+        /// Gets the report permission, from the <see cref="RequiredPermissionAttribute"/> of the report or its base
+        /// class. When it is null, all signed-in users can use the report.
         /// </summary>
         public string? Permission { get; private set; }
 
@@ -296,9 +306,7 @@ public class ReportRegistry(ITypeSource typeSource, IPermissionService permissio
             Unlisted = reportAttr?.Unlisted ?? false;
             SchedulePermission = reportAttr?.SchedulePermission;
 
-            attr = type.GetCustomAttributes(typeof(RequiredPermissionAttribute), false);
-            if (attr.Length > 0)
-                Permission = ((RequiredPermissionAttribute)attr[0]).Permission;
+            Permission = type.GetCustomAttribute<RequiredPermissionAttribute>(inherit: true)?.Permission;
         }
     }
 

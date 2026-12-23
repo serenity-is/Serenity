@@ -179,17 +179,92 @@ public static class SqlSyntax
         if (string.IsNullOrEmpty(s) || s.Length < 3)
             return false;
 
-        if ((s[0] == '[' &&
-             s[^1] == ']') ||
-            (s[0] == '"' &&
-             s[^1] == '"') ||
-            (s[0] == '`' &&
-             s[^1] == '`'))
+        return s[0] switch
         {
-            return true;
+            '[' => IsQuotedWith(s, '[', ']'),
+            '"' => IsQuotedWith(s, '"', '"'),
+            '`' => IsQuotedWith(s, '`', '`'),
+            _ => false
+        };
+    }
+
+    /// <summary>
+    /// Determines whether the string is a name in the specified quotes, or several of them with
+    /// dots between, e.g. <c>[dbo].[Orders]</c>. A closing quote inside a name must be doubled.
+    /// </summary>
+    /// <param name="s">The string.</param>
+    /// <param name="open">The opening quote.</param>
+    /// <param name="close">The closing quote.</param>
+    /// <param name="canEscape">False when there is no way to write a closing quote in a name.</param>
+    internal static bool IsQuotedWith(string s, char open, char close, bool canEscape = true)
+    {
+        if (s.Length < 2 || s[0] != open || s[^1] != close)
+            return false;
+
+        var i = 1;
+        while (i < s.Length)
+        {
+            if (s[i] != close)
+            {
+                i++;
+                continue;
+            }
+
+            if (i == s.Length - 1)
+                return true;
+
+            if (canEscape && s[i + 1] == close)
+                i += 2;
+            else if (i + 2 < s.Length && s[i + 1] == '.' && s[i + 2] == open)
+                i += 3;
+            else
+                return false;
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Determines whether the string only has characters that stay as they are, or become a question mark or
+    /// a similar letter, in a connection whose character set doesn't have them. The others, e.g. typographic
+    /// quotes, should be sent as a parameter, not as a part of the SQL text.
+    /// </summary>
+    /// <param name="s">The string.</param>
+    /// <returns>True if the text only has such characters.</returns>
+    public static bool IsPlainText(string? s)
+    {
+        if (string.IsNullOrEmpty(s) || System.Text.Ascii.IsValid(s))
+            return true;
+
+        for (var i = 0; i < s.Length; i++)
+        {
+            var c = s[i];
+            if (char.IsAscii(c))
+                continue;
+
+            if (char.IsHighSurrogate(c) && i + 1 < s.Length && char.IsLowSurrogate(s[i + 1]))
+            {
+                i++;
+                continue;
+            }
+
+            var isPlain = char.GetUnicodeCategory(c) switch
+            {
+                UnicodeCategory.UppercaseLetter or UnicodeCategory.LowercaseLetter or UnicodeCategory.TitlecaseLetter or
+                    UnicodeCategory.OtherLetter or UnicodeCategory.DecimalDigitNumber or UnicodeCategory.LetterNumber or
+                    UnicodeCategory.OtherNumber or UnicodeCategory.SpaceSeparator or UnicodeCategory.DashPunctuation or
+                    UnicodeCategory.ConnectorPunctuation => c is not ('\u0149' or '\uA78B' or '\uA78C'),
+                UnicodeCategory.MathSymbol => c != '\u2216',
+                UnicodeCategory.CurrencySymbol => c is not ('\u00A5' or '\u20A9' or '\uFFE5' or '\uFFE6'),
+                UnicodeCategory.OtherSymbol => c is < '\u275B' or > '\u2760',
+                _ => c is '\u2026' or '\u2022' or '\u00B7' or '\u00A7' or '\u00B6' or '\u00BF' or '\u00A1'
+            };
+
+            if (!isPlain)
+                return false;
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -219,7 +294,7 @@ public static class SqlSyntax
             !s.Contains(' '))
             return s;
 
-        return '[' + s + ']';
+        return '[' + s.Replace("]", "]]", StringComparison.Ordinal) + ']';
     }
 
     private static bool ShouldAutoQuote(ISqlDialect? dialect)

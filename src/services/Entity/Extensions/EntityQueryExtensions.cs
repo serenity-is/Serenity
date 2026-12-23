@@ -6,6 +6,25 @@ namespace Serenity.Data;
 public static class EntityQueryExtensions
 {
     /// <summary>
+    /// Gets the fields with the alias that the row has in the FROM of the query, e.g. for <c>From(row, "P")</c>.
+    /// </summary>
+    private static RowFieldsBase GetSourceFields(SqlQuery query, IRow row)
+    {
+        var fields = row.Fields;
+        RowFieldsBase? source = null;
+        foreach (var other in ((ISqlQueryExtensible)query).FromSources.OfType<RowFieldsBase>())
+        {
+            if (string.Equals(other.AliasName, fields.AliasName, StringComparison.OrdinalIgnoreCase))
+                return fields;
+
+            if (other.GetType() == fields.GetType())
+                source ??= other;
+        }
+
+        return source ?? fields;
+    }
+
+    /// <summary>
     ///   Adds all field values in a row to the where clause with equality operator and auto named parameters 
     ///   (field name prefixed with '@').
     /// </summary>
@@ -82,15 +101,16 @@ public static class EntityQueryExtensions
             (exclude != null && exclude.Length > 0) ? [.. exclude] : null;
 
         var fields = row.Fields;
+        var source = GetSourceFields(query, row);
 
-        for (int i = 0; i < row.Fields.Count; i++)
+        for (int i = 0; i < fields.Count; i++)
         {
             Field field = fields[i];
             if (EntityFieldExtensions.IsTableField(field))
             {
                 if (excludeFields == null ||
                     !excludeFields.Contains(field))
-                    query.Select(field);
+                    query.Select(source[i]);
             }
         }
 
@@ -119,6 +139,7 @@ public static class EntityQueryExtensions
             (exclude != null && exclude.Length > 0) ? [.. exclude] : null;
 
         var fields = row.Fields;
+        var source = GetSourceFields(query, row);
 
         for (int i = 0; i < fields.Count; i++)
         {
@@ -128,7 +149,7 @@ public static class EntityQueryExtensions
             {
                 if (excludeFields == null ||
                     !excludeFields.Contains(field))
-                    query.Select(field);
+                    query.Select(source[i]);
             }
         }
 
@@ -149,16 +170,7 @@ public static class EntityQueryExtensions
         var row = ext.FirstIntoRow as IRow ?? throw new InvalidOperationException(
             "The query has no INTO row. Use the Into() method to specify a row before selecting its fields.");
 
-        foreach (var field in row.Fields)
-        {
-            if (!EntityFieldExtensions.IsTableField(field) &&
-                (field.Flags & FieldFlags.NotMapped) != FieldFlags.NotMapped)
-            {
-                query.Select(field);
-            }
-        }
-
-        return query;
+        return SelectForeignFields(query, row);
     }
 
     /// <summary>

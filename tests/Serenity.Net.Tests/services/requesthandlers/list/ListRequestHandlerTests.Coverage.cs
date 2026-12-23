@@ -1010,6 +1010,34 @@ public partial class ListRequestHandlerTests
     }
 
     [Fact]
+    public void GetDistinctFields_Ignores_A_Repeated_Field()
+    {
+        using var conn = CovConnection();
+        var handler = new CovListHandler(CovContext());
+        handler.Setup(conn, new ListRequest
+        {
+            DistinctFields = [.. Enumerable.Repeat(new SortBy(CovRow.Fields.NormalF.Name, false), 1000)]
+        });
+        handler.IncludeRowInQuery();
+
+        Assert.Single(handler.CallGetDistinctFields()!);
+        Assert.Single(((ISqlQuery)handler.Query).OrderBy);
+    }
+
+    [Fact]
+    public void ApplySortBy_Checks_The_Field_Of_A_Name_With_Spaces()
+    {
+        using var conn = CovConnection();
+        var handler = new CovListHandler(CovContext());
+        handler.Setup(conn, new ListRequest());
+        var query = new SqlQuery().Dialect(conn.GetDialect()).From(new CovRow()).Select(CovRow.Fields.NormalF);
+
+        handler.CallApplySortBy(query, new SortBy(" " + CovRow.Fields.NeverF.Name + " ", false));
+
+        Assert.DoesNotContain("ORDER BY", query.ToString(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void GetDistinctFields_SkipsOrdering_WhenFieldIsUnsortable()
     {
         using var conn = CovConnection();

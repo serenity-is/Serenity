@@ -46,7 +46,8 @@ public class SqlUpdate : QueryWithParams, ISetFieldByStatement, IFilterableQuery
     /// <returns>The list of WHERE conditions.</returns>
     public IReadOnlyList<string> GetWhereConditions()
     {
-        return whereConditions.Select(RemoveT0Reference).ToArray();
+        var tableReference = T0ReferenceRemover.GetTableReference(tableName, Dialect());
+        return whereConditions.Select(x => RemoveT0Reference(x, tableReference)).ToArray();
     }
 
     string IFilterableQuery.GetWhereClause() => string.Join(SqlKeywords.And, GetWhereConditions());
@@ -219,6 +220,11 @@ public class SqlUpdate : QueryWithParams, ISetFieldByStatement, IFilterableQuery
     /// <returns>The expression with the T0 reference removed.</returns>
     public static string RemoveT0Reference(string expression)
     {
+        return RemoveT0Reference(expression, null);
+    }
+
+    internal static string RemoveT0Reference(string expression, string? tableReference)
+    {
         var index = expression.IndexOf("T0.", StringComparison.OrdinalIgnoreCase);
         if (index == 0)
         {
@@ -228,7 +234,7 @@ public class SqlUpdate : QueryWithParams, ISetFieldByStatement, IFilterableQuery
         }
 
         if (index >= 0 || expression.Contains("[T0].", StringComparison.OrdinalIgnoreCase))
-            return T0ReferenceRemover.RemoveT0Aliases(expression);
+            return T0ReferenceRemover.RemoveT0Aliases(expression, tableReference);
 
         return expression;
     }

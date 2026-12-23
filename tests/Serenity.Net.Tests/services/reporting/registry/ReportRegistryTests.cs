@@ -294,8 +294,48 @@ public class ReportRegistryTests
     [Fact]
     public void HasAvailableReportsInCategory_Returns_True_For_Open_Report()
     {
-        var registry = new ReportRegistry(new MockTypeSource(typeof(ReportOne)), new MockPermissions(_ => false), NullTextLocalizer.Instance);
+        var registry = new ReportRegistry(new MockTypeSource(typeof(ReportOne)), new MockPermissions(x => x == "?"), NullTextLocalizer.Instance);
         Assert.True(registry.HasAvailableReportsInCategory("Cat1"));
+    }
+
+    [Report("Report.Base"), RequiredPermission("Base:Read")]
+    private class BaseReport : IReport
+    {
+        public object? GetData() => null;
+    }
+
+    [Report("Report.Derived")]
+    private class DerivedReport : BaseReport
+    {
+    }
+
+    [Report("Report.Open"), RequiredPermission("*")]
+    private class OpenReport : IReport
+    {
+        public object? GetData() => null;
+    }
+
+    [Fact]
+    public void A_Report_Inherits_The_Permission_Of_Its_Base_Class()
+    {
+        var registry = new ReportRegistry(new MockTypeSource(typeof(DerivedReport)), new MockPermissions(x => x == "?"), NullTextLocalizer.Instance);
+        Assert.Equal("Base:Read", registry.GetReport("Report.Derived", validatePermission: false)?.Permission);
+        Assert.Throws<ValidationError>(() => registry.GetReport("Report.Derived"));
+    }
+
+    [Fact]
+    public void A_Report_Without_A_Permission_Is_For_Signed_In_Users()
+    {
+        var types = new MockTypeSource(typeof(ReportOne), typeof(OpenReport));
+        var key = new ReportRegistry.Report(typeof(ReportOne), NullTextLocalizer.Instance).Key;
+
+        var anonymous = new ReportRegistry(types, new MockPermissions(x => x == "*"), NullTextLocalizer.Instance);
+        Assert.Throws<ValidationError>(() => anonymous.GetReport(key));
+        Assert.NotNull(anonymous.GetReport(key, validatePermission: false));
+        Assert.NotNull(anonymous.GetReport("Report.Open"));
+
+        var signedIn = new ReportRegistry(types, new MockPermissions(x => x == "?"), NullTextLocalizer.Instance);
+        Assert.NotNull(signedIn.GetReport(key));
     }
 
     [Fact]
@@ -369,7 +409,7 @@ public class ReportRegistryTests
     {
         var registry = new ReportRegistry(
             new MockTypeSource(typeof(ReportOne), typeof(ReportTwo)),
-            new MockPermissions(_ => false), NullTextLocalizer.Instance);
+            new MockPermissions(x => x == "?"), NullTextLocalizer.Instance);
 
         var reports = registry.GetAvailableReportsInCategory(null).ToList();
         Assert.Single(reports);

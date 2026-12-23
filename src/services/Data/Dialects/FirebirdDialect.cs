@@ -138,7 +138,7 @@ public class FirebirdDialect : ISqlDialect
         if (string.IsNullOrEmpty(s))
             return s;
 
-        if (s.Length >= 2 && s[0] == '"' && s[^1] == '"')
+        if (SqlSyntax.IsQuotedWith(s, '"', '"'))
             return s;
 
         if (keywords.Contains(s) || unquotedRefused.Contains(s) || !SqlSyntax.IsValidIdentifier(s) || s[0] == '_')
@@ -150,6 +150,10 @@ public class FirebirdDialect : ISqlDialect
     /// <inheritdoc/>
     public virtual string QuoteUnicodeString(string s)
     {
+        // a character that the character set of the connection may not have must not depend on it
+        if (!SqlSyntax.IsPlainText(s))
+            return "_UTF8 X'" + Convert.ToHexString(Encoding.UTF8.GetBytes(s)) + "'";
+
         if (s.IndexOf('\'') >= 0)
             return "'" + s.Replace("'", "''") + "'";
 

@@ -102,6 +102,25 @@ public class JsonTests
         Assert.Equal(42, dto.Value);
     }
 
+    private class PopulateDto
+    {
+        public string? Name { get; set; }
+        public string? Private { get; private set; } = "a";
+        public string? ReadOnly { get; } = "a";
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string? Ignored { get; set; } = "a";
+        [System.Text.Json.Serialization.JsonInclude]
+        public string? Included { get; private set; } = "a";
+    }
+
+    [Fact]
+    public void PopulateObject_Only_Sets_What_The_Serializer_Would()
+    {
+        var dto = new PopulateDto();
+        JSON.PopulateObject(dto, "{\"Name\":\"b\",\"Private\":\"b\",\"ReadOnly\":\"b\",\"Ignored\":\"b\",\"Included\":\"b\"}", JSON.Defaults.Strict);
+        Assert.Equal(("b", "a", "a", "a", "b"), (dto.Name, dto.Private, dto.ReadOnly, dto.Ignored, dto.Included));
+    }
+
     [Fact]
     public void Defaults_Populate_ThrowsArgumentNullException_WhenOptionsIsNull()
     {

@@ -504,10 +504,14 @@ public partial class RowFieldsBase : Collection<Field>, IAlias, IHaveJoins, IHas
                     sortable = property.GetAttribute<SortableAttribute>();
                     filterableAttr = property.GetAttribute<FilterableAttribute>();
                     readPermission = property.GetAttribute<ReadPermissionAttribute>() ?? (PermissionAttributeBase?)fieldsReadPerm;
-                    insertPermission = property.GetAttribute<InsertPermissionAttribute>() ?? fieldsInsertPerm ??
-                        property.GetAttribute<ModifyPermissionAttribute>() ?? fieldsModifyPerm ?? readPermission ?? fieldsReadPerm;
-                    updatePermission = property.GetAttribute<UpdatePermissionAttribute>() ?? fieldsUpdatePerm ??
-                        property.GetAttribute<ModifyPermissionAttribute>() ?? fieldsModifyPerm ?? readPermission ?? fieldsReadPerm;
+                    // what the property has comes before the defaults of the row
+                    var modifyPermission = property.GetAttribute<ModifyPermissionAttribute>();
+                    insertPermission = property.GetAttribute<InsertPermissionAttribute>() ?? modifyPermission ??
+                        fieldsInsertPerm ?? fieldsModifyPerm ?? readPermission;
+                    updatePermission = property.GetAttribute<UpdatePermissionAttribute>() ?? modifyPermission ??
+                        fieldsUpdatePerm ?? fieldsModifyPerm ?? readPermission;
+
+                    var isOriginSensitive = false;
 
                     if (origin != null)
                     {
@@ -526,6 +530,27 @@ public partial class RowFieldsBase : Collection<Field>, IAlias, IHaveJoins, IHas
 
                             scale ??= propertyDictionary.OriginAttribute<ScaleAttribute>(
                                     property.Name, expressionSelector);
+
+                            // a joined field is as protected as its source, unless it has its own attributes
+                            foreach (var originProperty in propertyDictionary.OriginProperties(property.Name, expressionSelector))
+                            {
+                                readPermission ??= originProperty.GetPropertyAttribute<ReadPermissionAttribute>();
+
+                                if (selectLevel is not null || isOriginSensitive)
+                                    continue;
+
+                                if (originProperty.GetPropertyAttribute<MinSelectLevelAttribute>() is { } originLevel)
+                                {
+                                    if (originLevel.Value != SelectLevel.Never)
+                                        break;
+
+                                    selectLevel = originLevel;
+                                    (extraAttrs ??= []).Add(originLevel);
+                                }
+                                else
+                                    isOriginSensitive = IsPotentiallySensitiveField(originProperty.Name,
+                                        originProperty.GetPropertyAttribute<ColumnAttribute>()?.Name);
+                            }
                         }
                         catch (OriginRecursionException)
                         {
@@ -550,7 +575,7 @@ public partial class RowFieldsBase : Collection<Field>, IAlias, IHaveJoins, IHas
                     // We synthesize the equivalent attributes (only when the developer did not
                     // specify one explicitly) and add them to extraAttrs so that they also end up
                     // in the field's CustomAttributes, keeping the field metadata self describing.
-                    var isSensitive = IsPotentiallySensitiveField(property.Name, column?.Name);
+                    var isSensitive = isOriginSensitive || IsPotentiallySensitiveField(property.Name, column?.Name);
                     if (isSensitive)
                     {
                         if (selectLevel == null)
@@ -641,7 +666,7 @@ public partial class RowFieldsBase : Collection<Field>, IAlias, IHaveJoins, IHas
                         column == null ? property.Name : (column.Name.TrimToNull() ?? property.Name),
                         display != null ? new LocalText(display.DisplayName) : null,
                         size != null ? size.Value : 0,
-                        (FieldFlags.Default ^ removeFlags) | addFlags,
+                        (FieldFlags.Default & ~removeFlags) | addFlags,
                         null,
                         null,
                     ];
@@ -678,7 +703,7 @@ public partial class RowFieldsBase : Collection<Field>, IAlias, IHaveJoins, IHas
                         field.Caption = CreateDisplayCaption(display, field.AutoTextKey);
 
                     if (addFlags != 0 || removeFlags != 0)
-                        field.Flags = (field.Flags ^ removeFlags) | addFlags;
+                        field.Flags = (field.Flags & ~removeFlags) | addFlags;
 
                     if (column != null && string.Compare(column.Name, field.Name, StringComparison.OrdinalIgnoreCase) != 0)
                         throw new InvalidProgramException(string.Format(

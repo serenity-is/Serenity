@@ -768,7 +768,8 @@ public abstract class ListRequestHandlerBase<TRow, TListRequest, TListResponse>(
     /// <param name="sortBy">Sort order</param>
     protected virtual void ApplySortBy(SqlQuery query, SortBy sortBy)
     {
-        var field = Row.FindFieldByPublicName(sortBy.Field);
+        // spaces are trimmed below too
+        var field = Row.FindFieldByPublicName(sortBy.Field.TrimToNull());
 
         if (field is not null)
         {
@@ -822,30 +823,34 @@ public abstract class ListRequestHandlerBase<TRow, TListRequest, TListResponse>(
     {
         if (!Request.DistinctFields.IsEmptyOrNull())
         {
-            var result = Request.DistinctFields!.Select(x =>
+            var result = new List<Field>();
+            var sorts = new List<SortBy>();
+            var used = new HashSet<int>();
+            foreach (var x in Request.DistinctFields!)
             {
-                if (x == null || string.IsNullOrEmpty(x.Field))
-                    return null;
+                var field = string.IsNullOrEmpty(x?.Field) ? null : Row.FindFieldByPublicName(x.Field);
 
-                var field = Row.FindFieldByPublicName(x.Field);
+                // if any of fields are invalid, return an empty array to avoid errors
+                if (field is null)
+                    return [];
 
-                if (field is null ||
-                    (field.Flags & FieldFlags.NotMapped) == FieldFlags.NotMapped ||
+                // only the first one of a repeated field
+                if (!used.Add(field.Index))
+                    continue;
+
+                if ((field.Flags & FieldFlags.NotMapped) == FieldFlags.NotMapped ||
                     !AllowSelectField(field))
-                    return null;
+                    return [];
 
-                return field;
-            }).ToArray();
-
-            // if any of fields are invalid, return an empty array to avoid errors
-            if (result.Any(x => x is null))
-                return [];
+                result.Add(field);
+                sorts.Add(x!);
+            }
 
             Query.Distinct(true);
-            for (var i = Request.DistinctFields!.Length - 1; i >= 0; i--)
-                ApplySortBy(Query, Request.DistinctFields[i]);
+            for (var i = sorts.Count - 1; i >= 0; i--)
+                ApplySortBy(Query, sorts[i]);
 
-            return result!;
+            return [.. result];
         }
 
         return null;

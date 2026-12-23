@@ -329,6 +329,8 @@ public class SqlInsert : QueryWithParams, ISetFieldByStatement
                     IF @@ROWCOUNT = 0
                     BEGIN
                        UPDATE {table} SET {nonKeyAssignments} WHERE {keyCondition};
+                       IF @@ROWCOUNT = 0
+                          INSERT INTO {table} ({insertColumns}) VALUES ({insertValues});
                     END
                     """ : "";
                 return $"""
@@ -355,8 +357,14 @@ public class SqlInsert : QueryWithParams, ISetFieldByStatement
 
             case nameof(ServerType.MySql):
             {
-                var updateAssignments = nonKeyFields.Count > 0 ? nonKeyAssignments :
-                    keyBracketed[0] + " = " + keyBracketed[0];
+                // MySQL updates the row that has the same value in any unique index, which can be another row than
+                // the one with the key. There is no way to limit it, so the statement is made to fail for such a row
+                // by a subquery that returns two records.
+                var sameKey = string.Join(" AND ", keyBracketed.Select((f, i) => f + " <=> " + keyValues[i]));
+                string guarded(string value) => $"IF({sameKey}, {value}, (SELECT NULL FROM DUAL WHERE NOT ({sameKey}) UNION ALL SELECT NULL))";
+                var updateAssignments = nonKeyFields.Count > 0 ?
+                    string.Join(", ", nonKeyFields.Select((f, i) => f + " = " + (i == 0 ? guarded(nonKeyValues[i]) : nonKeyValues[i]))) :
+                    keyBracketed[0] + " = " + guarded(keyBracketed[0]);
                 return $"""
                     INSERT INTO {table} ({insertColumns})
                     VALUES ({insertValues})

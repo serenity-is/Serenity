@@ -26,11 +26,13 @@ public class DistinctValuesScript<TRow> : LookupScript
         var row = new TRow();
         var field = GetFieldFrom(row);
 
-        var readPermission = field.GetAttribute<ReadPermissionAttribute>() ??
-            typeof(TRow).GetCustomAttribute<ReadPermissionAttribute>(true);
+        var isProtected = field.MinSelectLevel == SelectLevel.Never ||
+            (EntityFieldExtensions.IsSensitiveFieldBasedOnInterfaces(field, row) &&
+             field.GetAttribute<MinSelectLevelAttribute>() == null);
 
-        if (readPermission != null)
-            Permission = readPermission.Permission;
+        // a permission set for the editor, or by the code that registers the script, is used instead of this
+        Permission = isProtected ? SpecialPermissionKeys.Deny : field.ReadPermission.TrimToNull() ??
+            typeof(TRow).GetCustomAttribute<ReadPermissionAttribute>(true)?.Permission;
 
         GroupKey = row.GetFields().GenerationKey;
 
@@ -99,6 +101,9 @@ public class DistinctValuesScript<TRow> : LookupScript
 
         PrepareQuery(query);
         ApplyOrder(query);
+
+        if (!IncludeDeleted && ServiceQueryHelper.GetNotDeletedCriteria(loader) is { } notDeleted)
+            query.Where(notDeleted);
 
         using (var connection = connections.NewByKey(loader.Fields.ConnectionKey))
         {

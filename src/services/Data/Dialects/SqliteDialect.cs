@@ -93,7 +93,7 @@ public class SqliteDialect : ISqlDialect
         if (string.IsNullOrEmpty(s))
             return s;
 
-        if (s.Length >= 2 && s[0] == '[' && s[^1] == ']')
+        if (SqlSyntax.IsQuotedWith(s, '[', ']', canEscape: false))
             return s;
 
         // SQLite's bracket quoting has no escape for a closing bracket, so

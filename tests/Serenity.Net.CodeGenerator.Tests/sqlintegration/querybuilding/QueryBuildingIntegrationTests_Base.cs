@@ -25,9 +25,19 @@ public abstract class QueryBuildingIntegrationTests_Base
     protected abstract int LongListLength { get; }
 
     /// <summary>
+    /// A column type that keeps at least four digits of a second.
+    /// </summary>
+    protected virtual string DateTimeType => "TIMESTAMP";
+
+    /// <summary>
     /// The column types that are used for booleans in the server.
     /// </summary>
     protected virtual IEnumerable<string> BooleanTypes => ["SMALLINT"];
+
+    /// <summary>
+    /// False if the tables are deleted with the database.
+    /// </summary>
+    protected virtual bool DropsTables => true;
 
     /// <summary>
     /// Creates a connection to the database of the tests.
@@ -78,7 +88,8 @@ public abstract class QueryBuildingIntegrationTests_Base
         }
         finally
         {
-            SqlIntegrationConnections.ExecuteSql(owner, $"DROP TABLE {table}");
+            if (DropsTables)
+                SqlIntegrationConnections.ExecuteSql(owner, $"DROP TABLE {table}");
         }
     }
 
@@ -178,6 +189,48 @@ public abstract class QueryBuildingIntegrationTests_Base
         });
     }
 
+    [Fact]
+    public void Like_With_A_Backslash_When_The_Dialect_Is_Not_Known()
+    {
+        Using((table, connection) =>
+        {
+            // a query without a dialect of its own, as the text of the criteria doesn't know the one of the connection
+            var query = new SqlQuery();
+            var criteria = new BinaryCriteria(new Criteria("NAME"), CriteriaOperator.Like, new ValueCriteria("50\\%"), '\\').ToString(query);
+            Assert.Contains("ESCAPE @p", criteria);
+
+            // the only one with the text
+            var id = SqlHelper.ExecuteScalar(connection, $"SELECT SUM(ID) FROM {table} WHERE {criteria}", query.Params);
+            Assert.Equal(5, Convert.ToInt32(id, CultureInfo.InvariantCulture));
+        });
+    }
+
+    [Fact]
+    public void Literals_With_Other_Characters_Have_The_Same_Value()
+    {
+        Using((table, connection) =>
+        {
+            foreach (var text in new[] { "a\u2019b", "\uff07x\\y", "it's \u201cok\u201d" })
+            {
+                var literal = connection.Dialect.QuoteUnicodeString(text);
+                var from = connection.Dialect.ServerType == nameof(ServerType.Oracle) ? "DUAL" :
+                    connection.Dialect.ServerType == nameof(ServerType.Firebird) ? "RDB$DATABASE" : null;
+                var sql = $"SELECT {literal}" + (from is null ? "" : " FROM " + from);
+                Assert.Equal(text, Convert.ToString(SqlHelper.ExecuteScalar(connection, sql), CultureInfo.InvariantCulture)!.TrimEnd());
+            }
+        });
+    }
+
+    [Fact]
+    public void Long_Lists_With_Other_Characters()
+    {
+        Using((table, connection) =>
+        {
+            var list = Enumerable.Range(0, LongListLength).Select(i => i == 0 ? names[0] : i % 200 == 0 ? "X\u2019" + i : "X" + i).ToArray();
+            Assert.Equal("1", Run(Query(table, connection).Where(new Criteria("NAME").In(list)), connection).Values);
+        });
+    }
+
     private class FlagRow : Row<FlagRow.RowFields>, IIsDeletedRow
     {
         [Column("isdeleted")]
@@ -218,6 +271,131 @@ public abstract class QueryBuildingIntegrationTests_Base
                     SqlIntegrationConnections.ExecuteSql(connection, $"DROP TABLE {flags}");
                 }
             }
+        });
+    }
+
+    private void WithTable(string name, string columns, WrappedConnection connection, Action<string> action)
+    {
+        connection.EnsureOpen();
+        SqlIntegrationConnections.ExecuteSql(connection, $"CREATE TABLE {name} ({columns})");
+        try
+        {
+            action(name);
+        }
+        finally
+        {
+            if (DropsTables)
+                SqlIntegrationConnections.ExecuteSql(connection, $"DROP TABLE {name}");
+        }
+    }
+
+    [Fact]
+    public void Updates_And_Deletes_With_A_Subquery_Of_The_Record()
+    {
+        Using((table, connection) => WithTable(table + "2", "id INTEGER NOT NULL, title VARCHAR(10)", connection, parent =>
+            WithTable(table + "3", "id INTEGER NOT NULL, parentid INTEGER NOT NULL", connection, child =>
+            {
+                for (var i = 1; i <= 3; i++)
+                    SqlHelper.ExecuteNonQuery(connection, $"INSERT INTO {parent} (id, title) VALUES ({i}, 'a')");
+                SqlHelper.ExecuteNonQuery(connection, $"INSERT INTO {child} (id, parentid) VALUES (2, 2)");
+
+                T addWhere<T>(T query) where T : QueryWithParams, IFilterableQuery
+                {
+                    query.Where(Criteria.Exists(query.CreateSubQuery<SqlQuery>().From(child, Alias.T1).Select("1")
+                        .Where(new Criteria("T1.parentid") == new Criteria("T0.id"))));
+                    return query;
+                }
+
+                Assert.Equal(1, addWhere(new SqlUpdate(parent).Dialect(connection.Dialect).Set("title", "b"))
+                    .Execute(connection, ExpectedRows.Ignore));
+                Assert.Equal("2", Run(Query(parent, connection, "id").Where(new Criteria("title") == "b"), connection).Values);
+
+                Assert.Equal(1, addWhere(new SqlDelete(parent)).Execute(connection, ExpectedRows.Ignore));
+                Assert.Equal("1,3", Run(Query(parent, connection, "id"), connection).Values);
+            })));
+    }
+
+    [Fact]
+    public void Insert_Or_Update()
+    {
+        Using((table, connection) => WithTable(table + "2",
+            "id INTEGER NOT NULL PRIMARY KEY, code VARCHAR(10) UNIQUE, title VARCHAR(10)", connection, name =>
+            {
+                void upsert(int id, string? code, string title, string key = "id") =>
+                    new SqlInsert(name).Set("id", id).Set("code", code).Set("title", title).ExecuteUpsert(connection, [key]);
+
+                string titles() => Run(new SqlQuery().Dialect(connection.Dialect).From(name).Select("title").OrderBy("id"), connection).Values;
+
+                upsert(1, "A", "a");
+                upsert(2, "B", "b");
+                upsert(1, "A", "c");
+                Assert.Equal("c,b", titles());
+
+                // another record has the code
+                Assert.ThrowsAny<DbException>(() => upsert(3, "A", "d"));
+                Assert.Equal("c,b", titles());
+
+                upsert(4, null, "e", key: "code");
+                upsert(4, null, "f", key: "code");
+                Assert.Equal("c,b,f", titles());
+            }));
+    }
+
+    [Fact]
+    public void Unions_With_Limited_Parts()
+    {
+        Using((table, connection) =>
+        {
+            string run(SqlQuery query) => string.Join(",", Run(query, connection).Values.Split(',').Select(int.Parse).Order());
+
+            Assert.Equal("1,29,30", run(Query(table, connection).Where(new Criteria("ID") == 1)
+                .Union(SqlUnionType.UnionAll).From(table).Select("ID").Where(new Criteria("ID") > 28)));
+
+            Assert.Equal("1,2,30", run(Query(table, connection).Take(2)
+                .Union(SqlUnionType.UnionAll).From(table).Select("ID").Where(new Criteria("ID") == 30)));
+
+            Assert.Equal("4,5,29,30", run(Query(table, connection).Skip(3).Take(2)
+                .Union(SqlUnionType.UnionAll).From(table).Select("ID").OrderBy("ID", desc: true).Take(1)
+                .Union(SqlUnionType.UnionAll).From(table).Select("ID").Where(new Criteria("ID") == 29)));
+        });
+    }
+
+    [Fact]
+    public void Paged_Subqueries()
+    {
+        Using((table, connection) =>
+        {
+            Assert.Equal("3,4,5", Run(new SqlQuery().Dialect(connection.Dialect)
+                .From(new SqlQuery().Dialect(connection.Dialect).From(table).Select("ID").OrderBy("ID").Skip(2).Take(3), new Alias("p"))
+                .Select("p.ID").OrderBy("p.ID"), connection).Values);
+
+            // MySQL doesn't have it
+            if (Provider == "MySql")
+                return;
+
+            var query = Query(table, connection);
+            query.Where(new Criteria("ID").In(query.SubQuery().From(table).Select("ID").OrderBy("ID").Skip(2).Take(3)));
+            Assert.Equal("3,4,5", Run(query, connection).Values);
+        });
+    }
+
+    [Fact]
+    public void Dates_With_Fractions_Of_A_Millisecond()
+    {
+        Using((table, connection) =>
+        {
+            // these only write milliseconds
+            if (Provider == "Oracle" || connection.Dialect.GetType() == typeof(SqlServer2005Dialect))
+                return;
+
+            WithTable(table + "2", $"d {DateTimeType}", connection, name =>
+            {
+                var date = new DateTime(2025, 1, 2, 3, 4, 5).AddTicks(1234000);
+                SqlHelper.ExecuteNonQuery(connection, $"INSERT INTO {name} (d) VALUES ({date.ToSql(connection.Dialect)})");
+                Assert.Equal(date, Convert.ToDateTime(SqlHelper.ExecuteScalar(connection, $"SELECT d FROM {name}"), CultureInfo.InvariantCulture));
+                Assert.Equal(1, Convert.ToInt32(SqlHelper.ExecuteScalar(connection,
+                    $"SELECT COUNT(*) FROM {name} WHERE d = {date.ToSql(connection.Dialect)}"), CultureInfo.InvariantCulture));
+            });
         });
     }
 }

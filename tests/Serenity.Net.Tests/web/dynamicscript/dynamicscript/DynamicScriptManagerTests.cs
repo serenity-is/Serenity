@@ -49,6 +49,23 @@ public class DynamicScriptManagerTests
     }
 
     [Fact]
+    public void All_Spellings_Of_A_Name_Have_The_Same_Content()
+    {
+        var manager = Create();
+        var script = new TestScript { Permission = "*" };
+        manager.Register("Test.Script", script);
+
+        Assert.Equal("TEST", manager.GetScriptText("Test.Script", json: false));
+        Assert.Equal("TEST", manager.GetScriptText("test.script", json: false));
+        Assert.Equal("TEST", manager.GetScriptText("TEST.SCRIPT", json: false));
+        Assert.Equal(1, script.GetScriptCalls);
+
+        manager.Changed("test.SCRIPT");
+        manager.GetScriptText("Test.Script", json: false);
+        Assert.Equal(2, script.GetScriptCalls);
+    }
+
+    [Fact]
     public void RegisteredScripts_Is_Registered_By_Default()
     {
         var manager = Create();

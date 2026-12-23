@@ -41,7 +41,7 @@ public class SqlQuery_Union_Tests
 
         Assert.Equal(
             Normalize.Sql(
-                "SELECT A, B FROM [T] ORDER BY C OFFSET 4 ROWS FETCH NEXT 3 ROWS ONLY UNION SELECT U AS [A], W AS [B] FROM [X] ORDER BY A"),
+                "SELECT * FROM (SELECT A, B FROM [T] ORDER BY C OFFSET 4 ROWS FETCH NEXT 3 ROWS ONLY) x__part__ UNION SELECT U AS [A], W AS [B] FROM [X] ORDER BY A"),
             Normalize.Sql(query.ToString()));
     }
 
@@ -116,7 +116,7 @@ public class SqlQuery_Union_Tests
 
         var sql = Normalize.Sql(query.ToString());
         Assert.Equal(Normalize.Sql(
-            "SELECT TOP 3 A FROM [T] ORDER BY A UNION SELECT TOP 5 A FROM [X] ORDER BY A"), sql);
+            "SELECT * FROM (SELECT TOP 3 A FROM [T] ORDER BY A) x__part__ UNION SELECT TOP 5 A FROM [X] ORDER BY A"), sql);
     }
 
     [Fact]
@@ -141,4 +141,17 @@ public class SqlQuery_Union_Tests
             Normalize.Sql(mainQuery.ToString()));
     }
 
+    [Fact]
+    public void An_Order_Without_A_Limit_Is_Only_Written_After_The_Last_Select()
+    {
+        var query = new SqlQuery().Dialect(PostgresDialect.Instance)
+            .Select("A").From("T").OrderBy("A")
+            .Union()
+            .Select("A").From("X").Take(2)
+            .Union()
+            .Select("A").From("Y").OrderBy("A").Take(5);
+
+        Assert.Equal(Normalize.Sql("SELECT A FROM [T] UNION SELECT * FROM (SELECT A FROM [X] LIMIT 2) x__part__ " +
+            "UNION SELECT A FROM [Y] ORDER BY A LIMIT 5"), Normalize.Sql(query.ToString()));
+    }
 }

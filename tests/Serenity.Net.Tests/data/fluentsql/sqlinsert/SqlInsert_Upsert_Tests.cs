@@ -20,6 +20,8 @@ public class SqlInsert_Upsert_Tests
                 IF @@ROWCOUNT = 0
                 BEGIN
                    UPDATE [TestTable] SET [DataField] = @p2 WHERE ([KeyField] = @p1 OR ([KeyField] IS NULL AND @p1 IS NULL));
+                   IF @@ROWCOUNT = 0
+                      INSERT INTO [TestTable] ([KeyField], [DataField]) VALUES (@p1, @p2);
                 END
                 """),
             Normalize.Sql(query.ToUpsertString(["KeyField"])));
@@ -76,7 +78,7 @@ public class SqlInsert_Upsert_Tests
                 """
                 INSERT INTO [TestTable] ([KeyField], [DataField])
                 VALUES (@p1, @p2)
-                ON DUPLICATE KEY UPDATE [DataField] = @p2
+                ON DUPLICATE KEY UPDATE [DataField] = IF([KeyField] <=> @p1, @p2, (SELECT NULL FROM DUAL WHERE NOT ([KeyField] <=> @p1) UNION ALL SELECT NULL))
                 """),
             Normalize.Sql(query.ToUpsertString(["KeyField"])));
     }

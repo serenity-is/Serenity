@@ -91,7 +91,7 @@ public class PostgresDialect : ISqlDialect
         if (string.IsNullOrEmpty(s))
             return s;
 
-        if (s.Length >= 2 && s[0] == '"' && s[^1] == '"')
+        if (SqlSyntax.IsQuotedWith(s, '"', '"'))
             return s;
 
         return '"' + s.Replace("\"", "\"\"", StringComparison.Ordinal) + '"';

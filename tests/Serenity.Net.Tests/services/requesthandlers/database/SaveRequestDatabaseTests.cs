@@ -75,7 +75,7 @@ public class SaveRequestDatabaseTests
     {
         public bool ActivateFor(IRow row) => row is EmployeeRow;
 
-        public void OnException(ISaveRequestHandler handler, Exception exception)
+        public override void OnException(ISaveRequestHandler handler, Exception exception)
         {
             if (handler.IsCreate)
                 throw new ValidationError("Own", "Own error");

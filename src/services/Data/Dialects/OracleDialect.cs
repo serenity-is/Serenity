@@ -99,7 +99,7 @@ public class OracleDialect : ISqlDialect
         if (string.IsNullOrEmpty(s))
             return s;
 
-        if (s.Length >= 2 && s[0] == '"' && s[^1] == '"')
+        if (SqlSyntax.IsQuotedWith(s, '"', '"'))
             return s;
 
         // Note: identifiers are intentionally upper-cased when quoted. Oracle folds
@@ -117,7 +117,7 @@ public class OracleDialect : ISqlDialect
         if (string.IsNullOrEmpty(s))
             return s;
 
-        if (s.Length >= 2 && s[0] == '"' && s[^1] == '"')
+        if (SqlSyntax.IsQuotedWith(s, '"', '"'))
             return s;
 
         // Note: see QuoteColumnAlias. Quoted identifiers are upper-cased to stay
@@ -131,6 +131,22 @@ public class OracleDialect : ISqlDialect
     /// <inheritdoc/>
     public virtual string QuoteUnicodeString(string s)
     {
+        // a character that the character set of the connection may not have must not depend on it
+        if (!SqlSyntax.IsPlainText(s))
+        {
+            var sb = new StringBuilder("UNISTR('", s.Length + 32);
+            foreach (var c in s)
+            {
+                if (c is '\'' or '\\')
+                    sb.Append(c).Append(c);
+                else if (char.IsAscii(c))
+                    sb.Append(c);
+                else
+                    sb.Append('\\').Append(((int)c).ToString("X4", CultureInfo.InvariantCulture));
+            }
+            return sb.Append("')").ToString();
+        }
+
         if (s.IndexOf('\'') >= 0)
             return "'" + s.Replace("'", "''") + "'";
 

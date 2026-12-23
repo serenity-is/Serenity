@@ -374,4 +374,39 @@ public class SqlUpdateTests
 
         Assert.Throws<InvalidOperationException>(() => update.SetTo("B", "2"));
     }
+
+    [Theory]
+    [InlineData("Parent", "[Parent].[Id]")]
+    [InlineData("dbo.Parent", "dbo.Parent.[Id]")]
+    [InlineData("[My Parent]", "[My Parent].[Id]")]
+    [InlineData("Parent WITH (ROWLOCK)", "[Id]")]
+    public void A_Subquery_Refers_To_The_Outer_Table_By_Its_Name(string table, string reference)
+    {
+        static T addWhere<T>(T query) where T : QueryWithParams, IFilterableQuery
+        {
+            query.Where(new Criteria("T0.[Id]") > 0);
+            query.Where(Criteria.Exists(query.CreateSubQuery<SqlQuery>().From("Child", Alias.T1).Select("1")
+                .Where(new Criteria("T1.[ParentId]") == new Criteria("T0.[Id]"))));
+            return query;
+        }
+
+        var where = $"WHERE ([Id] > @p1) AND EXISTS (SELECT 1 FROM [Child] T1 WHERE (T1.[ParentId] = {reference}))";
+        Assert.EndsWith(Normalize.Sql(where), Normalize.Sql(addWhere(new SqlUpdate(table).SetTo("A", "1")).ToString()));
+        Assert.EndsWith(Normalize.Sql(where), Normalize.Sql(addWhere(new SqlDelete(table)).ToString()));
+    }
+
+    [Theory]
+    [InlineData("Id IN (SELECT T0.Id FROM Child T0 WHERE T0.X = 1)", "Id IN (SELECT T0.Id FROM Child T0 WHERE T0.X = 1)")]
+    [InlineData("T0.Id IN (SELECT [T0].Id FROM Child [T0])", "Id IN (SELECT [T0].Id FROM Child [T0])")]
+    [InlineData("(T0.A = 1 AND ISNULL(T0.B, 2) = 'T0.C')", "(A = 1 AND ISNULL(B, 2) = 'T0.C')")]
+    [InlineData("EXISTS (SELECT 1 FROM C WHERE (X = [T0].Y AND F(t0.Z) = 1)) AND T0.Q = 1",
+        "EXISTS (SELECT 1 FROM C WHERE (X = [P].Y AND F([P].Z) = 1)) AND Q = 1")]
+    [InlineData("EXISTS (SELECT 1 FROM C WHERE X IN (SELECT T0.X FROM D T0) AND Y = T0.Y)",
+        "EXISTS (SELECT 1 FROM C WHERE X IN (SELECT T0.X FROM D T0) AND Y = [P].Y)")]
+    [InlineData("EXISTS (SELECT 1 FROM (SELECT A FROM B) T0 WHERE T0.A = 1 AND EXISTS (SELECT T0.A FROM C))",
+        "EXISTS (SELECT 1 FROM (SELECT A FROM B) T0 WHERE T0.A = 1 AND EXISTS (SELECT T0.A FROM C))")]
+    public void The_Alias_Of_A_Subquery_Is_Not_Changed(string where, string expected)
+    {
+        Assert.Equal("DELETE FROM [P] WHERE " + expected, new SqlDelete("P").Where(new Criteria(where)).ToString());
+    }
 }

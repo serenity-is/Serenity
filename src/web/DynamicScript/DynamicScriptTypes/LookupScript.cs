@@ -66,6 +66,12 @@ public abstract class LookupScript : DynamicScript, INamedDynamicScript, IGetScr
     public Dictionary<string, object?> LookupParams => lookupParams;
 
     /// <summary>
+    /// Gets or sets whether the lookup of a row that supports soft delete has the deleted records too, e.g. to show the
+    /// names of the ones that older records refer to. False by default.
+    /// </summary>
+    public bool IncludeDeleted { get; set; }
+
+    /// <summary>
     /// Gets or sets the lookup ID field.
     /// </summary>
     public string? IdField

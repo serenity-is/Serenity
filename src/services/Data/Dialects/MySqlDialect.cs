@@ -90,7 +90,7 @@ public class MySqlDialect : ISqlDialect
         if (string.IsNullOrEmpty(s))
             return s;
 
-        if (s.Length >= 2 && s[0] == '`' && s[^1] == '`')
+        if (SqlSyntax.IsQuotedWith(s, '`', '`'))
             return s;
 
         return '`' + s.Replace("`", "``", StringComparison.Ordinal) + '`';
@@ -99,6 +99,10 @@ public class MySqlDialect : ISqlDialect
     /// <inheritdoc/>
     public virtual string QuoteUnicodeString(string s)
     {
+        // a character that the character set of the connection may not have must not depend on it
+        if (!SqlSyntax.IsPlainText(s))
+            return "_utf8mb4 X'" + Convert.ToHexString(Encoding.UTF8.GetBytes(s)) + "'";
+
         // a backslash is an escape character in the strings of MySQL, so e.g. \' would not end the escaping of the quote
         return "'" + s.Replace("\\", "\\\\", StringComparison.Ordinal)
             .Replace("'", "''", StringComparison.Ordinal) + "'";

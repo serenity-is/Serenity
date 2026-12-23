@@ -232,7 +232,7 @@ public class SqlQuery_SkipTake_Tests
     [Fact]
     public void Distinct_Rows_Are_Numbered_Outside_For_SqlServer2005()
     {
-        Assert.Equal(Normalize.Sql("SELECT * FROM ( SELECT x__distinct__.*, ROW_NUMBER() OVER (ORDER BY (SELECT 0)) AS x__num__ " +
+        Assert.Equal(Normalize.Sql("SELECT * FROM ( SELECT x__distinct__.*, ROW_NUMBER() OVER (ORDER BY x__distinct__.c) AS x__num__ " +
                 "FROM ( SELECT DISTINCT TOP 30 c FROM [t] ORDER BY c) x__distinct__) x__results__ WHERE x__num__ > 10 ORDER BY x__num__"),
             Normalize.Sql(DistinctQuery(SqlServer2005Dialect.Instance).Skip(10).Take(20).ToString()));
     }
@@ -269,5 +269,43 @@ public class SqlQuery_SkipTake_Tests
 
         Assert.Equal(Normalize.Sql("SELECT * FROM ( SELECT c, ROW_NUMBER() OVER (ORDER BY x) AS x__num__ FROM [t]) " +
             "x__results__ WHERE x__num__ > 10 ORDER BY x__num__"), Normalize.Sql(query.ToString()));
+    }
+
+    [Theory]
+    [InlineData("T0.[Code]", null, "T0.[Code] DESC", "x__distinct__.[Code] DESC")]
+    [InlineData("T0.Code", "Alias", "alias", "x__distinct__.[Alias]")]
+    [InlineData("T0.Code + 1", null, "T0.Code + 1", "x__distinct__.x__c0__")]
+    [InlineData("T0.Code", null, "T0.Other", "(SELECT 0)")]
+    public void Distinct_Rows_Are_Numbered_By_The_Order_Of_The_Query(string column, string? name, string orderBy, string expected)
+    {
+        var query = new SqlQuery().Dialect(SqlServer2008Dialect.Instance).From("t", Alias.T0).Distinct(true).OrderBy(orderBy).Skip(10);
+        query = name is null ? query.Select(column) : query.Select(column, name);
+
+        Assert.Contains($"ROW_NUMBER() OVER (ORDER BY {expected}) AS x__num__", query.ToString());
+    }
+
+    [Theory]
+    [InlineData("T0.[Id]", null, "SELECT [Id] FROM", "T0.[Id],")]
+    [InlineData("Id", "Key", "SELECT [Key] FROM", "Id AS [Key],")]
+    [InlineData("Id * 2", null, "SELECT x__c0__ FROM", "Id * 2 AS x__c0__,")]
+    [InlineData("T0.*", null, "SELECT * FROM", "T0.*,")]
+    public void A_Paged_Subquery_Does_Not_Return_The_Row_Number(string column, string? name, string outer, string inner)
+    {
+        foreach (var dialect in new ISqlDialect[] { SqlServer2008Dialect.Instance, OracleDialect.Instance })
+        {
+            var query = new SqlQuery().Dialect(dialect);
+            var sub = query.SubQuery().From("t", Alias.T0).OrderBy("Id").Skip(2).Take(5);
+            sub = name is null ? sub.Select(column) : sub.Select(column, name);
+            var sql = Normalize.Sql(sub.ToString());
+
+            if (dialect is OracleDialect)
+            {
+                outer = outer.Replace("[Key]", "\"KEY\"");
+                inner = inner.Replace("[Key]", "\"KEY\"");
+            }
+
+            Assert.StartsWith(Normalize.Sql("(" + outer), sql);
+            Assert.Contains(inner, sql);
+        }
     }
 }

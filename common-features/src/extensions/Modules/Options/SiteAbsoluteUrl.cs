@@ -1,5 +1,7 @@
 
 using Microsoft.AspNetCore.HostFiltering;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 
@@ -12,11 +14,13 @@ namespace Serenity.Extensions;
 /// <param name="httpContextAccessor">The HTTP context accessor, for the URL of the current request</param>
 /// <param name="hostFilteringOptions">The host filtering options, to know whether the host of a request can be trusted</param>
 /// <param name="logger">The logger, which gets a warning when the host of a request that can't be trusted is used</param>
+/// <param name="server">The server, for the internal URL when the host of a request can't be trusted</param>
 public class SiteAbsoluteUrl(
     IOptionsMonitor<EnvironmentSettings> environmentSettings,
     IHttpContextAccessor? httpContextAccessor = null,
     IOptionsMonitor<HostFilteringOptions>? hostFilteringOptions = null,
-    ILogger<SiteAbsoluteUrl>? logger = null) : ISiteAbsoluteUrl
+    ILogger<SiteAbsoluteUrl>? logger = null,
+    IServer? server = null) : ISiteAbsoluteUrl
 {
     private int warned;
 
@@ -34,13 +38,40 @@ public class SiteAbsoluteUrl(
     /// <summary>
     /// Tries to get the internal URL, falling back to the external URL when no internal URL is configured.
     /// </summary>
+    /// <remarks>
+    /// When neither is set, the host of the current request is only used if the application allows only some hosts, or it is
+    /// one of the server itself, as the server opens this URL, with the cookies of the user, e.g. for a PDF. Otherwise it is
+    /// the address the server listens on.
+    /// </remarks>
     protected virtual string? TryGetInternalUrl()
     {
         var url = environmentSettings.CurrentValue?.SiteInternalUrl;
-        if (string.IsNullOrEmpty(url))
+        if (!string.IsNullOrEmpty(url))
+            return url;
+
+        if (!string.IsNullOrWhiteSpace(environmentSettings.CurrentValue?.SiteExternalUrl) ||
+            !AllowsAnyHost() ||
+            httpContextAccessor?.HttpContext?.Request is not { } request ||
+            request.GetBaseUri() is not { IsLoopback: false } baseUri)
             return TryGetExternalUrl();
 
-        return url;
+        return TryGetServerUrl(baseUri, request.PathBase) ?? TryGetExternalUrl();
+    }
+
+    private string? TryGetServerUrl(Uri baseUri, PathString pathBase)
+    {
+        var addresses = server?.Features.Get<IServerAddressesFeature>()?.Addresses.Select(BindingAddress.Parse)
+            .Where(x => !x.IsUnixPipe && !x.IsNamedPipe && x.Port > 0).ToList();
+        if (addresses is null || addresses.Count == 0)
+            return null;
+
+        // e.g. a host name in the bindings of the site in IIS
+        if (addresses.Any(x => string.Equals(x.Host, baseUri.Host, StringComparison.OrdinalIgnoreCase)))
+            return baseUri.AbsoluteUri;
+
+        var address = addresses.FirstOrDefault(x => x.Scheme == Uri.UriSchemeHttp) ?? addresses[0];
+        var host = address.Host is "*" or "+" or "0.0.0.0" or "[::]" ? "localhost" : address.Host;
+        return new UriBuilder(address.Scheme, host, address.Port, pathBase.Add("/").ToUriComponent()).Uri.AbsoluteUri;
     }
 
     /// <summary>

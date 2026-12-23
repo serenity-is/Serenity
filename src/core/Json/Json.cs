@@ -56,7 +56,9 @@ public static class JSON
     }
 
     /// <summary>
-    /// Tries to populate an existing object similar to JsonConvert's PopulateObject
+    /// Tries to populate an existing object similar to JsonConvert's PopulateObject. The properties
+    /// with a <see cref="JsonIgnoreAttribute"/> and the ones without a public setter are ignored, unless they
+    /// have a <see cref="JsonIncludeAttribute"/>.
     /// </summary>
     /// <typeparam name="T">Type of the object</typeparam>
     /// <param name="target">Target object</param>
@@ -77,13 +79,26 @@ public static class JSON
 
         var propertyInfo = target.GetType().GetProperty(updatedProperty.Name);
 
-        if (propertyInfo == null)
+        if (propertyInfo == null || !CanPopulate(propertyInfo))
             return;
 
         var propertyType = propertyInfo.PropertyType;
         var parsedValue = updatedProperty.Value.Deserialize(propertyType, options);
 
         propertyInfo.SetValue(target, parsedValue);
+    }
+
+    private static bool CanPopulate(PropertyInfo property)
+    {
+        if (property.SetMethod is null || property.GetIndexParameters().Length > 0)
+            return false;
+
+        var ignore = property.GetCustomAttribute<JsonIgnoreAttribute>();
+        if (ignore is not null && ignore.Condition is not (JsonIgnoreCondition.Never or
+            JsonIgnoreCondition.WhenWritingDefault or JsonIgnoreCondition.WhenWritingNull))
+            return false;
+
+        return property.SetMethod.IsPublic || property.GetCustomAttribute<JsonIncludeAttribute>() is not null;
     }
 
     /// <summary>

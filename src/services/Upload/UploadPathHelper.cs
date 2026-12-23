@@ -89,14 +89,43 @@ public static class UploadPathHelper
 
     /// <summary>
     /// Checks file name security, e.g. it is a relative file (not rooted) that
-    /// does not contain ".." etc.
+    /// does not contain ".." etc., and that no part of it ends with a dot or space,
+    /// as Windows ignores them, so the same file would have more than one name.
     /// </summary>
     /// <param name="path">The file path to check.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="path"/> is not a secure relative file.</exception>
     public static void CheckFileNameSecurity(string path)
     {
-        if (!PathHelper.IsSecureRelativeFile(path))
+        if (!PathHelper.IsSecureRelativeFile(path) || !HasCanonicalSegments(path))
             throw new ArgumentOutOfRangeException(nameof(path));
+    }
+
+    /// <summary>
+    /// Returns false if the path has an empty part, or one that ends with a dot or space.
+    /// </summary>
+    internal static bool HasCanonicalSegments(string path)
+    {
+        foreach (var range in path.AsSpan().SplitAny('/', '\\'))
+        {
+            var segment = path.AsSpan(range);
+            if (segment.IsEmpty || segment[^1] is '.' or ' ')
+                return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Returns true if the name has the form of the short names that Windows gives to
+    /// files with a longer name, e.g. <c>REPORT~1.PDF</c>.
+    /// </summary>
+    internal static bool LooksLikeShortName(ReadOnlySpan<char> name)
+    {
+        var dot = name.LastIndexOf('.');
+        var baseName = dot < 0 ? name : name[..dot];
+        var tilde = baseName.LastIndexOf('~');
+        return tilde > 0 && baseName.Length <= 8 && (dot < 0 || name.Length - dot <= 4) &&
+            tilde < baseName.Length - 1 && !baseName[(tilde + 1)..].ContainsAnyExceptInRange('0', '9');
     }
 
     /// <summary>

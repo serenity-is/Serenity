@@ -72,6 +72,37 @@ public class EsBuildDownloaderTests
     }
 
     [Fact]
+    public async Task DownloadAsync_Refuses_A_Package_That_Is_Not_The_Expected_One()
+    {
+        var targetDirectory = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+            "esbuildtest-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var gzippedTar = CreateGzippedTar("package/esbuild.exe", "BINARY");
+            var downloader = new EsBuildDownloader(new FakePlatformInfo(), CreateHttpClient(gzippedTar));
+
+            await Assert.ThrowsAsync<System.IO.InvalidDataException>(() => downloader.DownloadAsync(targetDirectory, null));
+
+            Assert.Empty(System.IO.Directory.GetFiles(targetDirectory, "*", System.IO.SearchOption.AllDirectories));
+        }
+        finally
+        {
+            if (System.IO.Directory.Exists(targetDirectory))
+                System.IO.Directory.Delete(targetDirectory, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("win32-x64")]
+    [InlineData("linux-x64")]
+    [InlineData("linux-arm64")]
+    [InlineData("darwin-arm64")]
+    public void The_Hashes_Of_The_Known_Packages_Are_Sha512(string platform)
+    {
+        Assert.Equal(64, Convert.FromBase64String(EsBuildDownloader.KnownHashes[platform]).Length);
+    }
+
+    [Fact]
     public async Task DownloadAsync_Returns_Existing_File()
     {
         var targetDirectory = System.IO.Path.Combine(System.IO.Path.GetTempPath(),

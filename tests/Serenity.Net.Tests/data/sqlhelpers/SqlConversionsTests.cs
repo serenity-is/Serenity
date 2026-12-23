@@ -268,4 +268,18 @@ public class SqlConversionsTests
         Assert.Throws<ArgumentNullException>(() =>
             SqlConversions.Translate((IQueryWithParams)null, new MockDbConnection()));
     }
+
+    [Fact]
+    public void ToSql_Writes_More_Digits_Than_Milliseconds_When_The_Date_Has_Them()
+    {
+        var value = new DateTime(2023, 5, 1, 12, 30, 45).AddTicks(1234567);
+
+        Assert.Equal("CAST('2023-05-01T12:30:45.1234567' AS DATETIME2)", value.ToSql(SqlServer2012Dialect.Instance));
+        Assert.Equal("'2023-05-01T12:30:45.123'", value.ToSql(SqlServer2005Dialect.Instance));
+        Assert.Equal("'2023-05-01T12:30:45.123456'", ((DateTime?)value).ToSql(PostgresDialect.Instance));
+        Assert.Equal("'2023-05-01 12:30:45.123456'", value.ToSql(MySqlDialect.Instance));
+        Assert.Equal("'2023-05-01 12:30:45.1234'", value.ToSql(FirebirdDialect.Instance));
+        Assert.Equal("'2023-05-01T12:30:45.1234567'", value.ToSql(SqliteDialect.Instance));
+        Assert.Equal("'2023-05-01T12:30:45.123'", value.AddTicks(-4567).ToSql(SqlServer2012Dialect.Instance));
+    }
 }

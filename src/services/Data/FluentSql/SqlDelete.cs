@@ -37,7 +37,8 @@ public class SqlDelete(string tableName) : QueryWithParams, IFilterableQuery
     /// </summary>
     IReadOnlyList<ICriteria> IFilterableQuery.GetWhereCriteria() => whereCriteria.AsReadOnly();
 
-    string IFilterableQuery.GetWhereClause() => SqlUpdate.RemoveT0Reference(whereClause.ToString());
+    string IFilterableQuery.GetWhereClause() => SqlUpdate.RemoveT0Reference(whereClause.ToString(),
+        T0ReferenceRemover.GetTableReference(_tableName, Dialect()));
 
     void IFilterableQuery.Where(ICriteria? criteria) => Where(criteria);
 

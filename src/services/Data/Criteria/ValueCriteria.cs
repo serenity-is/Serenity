@@ -146,15 +146,26 @@ public class ValueCriteria(object? value) : BaseCriteria
     /// literal, so it is only safe when the dialect was chosen for the query, as the default one may
     /// not be the one of the connection. Older code of an application may split the text of a query with
     /// a count query for a database without multiple result sets, so line breaks are not a part of it.
+    /// Characters that the character set of a connection may not have are only written for the servers
+    /// whose connections are always Unicode.
     /// </summary>
     private static bool CanInlineString(IQueryWithParams query, string value)
     {
+        return CanBeLiteral(query, value) &&
+            (query.Dialect.MultipleResultsets || value.AsSpan().IndexOfAny('\r', '\n') < 0);
+    }
+
+    internal static bool CanBeLiteral(IQueryWithParams query, string value)
+    {
+        var isDialectKnown = query is QueryWithParams { IsDialectOverridden: true };
         if (value.Contains('\\') &&
             query.Dialect.ServerType != nameof(ServerType.MySql) &&
-            query is not QueryWithParams { IsDialectOverridden: true })
+            !isDialectKnown)
             return false;
 
-        return query.Dialect.MultipleResultsets || value.AsSpan().IndexOfAny('\r', '\n') < 0;
+        return (isDialectKnown && query.Dialect.ServerType is nameof(ServerType.SqlServer) or
+            nameof(ServerType.Postgres) or nameof(ServerType.Sqlite)) ||
+            SqlSyntax.IsPlainText(value);
     }
 
     private static bool IsIntegerType(object? k)
@@ -201,7 +212,7 @@ public class ValueCriteria(object? value) : BaseCriteria
         return currentParameterCount + (long)listCount > inlineAtCount;
     }
 
-    private static Parameter AddParam(IQueryWithParams query, object? value)
+    internal static Parameter AddParam(IQueryWithParams query, object? value)
     {
         var param = query.AutoParam();
         query.AddParam(param.Name, value);

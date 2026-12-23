@@ -141,7 +141,7 @@ public class SqlQuery_Oracle12cDialect_Tests
             .Select("W")
             .OrderBy("AliasA");
 
-        var a = Normalize.Sql(@"SELECT A AS ""ALIASA"", B AS ""ALIASB"" FROM [T] ORDER BY C OFFSET 4 ROWS FETCH NEXT 3 ROWS ONLY UNION SELECT U, W FROM [X] ORDER BY AliasA");
+        var a = Normalize.Sql(@"SELECT * FROM (SELECT A AS ""ALIASA"", B AS ""ALIASB"" FROM [T] ORDER BY C OFFSET 4 ROWS FETCH NEXT 3 ROWS ONLY) x__part__ UNION SELECT U, W FROM [X] ORDER BY AliasA");
         var b = Normalize.Sql(query.ToString());
         Assert.Equal(a, b);
     }

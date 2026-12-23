@@ -48,8 +48,8 @@ public class BinaryCriteria : BaseCriteria
     /// </exception>
     /// <exception cref="ArgumentOutOfRangeException">Operator is not a binary one.</exception>
     /// <exception cref="ArgumentException">LikeEscapeChar is set with an operator other than
-    /// Like / NotLike, or the escape character itself is a LIKE wildcard (%, _)
-    /// or a quote.</exception>
+    /// Like / NotLike, or the escape character itself is a LIKE wildcard (%, _),
+    /// a quote, or not a printable ASCII character.</exception>
     public BinaryCriteria(BaseCriteria left, CriteriaOperator op, BaseCriteria right, char likeEscapeChar)
         : this(left, op, right)
     {
@@ -58,6 +58,9 @@ public class BinaryCriteria : BaseCriteria
 
         if (likeEscapeChar == '%' || likeEscapeChar == '_' || likeEscapeChar == '\'')
             throw new ArgumentException("Escape character can't be a LIKE wildcard (%, _) or a quote.", nameof(likeEscapeChar));
+
+        if (likeEscapeChar is < ' ' or > '~')
+            throw new ArgumentException("Escape character must be a printable ASCII character.", nameof(likeEscapeChar));
 
         // Retain the escape char only when the pattern contains it; otherwise the
         // ESCAPE clause would be inert, so omit it to render (and serialize) exactly
@@ -100,11 +103,17 @@ public class BinaryCriteria : BaseCriteria
         pattern.ToString(sb, query);
         if (escape is char escapeChar)
         {
-            sb.Append(" ESCAPE '");
-            if (escapeChar == '\\' && query.Dialect.ServerType == nameof(ServerType.MySql))
-                sb.Append('\\'); // it is also the escape character of a MySQL literal
-            sb.Append(escapeChar);
-            sb.Append('\'');
+            // a backslash is also the escape character of a MySQL literal, so how to write it depends on the dialect
+            if (escapeChar == '\\' && !ValueCriteria.CanBeLiteral(query, "\\"))
+                sb.Append(" ESCAPE ").Append(ValueCriteria.AddParam(query, "\\").Name);
+            else
+            {
+                sb.Append(" ESCAPE '");
+                if (escapeChar == '\\' && query.Dialect.ServerType == nameof(ServerType.MySql))
+                    sb.Append('\\');
+                sb.Append(escapeChar);
+                sb.Append('\'');
+            }
         }
         sb.Append(')');
     }

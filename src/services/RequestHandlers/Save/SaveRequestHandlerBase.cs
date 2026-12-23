@@ -259,7 +259,29 @@ public abstract class SaveRequestHandlerBase<TRow, TSaveRequest, TSaveResponse>(
 
             if (!editable.Contains(field))
                 HandleNonEditable(field);
+            else if (Row.IsAssigned(field) && IsAutomaticLogField(field))
+            {
+                // these are set by the server, see UpdateInsertLogBehavior
+                if (IsUpdate)
+                    field.CopyNoAssignment(Old!, Row);
+                else
+                    field.AsObject(Row, null);
+                Row.ClearAssignment(field);
+            }
         }
+    }
+
+    /// <summary>
+    /// Returns true for the fields that hold who inserted or updated the record and when, unless the property
+    /// has an <see cref="InsertableAttribute"/>, or an <see cref="UpdatableAttribute"/> for updates, itself.
+    /// </summary>
+    private bool IsAutomaticLogField(Field field)
+    {
+        return ((Row is IInsertDateRow insertDate && ReferenceEquals(insertDate.InsertDateField, field)) ||
+            (Row is IInsertUserIdRow insertUser && ReferenceEquals(insertUser.InsertUserIdField, field)) ||
+            (Row is IUpdateDateRow updateDate && ReferenceEquals(updateDate.UpdateDateField, field)) ||
+            (Row is IUpdateUserIdRow updateUser && ReferenceEquals(updateUser.UpdateUserIdField, field))) &&
+            (IsCreate ? field.GetAttribute<InsertableAttribute>() is null : field.GetAttribute<UpdatableAttribute>() is null);
     }
 
     /// <summary>
@@ -504,6 +526,17 @@ public abstract class SaveRequestHandlerBase<TRow, TSaveRequest, TSaveResponse>(
             Row.IsAssigned(newDeletedRow.IsDeletedField) &&
             newDeletedRow.IsDeletedField[Row] == true)
             throw DataValidation.InvalidValueError(Row, newDeletedRow.IsDeletedField, Localizer);
+
+        // a row without these flags is deleted when it has a delete date
+        if (Row is IDeleteLogRow deleteLogRow and not (IIsActiveDeletedRow or IIsDeletedRow))
+        {
+            if (!deleteLogRow.DeleteDateField.IsNull(Old!))
+                throw DataValidation.RecordNotActive(Old!, Localizer);
+
+            if (Row.IsAssigned(deleteLogRow.DeleteDateField) &&
+                !deleteLogRow.DeleteDateField.IsNull(Row))
+                throw DataValidation.InvalidValueError(Row, deleteLogRow.DeleteDateField, Localizer);
+        }
     }
 
     /// <summary>

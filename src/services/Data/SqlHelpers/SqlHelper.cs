@@ -220,8 +220,11 @@ public static class SqlHelper
     private static bool AllowPoolRetry(IDbConnection connection)
     {
         return connection is IHasOpenedOnce { OpenedOnce: false } &&
-            connection is not IHasCurrentTransaction { CurrentTransaction: not null };
+            !HasTransaction(connection);
     }
+
+    // a deferred transaction starts when the connection is opened, and a new connection wouldn't have it
+    private static bool HasTransaction(IDbConnection connection) => connection is IHasCurrentTransaction { CurrentTransaction: not null };
 
     /// <summary>
     /// Clears the connection pool and returns true if the exception is a connection pool
@@ -575,6 +578,25 @@ public static class SqlHelper
         return null;
     }
 
+    private static HashSet<string> GetNullKeys(SqlInsert query, ICollection<string> keyFields,
+        IReadOnlyDictionary<string, object?>? parameters)
+    {
+        return query.GetFieldExpressions()
+            .Where(pair => keyFields.Contains(pair.Field, StringComparer.OrdinalIgnoreCase) &&
+                (string.Equals(pair.Expression.Trim(), SqlKeywords.Null, StringComparison.OrdinalIgnoreCase) ||
+                 (parameters is not null && parameters.TryGetValue(pair.Expression, out var value) && value is null or DBNull)))
+            .Select(pair => pair.Field)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+
+    // a unique index of these databases can have several records with a null, so they don't see a conflict for one
+    private static bool IsNullKeyIgnoredByUpsert(SqlInsert query, ICollection<string> keyFields,
+        IReadOnlyDictionary<string, object?>? parameters)
+    {
+        return query.Dialect().ServerType is nameof(ServerType.Postgres) or nameof(ServerType.Sqlite) or nameof(ServerType.MySql) &&
+            GetNullKeys(query, keyFields, MergeQueryParameters(query.Params, parameters)).Count > 0;
+    }
+
     private static SqlUpdate CreateUpsertFallbackUpdate(SqlInsert query, IEnumerable<string> keyFields,
         IReadOnlyDictionary<string, object?>? parameters)
     {
@@ -582,6 +604,7 @@ public static class SqlHelper
         var keySet = new HashSet<string>(keyFields, StringComparer.OrdinalIgnoreCase);
         var fieldExpressions = query.GetFieldExpressions().ToList();
         var hasNonKeyField = fieldExpressions.Any(pair => !keySet.Contains(pair.Field));
+        var nullKeys = GetNullKeys(query, keySet, parameters);
 
         var update = new SqlUpdate(tableName).Dialect(query.Dialect());
         var addedNoOpAssignment = false;
@@ -596,6 +619,12 @@ public static class SqlHelper
                 }
 
                 var fieldCriteria = new Criteria(pair.Field);
+                if (nullKeys.Contains(pair.Field))
+                {
+                    update.Where(fieldCriteria.IsNull());
+                    continue;
+                }
+
                 var valueCriteria = new Criteria(pair.Expression);
                 update.Where((fieldCriteria == valueCriteria) |
                     (fieldCriteria.IsNull() & valueCriteria.IsNull()));
@@ -667,13 +696,15 @@ public static class SqlHelper
     /// <param name="logger">The logger.</param>
     /// <returns>The number of affected rows.</returns>
     /// <remarks>
-    /// A native dialect-specific upsert is used when supported. Otherwise this method falls back
+    /// A native dialect-specific upsert is used when supported. Otherwise, and for a null key in
+    /// PostgreSQL, SQLite and MySQL whose unique indexes ignore nulls, this method falls back
     /// to separate UPDATE and INSERT statements. That compatibility fallback is not atomic, so
     /// concurrent calls can race; there is no generic way to make this fallback atomic across
     /// dialects. Prefer a dialect with native upsert support when atomicity is required. The
     /// fallback reports one affected row for a successful logical upsert, and uses that value
     /// when checking <paramref name="expectedRows"/>. Key matching is null-safe, so a null key
     /// value matches another null key value.
+    /// In MySQL the statement fails when another record has the same value in a different unique index.
     /// </remarks>
     public static int ExecuteUpsert(this SqlInsert query, IDbConnection connection,
         IEnumerable<string> keyFields, ExpectedRows expectedRows = ExpectedRows.Ignore,
@@ -685,18 +716,26 @@ public static class SqlHelper
         if (!query.IsDialectOverridden)
             query.Dialect(connection.GetDialect());
 
-        string commandText;
+        var keyFieldList = keyFields?.ToList() ?? throw new ArgumentNullException(nameof(keyFields));
+        string? commandText;
         try
         {
-            commandText = query.ToUpsertString(keyFields);
+            commandText = query.ToUpsertString(keyFieldList);
+            if (IsNullKeyIgnoredByUpsert(query, keyFieldList, parameters))
+                commandText = null;
         }
         catch (NotSupportedException)
+        {
+            commandText = null;
+        }
+
+        if (commandText is null)
         {
             // Compatibility fallback for dialects without generated upsert SQL. This must stay
             // visibly non-atomic: a generic update-then-insert cannot close the race between
             // concurrent callers. Native dialect upsert SQL is required when atomicity matters.
             var effectiveParameters = MergeQueryParameters(query.Params, parameters);
-            var update = CreateUpsertFallbackUpdate(query, keyFields, effectiveParameters);
+            var update = CreateUpsertFallbackUpdate(query, keyFieldList, effectiveParameters);
             if (update.Execute(connection, ExpectedRows.ZeroOrOne,
                 logger: logger) != 1)
                 query.Execute(connection, parameters, logger);
@@ -729,13 +768,15 @@ public static class SqlHelper
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task that represents the asynchronous operation. The task result contains the number of affected rows.</returns>
     /// <remarks>
-    /// A native dialect-specific upsert is used when supported. Otherwise this method falls back
+    /// A native dialect-specific upsert is used when supported. Otherwise, and for a null key in
+    /// PostgreSQL, SQLite and MySQL whose unique indexes ignore nulls, this method falls back
     /// to separate UPDATE and INSERT statements. That compatibility fallback is not atomic, so
     /// concurrent calls can race; there is no generic way to make this fallback atomic across
     /// dialects. Prefer a dialect with native upsert support when atomicity is required. The
     /// fallback reports one affected row for a successful logical upsert, and uses that value
     /// when checking <paramref name="expectedRows"/>. Key matching is null-safe, so a null key
     /// value matches another null key value.
+    /// In MySQL the statement fails when another record has the same value in a different unique index.
     /// </remarks>
     public static async Task<int> ExecuteUpsertAsync(this SqlInsert query, IDbConnection connection,
         IEnumerable<string> keyFields, ExpectedRows expectedRows = ExpectedRows.Ignore,
@@ -748,18 +789,26 @@ public static class SqlHelper
         if (!query.IsDialectOverridden)
             query.Dialect(connection.GetDialect());
 
-        string commandText;
+        var keyFieldList = keyFields?.ToList() ?? throw new ArgumentNullException(nameof(keyFields));
+        string? commandText;
         try
         {
-            commandText = query.ToUpsertString(keyFields);
+            commandText = query.ToUpsertString(keyFieldList);
+            if (IsNullKeyIgnoredByUpsert(query, keyFieldList, parameters))
+                commandText = null;
         }
         catch (NotSupportedException)
+        {
+            commandText = null;
+        }
+
+        if (commandText is null)
         {
             // Compatibility fallback for dialects without generated upsert SQL. This must stay
             // visibly non-atomic: a generic update-then-insert cannot close the race between
             // concurrent callers. Native dialect upsert SQL is required when atomicity matters.
             var effectiveParameters = MergeQueryParameters(query.Params, parameters);
-            var update = CreateUpsertFallbackUpdate(query, keyFields, effectiveParameters);
+            var update = CreateUpsertFallbackUpdate(query, keyFieldList, effectiveParameters);
             if (await update.ExecuteAsync(connection, ExpectedRows.ZeroOrOne,
                 logger: logger, cancellationToken: cancellationToken).ConfigureAwait(false) != 1)
                 await query.ExecuteAsync(connection, parameters, logger,
@@ -894,6 +943,7 @@ public static class SqlHelper
         var allowPoolRetry = AllowPoolRetry(connection);
 
         connection.EnsureOpen();
+        allowPoolRetry = allowPoolRetry && !HasTransaction(connection);
 
         try
         {
@@ -982,6 +1032,7 @@ public static class SqlHelper
         var allowPoolRetry = AllowPoolRetry(connection);
 
         await connection.EnsureOpenAsync(cancellationToken).ConfigureAwait(false);
+        allowPoolRetry = allowPoolRetry && !HasTransaction(connection);
 
         try
         {
@@ -1147,6 +1198,7 @@ public static class SqlHelper
         var allowPoolRetry = AllowPoolRetry(connection);
 
         connection.EnsureOpen();
+        allowPoolRetry = allowPoolRetry && !HasTransaction(connection);
 
         using IDbCommand command = NewCommand(connection, commandText, param);
         try
@@ -1221,6 +1273,7 @@ public static class SqlHelper
         var allowPoolRetry = AllowPoolRetry(connection);
 
         await connection.EnsureOpenAsync(cancellationToken).ConfigureAwait(false);
+        allowPoolRetry = allowPoolRetry && !HasTransaction(connection);
 
         using IDbCommand command = NewCommand(connection, commandText, param);
         try

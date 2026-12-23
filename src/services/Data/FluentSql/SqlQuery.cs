@@ -192,7 +192,8 @@ public partial class SqlQuery : QueryWithParams, ISqlQuery, IFilterableQuery, IG
 
         // Rendered first: auto parameters only materialize at render time, so a
         // freshly built subquery reports no autos until this ToString runs.
-        var text = subQuery.ToString()!;
+        var text = subQuery.Parent != null && !subQuery.OmitParens ?
+            subQuery.ToString()! : "(" + subQuery + ")";
 
         this.ThrowIfUnsharedSubQueryWithAutoParams(subQuery);
 
@@ -636,11 +637,14 @@ public partial class SqlQuery : QueryWithParams, ISqlQuery, IFilterableQuery, IG
     /// <returns>The query itself.</returns>
     /// <remarks>
     /// This saves the current SELECT as one leg of the UNION and starts a new
-    /// SELECT leg. <see cref="Skip(int)"/>, <see cref="Take(int)"/>, and
-    /// <see cref="CountRecords"/> apply to the leg on which they are set; they
-    /// do not apply to the combined UNION result. To page or count the complete
-    /// UNION, use it as a subquery in a parent query and set those options on
-    /// the parent query.
+    /// SELECT leg. <see cref="Skip(int)"/>, <see cref="Take(int)"/> and
+    /// <see cref="OrderBy(string, bool)"/> of a leg that is followed by another
+    /// one apply to that leg. After the last leg, the order applies to the
+    /// combined result, and so does paging in databases that write it at the end
+    /// of the statement, e.g. with LIMIT or OFFSET. A TOP only applies to the
+    /// last leg. <see cref="CountRecords"/> counts the last leg. To page or count
+    /// the complete UNION in every database, use it as a subquery in a parent
+    /// query and set those options on the parent query.
     /// </remarks>
     public SqlQuery Union(SqlUnionType unionType = SqlUnionType.Union)
     {

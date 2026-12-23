@@ -280,6 +280,28 @@ internal class OriginPropertyDictionary
         return null;
     }
 
+    /// <summary>
+    /// Gets the property that a joined property comes from, and the one that one comes from, if it is joined too, etc.
+    /// </summary>
+    public IReadOnlyList<PropertyInfo> OriginProperties(string propertyName, DialectExpressionSelector expressionSelector)
+    {
+        var result = new List<PropertyInfo>();
+        var dictionary = this;
+        while (true)
+        {
+            if (result.Count > 1000)
+                throw new OriginRecursionException();
+
+            var (property, type) = dictionary.GetOriginProperty(propertyName, expressionSelector);
+            result.Add(property);
+            if (property.GetPropertyAttribute<OriginAttribute>() is null)
+                return result;
+
+            dictionary = GetPropertyDictionary(type, userEntityOptions);
+            propertyName = property.Name;
+        }
+    }
+
     public DisplayNameAttribute OriginDisplayName(string propertyName, OriginAttribute origin,
         DialectExpressionSelector expressionSelector, int recursion = 0)
     {

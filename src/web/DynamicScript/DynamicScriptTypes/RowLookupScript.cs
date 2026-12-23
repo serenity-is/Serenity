@@ -55,16 +55,36 @@ public class RowLookupScript<TRow> : LookupScript, ICacheSuffix
         if (row.IdField is not null)
             query.Select(row.IdField);
 
-        if (row.NameField is not null)
+        if (row.NameField is not null && CanInclude(row.NameField, row))
             query.Select(row.NameField);
-
-        var list = new List<object>();
 
         foreach (var f in row.GetFields().Where(x => 
             x.CustomAttributes.OfType<LookupIncludeAttribute>().Any()))
         {
-            query.Select(f);
+            if (CanInclude(f, row))
+                query.Select(f);
         }
+    }
+
+    /// <summary>
+    /// Returns whether the lookup can have the values of the field. All users of a lookup get the same content, so it
+    /// can't have the fields that need another permission than the lookup itself, or the ones that are never selected.
+    /// </summary>
+    /// <param name="field">The field.</param>
+    /// <param name="row">The row.</param>
+    protected virtual bool CanInclude(Field field, IRow row)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+
+        if (field.MinSelectLevel == SelectLevel.Never ||
+            (EntityFieldExtensions.IsSensitiveFieldBasedOnInterfaces(field, row) &&
+             field.GetAttribute<MinSelectLevelAttribute>() == null))
+            return false;
+
+        return string.IsNullOrEmpty(field.ReadPermission) ||
+            field.ReadPermission == Permission ||
+            field.ReadPermission == SpecialPermissionKeys.Public ||
+            (field.ReadPermission == SpecialPermissionKeys.LoggedIn && Permission != SpecialPermissionKeys.Public);
     }
 
     /// <summary>
@@ -112,6 +132,9 @@ public class RowLookupScript<TRow> : LookupScript, ICacheSuffix
 
         PrepareQuery(query);
         ApplyOrder(query);
+
+        if (!IncludeDeleted && ServiceQueryHelper.GetNotDeletedCriteria(loader) is { } notDeleted)
+            query.Where(notDeleted);
 
         using (var connection = sqlConnections.NewByKey(loader.Fields.ConnectionKey))
         {

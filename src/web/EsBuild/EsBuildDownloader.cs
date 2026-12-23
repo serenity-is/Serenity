@@ -1,6 +1,7 @@
 using System.IO;
 using System.IO.Compression;
 using System.Net.Http;
+using System.Security.Cryptography;
 
 namespace Serenity.Web.EsBuild;
 
@@ -39,7 +40,12 @@ internal class EsBuildDownloader(IEsBuildPlatformInfo? platformInfo = null, Http
             using var response = await httpClient.GetAsync(url);
             response.EnsureSuccessStatusCode();
 
-            await using var stream = await response.Content.ReadAsStreamAsync();
+            var package = await response.Content.ReadAsByteArrayAsync();
+            if (version == KnownLatestVersion && KnownHashes.TryGetValue(binString, out var hash) &&
+                Convert.ToBase64String(SHA512.HashData(package)) != hash)
+                throw new InvalidDataException("The downloaded esbuild package is not the expected one.");
+
+            using var stream = new MemoryStream(package, writable: false);
             await using var gzip = new GZipStream(stream, CompressionMode.Decompress);
             using var ms = new MemoryStream();
             gzip.CopyTo(ms);
@@ -49,14 +55,16 @@ internal class EsBuildDownloader(IEsBuildPlatformInfo? platformInfo = null, Http
                 if (!entry.Name.EndsWith(executable))
                     continue;
 
-                using (var fs = File.Create(targetPath))
+                // moved to its place when it is complete, as another process can look for it at the same time
+                var tempPath = Path.Combine(targetDir, Guid.NewGuid().ToString("N") + ".tmp");
+                using (var fs = File.Create(tempPath))
                     TarFileReader.CopyEntryTo(ms, entry, fs);
 
                 if (!OperatingSystem.IsWindows())
                 {
                     try
                     {
-                        File.SetUnixFileMode(targetPath,
+                        File.SetUnixFileMode(tempPath,
                             UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |
                             UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute |
                             UnixFileMode.OtherRead);
@@ -64,6 +72,15 @@ internal class EsBuildDownloader(IEsBuildPlatformInfo? platformInfo = null, Http
                     catch
                     {
                     }
+                }
+
+                try
+                {
+                    File.Move(tempPath, targetPath);
+                }
+                catch (IOException) when (File.Exists(targetPath))
+                {
+                    File.Delete(tempPath);
                 }
 
                 return targetPath;
@@ -80,6 +97,17 @@ internal class EsBuildDownloader(IEsBuildPlatformInfo? platformInfo = null, Http
     public string Download(string? targetDirectory = null, string? version = null) => DownloadAsync(targetDirectory, version).Result;
 
     const string KnownLatestVersion = "0.28.2";
+
+    // the sha512 integrity values of the packages of the version above in the npm registry
+    internal static readonly Dictionary<string, string> KnownHashes = new()
+    {
+        ["darwin-arm64"] = "n4KqkOQrraxHJcgjM1RvwbigfQKIKJVpM7xp+KsxiyUSrRdIXnt73VhrPAx0fV44hgfmIVKjxMN9J1t5jySVkw==",
+        ["darwin-x64"] = "uq6suIWYP37qzGddBKPw5QEQPi6HiLGsO7UmkpfyaYNQ3D+rN6w6WfwH+nuqcGXWvawGwxOEroO4YGnFh95azw==",
+        ["linux-arm64"] = "pW4AC0P3it8c7do9MVM4p51FzHzdM/TZrerurgRcHJ2WTa1VQ1CIq18xncfpBJw4ojkiZZrKW2yIBWBP92j6Ug==",
+        ["linux-x64"] = "4xTZr1FUmSoQW4XIWmit3tzQrUTZM+N3P0XV8xROKYF50XfI7xeO90+1bZvNwxIufQ9hDQVRJH5YhgPVF8A/HQ==",
+        ["win32-arm64"] = "PIhhEkE9uPBleRBrQEJpUn7MBnibZzbGzYWPmY3x+YoVg/95zbjB4CxPPOQ8l5tYYM4mMaCthF8/1DIfBQQyWQ==",
+        ["win32-x64"] = "5ebpxr3nWMzrL/rnUI755Jkuee0bHL/Gq0WTF9lvcpv73wAp5eu8MfBUgWK9bhWvZjj7yX8etf/8tI8Ney695g=="
+    };
 
     public async Task<string> GetLatestVersionAsync(string binString)
     {

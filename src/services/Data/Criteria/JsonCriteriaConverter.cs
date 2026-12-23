@@ -180,9 +180,21 @@ public class JsonCriteriaConverter : JsonConverter
         if (dateParseHandling == DateParseHandling.None)
             return array;
 
-        foreach (var item in array.Descendants().OfType<JValue>().ToList())
+        ReplaceDates(array, reader, dateParseHandling);
+        return array;
+    }
+
+    private static void ReplaceDates(JArray array, JsonReader reader, DateParseHandling dateParseHandling)
+    {
+        for (var i = 0; i < array.Count; i++)
         {
-            if (item.Value is not string text || text.Length == 0 ||
+            if (array[i] is JArray child)
+            {
+                ReplaceDates(child, reader, dateParseHandling);
+                continue;
+            }
+
+            if (array[i] is not JValue { Value: string text } || text.Length == 0 ||
                 (!char.IsDigit(text[0]) && text[0] != '/' && string.IsNullOrEmpty(reader.DateFormatString)))
                 continue;
 
@@ -195,10 +207,8 @@ public class JsonCriteriaConverter : JsonConverter
             };
 
             if (dateReader.Read() && dateReader.TokenType == JsonToken.Date)
-                item.Replace(new DateValue(dateReader.Value!, text));
+                array[i] = new DateValue(dateReader.Value!, text);
         }
-
-        return array;
     }
 
     private BaseCriteria ParseValue(JToken value)

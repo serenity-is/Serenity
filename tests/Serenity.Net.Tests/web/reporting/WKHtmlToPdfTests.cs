@@ -94,6 +94,43 @@ public class WKHtmlToPdfTests
     }
 
     [Fact]
+    public void Execute_Leaves_The_Cookies_Out_Of_The_Error()
+    {
+        var exe = CreateExeFile();
+        var output = System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".tmp");
+        try
+        {
+            var arguments = "";
+            var options = new HtmlToPdfOptions { Url = "http://test" };
+            options.Cookies[".AspNetAuth"] = "secretvalue";
+            var converter = new WKHtmlToPdf(options)
+            {
+                ExecutablePath = exe,
+                ProcessFactory = info =>
+                {
+                    arguments = info.Arguments;
+                    return new FakeStartedProcess { ExitCode = 5 };
+                },
+                TempFileNameFactory = () => output
+            };
+
+            var ex = Assert.Throws<InvalidOperationException>(() => converter.Execute());
+
+            Assert.Contains("secretvalue", arguments);
+            var logged = ex.Data["log:CommandLineArguments"]?.ToString();
+            Assert.Contains(".AspNetAuth", logged);
+            Assert.Contains("http://test", logged);
+            Assert.DoesNotContain("secretvalue", logged);
+        }
+        finally
+        {
+            System.IO.File.Delete(exe);
+            if (System.IO.File.Exists(output))
+                System.IO.File.Delete(output);
+        }
+    }
+
+    [Fact]
     public void Execute_Returns_Generated_Bytes()
     {
         var exe = CreateExeFile();

@@ -79,7 +79,8 @@ public class ConstantCriteria : Criteria
             {
                 if (i > 0)
                     sb.Append(',');
-                sb.Append(stringValues[i]!.ToSql(query.Dialect));
+                sb.Append(ValueCriteria.CanBeLiteral(query, stringValues[i]!) ? stringValues[i]!.ToSql(query.Dialect) :
+                    ValueCriteria.AddParam(query, stringValues[i]).Name);
             }
 
             return;

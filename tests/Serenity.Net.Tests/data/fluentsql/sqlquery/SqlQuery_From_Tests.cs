@@ -121,4 +121,13 @@ public class SqlQuery_From_Tests
             Normalize.Sql(
                 query.ToString()));
     }
+
+    [Fact]
+    public void An_Independent_Query_Is_Written_In_Parentheses()
+    {
+        var other = new SqlQuery().Select("A").From("T");
+
+        Assert.Equal(Normalize.Sql("SELECT s.A FROM (SELECT A FROM [T]) s"),
+            Normalize.Sql(new SqlQuery().Select("s.A").From(other, new Alias("s")).ToString()));
+    }
 }

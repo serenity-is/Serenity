@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Diagnostics.CodeAnalysis;
+using System.Numerics;
 
 namespace Serenity.Data;
 
@@ -183,6 +184,12 @@ public class CriteriaFieldExpressionReplacer(IRow row, IPermissionService permis
              FindField(expression) is StringField;
     }
 
+    private static bool IsNumber(object? value) => value is int or long or double or decimal or BigInteger or
+        short or byte or sbyte or ushort or uint or ulong or float;
+
+    private static object? NumberToString(object? value) =>
+        IsNumber(value) ? Convert.ToString(value, CultureInfo.InvariantCulture) : value;
+
     /// <inheritdoc/>
     protected override BaseCriteria VisitBinary(BinaryCriteria criteria)
     {
@@ -195,6 +202,16 @@ public class CriteriaFieldExpressionReplacer(IRow row, IPermissionService permis
             criteria = criteria.LikeEscapeChar is char escape
                 ? new BinaryCriteria(text, criteria.Operator, rawCriteria, escape)
                 : new BinaryCriteria(text, criteria.Operator, rawCriteria);
+        }
+
+        // a database would convert the texts of all records to compare them with a number
+        if (criteria is { Operator: >= CriteriaOperator.EQ and <= CriteriaOperator.NotIn,
+                LeftOperand: Criteria textField, RightOperand: ValueCriteria { Value: { } number } } &&
+            (IsNumber(number) || (number is Array numbers && numbers.Cast<object?>().Any(IsNumber))) &&
+            FindField(textField.Expression) is StringField)
+        {
+            criteria = new BinaryCriteria(textField, criteria.Operator, new ValueCriteria(number is Array items ?
+                items.Cast<object?>().Select(NumberToString).ToArray() : NumberToString(number)));
         }
 
         if (ShouldHandleLikeCriteria(criteria))

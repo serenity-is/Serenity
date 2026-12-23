@@ -201,9 +201,29 @@ public class SqlHelperExecuteUpsertTests
         var result = query.ExecuteUpsert(connection, ["Id"], parameters: parameters);
 
         Assert.Equal(1, result);
-        Assert.Contains("Id = @id", updateSql, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("Id IS NULL AND @id IS NULL", updateSql, StringComparison.OrdinalIgnoreCase);
+        Assert.EndsWith("WHERE Id IS NULL", updateSql, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(1, connection.DbCommandExecuteNonQueryCallCount);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExecuteUpsert_With_A_Null_Key_Updates_The_Record_With_A_Null(bool async)
+    {
+        using var actual = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");
+        actual.Open();
+        using var connection = new WrappedConnection(actual, SqliteDialect.Instance);
+        SqlHelper.ExecuteNonQuery(connection, "CREATE TABLE T (Id INTEGER PRIMARY KEY, Code TEXT UNIQUE, Name TEXT)");
+
+        foreach (var (code, name) in new[] { (null, "a"), ("x", "b"), (null, "c"), ("x", "d") })
+        {
+            var insert = new SqlInsert("T").Set("Code", code).Set("Name", name);
+            Assert.Equal(1, async ?
+                await insert.ExecuteUpsertAsync(connection, ["Code"], cancellationToken: TestContext.Current.CancellationToken) :
+                insert.ExecuteUpsert(connection, ["Code"]));
+        }
+
+        Assert.Equal("c,d", SqlHelper.ExecuteScalar(connection, "SELECT group_concat(Name) FROM (SELECT Name FROM T ORDER BY Id)"));
     }
 
     [Fact]
@@ -341,8 +361,7 @@ public class SqlHelperExecuteUpsertTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(1, result);
-        Assert.Contains("Id = @id", updateSql, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("Id IS NULL AND @id IS NULL", updateSql, StringComparison.OrdinalIgnoreCase);
+        Assert.EndsWith("WHERE Id IS NULL", updateSql, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(1, connection.DbCommandExecuteNonQueryCallCount);
     }
 

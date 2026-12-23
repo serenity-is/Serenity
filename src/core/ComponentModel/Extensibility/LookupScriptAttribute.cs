@@ -111,6 +111,12 @@ public sealed class LookupScriptAttribute : Attribute
     public int Expiration { get; set; }
 
     /// <summary>
+    /// Whether the lookup of a row that supports soft delete has the deleted records too,
+    /// e.g. to show the names of the ones that older records refer to. False by default.
+    /// </summary>
+    public bool IncludeDeleted { get; set; }
+
+    /// <summary>
     /// External lookup script type or base type that should be used for generating dynamic lookup script.
     /// Only meaningful for Row types with external lookup scripts. Can be a generic type of TRow or
     /// a simple lookup class.

@@ -28,4 +28,42 @@ public class SqlHelperDeferredTransactionTests
 
         Assert.Equal(0L, SqlHelper.ExecuteScalar(keepOpen, "SELECT COUNT(*) FROM T"));
     }
+
+    private class ConnectionWithStateChange : MockDbConnection
+    {
+        public override void Open()
+        {
+            base.Open();
+            OnStateChange(new(System.Data.ConnectionState.Closed, System.Data.ConnectionState.Open));
+        }
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task The_First_Query_Is_Not_Retried_Without_The_Transaction(bool async, bool scalar)
+    {
+        var token = TestContext.Current.CancellationToken;
+        var calls = 0;
+        using var actual = new ConnectionWithStateChange()
+            .OnDbCommandExecuteReader(_ => ++calls > 0 ? throw new System.Data.SqlClient.SqlException(10054) : null)
+            .OnDbCommandExecuteScalar(_ => ++calls > 0 ? throw new System.Data.SqlClient.SqlException(10054) : null);
+        using var connection = new WrappedConnection(actual, SqlServer2012Dialect.Instance);
+        using var uow = new UnitOfWork(connection, deferStart: true);
+
+        await Assert.ThrowsAsync<System.Data.SqlClient.SqlException>(async () =>
+        {
+            if (scalar)
+                _ = async ? await SqlHelper.ExecuteScalarAsync(uow.Connection, "SELECT 1", cancellationToken: token) :
+                    SqlHelper.ExecuteScalar(uow.Connection, "SELECT 1");
+            else
+                using (async ? await SqlHelper.ExecuteReaderAsync(uow.Connection, "SELECT 1", null, cancellationToken: token) :
+                    SqlHelper.ExecuteReader(uow.Connection, "SELECT 1", null)) { }
+        });
+
+        Assert.Equal(1, calls);
+        Assert.NotNull(connection.CurrentTransaction);
+    }
 }

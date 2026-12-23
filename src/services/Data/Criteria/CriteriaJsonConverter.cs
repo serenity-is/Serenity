@@ -9,6 +9,11 @@ namespace Serenity.JsonConverters;
 /// </summary>
 public class CriteriaJsonConverter : JsonConverter<BaseCriteria>
 {
+    /// <summary>
+    /// The number of digits that Newtonsoft.Json accepts too.
+    /// </summary>
+    private const int MaxNumberLength = 380;
+
     static CriteriaJsonConverter()
     {
         KeyToOperator = new Dictionary<string, CriteriaOperator>(StringComparer.OrdinalIgnoreCase);
@@ -134,7 +139,7 @@ public class CriteriaJsonConverter : JsonConverter<BaseCriteria>
     private BaseCriteria ParseValue(JsonElement value)
     {
         if (value.ValueKind == JsonValueKind.Array)
-            return Parse(JsonSerializer.Deserialize<JsonElement[]>(value), allowEmpty: false);
+            return Parse([.. value.EnumerateArray()], allowEmpty: false);
 
         if (value.ValueKind is JsonValueKind.String or JsonValueKind.Number or
             JsonValueKind.True or JsonValueKind.False or JsonValueKind.Null or JsonValueKind.Undefined)
@@ -174,6 +179,9 @@ public class CriteriaJsonConverter : JsonConverter<BaseCriteria>
 
             case JsonValueKind.Number:
                 var rawNumber = value.GetRawText();
+                if (rawNumber.Length > MaxNumberLength)
+                    throw new JsonException("A number in the criteria is too long.");
+
                 if (rawNumber.IndexOfAny(['.', 'e', 'E']) < 0)
                 {
                     if (value.TryGetInt64(out var longValue))

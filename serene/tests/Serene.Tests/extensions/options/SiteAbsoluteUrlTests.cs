@@ -1,4 +1,8 @@
+using System.Threading;
 using Microsoft.AspNetCore.HostFiltering;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Http.Features;
 
 namespace Serenity.Extensions;
 
@@ -70,6 +74,53 @@ public class SiteAbsoluteUrlTests
         context.Request.Scheme = "https";
         context.Request.Host = new HostString(host);
         return new MockHttpContextAccessor { HttpContext = context };
+    }
+
+    private sealed class TestServer : IServer, IServerAddressesFeature
+    {
+        public TestServer(params string[] addresses)
+        {
+            Addresses = [.. addresses];
+            Features.Set<IServerAddressesFeature>(this);
+        }
+
+        public IFeatureCollection Features { get; } = new FeatureCollection();
+        public ICollection<string> Addresses { get; }
+        public bool PreferHostingUrls { get; set; }
+        public void Dispose() { }
+        public Task StartAsync<TContext>(IHttpApplication<TContext> application, CancellationToken cancellationToken) where TContext : notnull => Task.CompletedTask;
+        public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    [Theory]
+    // any host, so the address of the server
+    [InlineData(null, "http://localhost:5010/", "http://localhost:5010")]
+    [InlineData("*", "http://localhost:80/", "https://*:443", "http://*:80")]
+    [InlineData(null, "https://localhost:443/", "https://[::]:443")]
+    // a host the application allows, or that the server has itself
+    [InlineData("request.example.com", "https://request.example.com/", "http://localhost:5010")]
+    [InlineData(null, "https://request.example.com/", "https://request.example.com:443")]
+    // the server doesn't tell
+    [InlineData(null, "https://request.example.com/")]
+    public void GetInternalUrl_Only_Uses_A_Host_That_Can_Be_Trusted(string? allowedHost, string expected, params string[] addresses)
+    {
+        var hosts = new HostFilteringOptions { AllowedHosts = allowedHost is null ? [] : [allowedHost] };
+        var siteUrl = new SiteAbsoluteUrl(new MockOptionsMonitor<EnvironmentSettings>(new EnvironmentSettings()), RequestTo("request.example.com"),
+            new MockOptionsMonitor<HostFilteringOptions>(hosts), logger: null, new TestServer(addresses));
+
+        Assert.Equal(new Uri(expected), new Uri(siteUrl.GetInternalUrl()));
+        Assert.Equal("https://request.example.com/", siteUrl.GetExternalUrl());
+    }
+
+    [Fact]
+    public void GetInternalUrl_Has_The_Base_Path_Of_The_Request()
+    {
+        var accessor = RequestTo("request.example.com");
+        accessor.HttpContext!.Request.PathBase = "/app";
+        var siteUrl = new SiteAbsoluteUrl(new MockOptionsMonitor<EnvironmentSettings>(new EnvironmentSettings()), accessor,
+            hostFilteringOptions: null, logger: null, new TestServer("http://localhost:5010"));
+
+        Assert.Equal("http://localhost:5010/app/", siteUrl.GetInternalUrl());
     }
 
     [Fact]

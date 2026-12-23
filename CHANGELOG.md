@@ -18,7 +18,15 @@
 ### Bugfixes
 - Fix security: the SQL of list queries on PostgreSQL, MySQL, Oracle, Firebird and SQLite. Please update soon if you use one of them. SQL Server is not affected (Serenity.Net.Services).
 - Fix security: the list, retrieve and save handlers check the permissions of fields and records more strictly in a few cases. Please update soon (Serenity.Net.Services).
-- Fix security: datasets apply the patterns of sensitive tables with a `?` like the rest of the dashboards does (Pro.Dashboards).
+- Fix security: texts are written in a safer way in the SQL for Oracle, Firebird and MySQL, above all with a character set that isn't Unicode. Please update soon if you use one of them (Serenity.Net.Services).
+- Fix security: the addresses of uploaded files are checked more strictly on Windows, and names that end with a dot or space are refused. Please update soon (Serenity.Net.Services, Pro.Extensions).
+- Fix security: a joined field with `[Origin]` takes the `[ReadPermission]` and `[MinSelectLevel(SelectLevel.Never)]` of its source, unless it has its own (Serenity.Net.Services).
+- Fix security: lookups and distinct value scripts leave out the fields that need another permission, and deleted records. Use the new `IncludeDeleted` of `[LookupScript]` to have the deleted ones (Serenity.Net.Web).
+- Fix security: a report without `[RequiredPermission]` is for signed-in users, use `[RequiredPermission("*")]` for everybody, and a report takes the attribute of its base class. Report options don't set properties without a public setter or with `[JsonIgnore]` (Serenity.Net.Services, Serenity.Net.Core).
+- Fix security: the server opens the pages of PDF reports at its own address when no site URL is set. Set `EnvironmentSettings:SiteInternalUrl` if it is behind a proxy. The error of wkhtmltopdf doesn't have the cookies any more (Serenity.Extensions, Serenity.Net.Web).
+- Fix security: requests with very large filters or repeated distinct fields, and the many spellings of a script name, don't take much time or memory any more (Serenity.Net.Services, Serenity.Net.Web).
+- Fix security: esbuild is downloaded to a folder of the user, and its content is checked (Serenity.Net.Web).
+- Fix security: datasets apply the patterns of sensitive tables with a `?` like the rest of the dashboards does, are checked again when their connection uses another database, and the notification and AI usage tables are sensitive too (Pro.Dashboards, Pro.Extensions, Pro.BusinessExtensions).
 - Fix security: a publish leaves out `appsettings.machine.json` and the `App_Data` folder of your computer. Please add the line to the project file of your existing projects, and check that the file is not on your servers (Serene, StartSharp).
 - Fix security: the email client services only accept POST requests and check the mailbox permission, and the cookie of your mailbox login is hidden from scripts and only sent over HTTPS when you use HTTPS. Please update if you use the email client (Pro.EmailClient).
 - Fix security: the OpenID server checks codes, tokens and sign-ins more strictly. Please update if your site is an OpenID server (Pro.OpenIddict).
@@ -108,6 +116,24 @@
 - The version of an `IConcurrencyVersionRow` is also checked when only the details of a record are saved (Serenity.Net.Services).
 - A check constraint of SQL Server isn't reported as a missing record any more (Serenity.Net.Services).
 - `IParentIdRow` also refuses deleted parents with an `IIsDeletedRow` or a delete date (Serenity.Net.Services).
+- Fix `SqlUpdate` and `SqlDelete` with a subquery that refers to the updated or deleted record by `T0`. The subquery could compare its own column instead, so too many records were changed or deleted. It has the name of the table now (Serenity.Net.Services).
+- Fix `ExecuteUpsert` on MySQL updating another record that has the same value in a different unique column. It throws an error now, like the other databases (Serenity.Net.Services).
+- Fix `ExecuteUpsert` with a null key inserting another record on PostgreSQL, SQLite and MySQL, and doing nothing on SQL Server when the record is deleted at the same moment (Serenity.Net.Services).
+- Fix the first query of a deferred transaction being tried again without the transaction when the connection was lost (Serenity.Net.Services).
+- `Take`, `Skip` and `OrderBy` work in each part of a `SqlQuery.Union` that is followed by another one, on all databases (Serenity.Net.Services).
+- A subquery with `Skip` works in `IN` on SQL Server 2008 and Oracle 11, and `From` with an independent query has parentheses around it (Serenity.Net.Services).
+- `SelectTableFields` and `SelectNonTableFields` use the alias of `From(row, "P")` (Serenity.Net.Services).
+- `ToSql` of a `DateTime` keeps the digits below a millisecond when the date has them, up to what the database supports. Oracle and SQL Server 2005 still get milliseconds (Serenity.Net.Services).
+- Pages of distinct records have a reliable order on SQL Server 2005 and 2008 (Serenity.Net.Services).
+- A save request can't set the insert and update date and user fields, unless their property has `[Insertable(true)]` or `[Updatable(true)]` (Serenity.Net.Services).
+- A `[ModifyPermission]` on a property comes before `[FieldInsertPermission]` and `[FieldUpdatePermission]` of the row (Serenity.Net.Services).
+- Fix `[Insertable(false)]`, `[Updatable(false)]` and `[Identity]` turning a flag on when the field was created without it (Serenity.Net.Services).
+- An update of a deleted record is refused for rows that only have a delete date, and it can't set or clear the date (Serenity.Net.Services).
+- The filter of a `[LinkingSetRelation]` needs the permission of the item field, and ignores empty items (Serenity.Net.Services).
+- Fix filters that compare a text field with a number (Serenity.Net.Services).
+- `QuoteIdentifier` and `AutoBracket` also quote a name whose first and last characters are quotes, when it has other quotes inside (Serenity.Net.Services).
+- `DisableLocalFileAccess` works with Puppeteer (Pro.Extensions).
+- The source map and ESM access checks know the other spellings of a path (Serenity.Net.Web, Pro.Extensions).
 
 ## 10.19.0 (2026-12-22)
 

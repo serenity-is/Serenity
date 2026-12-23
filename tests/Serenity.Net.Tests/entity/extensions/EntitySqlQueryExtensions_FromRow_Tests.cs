@@ -116,4 +116,34 @@ public partial class EntitySqlQueryExtensions_FromRow_Tests
         Assert.Equal(expectedAliases, aliases);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Table_Fields_Are_Selected_With_The_Alias_Of_The_Row(bool withRowArgument)
+    {
+        var row = new ComplexRow();
+        var query = new SqlQuery().From(row, "P");
+        var sql = (withRowArgument ? query.SelectTableFields(row) : query.SelectTableFields()).ToString();
+
+        Assert.Contains("P.[ComplexID]", sql);
+        Assert.DoesNotContain("T0.", sql);
+    }
+
+    [Fact]
+    public void Foreign_Fields_Are_Selected_With_The_Alias_Of_The_Row()
+    {
+        var sql = new SqlQuery().From(new ComplexRow(), "P").SelectNonTableFields().ToString();
+
+        Assert.Contains("SELECT", sql);
+        Assert.DoesNotContain("T0.", sql);
+    }
+
+    [Fact]
+    public void Table_Fields_Keep_The_Default_Alias()
+    {
+        var row = new ComplexRow();
+        Assert.Contains("T0.[ComplexID]", new SqlQuery().From(row).SelectTableFields().ToString());
+        Assert.Contains("T0.[ComplexID]", new SqlQuery().From(ComplexRow.Fields).From(ComplexRow.Fields.As("X"))
+            .SelectTableFields(row).ToString());
+    }
 }

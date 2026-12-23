@@ -113,6 +113,25 @@ public partial class SqlQuery
             throw new InvalidOperationException("A query must be ordered by unique fields " +
                 "to be able to skip records!");
 
+        // The part of a union that comes before another one.
+        bool isUnionPart = query.Parent is ISqlQuery parentQuery && ReferenceEquals(parentQuery.UnionQuery, query);
+        // Limits at the end, and an order, are only allowed after the last part. The others are written as a derived table.
+        bool wrapUnionPart = isUnionPart && !useRowNumber && !useRowNum && !useSecondQuery &&
+            (skip > 0 || (take > 0 && (orderBy.Length > 0 || dialect.UseTakeAtEnd)));
+        if (isUnionPart && skip == 0 && take == 0)
+            orderBy = [];
+
+        // The row number would be an extra column of a subquery or a union.
+        bool hideRowNumber = (useRowNumber || (useRowNum && !useRowNumTake)) &&
+            (query.Parent != null || query.UnionQuery != null);
+        var outputColumns = hideRowNumber || wrapUnionPart || (numberOutside && useRowNumber) ?
+            SqlQueryOutputColumns.TryCreate(query.Columns, dialect) : null;
+        // Without a limit of the inner query the order is only in the number of the rows.
+        var numberOrderBy = numberOutside && useRowNumber ? outputColumns?.GetOrderBy(orderBy, "x__distinct__") : null;
+
+        if (wrapUnionPart)
+            sb.Append("SELECT * FROM (");
+
         void appendFromWhereOrderByGroupByHaving(string? extraWhere, bool includeOrderBy)
         {
             if (!string.IsNullOrEmpty(query.From))
@@ -167,12 +186,15 @@ public partial class SqlQuery
         {
             if (useRowNumber || useRowNum)
             {
-                sb.Append("SELECT * FROM (\n");
+                sb.Append("SELECT ");
+                sb.Append(hideRowNumber && outputColumns is not null ? outputColumns.SelectList : "*");
+                sb.Append(" FROM (\n");
                 if (numberOutside)
                 {
                     sb.Append("SELECT x__distinct__.*, ");
-                    // the rows come in the order of the inner query, whose expressions can't be used here
-                    sb.Append(useRowNum ? "ROWNUM AS x__rownum__" : "ROW_NUMBER() OVER (ORDER BY (SELECT 0)) AS x__num__");
+                    // when the inner query is ordered by something else than its columns, its order is all there is
+                    sb.Append(useRowNum ? "ROWNUM AS x__rownum__" :
+                        "ROW_NUMBER() OVER (ORDER BY " + (numberOrderBy ?? "(SELECT 0)") + ") AS x__num__");
                     sb.Append(" FROM (\n");
                 }
             }
@@ -382,6 +404,11 @@ public partial class SqlQuery
                     selCount.Append(quoted);
                 }
             }
+            else if (outputColumns?.GetGeneratedName(cidx) is { } generatedName)
+            {
+                sb.Append(SqlKeywords.As);
+                sb.Append(generatedName);
+            }
 
             cidx++;
         }
@@ -425,7 +452,7 @@ public partial class SqlQuery
         {
             sb.Append(") x__results__ WHERE x__num__ > ");
             sb.Append(skip);
-            if ((orderByRowNumber || numberOutside) && query.Parent == null)
+            if ((orderByRowNumber || numberOutside) && query.Parent == null && query.UnionQuery == null)
                 sb.Append(" ORDER BY x__num__");
         }
 
@@ -467,6 +494,9 @@ public partial class SqlQuery
             sb.Append(" FOR JSON ");
             sb.Append(query.ForJson);
         }
+
+        if (wrapUnionPart)
+            sb.Append(") x__part__");
 
         // sub queries should be enclosed in parenthesis
         if (query.Parent != null && !query.OmitParens)

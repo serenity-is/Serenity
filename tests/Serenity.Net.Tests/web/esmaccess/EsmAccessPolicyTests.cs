@@ -59,6 +59,21 @@ public class EsmAccessPolicyTests
         AssertPublic(policy.GetAccess("/esm/_chunks/chunk-LOGIN.js"));
     }
 
+    [Theory]
+    [InlineData("/esm./")]
+    [InlineData("/esm /")]
+    [InlineData("/./esm/")]
+    [InlineData("/x/../esm/")]
+    [InlineData("\\esm\\")]
+    [InlineData("//esm//")]
+    public void Another_Spelling_Of_The_Path_Has_The_Same_Access(string root)
+    {
+        var (policy, _) = Create();
+        AssertRestricted(policy.GetAccess(root + User), "?");
+        AssertRestricted(policy.GetAccess(root + User + "."), "?");
+        AssertRestricted(policy.GetAccess(root + User.Replace('/', '\\')), "?");
+    }
+
     [Fact]
     public void Level1_Other_Files_Require_Default_Permission()
     {
