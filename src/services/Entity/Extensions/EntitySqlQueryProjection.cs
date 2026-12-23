@@ -807,7 +807,7 @@ public static class EntitySqlQueryProjection
 		body = StripConvert(body);
 		var result = new List<ProjectionMember>();
 
-		if (body is NewExpression newExpression)
+		void addConstructorArguments(NewExpression newExpression)
 		{
 			var constructorParameters = newExpression.Constructor?.GetParameters();
 			for (var index = 0; index < newExpression.Arguments.Count; index++)
@@ -824,8 +824,12 @@ public static class EntitySqlQueryProjection
 				result.Add(new ProjectionMember(newExpression.Arguments[index], name));
 			}
 		}
+
+		if (body is NewExpression newBody)
+			addConstructorArguments(newBody);
 		else if (body is MemberInitExpression memberInit)
 		{
+			addConstructorArguments(memberInit.NewExpression);
 			foreach (var binding in memberInit.Bindings)
 			{
 				if (binding is not MemberAssignment assignment)
@@ -964,7 +968,7 @@ public static class EntitySqlQueryProjection
 
 	private static object? ReadProjectedValue(IDataReader reader, int index, Field? field, Type targetType)
 	{
-		var value = reader.IsDBNull(index) ? null : reader.GetValue(index);
+		var value = reader.IsDBNull(index) ? null : reader.GetValueOrDouble(index);
 		if (value is not null && field is not null)
 			value = field.ConvertValue(value, CultureInfo.InvariantCulture);
 
@@ -974,7 +978,7 @@ public static class EntitySqlQueryProjection
 		if (value is null && targetType.IsValueType && Nullable.GetUnderlyingType(targetType) is null)
 			return Activator.CreateInstance(targetType);
 
-		return value;
+		return value is null ? null : ProjectionValueConverter.Convert(value, targetType);
 	}
 
 	private sealed class ProjectionReaderVisitor(ParameterExpression reader,

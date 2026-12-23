@@ -52,14 +52,6 @@ public partial class BasicPropertyProcessor : PropertyProcessor
             item.FormatterParams["displayFormat"] = displayFormatAttr.Value;
         }
 
-        foreach (FormatterOptionAttribute param in source.GetAttributes<FormatterOptionAttribute>())
-        {
-            var key = param.Key;
-            if (key != null &&
-                key.Length >= 1)
-                key = key[..1].ToLowerInvariant() + key[1..];
-
-            item.FormatterParams[key!] = param.Value;
-        }
+        SetOptions(source.GetAttributes<FormatterOptionAttribute>().Select(x => (x.Key, (object?)x.Value)), item.FormatterParams);
     }
 }

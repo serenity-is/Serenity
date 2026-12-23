@@ -29,6 +29,14 @@ public class DialectExpressionSelector(ISqlDialect dialect)
             dialectTypeName.StartsWith(dialect, StringComparison.OrdinalIgnoreCase);
     }
 
+    // a dialect that is named comes before the negated ones, and the longest text is the best in both
+    private static int GetRank(string dialect)
+    {
+        return dialect[0] == '!' ? dialect.Length : NamedDialectRank + dialect.Length;
+    }
+
+    private const int NamedDialectRank = 10000;
+
     /// <summary>
     /// Gets the best matching attribute for the current dialect.
     /// </summary>
@@ -51,7 +59,7 @@ public class DialectExpressionSelector(ISqlDialect dialect)
                 return (attr, 0);
 
             if (!d.Contains(',', StringComparison.Ordinal))
-                return IsMatch(d) ? (attr, d.Length) : (null, 0);
+                return IsMatch(d) ? (attr, GetRank(d)) : (null, 0);
 
             bool negate = d.StartsWith('!');
             if (negate)
@@ -69,8 +77,8 @@ public class DialectExpressionSelector(ISqlDialect dialect)
                 return (attr, d.Length + 1);
             }
 
-            return m.OrderByDescending(z => z.Length)
-                .Select(z => (attr, z.Length))
+            return m.OrderByDescending(GetRank)
+                .Select(z => (attr, GetRank(z)))
                 .FirstOrDefault();
 
         }).Where(x => x.attr != null);

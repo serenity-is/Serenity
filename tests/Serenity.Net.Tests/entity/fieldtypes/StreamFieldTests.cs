@@ -92,14 +92,40 @@ public class StreamFieldTests
     }
 
     [Fact]
-    public void IndexCompare_Throws()
+    public void IndexCompare_Compares_The_Content_And_Keeps_The_Positions()
     {
         var row1 = NewRow();
         var row2 = NewRow();
         var field = AllFieldsRow.Fields.AStream;
-        field[row1] = new System.IO.MemoryStream([1]);
-        field[row2] = new System.IO.MemoryStream([2]);
-        Assert.Throws<NotImplementedException>(() => field.IndexCompare(row1, row2));
+        var bytes = Enumerable.Range(0, 10000).Select(x => (byte)x).ToArray();
+        field[row1] = new System.IO.MemoryStream(bytes) { Position = 5 };
+        field[row2] = new System.IO.MemoryStream([.. bytes]) { Position = 7 };
+        Assert.Equal(0, field.IndexCompare(row1, row2));
+        Assert.Equal(5, field[row1].Position);
+        Assert.Equal(7, field[row2].Position);
+
+        byte[] other = [.. bytes];
+        other[9999]++;
+        field[row2] = new System.IO.MemoryStream(other);
+        Assert.True(field.IndexCompare(row1, row2) < 0);
+
+        field[row2] = new System.IO.MemoryStream(bytes[..4096]);
+        Assert.True(field.IndexCompare(row1, row2) > 0);
+    }
+
+    [Fact]
+    public void IndexCompare_Does_Not_Read_A_Stream_That_Can_Not_Seek()
+    {
+        var row1 = NewRow();
+        var row2 = NewRow();
+        var field = AllFieldsRow.Fields.AStream;
+        using var inner = new System.IO.MemoryStream([1]);
+        field[row1] = new System.IO.Compression.DeflateStream(inner, System.IO.Compression.CompressionMode.Decompress);
+        field[row2] = new System.IO.MemoryStream([1]);
+
+        Assert.NotEqual(0, field.IndexCompare(row1, row2));
+        Assert.Equal(0, field.IndexCompare(row1, row1));
+        Assert.Equal(0, inner.Position);
     }
 
     [Fact]

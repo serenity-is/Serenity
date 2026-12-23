@@ -32,9 +32,17 @@ public class ListField<TItem>(ICollection<Field> collection, string name, LocalT
     {
         comparer ??= Comparer;
         var itemComparer = comparer as IComparer<TItem> ?? Comparer<TItem>.Default;
+        var hasOrder = comparer is IComparer<TItem> || typeof(IComparable<TItem>).IsAssignableFrom(typeof(TItem));
         var length = Math.Min(value1.Count, value2.Count);
         for (var i = 0; i < length; i++)
         {
+            if (EqualityComparer<TItem>.Default.Equals(value1[i], value2[i]))
+                continue;
+
+            // there is no order for such items, they are just different
+            if (!hasOrder && value1[i] is not (null or IComparable) && value2[i] is not (null or IComparable))
+                return 1;
+
             var c = itemComparer.Compare(value1[i], value2[i]);
             if (c != 0)
                 return c;

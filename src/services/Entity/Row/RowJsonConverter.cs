@@ -182,7 +182,16 @@ public class RowJsonConverter : JsonConverter<IRow>
                             reader.Skip();
                     }
                     else
-                        field.ValueFromJson(ref reader, row, options);
+                    {
+                        try
+                        {
+                            field.ValueFromJson(ref reader, row, options);
+                        }
+                        catch (Exception ex) when (IsInvalidValueException(ex))
+                        {
+                            throw new JsonException(GetInvalidValueMessage(field, typeToConvert), ex);
+                        }
+                    }
 
                     break;
 
@@ -196,6 +205,22 @@ public class RowJsonConverter : JsonConverter<IRow>
         while (reader.Read());
 
         throw new JsonException("Unexpected end when deserializing object.");
+    }
+
+    /// <summary>
+    /// Checks if the exception is one that the fields throw for a value that is not valid for their type.
+    /// </summary>
+    internal static bool IsInvalidValueException(Exception exception)
+    {
+        return exception is FormatException or OverflowException or InvalidCastException or ArgumentException ||
+            // what the reader throws for a token of another type
+            exception is InvalidOperationException { Source: "System.Text.Json.Rethrowable" };
+    }
+
+    internal static string GetInvalidValueMessage(Field field, Type rowType)
+    {
+        return string.Format("Invalid value for field '{0}' of row type '{1}'",
+            field.PublicName, rowType.Name);
     }
 
     /// <inheritdoc/>

@@ -58,6 +58,7 @@ public static partial class EntitySqlQueryExtensions
 			onCriteria = new Criteria(alias, foreignField) == foreignKeyField;
 		}
 
+		query.EnsureJoinsInCriteria(onCriteria, alias);
 		return addJoin((IAlias)aliased, onCriteria);
 	}
 
@@ -120,7 +121,11 @@ public static partial class EntitySqlQueryExtensions
 		CheckNotFrozen(query);
 
 		aliased = AdjustAlias(query, fields);
-		return addJoin((IAlias)aliased, onCriteria(aliased));
+		var criteria = onCriteria(aliased);
+		if (criteria is not null)
+			query.EnsureJoinsInCriteria(criteria, aliased.AliasName);
+
+		return addJoin((IAlias)aliased, criteria!);
 	}
 
 	/// <summary>

@@ -229,6 +229,46 @@ public class SqlHelperAddParamWithValueTests
         Assert.Equal(DbType.Int32, param.DbType);
     }
 
+    [Fact]
+    public void AddParamWithValue_DateOnly_And_TimeOnly_Are_Converted_For_Oracle()
+    {
+        using var connection = new MockDbConnection();
+        using var command = connection.CreateCommand();
+
+        var date = command.AddParamWithValue("@p1", new DateOnly(2025, 1, 2), OracleDialect.Instance);
+        var time = command.AddParamWithValue("@p2", new TimeOnly(15, 6, 7), Oracle12cDialect.Instance);
+
+        Assert.Equal(new DateTime(2025, 1, 2), date.Value);
+        Assert.Equal(DbType.Date, date.DbType);
+        Assert.Equal(new TimeSpan(15, 6, 7), time.Value);
+    }
+
+    [Fact]
+    public void AddParamWithValue_Guid_Is_Raw_For_Oracle_Only()
+    {
+        using var connection = new MockDbConnection();
+        using var command = connection.CreateCommand();
+        var guid = Guid.NewGuid();
+
+        var raw = command.AddParamWithValue("@p1", guid, OracleDialect.Instance);
+
+        Assert.Equal(guid.ToByteArray(), Assert.IsType<byte[]>(raw.Value));
+        Assert.Equal(DbType.Binary, raw.DbType);
+        Assert.Equal(guid, command.AddParamWithValue("@p2", guid, FirebirdDialect.Instance).Value);
+    }
+
+    [Fact]
+    public void AddParamWithValue_DateOnly_And_TimeOnly_Stay_For_Others()
+    {
+        using var connection = new MockDbConnection();
+        using var command = connection.CreateCommand();
+
+        Assert.Equal(new DateOnly(2025, 1, 2),
+            command.AddParamWithValue("@p1", new DateOnly(2025, 1, 2), SqlServer2012Dialect.Instance).Value);
+        Assert.Equal(new TimeOnly(15, 6, 7),
+            command.AddParamWithValue("@p2", new TimeOnly(15, 6, 7), PostgresDialect.Instance).Value);
+    }
+
     private class BoolWorkaroundDialect : SqlServer2012Dialect
     {
         public override bool NeedsBoolWorkaround => true;

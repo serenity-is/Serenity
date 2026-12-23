@@ -83,7 +83,7 @@ public static partial class SqlMapper
     public static IEnumerable<dynamic> Query(this IDbConnection cnn, ISqlQuery sql, IDbTransaction? transaction = null, bool buffered = true, int? commandTimeout = null, CommandType? commandType = null)
     {
         cnn.EnsureOpen();
-        return Dapper.SqlMapper.Query(cnn, SqlConversions.Translate(sql, cnn), sql.Params == null ? null : new DynamicParameters(sql.Params), transaction, buffered, commandTimeout, commandType);
+        return Dapper.SqlMapper.Query(cnn, SqlConversions.Translate(sql, cnn), ToDynamicParameters(sql, cnn), transaction, buffered, commandTimeout, commandType);
     }
 
     /// <summary>
@@ -129,7 +129,7 @@ public static partial class SqlMapper
     public static IEnumerable<T> Query<T>(this IDbConnection cnn, ISqlQuery sql, IDbTransaction? transaction = null, bool buffered = true, int? commandTimeout = null, CommandType? commandType = null)
     {
         cnn.EnsureOpen();
-        return Dapper.SqlMapper.Query<T>(cnn, SqlConversions.Translate(sql, cnn), sql.Params == null ? null : new DynamicParameters(sql.Params), transaction, buffered, commandTimeout, commandType);
+        return Dapper.SqlMapper.Query<T>(cnn, SqlConversions.Translate(sql, cnn), ToDynamicParameters(sql, cnn), transaction, buffered, commandTimeout, commandType);
     }
 
     /// <summary>
@@ -182,7 +182,7 @@ public static partial class SqlMapper
     public static async Task<IEnumerable<dynamic>> QueryAsync(this IDbConnection cnn, ISqlQuery sql, IDbTransaction? transaction = null, int? commandTimeout = null, CommandType? commandType = null, CancellationToken cancellationToken = default)
     {
         await cnn.EnsureOpenAsync(cancellationToken).ConfigureAwait(false);
-        return await Dapper.SqlMapper.QueryAsync(cnn, new CommandDefinition(SqlConversions.Translate(sql, cnn), sql.Params == null ? null : new DynamicParameters(sql.Params), transaction, commandTimeout, commandType, CommandFlags.Buffered, cancellationToken)).ConfigureAwait(false);
+        return await Dapper.SqlMapper.QueryAsync(cnn, new CommandDefinition(SqlConversions.Translate(sql, cnn), ToDynamicParameters(sql, cnn), transaction, commandTimeout, commandType, CommandFlags.Buffered, cancellationToken)).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -220,7 +220,24 @@ public static partial class SqlMapper
     public static async Task<IEnumerable<T>> QueryAsync<T>(this IDbConnection cnn, ISqlQuery sql, IDbTransaction? transaction = null, int? commandTimeout = null, CommandType? commandType = null, CancellationToken cancellationToken = default)
     {
         await cnn.EnsureOpenAsync(cancellationToken).ConfigureAwait(false);
-        return await Dapper.SqlMapper.QueryAsync<T>(cnn, new CommandDefinition(SqlConversions.Translate(sql, cnn), sql.Params == null ? null : new DynamicParameters(sql.Params), transaction, commandTimeout, commandType, CommandFlags.Buffered, cancellationToken)).ConfigureAwait(false);
+        return await Dapper.SqlMapper.QueryAsync<T>(cnn, new CommandDefinition(SqlConversions.Translate(sql, cnn), ToDynamicParameters(sql, cnn), transaction, commandTimeout, commandType, CommandFlags.Buffered, cancellationToken)).ConfigureAwait(false);
     }
 
+    private static DynamicParameters? ToDynamicParameters(ISqlQuery sql, IDbConnection cnn)
+    {
+        if (sql.Params is null)
+            return null;
+
+        var parameters = new DynamicParameters(sql.Params);
+
+        var dialect = cnn.GetDialect();
+        foreach (var pair in sql.Params)
+        {
+            var value = pair.Value;
+            if (SqlHelper.FixParamForDialect(ref value, dialect, out var type))
+                parameters.Add(pair.Key, value, type);
+        }
+
+        return parameters;
+    }
 }

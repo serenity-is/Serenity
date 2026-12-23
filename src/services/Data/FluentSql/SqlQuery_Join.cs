@@ -338,6 +338,20 @@ public partial class SqlQuery : QueryWithParams, IFilterableQuery, IGetExpressio
     }
 
     /// <summary>
+    /// Ensures the joins that the ON criteria of a new join refers to, other than the new join itself.
+    /// </summary>
+    internal void EnsureJoinsInCriteria(ICriteria onCriteria, string newAlias)
+    {
+        var aliases = JoinAliasLocator.Locate(onCriteria.ToStringIgnoreParams());
+        if (aliases is null)
+            return;
+
+        foreach (var alias in aliases)
+            if (!string.Equals(alias, newAlias, StringComparison.OrdinalIgnoreCase))
+                EnsureJoin(alias);
+    }
+
+    /// <summary>
     /// Ensures the join.
     /// </summary>
     /// <param name="join">The join.</param>

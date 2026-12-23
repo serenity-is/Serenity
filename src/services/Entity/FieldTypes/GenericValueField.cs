@@ -49,7 +49,12 @@ public abstract class GenericValueField<TValue> : Field, IEnumTypeField where TV
             return val;
 
         if (typeof(TValue) == typeof(TimeSpan))
+        {
+            if (source is TimeOnly timeOnly)
+                return timeOnly.ToTimeSpan();
+
             return TimeSpan.Parse(Convert.ToString(source, provider)!, provider);
+        }
 
         return Convert.ChangeType(source, typeof(TValue), provider);
     }

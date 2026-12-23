@@ -117,7 +117,9 @@ public partial class BasicPropertyProcessor : PropertyProcessor
                     item.EditorParams["maxValue"] != null)
                     item.EditorParams["minValue"] = -Convert.ToInt64(item.EditorParams["maxValue"]) - 1;
             }
-            else if (source.BasedOnField.Size > 0)
+            // the size of a number is its precision, and not the length of its text
+            else if (source.BasedOnField.Size > 0 &&
+                (item.EditorType == "String" || !IsNumericField(source.BasedOnField)))
             {
                 item.EditorParams["maxLength"] = source.BasedOnField.Size;
                 item.MaxLength = source.BasedOnField.Size;
@@ -131,19 +133,40 @@ public partial class BasicPropertyProcessor : PropertyProcessor
             item.EditorParams["maxLength"] = maxLengthAttr.MaxLength;
         }
 
-        foreach (EditorOptionAttribute param in source.GetAttributes<EditorOptionAttribute>())
-        {
-            var key = param.Key;
-            if (key != null &&
-                key.Length >= 1)
-                key = key[..1].ToLowerInvariant() + key[1..];
-
-            item.EditorParams[key!] = param.Value;
-        }
+        SetEditorOptions(source.GetAttributes<EditorOptionAttribute>(), item.EditorParams);
 
         SetServiceLookupParams(editorTypeAttr, item.EditorParams);
         // the items of a property imply the editor, so they come after the editor and its options are set
         SetSelectItems(source, item);
+    }
+
+    private static bool IsNumericField(Field field)
+    {
+        return field is DecimalField or DoubleField or SingleField or Int16Field or Int32Field or Int64Field;
+    }
+
+    private static void SetEditorOptions(IEnumerable<EditorOptionAttribute> attributes, Dictionary<string, object?> editorParams)
+    {
+        SetOptions(attributes.Select(x => (x.Key, x.Value)), editorParams);
+    }
+
+    /// <summary>
+    /// Sets the options of attributes. The attributes are ordered from the nearest one, i.e. the one of the property
+    /// itself, to the farthest, e.g. the one of the row field, so the first one of a key is used.
+    /// </summary>
+    private static void SetOptions(IEnumerable<(string Key, object? Value)> options, Dictionary<string, object?> target)
+    {
+        var keys = new HashSet<string>();
+        foreach (var (optionKey, value) in options)
+        {
+            var key = optionKey;
+            if (key != null &&
+                key.Length >= 1)
+                key = key[..1].ToLowerInvariant() + key[1..];
+
+            if (keys.Add(key!))
+                target[key!] = value;
+        }
     }
 
     /// <summary>

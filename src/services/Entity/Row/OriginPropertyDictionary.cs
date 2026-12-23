@@ -413,7 +413,7 @@ internal class OriginPropertyDictionary
 
         var aliasPrefix = alias + "_";
 
-        var mappedJoins = new Dictionary<string, ISqlJoin>();
+        var mappedJoins = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         Func<string, string>? mapAlias = null;
 
@@ -430,8 +430,8 @@ internal class OriginPropertyDictionary
             if (x == "t0" || x == "T0")
                 return alias;
 
-            if (mappedJoins.TryGetValue(x, out ISqlJoin? sqlJoin))
-                return sqlJoin.Alias;
+            if (mappedJoins.TryGetValue(x, out var mappedAlias))
+                return mappedAlias;
 
             if (joinPropertyByAlias.TryGetValue(x, out var propJoin))
             {
@@ -476,35 +476,38 @@ internal class OriginPropertyDictionary
                     throw ArgumentExceptions.OutOfRange(srcJoin, "joinType");
 
                 srcJoin.RowType = (fkAttr is UserIdJoinKeyAttribute ? userEntityOptions?.RowType : null) ?? fkAttr.RowType ?? propJoin.join.RowType;
-                mappedJoins[x] = srcJoin;
-                extraJoins.Add((Attribute)srcJoin);
+                mappedJoins[x] = newAlias;
+                AddExtraJoin(extraJoins, srcJoin);
                 return newAlias;
             }
 
-            if (rowJoinByAlias.TryGetValue(x, out sqlJoin))
+            if (rowJoinByAlias.TryGetValue(x, out var sqlJoin))
             {
-                var mappedCriteria = mapExpression(sqlJoin.OnCriteria)!;
                 var newAlias = aliasPrefix + x;
+                // the criteria normally has the alias of the join itself, while the same alias
+                // in the query of an outer apply can only be one of its own tables
+                mappedJoins[x] = sqlJoin is OuterApplyAttribute ? x : newAlias;
+                var mappedCriteria = mapExpression(sqlJoin.OnCriteria)!;
+                mappedJoins[x] = newAlias;
                 var rowType = sqlJoin.RowType;
 
                 if (sqlJoin is LeftJoinAttribute lja)
-                    sqlJoin = new LeftJoinAttribute(lja.Alias, lja!.ToTable!, mappedCriteria);
+                    sqlJoin = new LeftJoinAttribute(newAlias, lja!.ToTable!, mappedCriteria);
                 else
                 {
                     if (sqlJoin is InnerJoinAttribute ija)
                     {
-                        sqlJoin = new InnerJoinAttribute(ija.Alias, ija!.ToTable!, mappedCriteria);
+                        sqlJoin = new InnerJoinAttribute(newAlias, ija!.ToTable!, mappedCriteria);
                     }
                     else
                     {
                         if (sqlJoin is OuterApplyAttribute oaa)
-                            sqlJoin = new OuterApplyAttribute(oaa.Alias, mappedCriteria);
+                            sqlJoin = new OuterApplyAttribute(newAlias, mappedCriteria);
                     }
                 }
 
                 sqlJoin.RowType = rowType;
-                mappedJoins[x] = sqlJoin;
-                extraJoins.Add((Attribute)sqlJoin);
+                AddExtraJoin(extraJoins, sqlJoin);
                 return newAlias;
             }
 
@@ -512,5 +515,18 @@ internal class OriginPropertyDictionary
         };
 
         return mapExpression(expression);
+    }
+
+    private static void AddExtraJoin(List<Attribute> extraJoins, ISqlJoin join)
+    {
+        // several fields can come through the same join
+        if (extraJoins.OfType<ISqlJoin>().Any(x => x.GetType() == join.GetType() &&
+            string.IsNullOrEmpty(x.Dialect) &&
+            string.Equals(x.Alias, join.Alias, StringComparison.OrdinalIgnoreCase) &&
+            x.ToTable == join.ToTable &&
+            x.OnCriteria == join.OnCriteria))
+            return;
+
+        extraJoins.Add((Attribute)join);
     }
 }

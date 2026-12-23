@@ -93,7 +93,7 @@ public sealed class DateTimeOffsetField(ICollection<Field> collection, string na
             else if (value is DateTimeOffset dtofs)
                 dto = dtofs;
             else
-                dto = DateTimeOffset.Parse(value.ToString()!);
+                dto = DateTimeOffset.Parse(Convert.ToString(value, CultureInfo.InvariantCulture)!, CultureInfo.InvariantCulture);
 
             _setValue(row, dto);
         }

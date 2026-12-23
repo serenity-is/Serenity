@@ -139,6 +139,8 @@ public class StringField(ICollection<Field> collection, string name, LocalText? 
                 {
                     if (reader.TryGetInt64(out var l))
                         v = l.ToString(CultureInfo.InvariantCulture);
+                    else if (GetIntegerText(ref reader) is { } integerText)
+                        v = integerText;
                     else
                         v = Convert.ToString(reader.GetDouble(), CultureInfo.InvariantCulture);
                 }
@@ -155,6 +157,15 @@ public class StringField(ICollection<Field> collection, string name, LocalText? 
         }
 
         row.OnFieldSet(this);
+    }
+
+    // integers that don't fit into 64 bits would lose their last digits as a double
+    private static string? GetIntegerText(ref Utf8JsonReader reader)
+    {
+        var text = reader.HasValueSequence ?
+            Encoding.UTF8.GetString(reader.ValueSequence) : Encoding.UTF8.GetString(reader.ValueSpan);
+
+        return text.AsSpan().ContainsAny('.', 'e', 'E') ? null : text;
     }
 
     /// <inheritdoc/>

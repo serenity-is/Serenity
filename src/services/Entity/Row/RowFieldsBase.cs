@@ -937,6 +937,7 @@ public partial class RowFieldsBase : Collection<Field>, IAlias, IHaveJoins, IHas
 
             InferTextualFields();
             AfterInitialize();
+            SetFieldsReadPermission();
 
             isInitialized = true;
         }
@@ -975,7 +976,7 @@ public partial class RowFieldsBase : Collection<Field>, IAlias, IHaveJoins, IHas
                 if (attrType.IsAssignableFrom(attr.GetType()))
                 {
                     newList.Add(field);
-                    continue;
+                    break;
                 }
             }
         }
@@ -1392,6 +1393,27 @@ public partial class RowFieldsBase : Collection<Field>, IAlias, IHaveJoins, IHas
         byName[item.Name] = item;
     }
 
+    private void SetFieldsReadPermission()
+    {
+        var readPerm = rowType!.GetCustomAttribute<FieldReadPermissionAttribute>();
+        if (readPerm == null || readPerm.ApplyToLookups)
+            return;
+
+        var permission = readPerm.Permission;
+        foreach (var field in this)
+        {
+            if (field.ReadPermission == null &&
+                !ReferenceEquals(idField, field) &&
+                !ReferenceEquals(nameField, field) &&
+                field.GetAttribute<LookupIncludeAttribute>() == null)
+            {
+                field.ReadPermission = permission;
+                field.InsertPermission ??= permission;
+                field.UpdatePermission ??= permission;
+            }
+        }
+    }
+
     private volatile bool calledRowCreated;
 
     internal void RowCreated(IRow row)
@@ -1415,24 +1437,6 @@ public partial class RowFieldsBase : Collection<Field>, IAlias, IHaveJoins, IHas
                 throw new ArgumentOutOfRangeException(nameof(IdField),
                     $"Row type {GetType().FullName} has INameRow interface but does not have a field with [NameProperty] attribute!");
 #pragma warning restore CA2208 // Instantiate argument exceptions correctly
-
-            var readPerm = rowType!.GetCustomAttribute<FieldReadPermissionAttribute>();
-            if (readPerm != null && !readPerm.ApplyToLookups)
-            {
-                var permission = readPerm.Permission;
-                foreach (var field in this)
-                {
-                    if (field.ReadPermission == null &&
-                        !ReferenceEquals(idField, field) &&
-                        !ReferenceEquals(nameField, field) &&
-                        field.GetAttribute<LookupIncludeAttribute>() == null)
-                    {
-                        field.ReadPermission = permission;
-                        field.InsertPermission ??= permission;
-                        field.UpdatePermission ??= permission;
-                    }
-                }
-            }
 
             calledRowCreated = true;
         }

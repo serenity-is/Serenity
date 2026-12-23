@@ -4,7 +4,9 @@ public partial class BasicPropertyProcessor : PropertyProcessor
 {
     private static void SetUpdatePermission(IPropertySource source, PropertyItem item)
     {
-        var attr = source.GetAttribute<UpdatePermissionAttribute>(AttributeOrigin.ExcludeBasedOnField);
+        // [ModifyPermission] is for both, as it is on the property of a row
+        PermissionAttributeBase? attr = source.GetAttribute<UpdatePermissionAttribute>(AttributeOrigin.ExcludeBasedOnField);
+        attr ??= source.GetAttribute<ModifyPermissionAttribute>(AttributeOrigin.ExcludeBasedOnField);
         if (attr != null)
         {
             if (attr.Permission != SpecialPermissionKeys.Public)

@@ -263,7 +263,8 @@ public abstract partial class Field : IFieldWithJoinInfo
                 {
                     expression = newValue;
                     if (expression.StartsWith("T0.", StringComparison.OrdinalIgnoreCase) &&
-                        SqlSyntax.IsValidQuotedIdentifier(expression[3..]))
+                        SqlSyntax.IsValidQuotedIdentifier(expression[3..]) &&
+                        SqlSyntax.AreSameIdentifier(expression[3..], name))
                     {
                         if (flags.HasFlag(FieldFlags.Calculated))
                             flags -= FieldFlags.Calculated;

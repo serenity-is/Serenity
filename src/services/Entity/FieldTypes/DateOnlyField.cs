@@ -83,7 +83,7 @@ public sealed class DateOnlyField(ICollection<Field> collection, string name, Lo
             DateOnly datetime = value is DateTimeOffset dto ? DateOnly.FromDateTime(dto.Date) 
                 : value is DateTime dt ? DateOnly.FromDateTime(dt)
                 : value is DateOnly d ? d 
-                : DateOnly.FromDateTime(Convert.ToDateTime(value));
+                : DateOnly.FromDateTime(Convert.ToDateTime(value, CultureInfo.InvariantCulture));
             _setValue(row, datetime);
         }
 

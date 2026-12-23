@@ -178,7 +178,17 @@ public class JsonRowConverter : JsonConverter
                             reader.Skip();
                     }
                     else
-                        field.ValueFromJson(reader, row, serializer);
+                    {
+                        try
+                        {
+                            field.ValueFromJson(reader, row, serializer);
+                        }
+                        catch (Exception ex) when (JsonConverters.RowJsonConverter.IsInvalidValueException(ex))
+                        {
+                            throw new JsonSerializationException(
+                                JsonConverters.RowJsonConverter.GetInvalidValueMessage(field, objectType), ex);
+                        }
+                    }
 
                     break;
 

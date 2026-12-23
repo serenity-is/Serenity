@@ -66,7 +66,37 @@ public class StreamField(ICollection<Field> collection, string name, LocalText? 
     /// <exception cref="NotImplementedException">This method is not implemented.</exception>
     protected override int CompareValues(Stream value1, Stream value2, IComparer? comparer)
     {
-        throw new NotImplementedException();
+        if (ReferenceEquals(value1, value2))
+            return 0;
+
+        // the content of such a stream can only be read once, so it is taken as a different one
+        if (!value1.CanSeek || !value2.CanSeek)
+            return 1;
+
+        var position1 = value1.Position;
+        var position2 = value2.Position;
+        try
+        {
+            value1.Position = 0;
+            value2.Position = 0;
+
+            var buffer1 = new byte[4096];
+            var buffer2 = new byte[4096];
+            while (true)
+            {
+                var read1 = value1.ReadAtLeast(buffer1, buffer1.Length, throwOnEndOfStream: false);
+                var read2 = value2.ReadAtLeast(buffer2, buffer2.Length, throwOnEndOfStream: false);
+
+                var result = buffer1.AsSpan(0, read1).SequenceCompareTo(buffer2.AsSpan(0, read2));
+                if (result != 0 || read1 < buffer1.Length)
+                    return result;
+            }
+        }
+        finally
+        {
+            value1.Position = position1;
+            value2.Position = position2;
+        }
     }
 
     /// <summary>

@@ -33,6 +33,9 @@ public partial class SqlQuery : QueryWithParams, ISqlQuery, IFilterableQuery, IG
     private SqlQuery? unionQuery;
     private SqlUnionType unionType;
 
+    internal bool HasUnion => unionQuery is not null;
+
+
     /// <summary>
     /// Creates a new SqlQuery instance.
     /// </summary>

@@ -217,4 +217,18 @@ public class DialectExpressionSelectorTests
 
         Assert.Same(attr, selector.GetBestMatch([attr], x => x.Dialect));
     }
+
+    [Theory]
+    [InlineData("!SqlServer", "Postgres", "Postgres")]
+    [InlineData("!SqlServer,Oracle", "Postgres", "Postgres")]
+    [InlineData("!SqlServer", "Oracle,Postgres", "Oracle,Postgres")]
+    [InlineData("!SqlServer", null, "!SqlServer")]
+    [InlineData("!SqlServer", "SqlServer", "!SqlServer")]
+    public void GetBestMatch_Named_Dialect_Comes_Before_Negated_One(string first, string? second, string expected)
+    {
+        var selector = new DialectExpressionSelector(PostgresDialect.Instance);
+
+        Assert.Equal(expected, selector.GetBestMatch([Attr(first), Attr(second)], x => x.Dialect)?.Dialect);
+        Assert.Equal(expected, selector.GetBestMatch([Attr(second), Attr(first)], x => x.Dialect)?.Dialect);
+    }
 }

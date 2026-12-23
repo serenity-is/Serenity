@@ -55,6 +55,8 @@ public sealed class TimeSpanField(ICollection<Field> collection, string name, Lo
             TimeSpan timeSpan;
             if (value is TimeSpan ts)
                 timeSpan = ts;
+            else if (value is TimeOnly timeOnly)
+                timeSpan = timeOnly.ToTimeSpan();
             else if (value is DateTime dt)
                 timeSpan = dt.TimeOfDay;
             else

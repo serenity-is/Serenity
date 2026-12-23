@@ -43,6 +43,52 @@ public static class SqlHelper
     }
 
     /// <summary>
+    /// Converts a value whose type the driver of the dialect refuses as a parameter, e.g. a boolean, date, time or Guid for Oracle.
+    /// </summary>
+    /// <param name="value">The value, which is converted if the result is true.</param>
+    /// <param name="dialect">The dialect.</param>
+    /// <param name="dbType">The type to set for the parameter, or null to leave it to the driver.</param>
+    /// <returns>True if the value is converted.</returns>
+    internal static bool FixParamForDialect(ref object? value, ISqlDialect dialect, out DbType? dbType)
+    {
+        dbType = null;
+
+        if (value is bool b)
+        {
+            if (!dialect.NeedsBoolWorkaround)
+                return false;
+
+            value = b ? 1 : 0;
+            return true;
+        }
+
+        if (value is not (DateOnly or TimeOnly or Guid) || dialect.ServerType != nameof(ServerType.Oracle))
+            return false;
+
+        switch (value)
+        {
+            case DateOnly date:
+                value = date.ToDateTime(TimeOnly.MinValue);
+                // DateTime would be a timestamp, and an index of a date column is not used with it
+                dbType = DbType.Date;
+                break;
+
+            case TimeOnly time:
+                // the driver takes it as an interval only without a type
+                value = time.ToTimeSpan();
+                break;
+
+            case Guid guid:
+                // for a RAW(16) column, in the same order as SqlConversions.ToSql and the migrations
+                value = guid.ToByteArray();
+                dbType = DbType.Binary;
+                break;
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// Fixes the command text for target dialect by replacing brackets ([]), and parameter prefixes (@).
     /// </summary>
     /// <param name="commandText">The command text.</param>
@@ -105,10 +151,11 @@ public static class SqlHelper
 
         value = FixParamType(value) ?? DBNull.Value;
 
-        if (value is bool b && dialect.NeedsBoolWorkaround)
+        if (FixParamForDialect(ref value, dialect, out var fixedType))
         {
-            // otherwise argument out of range exception!
-            param.Value = b ? 1 : 0;
+            param.Value = value;
+            if (fixedType is not null)
+                param.DbType = fixedType.Value;
         }
         else
         {

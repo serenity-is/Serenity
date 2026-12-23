@@ -50,7 +50,11 @@ public sealed class GuidField(ICollection<Field> collection, string name, LocalT
         if (reader.IsDBNull(index))
             _setValue(row, null);
         else
-            _setValue(row, reader.GetGuid(index));
+        {
+            // some drivers, e.g. the ones of Oracle and Firebird, can't get a Guid that is kept as text
+            _setValue(row, reader.GetFieldType(index) == typeof(string) ?
+                Guid.Parse(reader.GetString(index)) : reader.GetGuid(index));
+        }
 
         row.OnFieldSet(this);
     }

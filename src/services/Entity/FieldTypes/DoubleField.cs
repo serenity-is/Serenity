@@ -47,7 +47,7 @@ public sealed class DoubleField(ICollection<Field> collection, string name, Loca
     {
         ArgumentNullException.ThrowIfNull(reader);
 
-        var value = reader.GetValue(index);
+        var value = reader.GetValueOrDouble(index);
         if (value is DBNull)
             _setValue(row, null);
         else if (value is double d)
@@ -119,7 +119,7 @@ public sealed class DoubleField(ICollection<Field> collection, string name, Loca
             case JsonTokenType.False:
             case JsonTokenType.Number:
                 if (reader.TokenType == JsonTokenType.Number)
-                    v = reader.GetDouble();
+                    v = CheckFinite(reader.GetDouble());
                 else
                     v = reader.TokenType == JsonTokenType.True ? 1L : 0L;
                 _setValue(row, v);
@@ -129,13 +129,20 @@ public sealed class DoubleField(ICollection<Field> collection, string name, Loca
                 if (s == null)
                     _setValue(row, null);
                 else
-                    _setValue(row, Convert.ToDouble(s, CultureInfo.InvariantCulture));
+                    _setValue(row, CheckFinite(Convert.ToDouble(s, CultureInfo.InvariantCulture)));
                 break;
             default:
                 throw UnexpectedJsonToken(ref reader);
         }
 
         row.OnFieldSet(this);
+    }
+
+    // such a value can't be written as JSON again
+    private static double CheckFinite(double value)
+    {
+        return double.IsFinite(value) ? value :
+            throw new OverflowException("Value was either too large or too small for a Double.");
     }
 
     /// <inheritdoc/>

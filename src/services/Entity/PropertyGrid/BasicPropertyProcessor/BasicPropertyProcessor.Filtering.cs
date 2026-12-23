@@ -98,13 +98,17 @@ public partial class BasicPropertyProcessor : PropertyProcessor
 
         if (filteringTypeAttr == null)
         {
-            var editorAttr = source.GetAttribute<EditorTypeAttribute>() ??
+            var sourceEditorAttr = source.GetAttribute<EditorTypeAttribute>();
+            var editorAttr = sourceEditorAttr ??
                 idField?.GetAttribute<EditorTypeAttribute>();
 
             void copyParamsFromEditor(string[] keys)
             {
                 var prm = new Dictionary<string, object?>();
                 SetEditorParams(editorAttr, prm);
+                if (editorAttr is ServiceLookupEditorBaseAttribute)
+                    SetEditorOptions(sourceEditorAttr is not null ? source.GetAttributes<EditorOptionAttribute>() :
+                        idField!.GetAttributes<EditorOptionAttribute>(), prm);
                 SetServiceLookupParams(editorAttr, prm);
                 foreach (var key in keys)
                 {
@@ -156,6 +160,8 @@ public partial class BasicPropertyProcessor : PropertyProcessor
                 item.FilteringType = "Enum";
                 item.FilteringParams["enumKey"] = EnumMapper.GetEnumTypeKey(source.EnumType);
             }
+            else if (valueType == typeof(DateOnly))
+                item.FilteringType = "Date";
             else if (valueType == typeof(DateTime))
             {
                 if (basedOnField is not null &&
@@ -220,32 +226,23 @@ public partial class BasicPropertyProcessor : PropertyProcessor
         if (displayFormatAttr != null)
             item.FilteringParams["displayFormat"] = displayFormatAttr.Value;
 
-        foreach (FilteringOptionAttribute param in
-            (idField?.GetAttributes<FilteringOptionAttribute>() ?? []).Concat(
-            source.GetAttributes<FilteringOptionAttribute>()))
-        {
-            var key = param.Key;
-            if (key != null &&
-                key.Length >= 1)
-                key = key[..1].ToLowerInvariant() + key[1..];
+        // the options of the property itself come before the ones of the ID field
+        var filteringOptions = new Dictionary<string, object?>();
+        SetOptions(source.GetAttributes<FilteringOptionAttribute>()
+            .Concat(idField?.GetAttributes<FilteringOptionAttribute>() ?? [])
+            .Select(x => (x.Key, (object?)x.Value)), filteringOptions);
 
+        foreach (var (key, value) in filteringOptions)
+        {
             if (key == "idField")
-                item.FilteringIdField = (param.Value as string) ?? item.FilteringIdField;
+                item.FilteringIdField = (value as string) ?? item.FilteringIdField;
 
-            item.FilteringParams[key!] = param.Value;
+            item.FilteringParams[key] = value;
         }
 
-        foreach (QuickFilterOptionAttribute param in
-            (idField?.GetAttributes<QuickFilterOptionAttribute>() ?? []).Concat(
-            source.GetAttributes<QuickFilterOptionAttribute>()))
-        {
-            var key = param.Key;
-            if (key != null &&
-                key.Length >= 1)
-                key = key[..1].ToLowerInvariant() + key[1..];
-
-            item.QuickFilterParams[key!] = param.Value;
-        }
+        SetOptions(source.GetAttributes<QuickFilterOptionAttribute>()
+            .Concat(idField?.GetAttributes<QuickFilterOptionAttribute>() ?? [])
+            .Select(x => (x.Key, (object?)x.Value)), item.QuickFilterParams);
     }
 
     /// <summary>

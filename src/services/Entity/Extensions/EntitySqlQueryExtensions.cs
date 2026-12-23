@@ -420,7 +420,8 @@ public static partial class EntitySqlQueryExtensions
     /// <summary>
     /// Selects fields from an already joined foreign row into a row-valued property.
     /// </summary>
-    /// <remarks>Nested calls to <see cref="IntoForeignRow{TFields}"/> are not currently supported.</remarks>
+    /// <remarks>In a nested call, use the row field of the fields that the outer action receives, as they have
+    /// the alias of the joined table.</remarks>
     /// <typeparam name="TFields">The fields type of the foreign row.</typeparam>
     /// <param name="query">The query.</param>
     /// <param name="foreignRowField">The row field representing the foreign row.</param>
@@ -451,7 +452,12 @@ public static partial class EntitySqlQueryExtensions
         if (foreignRowField.GetAttribute<ForeignRowAttribute>()?.ForeignKeyProperty is not string fkPropertyName)
             throw new InvalidOperationException("The foreign row field must have a ForeignRowAttribute with a valid foreign key property.");
 
-        if (row.Fields.FindFieldByPropertyOrFieldName(fkPropertyName) is not Field fkField)
+        // the fields of the row always have the T0 alias, while the row may come from another one
+        var sourceFields = IsT0Alias(foreignRowField.Fields.AliasName) ?
+            EntityQueryExtensions.GetSourceFields(query, (RowFieldsBase)foreignRowField.Fields) :
+            (RowFieldsBase)foreignRowField.Fields;
+
+        if (sourceFields.FindFieldByPropertyOrFieldName(fkPropertyName) is not Field fkField)
             throw new InvalidOperationException("The ForeignRowAttribute does not match a property or field on the current into row.");
 
         var foreignJoin = fkField.ForeignJoinAlias ??

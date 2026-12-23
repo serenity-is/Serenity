@@ -47,7 +47,7 @@ public sealed class DecimalField(ICollection<Field> collection, string name, Loc
     {
         ArgumentNullException.ThrowIfNull(reader);
 
-        var value = reader.GetValue(index);
+        var value = reader.GetValueOrDouble(index);
         if (value is DBNull)
             _setValue(row, null);
         else if (value is decimal d)

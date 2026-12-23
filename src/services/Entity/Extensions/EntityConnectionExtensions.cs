@@ -438,7 +438,7 @@ public static class EntityConnectionExtensions
             interceptor.FindRow(new InterceptFindRowArgs(typeof(TRow), default, query, ByIdOrSingle: false)) is { HasValue: true } intres)
             return (TRow)intres.Value;
 
-        if (query.GetFirst(connection))
+        if (query.TakeOne(connection).GetFirst(connection))
             return row;
 
         return null;
@@ -482,7 +482,7 @@ public static class EntityConnectionExtensions
             interceptor.FindRow(new InterceptFindRowArgs(typeof(TRow), default, query, ByIdOrSingle: false)) is { HasValue: true } intres)
             return (TRow)intres.Value;
 
-        if (query.GetFirst(connection))
+        if (query.TakeOne(connection).GetFirst(connection))
             return row;
 
         return null;
@@ -526,7 +526,7 @@ public static class EntityConnectionExtensions
                 { CancellationToken = cancellationToken, IsAsync = true }).ConfigureAwait(false) is { HasValue: true } intres)
             return (TRow)intres.Value;
 
-        if (await query.GetFirstAsync(connection, cancellationToken: cancellationToken).ConfigureAwait(false))
+        if (await query.TakeOne(connection).GetFirstAsync(connection, cancellationToken: cancellationToken).ConfigureAwait(false))
             return row;
 
         return null;
@@ -574,7 +574,7 @@ public static class EntityConnectionExtensions
                 { CancellationToken = cancellationToken, IsAsync = true }).ConfigureAwait(false) is { HasValue: true } intres)
             return (TRow)intres.Value;
 
-        if (await query.GetFirstAsync(connection, cancellationToken: cancellationToken).ConfigureAwait(false))
+        if (await query.TakeOne(connection).GetFirstAsync(connection, cancellationToken: cancellationToken).ConfigureAwait(false))
             return row;
 
         return null;
@@ -672,7 +672,7 @@ public static class EntityConnectionExtensions
             interceptor.FindRow(new InterceptFindRowArgs(typeof(TRow), id, query, ByIdOrSingle: false)) is { HasValue: true } intres)
             return intres.Value != null;
 
-        return query.Exists(connection);
+        return query.TakeOne(connection).Exists(connection);
     }
 
     /// <summary>
@@ -697,7 +697,7 @@ public static class EntityConnectionExtensions
                 { CancellationToken = cancellationToken, IsAsync = true }).ConfigureAwait(false) is { HasValue: true } intres)
             return intres.Value != null;
 
-        return await query.ExistsAsync(connection, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return await query.TakeOne(connection).ExistsAsync(connection, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -719,7 +719,7 @@ public static class EntityConnectionExtensions
             interceptor.FindRow(new InterceptFindRowArgs(typeof(TRow), default, query, ByIdOrSingle: false)) is { HasValue: true } intres)
             return intres.Value != null;
 
-        return query.Exists(connection);
+        return query.TakeOne(connection).Exists(connection);
     }
 
     /// <summary>
@@ -743,7 +743,7 @@ public static class EntityConnectionExtensions
                 { CancellationToken = cancellationToken, IsAsync = true }).ConfigureAwait(false) is { HasValue: true } intres)
             return intres.Value != null;
 
-        return await query.ExistsAsync(connection, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return await query.TakeOne(connection).ExistsAsync(connection, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -1094,5 +1094,15 @@ public static class EntityConnectionExtensions
         update.Where(idField == new ValueCriteria(idField.AsSqlValue(row)));
 
         return update;
+    }
+
+    // the database would prepare all of the records otherwise, e.g. sort them. A union is left as it is,
+    // as the limit may only apply to one part of it, and so is one that is written for another type of server
+    // than the one of the connection, as each of them has its own way to limit the records.
+    private static SqlQuery TakeOne(this SqlQuery query, IDbConnection connection)
+    {
+        return query.Take() == 0 && query.Skip() == 0 && !query.HasUnion && !query.IsFrozen &&
+            (connection as IHasDialect)?.Dialect is { } dialect && dialect.ServerType == query.Dialect().ServerType ?
+            query.Take(1) : query;
     }
 }

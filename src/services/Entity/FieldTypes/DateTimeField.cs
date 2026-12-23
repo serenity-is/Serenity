@@ -87,7 +87,7 @@ public sealed class DateTimeField(ICollection<Field> collection, string name, Lo
             var value = reader.GetValue(index);
             DateTime datetime = value is DateTimeOffset dto ?
                 dto.DateTime : (value is DateTime dt ? dt : (value is DateOnly dateOnly ?
-                dateOnly.ToDateTime(TimeOnly.MinValue) : Convert.ToDateTime(value)));
+                dateOnly.ToDateTime(TimeOnly.MinValue) : Convert.ToDateTime(value, CultureInfo.InvariantCulture)));
             if (DateTimeKind != System.DateTimeKind.Unspecified)
                 datetime = DateTime.SpecifyKind(datetime, DateTimeKind);
             _setValue(row, datetime);

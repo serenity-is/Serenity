@@ -223,8 +223,10 @@ public class StringEnumFieldTests
         options.Converters.Add(new RowJsonConverter());
 
         // the field throws like an enum field does for a value that is not one of its members
-        Assert.Throws<InvalidCastException>(() => JsonSerializer.Deserialize<WidgetRow>(
+        var exception = Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<WidgetRow>(
             """{"ID":1,"Category":"missing"}""", options));
+        Assert.Contains("'Category'", exception.Message);
+        Assert.IsType<InvalidCastException>(exception.InnerException);
     }
 
     [Fact]

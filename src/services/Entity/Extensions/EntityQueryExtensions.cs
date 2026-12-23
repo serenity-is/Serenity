@@ -8,17 +8,18 @@ public static class EntityQueryExtensions
     /// <summary>
     /// Gets the fields with the alias that the row has in the FROM of the query, e.g. for <c>From(row, "P")</c>.
     /// </summary>
-    private static RowFieldsBase GetSourceFields(SqlQuery query, IRow row)
+    internal static RowFieldsBase GetSourceFields(SqlQuery query, RowFieldsBase fields)
     {
-        var fields = row.Fields;
         RowFieldsBase? source = null;
         foreach (var other in ((ISqlQueryExtensible)query).FromSources.OfType<RowFieldsBase>())
         {
+            if (other.GetType() != fields.GetType())
+                continue;
+
             if (string.Equals(other.AliasName, fields.AliasName, StringComparison.OrdinalIgnoreCase))
                 return fields;
 
-            if (other.GetType() == fields.GetType())
-                source ??= other;
+            source ??= other;
         }
 
         return source ?? fields;
@@ -101,7 +102,7 @@ public static class EntityQueryExtensions
             (exclude != null && exclude.Length > 0) ? [.. exclude] : null;
 
         var fields = row.Fields;
-        var source = GetSourceFields(query, row);
+        var source = GetSourceFields(query, row.Fields);
 
         for (int i = 0; i < fields.Count; i++)
         {
@@ -139,7 +140,7 @@ public static class EntityQueryExtensions
             (exclude != null && exclude.Length > 0) ? [.. exclude] : null;
 
         var fields = row.Fields;
-        var source = GetSourceFields(query, row);
+        var source = GetSourceFields(query, row.Fields);
 
         for (int i = 0; i < fields.Count; i++)
         {

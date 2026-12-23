@@ -92,6 +92,11 @@ public abstract class GenericClassField<TValue> : Field where TValue : class
         if (comparer is IComparer<TValue> typed)
             return typed.Compare(value1, value2);
 
+        // there is no order for such values, they are just equal or different
+        if (value1 is not (IComparable<TValue> or IComparable) &&
+            value2 is not (IComparable<TValue> or IComparable))
+            return Equals(value1, value2) ? 0 : 1;
+
         return Comparer<TValue>.Default.Compare(value1, value2);
     }
 

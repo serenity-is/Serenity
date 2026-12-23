@@ -6,6 +6,10 @@
 - CSS bundles can now include `@import` statements with a condition, e.g. `print` or `layer(base)`. External ones are moved to the top of the bundle, as browsers ignore them elsewhere (Serenity.Net.Web).
 - Your application starts faster, about half a second for a StartSharp site in our tests, as the types are no longer scanned again for each row when it starts (Serenity.Net.Core).
 - You can now upload `.webp` files as images without a setting (Serenity.Net.Core).
+- `First`, `TryFirst`, `Exists` and `ExistsById` now ask the database for one record instead of all of them. In our test, the first of 500,000 sorted records came in 25 ms instead of 625 on SQL Server (Serenity.Net.Services).
+- Calls of `IntoForeignRow` can now be nested, e.g. to load the manager of a manager (Serenity.Net.Services).
+- `DateOnly` columns now have a date filter instead of a text one (Serenity.Net.Services).
+- `[ModifyPermission]` now also works on the properties of a form (Serenity.Net.Services).
 
 ### Bugfixes
 - Fix security: the permissions of services are checked more strictly in a few cases. Please update soon (Serenity.Net.Web).
@@ -37,6 +41,22 @@
 - Requests that the browser cancels no longer fill your exception log (Serenity.Net.Web).
 - Error pages of `HandleControllerException` now have the status 400 or 500 instead of 200, and the `Dispose(bool)` of your endpoints is called (Serenity.Net.Web).
 - Fix *MSBuild server unavailable* warnings and waits in builds with the .NET 11 SDK. Sergen now reads your project without the MSBuild server (sergen).
+- **[Breaking Change]** Options that you set in a form or columns class, e.g. with `[EditorOption]`, now win over the same option of the row, as other attributes do. Check the forms that set an option again, as it was ignored before (Serenity.Net.Services).
+- **[Breaking Change]** An invalid value in a row, e.g. a text for a number, is now a `JsonException` that names the field, so your services answer with 400 instead of 500. Infinity and NaN are refused for numbers (Serenity.Net.Services).
+- **[Breaking Change]** An expression for a dialect, e.g. `Postgres`, now wins over one for all others, e.g. `!SqlServer`. The longer text won before (Serenity.Net.Services).
+- Fix `time` columns of PostgreSQL, which gave an error in some languages, and lost their seconds in others (Serenity.Net.Services).
+- Fix numbers with many digits on Oracle, e.g. the result of a division or an average, which gave an error (Serenity.Net.Services).
+- Fix `DateOnly` and `Guid` fields on Oracle, which couldn't be saved or used in a filter. A `Guid` is sent as `RAW(16)`, as migrations create it (Serenity.Net.Services).
+- Fix booleans on Oracle in queries that run with `connection.Query` (Serenity.Net.Services).
+- Fix dates on SQLite for users with another calendar, e.g. Persian or Thai, who saw a wrong year or an error (Serenity.Net.Services).
+- Fix `Guid` fields that are kept as text on Oracle and Firebird (Serenity.Net.Services).
+- Fix rows with two fields that come through the same second-level join, and fields that come through a `[LeftJoin]` on the class of the other row. Your site couldn't start or stopped with these (Serenity.Net.Services).
+- Fix updates of rows with a `StreamField` when their changes are logged (Serenity.Net.Services).
+- Fix `IntoForeignRow`, which could load the wrong record when the row had another alias than `T0`, and `LeftJoinVia` by a joined key, whose join was missing (Serenity.Net.Services).
+- Fix projections for enums and for members with another type than the column, e.g. `long` for an `int`, and results with both constructor arguments and an initializer (Serenity.Net.Services).
+- Fix decimal editors with a minimum or maximum, which refused valid values with many digits (Serenity.Net.Services).
+- Fix `[Expression("T0.Other")]`, which was saved as if it was a column of its own (Serenity.Net.Services).
+- Fix filters of a `[ServiceLookupEditor]` whose fields are set with `[EditorOption]`, `GetFieldsByAttribute`, which returned a field twice, and large numbers in text fields, which lost digits (Serenity.Net.Services).
 
 ## 10.20.0 (2026-12-23)
 
