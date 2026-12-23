@@ -1,7 +1,7 @@
 namespace Serene;
 
 [Serializable]
-public class UserDefinition : IUserDefinition, IHasPassword, IHasPasswordChangeRequired
+public class UserDefinition : IPasswordUserDefinition, IHasPassword, IHasPasswordChangeRequired
 {
     public string Id { get { return UserId.ToInvariant(); } }
     public string DisplayName { get => field ?? Username; set; }

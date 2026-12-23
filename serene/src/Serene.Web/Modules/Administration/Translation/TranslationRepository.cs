@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
-using Newtonsoft.Json.Linq;
 using Serenity.Extensions.DependencyInjection;
 using Serenity.Localization;
 using System.IO;
@@ -15,19 +14,13 @@ public partial class TranslationRepository(IRequestContext context, IWebHostEnvi
     protected ILocalTextRegistry LocalTextRegistry { get; } = localTextRegistry;
     protected ITypeSource TypeSource { get; } = typeSource;
 
-
-    [GeneratedRegex("^[a-z][a-z](-[A-Z][A-Z])?$")]
-    private static partial Regex IsoLanguageIdRegexGen();
-
-    private static readonly Regex IsoLanguageIdRegex = IsoLanguageIdRegexGen();
-
     private static string NormalizeLanguageID(string? languageID)
     {
         languageID = languageID.TrimToNull();
         if (languageID == null)
             return "";
 
-        if (!IsoLanguageIdRegex.IsMatch(languageID))
+        if (!JsonLocalTextRegistration.IsValidLanguageId(languageID))
             throw new ArgumentException("Invalid language ID format: " + languageID, nameof(languageID));
 
         return languageID;
@@ -55,7 +48,7 @@ public partial class TranslationRepository(IRequestContext context, IWebHostEnvi
         var textsFilePath = GetUserTextsFilePath(HostEnvironment, targetLanguageID);
         if (File.Exists(textsFilePath))
         {
-            var json = JSON.Parse<Dictionary<string, JToken>>(File.ReadAllText(textsFilePath));
+            var json = JSON.Parse<Dictionary<string, object>>(File.ReadAllText(textsFilePath));
             JsonLocalTextRegistration.ProcessNestedDictionary(json!, "", customTranslations);
             foreach (var key in customTranslations.Keys)
                 availableKeys.Add(key);

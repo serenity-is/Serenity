@@ -1,4 +1,5 @@
 using Serenity.Localization;
+using System.IO;
 
 namespace Serene.Administration.Repositories;
 
@@ -32,5 +33,37 @@ public class TranslationRepositoryTests
         Assert.Contains("Forms.CategoryKeys.Categories.Site.LiteralCategory", keys);
         Assert.Contains("Site.ExplicitCategory", keys);
         Assert.Contains("Site.KeyOnlyCategory", keys);
+    }
+
+    [Theory]
+    [InlineData("tr")]
+    [InlineData("zh-Hans")]
+    public void List_Has_The_Texts_That_Were_Saved_Before(string languageId)
+    {
+        var folder = Directory.CreateTempSubdirectory("serene-texts");
+        try
+        {
+            var environment = new MockHostEnvironment { ContentRootPath = folder.FullName };
+            var path = TranslationRepository.GetUserTextsFilePath(environment, languageId);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, """{ "Test.One": "First", "Test": { "Two": "Second" } }""");
+            var repository = new TranslationRepository(new NullRequestContext(), environment,
+                new LocalTextRegistry(), new MockTypeSource());
+
+            var items = repository.List(new() { TargetLanguageID = languageId }).Entities;
+
+            Assert.Equal("First", items.Single(x => x.Key == "Test.One").CustomText);
+            Assert.Equal("Second", items.Single(x => x.Key == "Test.Two").CustomText);
+        }
+        finally
+        {
+            folder.Delete(true);
+        }
+    }
+
+    [Fact]
+    public void GetUserTextsFilePath_Refuses_A_Path_As_Language()
+    {
+        Assert.Throws<ArgumentException>(() => TranslationRepository.GetUserTextsFilePath(new MockHostEnvironment(), "../en"));
     }
 }

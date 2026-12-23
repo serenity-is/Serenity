@@ -1,6 +1,7 @@
 @inject Serenity.Web.IDynamicScriptManager DynamicScriptManager
 @{
     var nonce = Html.CspNonce();
+    var rtl = System.Globalization.CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? ".rtl" : "";
 }
 <meta charset="utf-8" />
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -11,7 +12,7 @@
 <meta name="csp-nonce" content="@nonce" />
 <link rel="home" id="ApplicationPath" href="~/" />
 <link rel="icon" type="image/x-icon" href="~/favicon.ico" />
-@Html.StyleBundle("Base")
+@Html.StyleBundle("Base" + rtl)
 <script type="application/json" id="ScriptCulture">@Html.Raw(Serenity.JSON.Stringify(new ScriptCulture()))</script>
 @Html.LazyTypes()
 @Html.ScriptBundle("Base")

@@ -28,7 +28,9 @@
   <ItemGroup>
     <TypeScriptCompile Remove="node_modules\**" />
     <EmbeddedResource Include="Migrations\**\*.sql" />
-    <Content Update=".eslintrc.json;libman.json;package.json;package-lock.json;sergen.json;tsconfig.json;tslint.json;Modules\tsconfig.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+    <Content Update=".eslintrc.json;libman.json;package.json;package-lock.json;sergen.json;tsconfig.json;Modules\tsconfig.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+    <!-- Settings and data of the developer's computer, which are not published; an update should not overwrite the ones on the server either -->
+    <Content Update="appsettings*.machine.json;App_Data\**" CopyToPublishDirectory="Never" />
     <Using Include="Serenity.Extensions" />
   </ItemGroup>
   <ItemGroup>
@@ -48,6 +50,13 @@
     <!-- Remove "Condition" above if you will publish on Windows/macOS but host on Linux/Ubuntu (large native package, not needed on Windows/macOS) -->
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
   </ItemGroup>
+  <!-- Package-shipped debug symbols (e.g. libSkiaSharp.pdb, ~99 MB per platform) are not needed at runtime; the app's own .pdb files are kept for stack traces -->
+  <Target Name="RemovePackagePdbsFromPublish" AfterTargets="ResolvePackageAssets" Condition="'$(_IsPublishing)' == 'true'">
+    <ItemGroup>
+      <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)" Condition="$([System.String]::Equals('%(Extension)', '.pdb', StringComparison.OrdinalIgnoreCase))" />
+      <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)" Condition="$([System.String]::Equals('%(Extension)', '.pdb', StringComparison.OrdinalIgnoreCase))" />
+    </ItemGroup>
+  </Target>
   <ItemGroup Condition="'$(UseProjectRefs)' == 'false'">
     <PackageReference Include="Serenity.Assets" VersionOverride="$(SerenityVersion)" />
     <PackageReference Include="Serenity.Corelib" VersionOverride="$(SerenityVersion)" />

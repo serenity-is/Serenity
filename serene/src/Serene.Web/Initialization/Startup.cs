@@ -122,7 +122,7 @@ public partial class Startup
         app.UseNodeScriptRunner();
         app.UseRequestLocalization();
 
-        if (Configuration["UseForwardedHeaders"] == "True")
+        if (Configuration.GetValue<bool>("UseForwardedHeaders"))
             app.UseForwardedHeaders();
 
         if (env.IsDevelopment())
@@ -138,13 +138,16 @@ public partial class Startup
         app.Use(async (context, next) =>
         {
             context.Response.Headers.XFrameOptions = "SAMEORIGIN";
-            context.Response.Headers.Remove("Server");
             await next();
         });
 
         app.UseHttpsRedirection();
         app.UseEsmAccessControl();
-        app.UseStaticFiles();
+        app.UseStaticFiles(new StaticFileOptions
+        {
+            FileProvider = new PreCompressedFileProvider(env.WebRootFileProvider,
+                app.ApplicationServices.GetRequiredService<IHttpContextAccessor>())
+        });
 
         app.UseRouting();
         app.UseRateLimiter();

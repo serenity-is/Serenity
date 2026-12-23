@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Localization;
+using Serenity.Localization;
 
 namespace Serene.AppServices;
 
@@ -9,7 +10,7 @@ public class UserCultureProvider : RequestCultureProvider
     {
         var culture = httpContext.Request.Cookies["LanguagePreference"];
         if (string.IsNullOrEmpty(culture) ||
-            culture.Length > 5)
+            !JsonLocalTextRegistration.IsValidLanguageId(culture))
             return NullProviderCultureResult;
 
         if (culture.Length == 2)
@@ -33,6 +34,7 @@ public class UserCultureProvider : RequestCultureProvider
     };
 
     private static List<CultureInfo>? supportedCultures;
+    // add the culture of a language here, e.g. "zh-Hans", when you add one in the Languages page
     private static readonly string[] supportedCultureIdentifiers = [
         "de-DE",
         "en-US",

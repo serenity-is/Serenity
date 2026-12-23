@@ -26,6 +26,7 @@ public class Program
             .ConfigureWebHostDefaults(webBuilder =>
             {
                 webBuilder.UseSerenityStaticAssets();
+                webBuilder.ConfigureKestrel(options => options.AddServerHeader = false);
                 webBuilder.UseStartup<Startup>();
             })
             .ConfigureAppConfiguration((builderContext, config) =>

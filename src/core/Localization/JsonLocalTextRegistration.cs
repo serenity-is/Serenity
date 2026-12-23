@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 
 namespace Serenity.Localization;
@@ -158,11 +159,23 @@ public static class JsonLocalTextRegistration
         return registry;
     }
 
-    private static readonly Regex IsoLanguageIdRegex =
-        new("^[a-z][a-z](-[A-Z][A-Z])?$");
+    private static readonly Regex languageIdRegex =
+        new(@"^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?\z", RegexOptions.CultureInvariant);
 
     /// <summary>
-    /// Parses the language ID from the file path.
+    /// Returns true if the value has the form of a language ID that can be a part of a file name of texts:
+    /// a language of two or three letters, with an optional script and region, e.g. "en", "en-GB", "fil",
+    /// "zh-Hans", "sr-Latn-RS" or "es-419". The casing matters.
+    /// </summary>
+    /// <param name="languageId">The language ID.</param>
+    public static bool IsValidLanguageId([NotNullWhen(true)] string? languageId)
+    {
+        return languageId != null && languageIdRegex.IsMatch(languageId);
+    }
+
+    /// <summary>
+    /// Parses the language ID from the file path. A language of three letters without a script or region is only
+    /// recognized after "texts", e.g. "site.texts.fil.json", as it could be any other word.
     /// </summary>
     /// <param name="path">The path.</param>
     /// <returns>The language ID, or <c>null</c> if it cannot be determined.</returns>
@@ -171,13 +184,21 @@ public static class JsonLocalTextRegistration
         var langID = System.IO.Path.GetFileNameWithoutExtension(
             System.IO.Path.GetFileName(path));
 
+        var prefix = "";
         var idx = langID.LastIndexOf(".");
         if (idx >= 0)
+        {
+            prefix = langID[..idx];
             langID = langID[(idx + 1)..];
+        }
 
         if (langID == "invariant")
             return "";
-        else if (!IsoLanguageIdRegex.IsMatch(langID))
+        else if (!IsValidLanguageId(langID))
+            return null;
+        else if (langID.Length == 3 &&
+            !prefix.Equals("texts", StringComparison.OrdinalIgnoreCase) &&
+            !prefix.EndsWith(".texts", StringComparison.OrdinalIgnoreCase))
             return null;
 
         return langID;

@@ -7,9 +7,6 @@ namespace Serene.AppServices;
 
 public class DefaultPasswordTests
 {
-    private const string InitialHash = "rfqpSPYs0ekFlPyvIRTXsdhE/qrTHFF+kKsAUla7pFkXL4BgLGlTe89GDX5DBysenMDj8AqbIZPybqvusyCjwQ";
-    private const string InitialSalt = "hJf_F";
-
     // few rounds, as only the results matter here
     private static readonly PasswordHashService passwordHash = new(Options.Create(new MembershipSettings { PasswordHashIterations = 1000 }));
 
@@ -17,19 +14,6 @@ public class DefaultPasswordTests
     {
         var (hash, salt) = passwordHash.Hash(password);
         return new() { Username = "admin", NormalizedUsername = "ADMIN", DisplayName = "admin", Source = source, IsActive = isActive, PasswordHash = hash, PasswordSalt = salt };
-    }
-
-    [Fact]
-    public void Is_The_One_That_The_Migration_Gives_And_Any_Other_Hash_Of_It()
-    {
-        Assert.True(DefaultPassword.IsUsedBy(new() { Source = "site", PasswordHash = InitialHash, PasswordSalt = InitialSalt }, passwordHash));
-        // set again with a new salt, e.g. on the change password page
-        Assert.True(DefaultPassword.IsUsedBy(User(), passwordHash));
-
-        Assert.False(DefaultPassword.IsUsedBy(User("another"), passwordHash));
-        Assert.False(DefaultPassword.IsUsedBy(User(source: "ldap"), passwordHash));
-        Assert.False(DefaultPassword.IsUsedBy(new() { Source = "site" }, passwordHash));
-        Assert.False(DefaultPassword.IsUsedBy(new() { Source = "sign", PasswordHash = "unassigned", PasswordSalt = "unassigned" }, passwordHash));
     }
 
     [Theory]

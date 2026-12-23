@@ -10,8 +10,12 @@
 - Sign in with Apple works with the new `TeamId`, `KeyId` and `SigningKey` settings of the provider, instead of a client secret, which Apple doesn't have (Pro.OpenIdClient).
 - You can limit who can give a role to others or take it, by listing its key in `PermissionGrants`, e.g. `"SuperAdminOnly": "Role:Board"`. Only patterns that start with `Role:` apply to roles, so your other settings don't change who can give them. A name with spaces works too, e.g. `Role:Site Managers` (Serenity.Extensions, StartSharp).
 - The *Roles* and *User Management* pages show permissions that your application doesn't list anymore, e.g. after you removed a module, in a group of their own, so you can remove them (Pro.Extensions).
+- Published Serene sites serve the compressed `.br` and `.gz` files that a publish creates, so the login page of a new project downloads about 0.5 MB instead of 3. `PreCompressedFileProvider` moved from Serenity.Pro.Extensions to Serenity.Net.Web, to the `Serenity.Web` namespace, for that (Serenity.Net.Web, Serene).
+- A published Serene is about 290 MB smaller, as the debug symbols of SkiaSharp are left out (Serene).
+- Languages with a script or three letters, e.g. `zh-Hans`, `sr-Latn-RS`, `es-419` or `fil`, work in the translations page and in the names of text files, with the new `JsonLocalTextRegistration.IsValidLanguageId` (Serenity.Net.Core, Pro.Extensions, Serene).
 
 ### Bugfixes
+- Fix security: a publish leaves out `appsettings.machine.json` and the `App_Data` folder of your computer. Please add the line to the project file of your existing projects, and check that the file is not on your servers (Serene, StartSharp).
 - Fix security: the email client services only accept POST requests and check the mailbox permission, and the cookie of your mailbox login is hidden from scripts and only sent over HTTPS when you use HTTPS. Please update if you use the email client (Pro.EmailClient).
 - Fix security: the OpenID server checks codes, tokens and sign-ins more strictly. Please update if your site is an OpenID server (Pro.OpenIddict).
 - Fix security: returning from *Sign in as this user* checks that your own account and session are still active (Serenity.Extensions).
@@ -52,6 +56,15 @@
 - An application that asks for fewer scopes than the user accepted before doesn't show the consent page again (Pro.OpenIddict).
 - Fix the consent, sign-out and external login pages in a virtual directory (Pro.OpenIddict, Pro.OpenIdClient).
 - The built-in HTML sanitizer, `sanitizeHtml` and `basicDOMSanitizer`, is stricter: it also removes SVG animations and elements like `base`, `meta`, `title`, `template` and `noscript`. It is only used when your application doesn't load DOMPurify, which both templates do (Corelib, SleekGrid).
+- Fix the empty page you got outside the development environment when a page failed. The error page is shown now, also when the database can't be reached, with the reference of the error in StartSharp (Serene, StartSharp).
+- Fix the *Translations* page failing for a language once you saved a translation for it (Serene).
+- Fix pages in a right-to-left language: they were left to right after the login, and the menu is on the right side now (Serenity.Extensions, Serene).
+- Fix advanced filtering not being turned on for the main grid of a page, so grids with a query bar turn the filters you saved before into a query, and the others have the filter button (StartSharp).
+- Fix `UseForwardedHeaders` being ignored when it is `true` in an environment variable (Serene).
+- Fix pasting an image into an email failing without a message when the file isn't allowed. The editor also sends the antiforgery token (Pro.EmailClient, Serene, StartSharp).
+- Fix the styles of the validation error page, which the content security policy blocked, and its missing image (Serene, StartSharp).
+- Fix the login and sign-up pages of a new project having the code of external logins when you didn't choose them (StartSharp).
+- Remove what had no effect from the templates: the `BackgroundJobs` and `REACT` settings and the `Exceptions` table of Serene, `runtimeconfig.template.json` and `tslint.json`. Kestrel doesn't send the `Server` header any more (Serene, StartSharp).
 - Fix `DisposeAsync` of each service class being reachable as a service (Serenity.Net.Web).
 - Fix the value of octal escapes such as `\1` in a string, and the check of regular expressions with `ReScanSlashToken(reportErrors: true)`, which failed for each one, and for very large quantifiers, in the TypeScript scanner (Serenity.TypeScript).
 

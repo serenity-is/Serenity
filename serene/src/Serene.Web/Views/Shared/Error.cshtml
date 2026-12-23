@@ -1,14 +1,24 @@
-﻿@{
-    ViewData["Title"] = "Error";
+﻿@using System.Globalization
+@inject ITextLocalizer Localizer
+@using Serene.Common
+@{
+    // the page has no layout, as the layouts read the menu and the languages, which may be what failed, e.g. without a database
+    Layout = null;
+    var title = ValidationErrorViewTexts.Title.ToString(Localizer);
 }
-
-<h1 class="text-danger">Error.</h1>
-<h2 class="text-danger">An error occurred while processing your request.</h2>
-
-<h3>Development Mode</h3>
-<p>
-    Swapping to <strong>Development</strong> environment will display more detailed information about the error that occurred.
-</p>
-<p>
-    <strong>Development environment should not be enabled in deployed applications</strong>, as it can result in sensitive information from exceptions being displayed to end users. For local debugging, development environment can be enabled by setting the <strong>ASPNETCORE_ENVIRONMENT</strong> environment variable to <strong>Development</strong>, and restarting the application.
-</p>
+<!DOCTYPE html>
+<html lang="@CultureInfo.CurrentUICulture.Name"@(Html.Raw(CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? " dir=\"rtl\"" : ""))>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@title</title>
+    <style nonce="@Html.CspNonce()">
+        body { font-family: system-ui, "Segoe UI", sans-serif; margin: 15vh auto 0; max-width: 40rem; padding: 0 1.5rem; }
+        h1 { color: #c02d2d; font-size: 1.75rem; }
+    </style>
+</head>
+<body>
+    <h1>@title</h1>
+    <p>@CoreTexts.Services.GenericErrorMessage.ToString(Localizer)</p>
+</body>
+</html>

@@ -263,6 +263,12 @@ public class JsonLocalTextRegistrationTests
     [InlineData("texts.en-GB.json", "en-GB")]
     [InlineData("texts.invariant.json", "")]
     [InlineData("texts.tr.json", "tr")]
+    [InlineData("user.texts.zh-Hans.json", "zh-Hans")]
+    [InlineData("user.texts.sr-Latn-RS.json", "sr-Latn-RS")]
+    [InlineData("user.texts.es-419.json", "es-419")]
+    [InlineData("user.texts.fil.json", "fil")]
+    [InlineData("texts.fil.json", "fil")]
+    [InlineData("other.fil-PH.json", "fil-PH")]
     public void ParseLanguageIdFromPath_ReturnsExpected(string path, string expected)
     {
         Assert.Equal(expected, JsonLocalTextRegistration.ParseLanguageIdFromPath(path));
@@ -272,9 +278,42 @@ public class JsonLocalTextRegistrationTests
     [InlineData("texts.notalang.json")]
     [InlineData("texts.en_US.json")]
     [InlineData("texts.123.json")]
+    [InlineData("texts.EN.json")]
+    [InlineData("texts.en-gb.json")]
+    [InlineData("texts.zh-hans.json")]
+    [InlineData("app.json")]
+    [InlineData("site.web.json")]
+    [InlineData("mytexts.old.json")]
     public void ParseLanguageIdFromPath_ReturnsNull_ForInvalid(string path)
     {
         Assert.Null(JsonLocalTextRegistration.ParseLanguageIdFromPath(path));
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("en-GB")]
+    [InlineData("fil")]
+    [InlineData("zh-Hans")]
+    [InlineData("zh-Hant-TW")]
+    [InlineData("es-419")]
+    public void IsValidLanguageId_ReturnsTrue_ForLanguages(string languageId)
+    {
+        Assert.True(JsonLocalTextRegistration.IsValidLanguageId(languageId));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("e")]
+    [InlineData("invariant")]
+    [InlineData("en\n")]
+    [InlineData("en-")]
+    [InlineData("en/GB")]
+    [InlineData("../en")]
+    [InlineData("en..")]
+    [InlineData("en-GB.x")]
+    public void IsValidLanguageId_ReturnsFalse_ForOthers(string languageId)
+    {
+        Assert.False(JsonLocalTextRegistration.IsValidLanguageId(languageId));
     }
 
     [Fact]

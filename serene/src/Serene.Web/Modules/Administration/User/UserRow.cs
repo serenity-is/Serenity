@@ -7,7 +7,7 @@ namespace Serene.Administration;
 [ReadPermission(PermissionKeys.Security)]
 [ModifyPermission(PermissionKeys.Security)]
 [LookupScript(Permission = PermissionKeys.Security)]
-public sealed class UserRow : LoggingRow<UserRow.RowFields>, IIdRow, INameRow, INormalizedUsernameRow, INormalizedEmailRow, IIsActiveRow, IDisplayNameRow, IEmailRow, IPasswordRow
+public sealed class UserRow : LoggingRow<UserRow.RowFields>, IIdRow, INameRow, INormalizedUsernameRow, INormalizedEmailRow, IIsActiveRow, IDisplayNameRow, IEmailRow, IPasswordRow, IDirectoryUserRow
 {
     [DisplayText("User Id"), Identity, IdProperty]
     public int? UserId { get => fields.UserId[this]; set => fields.UserId[this] = value; }
@@ -63,6 +63,8 @@ public sealed class UserRow : LoggingRow<UserRow.RowFields>, IIdRow, INameRow, I
     Int16Field IIsActiveRow.IsActiveField => fields.IsActive;
     StringField IPasswordRow.PasswordHashField => fields.PasswordHash;
     StringField IPasswordRow.PasswordSaltField => fields.PasswordSalt;
+    StringField IDirectoryUserRow.SourceField => fields.Source;
+    DateTimeField IDirectoryUserRow.LastDirectoryUpdateField => fields.LastDirectoryUpdate;
 
     public class RowFields : LoggingRowFields
     {

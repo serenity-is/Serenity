@@ -9,16 +9,21 @@ public class FilePageUploadPermissionTests
     private class RecordingUploadProcessor : IUploadProcessor
     {
         public int Calls { get; private set; }
+        public string? Filename { get; private set; }
+        public Exception? Exception { get; set; }
 
         public ProcessedUploadInfo Process(Stream fileContent, string filename, IUploadOptions options)
         {
             Calls++;
+            Filename = filename;
+            if (Exception != null)
+                throw Exception;
             return new ProcessedUploadInfo { TemporaryFile = "temporary/test.txt", FileSize = 4 };
         }
     }
 
     private static (FilePage page, RecordingUploadProcessor processor) CreatePage(Func<string, bool> hasPermission,
-        string? uploadPermission = SpecialPermissionKeys.LoggedIn)
+        string? uploadPermission = SpecialPermissionKeys.LoggedIn, string fileName = "test.txt")
     {
         var processor = new RecordingUploadProcessor();
         var settings = new UploadSettings { TemporaryUploadPermission = uploadPermission };
@@ -31,7 +36,7 @@ public class FilePageUploadPermissionTests
         var content = Encoding.UTF8.GetBytes("test");
         context.Request.Form = new FormCollection([], new FormFileCollection
         {
-            new FormFile(new MemoryStream(content), 0, content.Length, "file", "test.txt")
+            new FormFile(new MemoryStream(content), 0, content.Length, "file", fileName)
         });
         page.ControllerContext = new ControllerContext { HttpContext = context };
         return (page, processor);
@@ -72,6 +77,40 @@ public class FilePageUploadPermissionTests
 
         Assert.Equal(0, processor.Calls);
         Assert.Contains("uploaded = 0", result.Value?.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TemporaryUploadCK_Returns_The_Message_Of_A_Refused_File()
+    {
+        var (page, processor) = CreatePage(_ => true);
+        processor.Exception = new ValidationError("Not allowed!");
+
+        var result = Assert.IsType<JsonResult>(page.TemporaryUploadCK());
+
+        Assert.Contains("uploaded = 0", result.Value?.ToString(), StringComparison.Ordinal);
+        Assert.Contains("message = Not allowed!", result.Value?.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TemporaryUploadCK_Hides_The_Message_Of_Other_Errors()
+    {
+        var (page, processor) = CreatePage(_ => true);
+        processor.Exception = new IOException("Secret path");
+
+        var result = Assert.IsType<JsonResult>(page.TemporaryUploadCK());
+
+        Assert.Contains("uploaded = 0", result.Value?.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("Secret", result.Value?.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Uses_Only_The_Name_Of_A_File_With_A_Path()
+    {
+        var (page, processor) = CreatePage(_ => true, fileName: "some/folder/test.txt");
+
+        page.TemporaryUpload();
+
+        Assert.Equal("test.txt", processor.Filename);
     }
 
     [Fact]

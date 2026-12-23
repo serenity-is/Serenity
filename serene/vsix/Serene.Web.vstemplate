@@ -45,7 +45,6 @@
           <ProjectItem ReplaceParameters="true" TargetFileName="DefaultDB_20141103_1400_Initial.cs">DefaultDB_20141103_1400_Initial.cs</ProjectItem>
           <ProjectItem ReplaceParameters="true" TargetFileName="DefaultDB_20141111_1130_Permissions.cs">DefaultDB_20141111_1130_Permissions.cs</ProjectItem>
           <ProjectItem ReplaceParameters="true" TargetFileName="DefaultDB_20160515_0726_UserPreferences.cs">DefaultDB_20160515_0726_UserPreferences.cs</ProjectItem>
-          <ProjectItem ReplaceParameters="true" TargetFileName="DefaultDB_20161029_1300_ExceptionLog.cs">DefaultDB_20161029_1300_ExceptionLog.cs</ProjectItem>
           <ProjectItem ReplaceParameters="true" TargetFileName="DefaultDB_20261105_1200_NormalizedUsernameAndEmail.cs">DefaultDB_20261105_1200_NormalizedUsernameAndEmail.cs</ProjectItem>
         </Folder>
       </Folder>
@@ -192,7 +191,6 @@
           </Folder>
           <Folder Name="Navigation" TargetFolderName="Navigation">
             <ProjectItem ReplaceParameters="true" TargetFileName="NavigationItems.cs">NavigationItems.cs</ProjectItem>
-            <ProjectItem ReplaceParameters="true" TargetFileName="NavigationModel.cs">NavigationModel.cs</ProjectItem>
             <ProjectItem ReplaceParameters="true" TargetFileName="NavigationModelFactory.cs">NavigationModelFactory.cs</ProjectItem>
           </Folder>
           <ProjectItem ReplaceParameters="true" TargetFileName="ScriptInit.ts">ScriptInit.ts</ProjectItem>
@@ -309,7 +307,6 @@
       </Folder>
       <ProjectItem ReplaceParameters="true" TargetFileName="tsbuild.js">tsbuild.js</ProjectItem>
       <ProjectItem ReplaceParameters="true" TargetFileName="tsconfig.json">tsconfig.json</ProjectItem>
-      <ProjectItem ReplaceParameters="true" TargetFileName="tslint.json">tslint.json</ProjectItem>
       <Folder Name="Views" TargetFolderName="Views">
         <ProjectItem ReplaceParameters="true" TargetFileName="_ViewImports.cshtml">_ViewImports.cshtml</ProjectItem>
         <ProjectItem ReplaceParameters="true" TargetFileName="_ViewStart.cshtml">_ViewStart.cshtml</ProjectItem>

@@ -21,6 +21,7 @@
 @import "./sidebar.css";
 /* what only this theme has, or has in another way; the states of the rows and cells of a grid win over it by their order */
 @import "./theme.css";
+@import "./theme-rtl.css";
 @import "./slickgrid-states.css";
 @import "./modal-layout.css";
 @import "./switch.css";
