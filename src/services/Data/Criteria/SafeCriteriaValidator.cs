@@ -39,15 +39,23 @@ public class SafeCriteriaValidator : BaseCriteriaVisitor
             throw new ValidationError("InvalidCriteriaField",
                 "Empty criteria field name is not allowed!");
 
-        // Client criteria is limited to bare field names. Do not broaden this
-        // to aliases, quoted identifiers, or SQL expressions: the visitor cannot
-        // distinguish a trusted framework-created criteria from client input.
-        if (!SqlSyntax.IsValidIdentifier(criteria.Expression))
+        if (!IsValidFieldName(criteria.Expression))
             throw new ValidationError("InvalidCriteriaField",
                 string.Format("{0} is not a valid field name!", criteria.Expression));
 
         return base.VisitCriteria(criteria);
     }
+
+    /// <summary>
+    /// Returns whether a name can be the one of a field, which is a bare identifier by default.
+    /// </summary>
+    /// <remarks>
+    /// Client criteria is limited to bare field names. Do not broaden this to aliases, quoted identifiers, or SQL expressions,
+    /// as the visitor can't distinguish a trusted framework-created criteria from client input. A validator that knows the
+    /// columns can accept their names with other characters, e.g. a space, when only its own SQL for them is written.
+    /// </remarks>
+    /// <param name="name">The name, which is not empty.</param>
+    protected virtual bool IsValidFieldName(string name) => SqlSyntax.IsValidIdentifier(name);
 
     /// <summary>
     /// Visits the value criteria.

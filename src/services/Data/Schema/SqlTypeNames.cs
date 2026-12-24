@@ -106,6 +106,41 @@ public static class SqlTypeNames
         string.Equals(sqlTypeName, "rowversion", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
+    /// Gets the expression that reads a column as text, when its values can't be read, sorted or compared as they are, e.g. the ones
+    /// of a <c>geography</c> column of SQL Server, which need another assembly, or an <c>xml</c> one.
+    /// </summary>
+    /// <param name="expression">The expression of the column, e.g. its quoted name with an alias.</param>
+    /// <param name="sqlTypeName">The type of the column, as the schema provider gives it.</param>
+    /// <param name="dialect">The dialect.</param>
+    /// <returns>The expression, or null when the column can be read as it is.</returns>
+    public static string? ToText(string expression, string? sqlTypeName, ISqlDialect dialect)
+    {
+        ArgumentNullException.ThrowIfNull(expression);
+        ArgumentNullException.ThrowIfNull(dialect);
+
+        var name = WithoutLength(sqlTypeName ?? "").ToLowerInvariant();
+        return dialect.ServerType switch
+        {
+            nameof(ServerType.SqlServer) => name switch
+            {
+                "geography" or "geometry" or "hierarchyid" => expression + ".ToString()",
+                "xml" or "json" or "ntext" or "text" => "CAST(" + expression + " AS NVARCHAR(MAX))",
+                _ => null
+            },
+            nameof(ServerType.Postgres) => name switch
+            {
+                "json" or "jsonb" or "xml" or "inet" or "cidr" or "macaddr" or "macaddr8" or "bit" or "bit varying" or "tsvector" or
+                "tsquery" or "point" or "line" or "lseg" or "box" or "path" or "polygon" or "circle" or "user-defined" =>
+                    "CAST(" + expression + " AS TEXT)",
+                _ => null
+            },
+            // equal to a text only when it is one itself
+            nameof(ServerType.MySql) => name is "json" ? "CAST(" + expression + " AS CHAR)" : null,
+            _ => null
+        };
+    }
+
+    /// <summary>
     /// Removes the lengths, which may be in the middle, e.g. <c>TIMESTAMP(6) WITH TIME ZONE</c>.
     /// </summary>
     private static string WithoutLength(string sqlTypeName)

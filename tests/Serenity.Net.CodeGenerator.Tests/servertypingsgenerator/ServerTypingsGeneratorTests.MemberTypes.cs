@@ -29,6 +29,7 @@ namespace Serenity.CodeGeneration
             Assert.Contains("ListValue?: string[];", code);
             Assert.Contains("DictValue?: { [key: string]: number };", code);
             Assert.Contains("SortByValue?: string[];", code);
+            Assert.Contains("CriteriaValue?: any[];", code);
             Assert.Contains("IgnoredValue?: any;", code);
         }
     }
@@ -58,6 +59,7 @@ namespace ServerTypingsTest.MemberTypes
         public List<string> ListValue { get; set; }
         public Dictionary<string, int> DictValue { get; set; }
         public SortBy[] SortByValue { get; set; }
+        public BaseCriteria CriteriaValue { get; set; }
         public IgnoredType IgnoredValue { get; set; }
     }
 

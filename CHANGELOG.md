@@ -1,3 +1,39 @@
+## Unreleased
+
+### Features
+- Data Explorer now opens large tables faster. It shows the size of binary values instead of reading them, lists up to 1,000 values in the filter of a column, and shows the rows without their total when counting them takes longer than 10 seconds. Change these with the new `MaxDistinctValues`, `CountTimeout` and `CommandTimeout` options (Pro.DataExplorer).
+- The filter of a grid column now tells you when it lists only some of the values, which it does when the response of the list service has `More` with its distinct values (Pro.Extensions).
+- `SafeCriteriaValidator` now has an `IsValidFieldName` method to override, and the new `ColumnCriteriaJsonConverter` reads criteria on columns whose names have spaces. Use it only when you look up each name in the columns you know (Serenity.Net.Services).
+- The new `SqlTypeNames.ToText` gives the SQL that reads a column as text if its type can't be read or compared as it is, e.g. `geography` or `jsonb` (Serenity.Net.Services).
+
+### Bugfixes
+- **[Breaking Change]** Fix security: Data Explorer now hides the columns whose names tell that they may have secrets, e.g. `PasswordHash` or `ApiKey`, in all tables, as datasets already do. Set `UseDefaultExcludeColumns` to `false` for a connection to show them (Pro.DataExplorer).
+- **[Breaking Change]** The `List` and `ExportCsv` methods of `DataExplorerEndpoint` are now asynchronous. Add `await` if you call them in your own code (Pro.DataExplorer).
+- **[Breaking Change]** A CSV export of Data Explorer is now written to a temporary file instead of memory, has only the size of binary values, and ends with an error above 250 MB. Change the limit with `ExportSizeLimit` (Pro.DataExplorer).
+- Fix security: datasets now check all authorization attributes of a list service, and columns that are hidden from the viewer more strictly in queries (Pro.Dashboards).
+- **[Breaking Change]** Fix averages of integer columns losing their decimals on SQL Server, and sums above 2,147,483,647 giving an error, in datasets and in the server totals of grids. An average that was 2 can now be 2.75 (Pro.Dashboards, Pro.Extensions).
+- Fix column filters on dates, booleans, times and GUIDs giving wrong rows or errors in Data Explorer (Pro.DataExplorer).
+- Fix filters on columns with a space or a dash in their name, e.g. `Unit Price`, in Data Explorer and datasets (Pro.DataExplorer, Pro.Dashboards).
+- Fix tables with columns of types like `geography`, `hierarchyid`, `xml`, `jsonb` or `inet` not opening in Data Explorer and datasets (Pro.DataExplorer, Pro.Dashboards).
+- Fix the quick search of Data Explorer and datasets being case-sensitive on PostgreSQL, Oracle and Firebird. In Data Explorer it now finds nothing in a table without text columns, instead of all rows (Pro.DataExplorer, Pro.Dashboards).
+- Fix the focus getting lost in the tree and the tabs of Data Explorer, and a link to a row not showing it when its tab still has a search or column filters (Pro.DataExplorer).
+- Fix the dataset dialog refusing valid JSON for a JSON dataset, and for the request properties of a list service (Pro.Dashboards).
+- Fix the dataset dialog filling in empty lookup columns when you only open a dataset, so it asked to save changes, and Ctrl+Z emptying the query (Pro.Dashboards).
+- Fix dataset queries that group by an expression with a fixed value, such as `COALESCE(Region, 'None')`, and fixed values in the `SELECT` on Firebird (Pro.Dashboards).
+- Fix `TOP 0` and `FETCH NEXT 0 ROWS` in a dataset query returning all rows. They are now an error (Pro.Dashboards).
+- Fix dates and numbers written as text not being converted next to `MAX`, `CASE` or a subquery in a dataset query, and dates with `Z` or an offset being read in the time zone of the server (Pro.Dashboards).
+- Fix groups missing in grouped lists when the database ignores case or accents, or when times differ by less than a second (Pro.Extensions, Pro.Dashboards).
+- Fix sorting, filters and totals of datasets on a list service when a value is empty, and date filters on JSON and list service datasets leaving out the last day (Pro.Dashboards, Pro.Extensions).
+- **[Breaking Change]** A dataset on a list service now gives an error instead of wrong totals when the service returns only a part of its rows, e.g. by `MaxPageSize`. A JSON dataset with more than 10,000 rows is now refused when you save it (Pro.Dashboards, Pro.Extensions).
+- Fix dataset parameters of the type *Date and Time with Offset* not using the time zone of the viewer (Pro.Dashboards).
+- Fix days starting an hour late where the clocks go back at midnight, e.g. in Cuba, in dataset parameters, work log reports and the AI assistant (Pro.Dashboards, Pro.Apps, Pro.BusinessExtensions).
+- Fix very large numbers in a dashboard filter giving a server error, and `LIKE` and `BETWEEN` using only the first of several values. Both now give a clear message (Pro.Dashboards).
+- Fix the values in the filter of a grid column not being sorted (Pro.Extensions).
+- Fix the type column of the connections and datasets lists staying empty after a failed request (Pro.Dashboards).
+- Fix one entity with an error in its list handler hiding all entities from datasets. It is now left out, and the log tells why (Pro.Dashboards).
+- A dataset query now reads the list of tables only once, knows primary keys on all databases, and stops at the database when its result is too large (Pro.Dashboards).
+- A `BaseCriteria` property is now `any[]` in the generated TypeScript types, like the one of `ListRequest` (sergen, Pro.Coder).
+
 ## 10.22.0 (2026-12-24)
 
 ### Features

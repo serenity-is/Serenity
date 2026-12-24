@@ -95,6 +95,14 @@ public partial class ServerTypingsGenerator
             return;
         }
 
+        // like the one of ListRequest in corelib
+        if (name == "BaseCriteria" &&
+            ns == "Serenity.Data")
+        {
+            sb.Append("any[]");
+            return;
+        }
+
         if (isSystem &&
             name == "Object")
         {
