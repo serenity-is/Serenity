@@ -66,6 +66,12 @@ public class UploadSettings : IOptions<UploadSettings>
     public string? TemporaryUploadPermission { get; set; } = SpecialPermissionKeys.LoggedIn;
 
     /// <summary>
+    /// How many images are loaded and scaled at the same time, 4 by default, 1 at least. An image takes much more
+    /// memory than its file. The others wait for their turn for up to 5 seconds, and are refused after that.
+    /// </summary>
+    public int MaxParallelImages { get; set; } = 4;
+
+    /// <summary>
     /// Gets or sets the root path for uploads, default is "App_Data/upload/".
     /// </summary>
     public string? Path { get; set; }

@@ -211,6 +211,9 @@ export namespace UploadHelper {
         if (!link)
             return;
 
+        // the lightboxes show the title as html, and the name of a file is a text
+        const getTitleHtml = () => htmlEncode(link.getAttribute('title') || '');
+
         const glightbox = (globalThis as any).GLightbox;
         if (glightbox) {
             Fluent.on(link, "click", (e: MouseEvent) => {
@@ -219,7 +222,7 @@ export namespace UploadHelper {
                     elements: [
                         {
                             href: link.getAttribute('href') || '',
-                            title: link.getAttribute('title') || ''
+                            title: getTitleHtml()
                         }
                     ],
                 });
@@ -243,6 +246,7 @@ export namespace UploadHelper {
         if (!$)
             return;
         $(link).colorbox?.({
+            title: getTitleHtml,
             current: htmlEncode(FileUploadTexts.ColorboxCurrent),
             previous: htmlEncode(FileUploadTexts.ColorboxPrior),
             next: htmlEncode(FileUploadTexts.ColorboxNext),

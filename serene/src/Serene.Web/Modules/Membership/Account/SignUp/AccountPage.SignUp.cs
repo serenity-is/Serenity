@@ -217,7 +217,8 @@ public partial class AccountPage : Controller
             var emailModel = new ActivateEmailModel
             {
                 Username = username,
-                DisplayName = displayName,
+                // not the display name, as the address isn't verified yet
+                DisplayName = email,
                 ActivateLink = activateLink,
                 LinkHours = ActivateLinkHours
             };

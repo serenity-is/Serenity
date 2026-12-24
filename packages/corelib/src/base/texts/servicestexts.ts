@@ -30,6 +30,7 @@ namespace servicesTexts {
             export const NotAnImageFile: string;
             export const NotAnImageWithExtensions: string;
             export const ReplaceButton: string;
+            export const TooManyImages: string;
             export const UploadFileTooBig: string;
             export const UploadFileTooSmall: string;
         }

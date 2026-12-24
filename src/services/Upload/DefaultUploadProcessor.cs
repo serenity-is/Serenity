@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Serenity.Web;
 
@@ -13,10 +14,14 @@ namespace Serenity.Web;
 /// <param name="uploadValidator">Upload validator</param>
 /// <param name="logger">Logger</param>
 /// <param name="avScanner">Optional antivirus scanner</param>
+/// <param name="uploadSettings">Upload settings, with the number of images that are processed at the same time</param>
+/// <param name="localizer">Text localizer</param>
 /// <exception cref="ArgumentNullException"><paramref name="imageProcessor"/>, <paramref name="uploadStorage"/> or <paramref name="uploadValidator"/> is <c>null</c>.</exception>
 public class DefaultUploadProcessor(IImageProcessor imageProcessor, IUploadStorage uploadStorage, IUploadValidator uploadValidator,
     ILogger<DefaultUploadProcessor>? logger = null,
-    IUploadAVScanner? avScanner = null) : IUploadProcessor
+    IUploadAVScanner? avScanner = null,
+    IOptions<UploadSettings>? uploadSettings = null,
+    ITextLocalizer? localizer = null) : IUploadProcessor
 {
     /// <summary>
     /// Gets the image processor.
@@ -43,6 +48,13 @@ public class DefaultUploadProcessor(IImageProcessor imageProcessor, IUploadStora
     /// </summary>
     protected readonly IUploadAVScanner? avScanner = avScanner;
 
+    private readonly ITextLocalizer? localizer = localizer;
+    private const int MaxWaitingImages = 32;
+    private int waitingImages;
+    private readonly SemaphoreSlim imageSlots = new(Math.Max(1, (uploadSettings?.Value ?? new UploadSettings()).MaxParallelImages));
+
+    internal TimeSpan ImageSlotTimeout { get; set; } = TimeSpan.FromSeconds(5);
+
     /// <inheritdoc/>
     public virtual ProcessedUploadInfo Process(System.IO.Stream stream, string filename, IUploadOptions options)
     {
@@ -50,6 +62,7 @@ public class DefaultUploadProcessor(IImageProcessor imageProcessor, IUploadStora
         ArgumentNullException.ThrowIfNull(filename);
         ArgumentNullException.ThrowIfNull(options);
         
+        filename = filename.TrimEnd();
         UploadPathHelper.CheckFileNameSecurity(filename);
 
         bool isExistingTemporary = UploadPathHelper.IsTemporaryFile(filename) &&
@@ -64,6 +77,7 @@ public class DefaultUploadProcessor(IImageProcessor imageProcessor, IUploadStora
         };
 
         var success = false;
+        var hasImageSlot = false;
         try
         {
             try
@@ -73,8 +87,16 @@ public class DefaultUploadProcessor(IImageProcessor imageProcessor, IUploadStora
 
                 object? image = null;
                 if (isImageExtension)
+                {
+                    // an image takes much more memory than its file, until its thumbnails are ready
+                    hasImageSlot = WaitForImageSlot();
+                    if (!hasImageSlot)
+                        throw new ValidationError("TooManyImages", FileUploadTexts.TooManyImages.ToString(localizer));
+
                     uploadValidator.ValidateImage(options as IUploadImageConstraints ?? new UploadOptions(),
                         stream, filename, out image);
+                }
+
                 try
                 {
                     if (!isExistingTemporary)
@@ -114,6 +136,9 @@ public class DefaultUploadProcessor(IImageProcessor imageProcessor, IUploadStora
         }
         finally
         {
+            if (hasImageSlot)
+                imageSlots.Release();
+
             if (!success && !string.IsNullOrEmpty(result.TemporaryFile) && !isExistingTemporary)
                 uploadStorage.DeleteFile(result.TemporaryFile);
 
@@ -121,6 +146,25 @@ public class DefaultUploadProcessor(IImageProcessor imageProcessor, IUploadStora
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Waits for the turn of an image. The wait is short, and only for some images at a time, as each one holds a thread,
+    /// and a transaction when the file is processed while a record is saved.
+    /// </summary>
+    private bool WaitForImageSlot()
+    {
+        if (imageSlots.Wait(0))
+            return true;
+
+        try
+        {
+            return Interlocked.Increment(ref waitingImages) <= MaxWaitingImages && imageSlots.Wait(ImageSlotTimeout);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref waitingImages);
+        }
     }
 
     /// <summary>

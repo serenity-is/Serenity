@@ -33,6 +33,9 @@ public class AccountRateLimitOptions
         ["/Account/ResetPassword"] = new(),
         ["/Account/SignUp"] = new(),
         ["/Account/Elevate"] = new(),
+        // each external login that is started is stored in the database. It has a higher limit, as all users of a company
+        // can sign in this way from the same address
+        ["/Account/ExternalLogin"] = new() { PermitLimit = 100 },
         // the token endpoint of an OpenID server, whose password grant checks a password too. It has a higher limit, as the
         // apps also refresh their tokens there
         ["/connect/token"] = new() { PermitLimit = 60 }

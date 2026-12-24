@@ -55,6 +55,18 @@ public class DefaultUploadFileResponderTests
         Assert.False(headers.ContainsKey("Content-Disposition"));
     }
 
+    [Fact]
+    public void Read_Does_Not_Repeat_The_Header_That_The_Application_Sets_For_All_Responses()
+    {
+        var storage = CreateStorage();
+        WriteFile(storage, "test.png", "content");
+        var headers = new HeaderDictionary { ["X-Content-Type-Options"] = "nosniff" };
+
+        new DefaultUploadFileResponder(storage).Read("test.png", headers);
+
+        Assert.Equal("nosniff", headers["X-Content-Type-Options"].ToString());
+    }
+
     [Theory]
     [InlineData("test.svg")]
     [InlineData("test.SVG")]

@@ -28,6 +28,7 @@ public class CustomerEndpoint : ServiceEndpoint
         return handler.DeleteAsync(uow, request, cancellationToken);
     }
 
+    [HttpPost]
     public GetNextNumberResponse GetNextNumber(IDbConnection connection, GetNextNumberRequest request,
         [FromServices] ICustomerGetNextNumberHandler handler)
     {

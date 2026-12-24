@@ -143,5 +143,27 @@ public class HtmlReportCallbackUrlBuilderTests
 
         Assert.Contains(result.CookiesToForward, x => x.Name == "authcookieC1" && x.Value == "chunkvalue");
     }
+
+    /// <remarks>The count is what the request says, and it is not a sign-in when a part of it is missing.</remarks>
+    [Theory]
+    [InlineData("authcookie=chunks-3; authcookieC1=1; authcookieC2=2; authcookieC3=3", "chunks-3|1|2|3")]
+    [InlineData("authcookie=chunks-3; authcookieC1=1; authcookieC3=3", "chunks-3|1")]
+    [InlineData("authcookie=chunks-3; authcookieC1=1; authcookieC2=; authcookieC3=3", "chunks-3|1")]
+    [InlineData("authcookie=chunks-3; authcookieC3=3", "chunks-3")]
+    public void GetRenderUrl_Forwards_The_Parts_Of_The_Auth_Cookie_Up_To_The_First_Missing_One(string cookies, string forwarded)
+    {
+        var httpContext = new DefaultHttpContext();
+        httpContext.Request.Headers.Cookie = cookies;
+        var builder = new HtmlReportCallbackUrlBuilder(new StubSiteUrl(),
+            cookieOptions: new MockOptionsMonitor<CookieAuthenticationOptions>(new CookieAuthenticationOptions
+            {
+                Cookie = { Name = "authcookie" }
+            }),
+            httpContextAccessor: new MockHttpContextAccessor { HttpContext = httpContext });
+
+        var result = builder.GetRenderUrl(new TestReport(), new ReportRenderOptions());
+
+        Assert.Equal(forwarded, string.Join('|', result.CookiesToForward.Select(x => x.Value)));
+    }
 }
 

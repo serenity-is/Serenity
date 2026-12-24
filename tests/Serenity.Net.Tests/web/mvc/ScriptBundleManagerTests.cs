@@ -149,6 +149,27 @@ public class ScriptBundleManagerTests
     }
 
     [Fact]
+    public void Builder_Does_Not_Use_Minifier_When_Bundling_Is_Disabled()
+    {
+        var options = Options.Create(new ScriptBundlingOptions());
+        Assert.False(options.Value.Enabled);
+        Assert.True(options.Value.Minimize);
+        var env = new MockHostEnvironment();
+        env.AddWebFile("Scripts/a.js", "var original = 1;");
+        var called = false;
+        var minifier = new MockScriptMinifier
+        {
+            MinifyCallback = (_, _) => { called = true; return new ScriptMinifyResult { Code = "X" }; }
+        };
+
+        var bundle = new ScriptBundleBuilder(options, minifier, new MockDynamicScriptManager(), env)
+            .BuildBundle(["~/Scripts/a.js"]);
+
+        Assert.Contains("var original = 1;", bundle.GetScript());
+        Assert.False(called);
+    }
+
+    [Fact]
     public void Minimize_Error_Keeps_Original_Content()
     {
         var (manager, scripts, env, _, minifier) = Create(options =>

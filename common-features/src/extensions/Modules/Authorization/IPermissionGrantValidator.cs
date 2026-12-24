@@ -21,6 +21,22 @@ public interface IPermissionGrantValidator
     PermissionGrantDenial? GetDenial(string permissionKey);
 
     /// <summary>
+    /// Gets which of the permissions the current user can't grant or revoke, and why, see <see cref="GetDenial"/>. Use it
+    /// for many permissions, as the default validator reads the permissions of the user once at most for all of them.
+    /// </summary>
+    /// <param name="permissionKeys">The permission keys.</param>
+    /// <returns>The reasons by the permission key, ignoring its case, only of the ones that are denied.</returns>
+    IReadOnlyDictionary<string, PermissionGrantDenial> GetDenials(IEnumerable<string> permissionKeys)
+    {
+        var denials = new Dictionary<string, PermissionGrantDenial>(StringComparer.OrdinalIgnoreCase);
+        foreach (var key in (permissionKeys ?? []).Distinct(StringComparer.OrdinalIgnoreCase))
+            if (GetDenial(key) is PermissionGrantDenial denial)
+                denials[key] = denial;
+
+        return denials;
+    }
+
+    /// <summary>
     /// Whether a permission is sensitive: one that is not grantable by anyone who manages permissions, by itself or by a
     /// permission that it implies, which needs the user to confirm the password to grant or revoke (see
     /// <see cref="IElevationHandler"/>), also a super admin.

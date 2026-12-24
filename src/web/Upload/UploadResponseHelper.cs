@@ -65,7 +65,7 @@ public static class UploadResponseHelper
 
         var mimeType = KnownMimeTypes.Get(pathInfo);
 
-        responseHeaders.Append("X-Content-Type-Options", "nosniff");
+        responseHeaders.XContentTypeOptions = "nosniff";
 
         if (IsInlineMimeType(mimeType))
         {

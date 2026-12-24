@@ -179,6 +179,27 @@ public class CssBundleManagerTests
     }
 
     [Fact]
+    public void Builder_Does_Not_Use_Minifier_When_Bundling_Is_Disabled()
+    {
+        var options = Microsoft.Extensions.Options.Options.Create(new CssBundlingOptions());
+        Assert.False(options.Value.Enabled);
+        Assert.True(options.Value.Minimize);
+        var env = new MockHostEnvironment();
+        env.AddWebFile("Styles/a.css", "ORIGINAL");
+        var called = false;
+        var minifier = new MockCssMinifier
+        {
+            MinifyCallback = (_, _) => { called = true; return new CssMinifyResult { Code = "X" }; }
+        };
+
+        var bundle = new CssBundleBuilder(options, new MockDynamicScriptManager(), minifier, env)
+            .BuildBundle("../", ["~/Styles/a.css"]);
+
+        Assert.Contains("ORIGINAL", bundle.GetScript());
+        Assert.False(called);
+    }
+
+    [Fact]
     public void Minimize_Exception_Keeps_Original_Content()
     {
         var (manager, scripts, env, _, minifier) = Create(options =>

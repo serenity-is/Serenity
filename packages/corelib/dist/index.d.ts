@@ -4515,6 +4515,7 @@ declare namespace servicesTexts {
             const NotAnImageFile: string;
             const NotAnImageWithExtensions: string;
             const ReplaceButton: string;
+            const TooManyImages: string;
             const UploadFileTooBig: string;
             const UploadFileTooSmall: string;
         }

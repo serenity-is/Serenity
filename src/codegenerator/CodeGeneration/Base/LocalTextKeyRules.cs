@@ -195,7 +195,7 @@ public static class LocalTextKeyRules
         return char.ToUpperInvariant(identifier[0]) + identifier[1..];
     }
 
-    private static bool IsIdentifierPart(char c)
+    internal static bool IsIdentifierPart(char c)
     {
         if (char.IsLetterOrDigit(c) || c == '_')
             return true;

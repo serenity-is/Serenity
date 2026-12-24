@@ -33,21 +33,24 @@ public class BaseUserListServiceTests
 
     /// <summary>A row that keeps the normalized username, which the users are looked up by.</summary>
     [DefaultConnection, TableName("ListNormalizedUsers")]
-    private class NormalizedUserRow : Row<NormalizedUserRow.RowFields>, IIdRow, INameRow, INormalizedUsernameRow
+    private class NormalizedUserRow : Row<NormalizedUserRow.RowFields>, IIdRow, INameRow, INormalizedUsernameRow, INormalizedEmailRow
     {
         [IdProperty]
         public int? Id { get => fields.Id[this]; set => fields.Id[this] = value; }
         [NameProperty]
         public string? Username { get => fields.Username[this]; set => fields.Username[this] = value; }
         public string? NormalizedUsername { get => fields.NormalizedUsername[this]; set => fields.NormalizedUsername[this] = value; }
+        public string? NormalizedEmail { get => fields.NormalizedEmail[this]; set => fields.NormalizedEmail[this] = value; }
 
         StringField INormalizedUsernameRow.NormalizedUsernameField => fields.NormalizedUsername;
+        StringField INormalizedEmailRow.NormalizedEmailField => fields.NormalizedEmail;
 
         public class RowFields : RowFieldsBase
         {
             public Int32Field Id = null!;
             public StringField Username = null!;
             public StringField NormalizedUsername = null!;
+            public StringField NormalizedEmail = null!;
         }
     }
 
@@ -202,7 +205,32 @@ public class BaseUserListServiceTests
     public void Searches_The_Usernames_Display_Names_And_Emails(string text, string[] expected)
     {
         WithUsers((service, _) =>
-            Assert.Equal(expected, service.ListUsers(new UserListOptions { ContainsText = text }).Select(x => x.Username)));
+            Assert.Equal(expected, service.ListUsers(new UserListOptions { ContainsText = text, SearchEmail = true }).Select(x => x.Username)));
+    }
+
+    [Theory]
+    [InlineData("carol@example", new string[0])]
+    [InlineData("example.com", new string[0])]
+    [InlineData("CAROL", new[] { "carol" })]
+    [InlineData("smith", new[] { "carol" })]
+    public void Does_Not_Search_The_Emails_Unless_Asked_To(string text, string[] expected)
+    {
+        WithUsers((service, _) => Assert.Equal(expected,
+            service.ListUsers(new UserListOptions { ContainsText = text }).Select(x => x.Username)));
+    }
+
+    [Fact]
+    public void Searches_The_Normalized_Emails_Only_When_The_Emails_Are_Searched()
+    {
+        using var db = new MemoryDb();
+        db.CreateTable<NormalizedUserRow.RowFields>();
+        using (var connection = db.NewFor<NormalizedUserRow>())
+            connection.Insert(new NormalizedUserRow { Id = 1, Username = "Alice", NormalizedUsername = BaseUserRetrieveService.NormalizeUsername("Alice"),
+                NormalizedEmail = BaseUserRetrieveService.NormalizeEmail("a.smith@example.com") });
+
+        var service = new NormalizedUserListService(db);
+        Assert.Single(service.ListUsers(new UserListOptions { ContainsText = "SMITH@", SearchEmail = true }));
+        Assert.Empty(service.ListUsers(new UserListOptions { ContainsText = "SMITH@" }));
     }
 
     [Fact]

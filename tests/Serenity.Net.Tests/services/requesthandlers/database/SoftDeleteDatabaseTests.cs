@@ -102,6 +102,88 @@ public class SoftDeleteDatabaseTests
         }
     }
 
+    [ConnectionKey("Default"), TableName("DateLog"), ReadPermission(SpecialPermissionKeys.Public), DeletePermission("Delete")]
+    private class DateLogRow : Row<DateLogRow.RowFields>, IIdRow, IDeleteLogRow
+    {
+        [Identity, IdProperty]
+        public int? Id { get => fields.Id[this]; set => fields.Id[this] = value; }
+
+        [Size(50), NameProperty]
+        public string? Name { get => fields.Name[this]; set => fields.Name[this] = value; }
+
+        public DateTime? DeleteDate { get => fields.DeleteDate[this]; set => fields.DeleteDate[this] = value; }
+
+        public int? DeleteUserId { get => fields.DeleteUserId[this]; set => fields.DeleteUserId[this] = value; }
+
+        DateTimeField IDeleteLogRow.DeleteDateField => fields.DeleteDate;
+
+        Field IDeleteLogRow.DeleteUserIdField => fields.DeleteUserId;
+
+        public class RowFields : RowFieldsBase
+        {
+            public Int32Field Id = null!;
+            public StringField Name = null!;
+            public DateTimeField DeleteDate = null!;
+            public Int32Field DeleteUserId = null!;
+        }
+    }
+
+    [ConnectionKey("Default"), TableName("ImportLog"), ReadPermission(SpecialPermissionKeys.Public)]
+    private class ImportLogRow : Row<ImportLogRow.RowFields>, IIdRow, IDeleteLogRow
+    {
+        [Identity, IdProperty]
+        public int? Id { get => fields.Id[this]; set => fields.Id[this] = value; }
+
+        [Insertable(true)]
+        public DateTime? DeleteDate { get => fields.DeleteDate[this]; set => fields.DeleteDate[this] = value; }
+
+        [Insertable(true)]
+        public int? DeleteUserId { get => fields.DeleteUserId[this]; set => fields.DeleteUserId[this] = value; }
+
+        DateTimeField IDeleteLogRow.DeleteDateField => fields.DeleteDate;
+
+        Field IDeleteLogRow.DeleteUserIdField => fields.DeleteUserId;
+
+        public class RowFields : RowFieldsBase
+        {
+            public Int32Field Id = null!;
+            public DateTimeField DeleteDate = null!;
+            public Int32Field DeleteUserId = null!;
+        }
+    }
+
+    [ConnectionKey("Default"), TableName("FlagLog"), ReadPermission(SpecialPermissionKeys.Public), DeletePermission("Delete")]
+    private class FlagLogRow : Row<FlagLogRow.RowFields>, IIdRow, IIsDeletedRow, IDeleteLogRow
+    {
+        [Identity, IdProperty]
+        public int? Id { get => fields.Id[this]; set => fields.Id[this] = value; }
+
+        [Size(50), NameProperty]
+        public string? Name { get => fields.Name[this]; set => fields.Name[this] = value; }
+
+        [NotNull, DefaultValue(false)]
+        public bool? IsDeleted { get => fields.IsDeleted[this]; set => fields.IsDeleted[this] = value; }
+
+        public DateTime? DeleteDate { get => fields.DeleteDate[this]; set => fields.DeleteDate[this] = value; }
+
+        public int? DeleteUserId { get => fields.DeleteUserId[this]; set => fields.DeleteUserId[this] = value; }
+
+        BooleanField IIsDeletedRow.IsDeletedField => fields.IsDeleted;
+
+        DateTimeField IDeleteLogRow.DeleteDateField => fields.DeleteDate;
+
+        Field IDeleteLogRow.DeleteUserIdField => fields.DeleteUserId;
+
+        public class RowFields : RowFieldsBase
+        {
+            public Int32Field Id = null!;
+            public StringField Name = null!;
+            public BooleanField IsDeleted = null!;
+            public DateTimeField DeleteDate = null!;
+            public Int32Field DeleteUserId = null!;
+        }
+    }
+
     [ConnectionKey("Default"), TableName("Ext"), ReadPermission(SpecialPermissionKeys.Public)]
     private class ExtRow : Row<ExtRow.RowFields>, IIdRow
     {
@@ -187,6 +269,67 @@ public class SoftDeleteDatabaseTests
         await services.Update(flag, new FlagRow { Name = "b", IsDeleted = false });
         Assert.Equal("0", services.Query("SELECT IsActive FROM Code"));
         Assert.Equal("b:0", services.Query("SELECT Name, IsDeleted FROM Flag"));
+    }
+
+    [Theory, InlineData(false), InlineData(true)]
+    public async Task A_Save_Cant_Set_The_Delete_Log_Fields(bool useAsync)
+    {
+        using var services = new SqliteServices(useAsync, typeof(DateLogRow), typeof(GuidLogRow));
+        var dateLog = await services.Create(new DateLogRow { Name = "a", DeleteDate = null, DeleteUserId = null });
+        var guidLog = await services.Create(new GuidLogRow { Name = "a" });
+
+        async Task isReadOnly(Func<Task> action) =>
+            Assert.Equal("ReadOnly", (await Assert.ThrowsAsync<ValidationError>(action)).ErrorCode);
+
+        await isReadOnly(() => services.Update(dateLog, new DateLogRow { DeleteDate = new DateTime(2020, 1, 1) }));
+        await isReadOnly(() => services.Update(dateLog, new DateLogRow { DeleteUserId = 1 }));
+        await isReadOnly(() => services.Create(new DateLogRow { Name = "b", DeleteDate = new DateTime(2020, 1, 1) }));
+        await isReadOnly(() => services.Update(guidLog, new GuidLogRow { DeleteDate = new DateTime(2020, 1, 1) }));
+        Assert.Equal("1:a:null:null", services.Query("SELECT Id, Name, DeleteDate, DeleteUserId FROM DateLog"));
+        Assert.Equal("1:a:null", services.Query("SELECT Id, Name, DeleteDate FROM GuidLog"));
+
+        // a dialog sends all the fields back
+        await services.Update(dateLog, new DateLogRow { Name = "c", DeleteDate = null, DeleteUserId = null });
+        Assert.Equal("c", services.Query("SELECT Name FROM DateLog"));
+    }
+
+    [Theory, InlineData(false), InlineData(true)]
+    public async Task The_Delete_Log_Fields_Can_Be_Set_If_They_Are_Marked_As_Insertable(bool useAsync)
+    {
+        using var services = new SqliteServices(useAsync, typeof(ImportLogRow));
+        await services.Create(new ImportLogRow { DeleteDate = new DateTime(2020, 1, 1), DeleteUserId = 7 });
+
+        Assert.Equal("1:7", services.Query("SELECT DeleteDate IS NOT NULL, DeleteUserId FROM ImportLog"));
+    }
+
+    [Theory, InlineData(false), InlineData(true)]
+    public async Task A_Record_With_A_Delete_Date_Cant_Be_Updated(bool useAsync)
+    {
+        using var services = new SqliteServices(useAsync, typeof(DateLogRow));
+        services.Permissions.Add("Delete");
+        var id = await services.Create(new DateLogRow { Name = "a" });
+        await services.Delete<DateLogRow>(id);
+
+        Assert.Equal("RecordNotActive", (await Assert.ThrowsAsync<ValidationError>(() =>
+            services.Update(id, new DateLogRow { Name = "b" }))).ErrorCode);
+        Assert.Equal("a:1", services.Query("SELECT Name, DeleteUserId FROM DateLog"));
+
+        await services.Undelete<DateLogRow>(id);
+        await services.Update(id, new DateLogRow { Name = "b" });
+        Assert.Equal("b:null", services.Query("SELECT Name, DeleteDate FROM DateLog"));
+    }
+
+    [Theory, InlineData(false), InlineData(true)]
+    public async Task A_Record_Is_Not_Deleted_By_Its_Delete_Date_If_It_Has_A_Deleted_State(bool useAsync)
+    {
+        using var services = new SqliteServices(useAsync, typeof(GuidLogRow), typeof(FlagLogRow));
+        var guidLog = await services.Create(new GuidLogRow { Name = "a" });
+        var flagLog = await services.Create(new FlagLogRow { Name = "a" });
+        services.Execute("UPDATE GuidLog SET DeleteDate = '2020-01-01'; UPDATE FlagLog SET DeleteDate = '2020-01-01'");
+
+        await services.Update(guidLog, new GuidLogRow { Name = "b" });
+        await services.Update(flagLog, new FlagLogRow { Name = "b" });
+        Assert.Equal("b b", services.Query("SELECT Name FROM GuidLog UNION ALL SELECT Name FROM FlagLog"));
     }
 
     [Theory, InlineData(false), InlineData(true)]

@@ -113,7 +113,9 @@ public class SiteAbsoluteUrl(
         return baseUri.AbsoluteUri;
     }
 
-    private bool AllowsAnyHost()
+    private bool AllowsAnyHost() => AllowsAnyHost(hostFilteringOptions);
+
+    internal static bool AllowsAnyHost(IOptionsMonitor<HostFilteringOptions>? hostFilteringOptions)
     {
         var allowed = hostFilteringOptions?.CurrentValue?.AllowedHosts;
         return allowed is null || allowed.Count == 0 || allowed.Contains("*");

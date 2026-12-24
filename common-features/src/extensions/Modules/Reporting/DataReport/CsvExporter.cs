@@ -34,7 +34,7 @@ public class CsvExporter : ICsvExporter
         }
 
         if (options.IncludeHeader)
-            AppendLine(columnList.Select(x => FormatValue(x.Title ?? x.Name ?? "", options.EscapeFormulas)));
+            AppendLine(columnList.Select(x => FormatValue(x.Title ?? x.Name ?? "", options.EscapeFormulas, separator)));
 
         Field?[]? fields = null;
         TypeAccessor? accessor = null;
@@ -61,7 +61,7 @@ public class CsvExporter : ICsvExporter
                     value = decorator.Value;
                 }
 
-                values[c] = FormatValue(value, options.EscapeFormulas);
+                values[c] = FormatValue(value, options.EscapeFormulas, separator);
             }
 
             AppendLine(values);
@@ -108,8 +108,8 @@ public class CsvExporter : ICsvExporter
     }
 
     /// <summary>
-    /// Whether a spreadsheet could run the text as a formula: it starts with one of <c>= + - @</c>, a tab or a
-    /// carriage return, after any spaces, as some programs skip them.
+    /// Whether a spreadsheet could run the text as a formula: it starts with one of <c>= + - @</c>, also in their full-width
+    /// form, a tab or a carriage return, after any spaces, as some programs skip them.
     /// </summary>
     /// <param name="text">The text.</param>
     public static bool IsFormula(string? text)
@@ -119,16 +119,69 @@ public class CsvExporter : ICsvExporter
         var i = 0;
         while (i < text.Length && char.IsWhiteSpace(text[i]) && text[i] is not ('\t' or '\r'))
             i++;
-        return i < text.Length && "=+-@\t\r".Contains(text[i], StringComparison.Ordinal);
+        return i < text.Length && (text[i] is '\t' or '\r' || StartsFormula(text[i]));
+    }
+
+    private static bool StartsFormula(char c) => c is '=' or '+' or '-' or '@' or '\uFF1D' or '\uFF0B' or '\uFF0D' or '\uFF20';
+
+    /// <summary>
+    /// Puts a ' before a text that a spreadsheet would run as a formula, see <see cref="IsFormula"/>, and also after each
+    /// semicolon, tab and line break in it that such a text follows: a program that expects another separator than the one
+    /// of the file, e.g. Excel in many European languages, starts a new cell there. As lists and phone numbers can have a -
+    /// or + there, these two are only escaped when the line goes on like a formula that could do something, with one of
+    /// <c>( | !</c>.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="separator">The separator of the file, a comma by default. With another one, the text after a comma is
+    /// escaped as well.</param>
+    /// <returns>The text, not quoted.</returns>
+    public static string EscapeFormula(string text, string? separator = null)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+
+        var commaStarts = !string.IsNullOrEmpty(separator) && separator != ",";
+        var sb = new StringBuilder(text.Length + 2);
+        if (IsFormula(text))
+            sb.Append('\'');
+
+        var atStart = false;
+        var lineEnd = -1;
+        var lastActive = -1; // in the current line
+        for (var i = 0; i < text.Length; i++)
+        {
+            var c = text[i];
+            if (atStart && StartsFormula(c))
+            {
+                if (i > lineEnd)
+                {
+                    lineEnd = text.IndexOfAny(['\r', '\n'], i);
+                    if (lineEnd < 0)
+                        lineEnd = text.Length;
+                    lastActive = i + text.AsSpan(i, lineEnd - i).LastIndexOfAny('(', '|', '!');
+                }
+
+                if (c is not ('+' or '-' or '\uFF0B' or '\uFF0D') || lastActive > i)
+                    sb.Append('\'');
+            }
+
+            atStart = c is ';' or '\t' or '\r' or '\n' || (c == ',' && commaStarts) ||
+                (atStart && (c == '"' || char.IsWhiteSpace(c)));
+            sb.Append(c);
+        }
+
+        return sb.ToString();
     }
 
     /// <summary>
     /// Formats a value for CSV in a way that does not depend on a culture.
     /// </summary>
     /// <param name="value">The value.</param>
-    /// <param name="escapeFormulas">Whether to put a ' before a text that a spreadsheet would run as a formula.</param>
+    /// <param name="escapeFormulas">Whether to put a ' before a text that a spreadsheet would run as a formula, see
+    /// <see cref="EscapeFormula"/>.</param>
     /// <returns>The text of the value, not quoted.</returns>
-    public static string FormatValue(object? value, bool escapeFormulas = true)
+    public static string FormatValue(object? value, bool escapeFormulas = true) => FormatValue(value, escapeFormulas, null);
+
+    private static string FormatValue(object? value, bool escapeFormulas, string? separator)
     {
         switch (value)
         {
@@ -137,7 +190,7 @@ public class CsvExporter : ICsvExporter
                 return "";
 
             case string text:
-                return escapeFormulas && IsFormula(text) ? "'" + text : text;
+                return escapeFormulas ? EscapeFormula(text, separator) : text;
 
             case DateTime dateTime:
                 if (dateTime.Kind == DateTimeKind.Unspecified && dateTime.TimeOfDay == TimeSpan.Zero)
@@ -176,10 +229,10 @@ public class CsvExporter : ICsvExporter
 
             // not a number, so its text can be anything
             case IFormattable formattable:
-                return FormatValue(formattable.ToString(null, CultureInfo.InvariantCulture), escapeFormulas);
+                return FormatValue(formattable.ToString(null, CultureInfo.InvariantCulture), escapeFormulas, separator);
 
             default:
-                return FormatValue(value.ToString(), escapeFormulas);
+                return FormatValue(value.ToString(), escapeFormulas, separator);
         }
     }
 

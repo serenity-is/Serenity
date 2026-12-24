@@ -14,9 +14,13 @@ public class SkiaSharpImageProcessor : IImageProcessor
 {
     private static readonly SKSamplingOptions Sampling = new(SKFilterMode.Linear, SKMipmapMode.Linear);
 
+    // a longer image can't be saved as a JPEG
+    private const int MaxJpegSide = 65500;
+
     /// <summary>
     /// The largest image that is loaded, in pixels, 100 million by default. An image takes 4 bytes of memory per pixel
-    /// when it is loaded, while its file can be very small. One that has to be turned takes it twice for a moment.
+    /// when it is loaded, and some more while it is scaled, while its file can be very small. One that has to be turned
+    /// takes it twice for a moment. See also <see cref="UploadSettings.MaxParallelImages"/>.
     /// </summary>
     public long MaxPixels { get; set; } = 100_000_000;
 
@@ -59,6 +63,9 @@ public class SkiaSharpImageProcessor : IImageProcessor
             bitmap = ApplyOrigin(encoded, codec.EncodedOrigin);
         }
 
+        // SKImage.FromBitmap shares the pixels of an immutable bitmap, it would copy them all otherwise
+        bitmap.SetImmutable();
+
         formatInfo = new ImageFormatInfo
         {
             MimeType = GetMimeType(codec.EncodedFormat),
@@ -86,14 +93,17 @@ public class SkiaSharpImageProcessor : IImageProcessor
         if (sourceWidth <= 0 || sourceHeight <= 0 || (width <= 0 && height <= 0))
             return GenerateEmptyBitmap(sourceWidth, sourceHeight, padColor);
 
-        if (width == 0)
+        if (width == 0 || height == 0)
         {
-            width = Math.Max(1, (int)Math.Round(sourceWidth * (height / (double)sourceHeight)));
-            mode = ImageScaleMode.StretchToFit;
-        }
-        else if (height == 0)
-        {
-            height = Math.Max(1, (int)Math.Round(sourceHeight * (width / (double)sourceWidth)));
+            var scaledWidth = width == 0 ? sourceWidth * (height / (double)sourceHeight) : width;
+            var scaledHeight = height == 0 ? sourceHeight * (width / (double)sourceWidth) : height;
+
+            // a very narrow image, whose file is small, gets very long when only one side is given
+            if (scaledWidth > MaxJpegSide || scaledHeight > MaxJpegSide || scaledWidth * scaledHeight > MaxPixels)
+                throw new ArgumentException($"The scaled image would have {scaledWidth:0} x {scaledHeight:0} pixels.", nameof(image));
+
+            width = Math.Max(1, (int)Math.Round(scaledWidth));
+            height = Math.Max(1, (int)Math.Round(scaledHeight));
             mode = ImageScaleMode.StretchToFit;
         }
 

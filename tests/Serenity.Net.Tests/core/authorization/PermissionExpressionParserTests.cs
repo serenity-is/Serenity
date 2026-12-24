@@ -213,4 +213,20 @@ public class PermissionExpressionParserTests
         Assert.Contains($"'{expression}'", ex.Message);
         Assert.Contains("no operator between 'My' and 'Key'", ex.Message);
     }
+
+    [Fact]
+    public void HasPermission_Keeps_A_Limited_Number_Of_Parsed_Expressions_And_No_Long_One()
+    {
+        static bool isKept(string expression)
+        {
+            Assert.True(PermissionExpressionParser.HasPermission(expression, x => x == "Yes"));
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            Assert.True(PermissionExpressionParser.HasPermission(expression, x => x == "Yes"));
+            // parsing it again creates its tokens again
+            return GC.GetAllocatedBytesForCurrentThread() - before < 300;
+        }
+
+        Assert.False(isKept(string.Concat(Enumerable.Repeat("No|", 1000)) + "Yes"));
+        Assert.InRange(Enumerable.Range(1, 1500).Count(i => isKept($"No{i}|Yes")), 1, 1000);
+    }
 }

@@ -21,13 +21,16 @@ public sealed class OrderDetailRow : Row<OrderDetailRow.RowFields>, IIdRow
     [ServiceLookupEditor(typeof(ProductRow)), AIAssistantInclude]
     public int? ProductID { get => fields.ProductID[this]; set => fields.ProductID[this] = value; }
 
+    // the line total is a decimal, and SQL Server multiplies all three for the sales by category as money, so the lists of everyone
+    // fail for a price or a discount that is too large for them
     [DisplayText("Unit Price"), Scale(4), NotNull, AlignRight, DisplayFormat("#,##0.00"), AIAssistantInclude]
+    [ValidateRange(0.0, 100_000.0)]
     public decimal? UnitPrice { get => fields.UnitPrice[this]; set => fields.UnitPrice[this] = value; }
 
     [DisplayText("Quantity"), NotNull, DefaultValue(1), AlignRight, AIAssistantInclude]
     public short? Quantity { get => fields.Quantity[this]; set => fields.Quantity[this] = value; }
 
-    [DisplayText("Discount"), NotNull, DefaultValue(0), AlignRight, DisplayFormat("#,##0.00")]
+    [DisplayText("Discount"), NotNull, DefaultValue(0), AlignRight, DisplayFormat("#,##0.00"), ValidateRange(0.0, 10_000.0)]
     [AIAssistantInclude(Description = "An amount, not a percentage.")]
     public float? Discount { get => fields.Discount[this]; set => fields.Discount[this] = value; }
 

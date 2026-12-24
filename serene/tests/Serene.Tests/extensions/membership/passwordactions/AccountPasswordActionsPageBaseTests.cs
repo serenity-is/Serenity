@@ -76,6 +76,11 @@ public class AccountPasswordActionsPageBaseTests
     {
     }
 
+    private class PasswordChangeRequiredTestPage : AccountPasswordActionsPageBase<MockPasswordChangeRequiredUserRow>
+    {
+        public string GenerateResetPasswordTokenExposed(MockPasswordChangeRequiredUserRow user) => GenerateResetPasswordToken(user);
+    }
+
     private class FakeView : IView
     {
         public string Path => "/Test/View.cshtml";
@@ -508,6 +513,77 @@ public class AccountPasswordActionsPageBaseTests
             NullTextLocalizer.Instance);
 
         Assert.NotNull(result.Data.Error);
+    }
+
+    [Fact]
+    public void ChangePassword_Post_Refuses_The_Password_That_The_User_Has()
+    {
+        var ctx = CreateContext(new PasswordUserDefinition { Id = "1", Username = "user", HasPassword = true });
+        ServiceError? Change(string oldPassword, string newPassword) => ctx.Page.ChangePassword(new ChangePasswordRequest
+        {
+            OldPassword = oldPassword,
+            NewPassword = newPassword,
+            ConfirmPassword = newPassword
+        }, ctx.Cache, ctx.PasswordValidator, new NullPasswordStrengthValidator(), ctx.UserRetrieve,
+            Options.Create(new MembershipSettings()), Options.Create(new EnvironmentSettings()),
+            NullTextLocalizer.Instance).Data.Error;
+
+        var error = Change("Given#1234", "Given#1234");
+        Assert.Equal(("PasswordSameAsOld", "NewPassword"), (error?.Code, error?.Arguments));
+        Assert.Empty(ctx.Connection.ManipulateRowCalls);
+
+        // who doesn't know the password isn't told that it is another one
+        ctx.PasswordValidator.Result = PasswordValidationResult.Invalid;
+        Assert.Equal("CurrentPasswordMismatch", Change("Given#1234", "Given#1234")?.Code);
+
+        ctx.PasswordValidator.Result = PasswordValidationResult.Valid;
+        Assert.Null(Change("Given#1234", "given#1234"));
+        Assert.Single(ctx.Connection.ManipulateRowCalls);
+    }
+
+    [Theory]
+    [InlineData(true, true, "Given#1234", "PasswordSameAsOld")]
+    [InlineData(true, true, "Other#1234", null)]
+    // a user who forgot the password may choose it again
+    [InlineData(false, true, "Given#1234", null)]
+    // the hashes of the application may be of another kind
+    [InlineData(true, false, "Given#1234", null)]
+    public void ResetPassword_Post_Refuses_The_Password_That_The_User_Must_Change(bool required, bool registered,
+        string newPassword, string? errorCode)
+    {
+        var service = new PasswordHashService(Options.Create(new MembershipSettings { PasswordHashIterations = 1000 }));
+        var (hash, salt) = service.Hash("Given#1234");
+        var user = new MockPasswordChangeRequiredUserRow
+        {
+            UserId = 1,
+            Name = "user",
+            PasswordHash = hash,
+            PasswordSalt = salt,
+            PasswordChangeRequired = required
+        };
+        var ctx = CreateContext(loggedIn: false, passwordHash: registered ? service : null);
+        ctx.Connection.InterceptFindRow(_ => new OptionalValue<IRow>(user));
+        var page = new PasswordChangeRequiredTestPage
+        {
+            ControllerContext = ctx.Page.ControllerContext,
+            TempData = ctx.Page.TempData
+        };
+
+        var error = page.ResetPassword(new ResetPasswordRequest
+        {
+            Token = page.GenerateResetPasswordTokenExposed(user),
+            NewPassword = newPassword,
+            ConfirmPassword = newPassword
+        }, ctx.Cache, new MockSqlConnections { OnNewByKey = _ => ctx.Connection }, NullTextLocalizer.Instance,
+            new NullPasswordStrengthValidator(), Options.Create(new EnvironmentSettings()),
+            Options.Create(new MembershipSettings())).Data.Error;
+
+        Assert.Equal(errorCode, error?.Code);
+        if (errorCode != null)
+            Assert.Empty(ctx.Connection.ManipulateRowCalls);
+        else
+            Assert.False(Assert.IsType<MockPasswordChangeRequiredUserRow>(
+                Assert.Single(ctx.Connection.ManipulateRowCalls).Row).PasswordChangeRequired);
     }
 
     [Fact]

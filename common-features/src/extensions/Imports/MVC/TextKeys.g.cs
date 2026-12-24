@@ -397,6 +397,8 @@ public static partial class TextKeys
         public const string InvalidResetToken = "Validation.InvalidResetToken";
         /// <summary>The password must contain at least {0} characters.</summary>
         public const string MinRequiredPasswordLength = "Validation.MinRequiredPasswordLength";
+        /// <summary>The new password must be different from the current one.</summary>
+        public const string NewPasswordSameAsOld = "Validation.NewPasswordSameAsOld";
         /// <summary>The passwords you entered don't match!</summary>
         public const string PasswordConfirmMismatch = "Validation.PasswordConfirmMismatch";
         /// <summary>You sign in with the password of your organization, so it can't be changed here.</summary>

@@ -10,7 +10,6 @@ namespace Serenity.Web;
 public partial class EsmAccessPolicy
 {
     private const string EsmSegment = "/esm/";
-    private const int MaxCachedRoots = 1000;
 
     private readonly IFileProvider fileProvider;
     private readonly EsmAccessControlOptions options;
@@ -114,15 +113,14 @@ public partial class EsmAccessPolicy
             {
                 if (parts.Count > 0)
                     parts.RemoveAt(parts.Count - 1);
-                continue;
             }
-
-            var name = part.TrimEnd('.', ' ');
-            if (name.Length > 0)
-                parts.Add(name);
+            else if (part != ".")
+                parts.Add(part);
         }
 
-        return "/" + string.Join('/', parts) + (path[^1] is '/' or '\\' && parts.Count > 0 ? "/" : "");
+        // after the parent folders are resolved
+        var names = parts.Select(x => x.TrimEnd('.', ' ')).Where(x => x.Length > 0).ToList();
+        return "/" + string.Join('/', names) + (path[^1] is '/' or '\\' && names.Count > 0 ? "/" : "");
     }
 
     private EsmFileAccess ComputeAccess(EsmManifest manifest, string root, string relativePath, string fullPath)
@@ -258,8 +256,9 @@ public partial class EsmAccessPolicy
         {
             missingManifestAccess = GetMissingManifestAccess(root);
 
-            // a request can have any path, so only a limited number of them is kept and logged
-            if (state is null && roots.Count >= MaxCachedRoots)
+            // a request can have any path, so only the folders that exist are kept and logged. A folder name in another
+            // casing would also replace the state of the actual folder, when the file system is case sensitive
+            if (!fileProvider.GetDirectoryContents(root.Trim('/')).Exists)
                 return new EsmRootState(null, null, now, missingManifestAccess);
 
             if (missingManifestLogged.TryAdd(root, true))

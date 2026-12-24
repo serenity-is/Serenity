@@ -79,7 +79,7 @@ internal class EsBuildDownloader(IEsBuildPlatformInfo? platformInfo = null, Http
                     {
                         File.SetUnixFileMode(tempPath,
                             UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |
-                            UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute |
+                            UnixFileMode.GroupRead | UnixFileMode.GroupExecute |
                             UnixFileMode.OtherRead);
                     }
                     catch

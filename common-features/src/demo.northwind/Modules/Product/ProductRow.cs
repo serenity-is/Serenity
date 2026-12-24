@@ -36,7 +36,7 @@ public sealed class ProductRow : Row<ProductRow.RowFields>, IIdRow, INameRow, IC
     [DisplayText("Quantity Per Unit"), Size(20), AIAssistantInclude]
     public string? QuantityPerUnit { get => fields.QuantityPerUnit[this]; set => fields.QuantityPerUnit[this] = value; }
 
-    [DisplayText("Unit Price"), Scale(4), LookupInclude, SummaryType(SummaryType.Avg), AIAssistantInclude]
+    [DisplayText("Unit Price"), Scale(4), LookupInclude, SummaryType(SummaryType.Avg), AIAssistantInclude, ValidateRange(0.0, 100_000.0)]
     public decimal? UnitPrice { get => fields.UnitPrice[this]; set => fields.UnitPrice[this] = value; }
 
     [DisplayText("Units In Stock"), NotNull, DefaultValue(0), LookupInclude, AIAssistantInclude]

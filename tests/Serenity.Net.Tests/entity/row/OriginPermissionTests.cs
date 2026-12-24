@@ -135,6 +135,129 @@ public class OriginPermissionTests
         Assert.Equal("Middle:Read", OtherLastRow.Fields.OwnSalary.ReadPermission);
     }
 
+    [TableName("Views"), ReadPermission("View:Read"), ServiceLookupPermission("View:Lookup")]
+    public class ViewRow : Row<ViewRow.RowFields>, IIdRow
+    {
+        const string jSource = nameof(jSource);
+
+        [Identity, IdProperty]
+        public int? ViewId { get => fields.ViewId[this]; set => fields.ViewId[this] = value; }
+
+        [ForeignKey(typeof(SourceRow)), LeftJoin(jSource)]
+        public int? SourceId { get => fields.SourceId[this]; set => fields.SourceId[this] = value; }
+
+        [Origin(jSource)]
+        public string? Salary { get => fields.Salary[this]; set => fields.Salary[this] = value; }
+
+        [Origin(jSource, nameof(SourceRow.Salary)), ReadPermission("Source:Read")]
+        public string? OwnSalary { get => fields.OwnSalary[this]; set => fields.OwnSalary[this] = value; }
+
+        public class RowFields : RowFieldsBase
+        {
+            public Int32Field ViewId = null!;
+            public Int32Field SourceId = null!;
+            public StringField Salary = null!;
+            public StringField OwnSalary = null!;
+        }
+    }
+
+    [Theory]
+    [InlineData("View:Read", true)]
+    [InlineData("View:Lookup", false)]
+    public void The_Permission_Of_The_Source_Does_Not_Open_A_Field_To_Lookups(string permission, bool allowed)
+    {
+        var context = new NullRequestContext().WithPermissions(x => x == permission || x == "Source:Read");
+        List<string> list(BaseCriteria? criteria = null)
+        {
+            List<string>? columns = null;
+            using var connection = new MockDbConnection().InterceptExecuteReader(args =>
+            {
+                columns = [.. ((ISqlQueryExtensible)args.Query.AssertNotNull()).Columns.Select(x => x.ColumnName)];
+                return new MockDbDataReader();
+            });
+            new ListRequestHandler<ViewRow>(context).List(connection, new()
+            {
+                IncludeColumns = [nameof(ViewRow.Salary), nameof(ViewRow.OwnSalary)],
+                Criteria = criteria
+            });
+            return columns!;
+        }
+
+        Assert.Equal(allowed, list().Contains(nameof(ViewRow.Salary)));
+        // a permission of the field itself does
+        Assert.Contains(nameof(ViewRow.OwnSalary), list(new Criteria(nameof(ViewRow.OwnSalary)) == "5"));
+
+        var criteria = new Criteria(nameof(ViewRow.Salary)) == "5";
+        if (allowed)
+            Assert.NotEmpty(list(criteria));
+        else
+            Assert.Throws<ValidationError>(() => list(criteria));
+    }
+
+    [TableName("Views"), FieldReadPermission("View:Fields", ApplyToLookups = false)]
+    public class FieldPermissionRow : Row<FieldPermissionRow.RowFields>
+    {
+        const string jSource = nameof(jSource);
+
+        [ForeignKey(typeof(SourceRow)), LeftJoin(jSource)]
+        public int? SourceId { get => fields.SourceId[this]; set => fields.SourceId[this] = value; }
+
+        [Origin(jSource)]
+        public string? Salary { get => fields.Salary[this]; set => fields.Salary[this] = value; }
+
+        [Origin(jSource, nameof(SourceRow.Salary)), LookupInclude]
+        public string? LookupSalary { get => fields.LookupSalary[this]; set => fields.LookupSalary[this] = value; }
+
+        public class RowFields : RowFieldsBase
+        {
+            public Int32Field SourceId = null!;
+            public StringField Salary = null!;
+            public StringField LookupSalary = null!;
+        }
+    }
+
+    [TableName("Views"), FieldReadPermission("View Fields", ApplyToLookups = false)]
+    public class SpacePermissionRow : Row<SpacePermissionRow.RowFields>
+    {
+        const string jSource = nameof(jSource);
+
+        [ForeignKey(typeof(SourceRow)), LeftJoin(jSource)]
+        public int? SourceId { get => fields.SourceId[this]; set => fields.SourceId[this] = value; }
+
+        [Origin(jSource)]
+        public string? Salary { get => fields.Salary[this]; set => fields.Salary[this] = value; }
+
+        public class RowFields : RowFieldsBase
+        {
+            public Int32Field SourceId = null!;
+            public StringField Salary = null!;
+        }
+    }
+
+    [Fact]
+    public void A_Joined_Field_Keeps_The_Permission_Of_Its_Source_If_The_One_Of_The_Row_Has_Spaces()
+    {
+        var fld = new SpacePermissionRow().GetFields();
+
+        Assert.Equal("View Fields", fld.SourceId.ReadPermission);
+        Assert.Equal("Source:Read", fld.Salary.ReadPermission);
+        Assert.True(fld.Salary.IsReadPermissionInherited);
+    }
+
+    [Fact]
+    public void A_Joined_Field_Needs_The_Permission_Of_The_Row_For_Its_Fields_And_The_One_Of_Its_Source()
+    {
+        // it is given to the fields when the first row is created, unless it is for the lookup fields too
+        var fld = new FieldPermissionRow().GetFields();
+
+        Assert.Equal("(View:Fields)&(Source:Read)", fld.Salary.ReadPermission);
+        Assert.Equal("View:Fields", fld.SourceId.ReadPermission);
+        Assert.False(fld.Salary.IsReadPermissionInherited);
+        // the row leaves its lookup fields out, so they are as protected as their source
+        Assert.Equal("Source:Read", fld.LookupSalary.ReadPermission);
+        Assert.True(fld.LookupSalary.IsReadPermissionInherited);
+    }
+
     [FieldInsertPermission("Row:Insert"), FieldUpdatePermission("Row:Update")]
     public class ModifyRow : Row<ModifyRow.RowFields>
     {

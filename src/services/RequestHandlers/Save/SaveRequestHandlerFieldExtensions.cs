@@ -14,4 +14,16 @@ internal static class SaveRequestHandlerFieldExtensions
     {
         return field.ReadPermission is null || handler.Context.Permissions.HasPermission(field.ReadPermission);
     }
+
+    /// <summary>
+    /// Returns true if the field is never selected, so no user can see it.
+    /// </summary>
+    /// <param name="handler">The save handler</param>
+    /// <param name="field">The field</param>
+    public static bool IsNeverSelected(this ISaveRequestHandler handler, Field field)
+    {
+        return field.MinSelectLevel == SelectLevel.Never ||
+            (EntityFieldExtensions.IsSensitiveFieldBasedOnInterfaces(field, handler.Row) &&
+             field.GetAttribute<MinSelectLevelAttribute>() == null);
+    }
 }

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.ApplicationModels;
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.Extensions.Hosting;
@@ -81,6 +82,54 @@ public class ServicePipelineTests
         public override TestResponse Relaxed() => base.Relaxed();
     }
 
+    /// <summary>One instance for all the places that use it, as it is a service.</summary>
+    public class SharedAuthorizeAttribute() : ServiceAuthorizeAttribute("Missing")
+    {
+    }
+
+    [Route("Shared/[action]"), ServiceFilter(typeof(SharedAuthorizeAttribute))]
+    public class SharedEndpoint : ServiceEndpoint
+    {
+        [HttpPost, ServiceFilter(typeof(SharedAuthorizeAttribute))]
+        public TestResponse Read() => new() { Text = "read" };
+
+        [HttpPost, ServiceAuthorize("Granted")]
+        public TestResponse Overridden() => new() { Text = "read" };
+    }
+
+    /// <summary>Adds one instance to both the class and its actions.</summary>
+    [AttributeUsage(AttributeTargets.Class)]
+    public class AuthorizeBothLevelsAttribute(string permission) : Attribute, IControllerModelConvention
+    {
+        public void Apply(ControllerModel controller)
+        {
+            var attribute = new ServiceAuthorizeAttribute(permission);
+            controller.Filters.Add(attribute);
+            foreach (var action in controller.Actions)
+                action.Filters.Insert(0, attribute);
+        }
+    }
+
+    [Route("BothLevels/[action]"), AuthorizeBothLevels("Missing")]
+    public class BothLevelsEndpoint : ServiceEndpoint
+    {
+        [HttpPost]
+        public TestResponse Read() => new() { Text = "read" };
+
+        [HttpPost, OtherAuthorize("Granted")]
+        public TestResponse Other() => new() { Text = "read" };
+    }
+
+    [Route("BothLevelsGranted/[action]"), AuthorizeBothLevels("Granted"), OtherAuthorize("Missing")]
+    public class BothLevelsGrantedEndpoint : ServiceEndpoint
+    {
+        [HttpPost]
+        public TestResponse Read() => new() { Text = "read" };
+
+        [HttpPost, OtherAuthorize("Granted")]
+        public TestResponse Other() => new() { Text = "read" };
+    }
+
     private class Controllers(Type[] types) : IApplicationFeatureProvider<ControllerFeature>
     {
         public void PopulateFeature(IEnumerable<ApplicationPart> parts, ControllerFeature feature)
@@ -133,9 +182,11 @@ public class ServicePipelineTests
                     return new MockDbConnection();
                 }
             });
+            builder.Services.AddSingleton<SharedAuthorizeAttribute>();
             builder.Services.AddServiceEndpointConventions();
             builder.Services.AddControllers().ConfigureApplicationPartManager(x => x.FeatureProviders.Add(new Controllers(
-                [typeof(PlainEndpoint), typeof(TwoLevelsEndpoint), typeof(DerivedEndpoint)])));
+                [typeof(PlainEndpoint), typeof(TwoLevelsEndpoint), typeof(DerivedEndpoint), typeof(SharedEndpoint),
+                    typeof(BothLevelsEndpoint), typeof(BothLevelsGrantedEndpoint)])));
             app = builder.Build();
             app.MapControllers();
             Client = new HttpClient();
@@ -171,6 +222,12 @@ public class ServicePipelineTests
     [InlineData("TwoLevels/Overridden", 200)]
     [InlineData("Derived/Read", 400)]
     [InlineData("Derived/Relaxed", 200)]
+    [InlineData("Shared/Read", 400)]
+    [InlineData("Shared/Overridden", 200)]
+    [InlineData("BothLevels/Read", 400)]
+    [InlineData("BothLevels/Other", 400)]
+    [InlineData("BothLevelsGranted/Read", 200)]
+    [InlineData("BothLevelsGranted/Other", 200)]
     [InlineData("Plain/Echo", 200)]
     public async Task Checks_The_Permissions_Of_All_Levels(string url, int status)
     {

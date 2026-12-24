@@ -76,8 +76,8 @@ public class DiskUploadStorage : IUploadStorage
     }
 
     /// <summary>
-    /// Returns true if the path is another name that Windows accepts for a file, e.g. the short one. The metadata,
-    /// and so the permissions of a file, are only found by its own name.
+    /// Returns true if the path is another name that the file system accepts for a file, e.g. the short one of Windows.
+    /// The metadata, and so the permissions of a file, are only found by its own name.
     /// </summary>
     private bool IsAlternateName(string path)
     {
@@ -85,6 +85,11 @@ public class DiskUploadStorage : IUploadStorage
             return false;
 
         if (!UploadPathHelper.HasCanonicalSegments(path))
+            return true;
+
+        // a file system in a database can take other letters as equal, and gives the path that the file is stored with here
+        if (!("/" + PathHelper.ToUrl(fileSystem.GetFullPath(FilePath(path))))
+            .EndsWith("/" + PathHelper.ToUrl(path), StringComparison.OrdinalIgnoreCase))
             return true;
 
         if (!OperatingSystem.IsWindows() || !path.Contains('~'))
@@ -197,8 +202,8 @@ public class DiskUploadStorage : IUploadStorage
 
             // the thumbnails must not overwrite a file either, as another one can have such a name itself
             if (suffixes.Length > 0)
-                targetPath = UploadPathHelper.FindAvailableName(targetPath, path => FileExists(path) ||
-                    suffixes.Any(suffix => FileExists(fileSystem.ChangeExtension(path, null) + suffix)));
+                targetPath = UploadPathHelper.FindAvailableName(targetPath, path => IsNameTaken(path) ||
+                    suffixes.Any(suffix => IsNameTaken(fileSystem.ChangeExtension(path, null) + suffix)));
         }
 
         var newFiles = new List<string>();
@@ -331,7 +336,7 @@ public class DiskUploadStorage : IUploadStorage
 
             if (overwrite == OverwriteOption.AutoRename)
             {
-                path = UploadPathHelper.FindAvailableName(path, FileExists);
+                path = UploadPathHelper.FindAvailableName(path, IsNameTaken);
                 targetFullPath = FilePath(path);
             }
         }
@@ -346,6 +351,12 @@ public class DiskUploadStorage : IUploadStorage
         return path;
     }
 
+    /// <summary>
+    /// Returns true if a new file can't have the path. Unlike <see cref="FileExists"/>, also for one that the file system
+    /// only takes as equal to the path of a file.
+    /// </summary>
+    private bool IsNameTaken(string path) => fileSystem.FileExists(FilePath(path));
+
     private System.IO.Stream CreateTargetFile(ref string path, string targetFullPath, OverwriteOption overwrite)
     {
         var requestedPath = path;
@@ -359,7 +370,7 @@ public class DiskUploadStorage : IUploadStorage
                 fileSystem.FileExists(targetFullPath))
             {
                 // another upload took the name after it was found to be available
-                path = UploadPathHelper.FindAvailableName(requestedPath, FileExists);
+                path = UploadPathHelper.FindAvailableName(requestedPath, IsNameTaken);
                 targetFullPath = FilePath(path);
             }
         }

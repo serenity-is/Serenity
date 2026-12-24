@@ -101,7 +101,7 @@ public abstract class ListRequestHandlerBase<TRow, TListRequest, TListResponse>(
             !Permissions.HasPermission(field.ReadPermission))
             return false;
 
-        if (field.ReadPermission == null &&
+        if ((field.ReadPermission == null || field.IsReadPermissionInherited) &&
             lookupAccessMode &&
             !field.IsLookup)
             return false;

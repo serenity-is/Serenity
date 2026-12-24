@@ -63,6 +63,10 @@ public class EsBuildDownloaderTests
             Assert.True(System.IO.File.Exists(path));
             Assert.Equal("BINARY", System.IO.File.ReadAllText(path));
             Assert.EndsWith("esbuild.exe", path);
+            // only the user of the site can change what it runs
+            if (!OperatingSystem.IsWindows())
+                Assert.Equal(System.IO.UnixFileMode.UserWrite, System.IO.File.GetUnixFileMode(path) &
+                    (System.IO.UnixFileMode.UserWrite | System.IO.UnixFileMode.GroupWrite | System.IO.UnixFileMode.OtherWrite));
         }
         finally
         {

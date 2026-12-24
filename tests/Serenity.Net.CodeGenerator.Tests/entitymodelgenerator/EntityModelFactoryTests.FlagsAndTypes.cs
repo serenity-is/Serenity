@@ -1,3 +1,5 @@
+using static Serenity.CodeGenerator.CustomerEntityInputs;
+
 namespace Serenity.CodeGenerator;
 
 public partial class EntityModelFactoryTests
@@ -39,6 +41,23 @@ public partial class EntityModelFactoryTests
         Assert.Equal(2, amount.Scale);
         Assert.Single(amount.AttributeList, a =>
             a.TypeName == "Serenity.Data.Mapping.Scale" && (int)a.Arguments[0] == 2);
+    }
+
+    [Theory]
+    [InlineData("A=System.Console.Read();//B", "ASystemConsoleReadB")]
+    [InlineData("Unit Price [USD]", "UnitPriceUsd")]
+    [InlineData("\u015eehir_Ad\u0131", "\u015eehirAd\u0131")]
+    public void Property_Names_Have_Only_The_Characters_Of_An_Identifier(string column, string expected)
+    {
+        var inputs = new CustomerEntityInputs();
+        var schema = (CustomerDataSchema)inputs.DataSchema;
+        AddField(schema, Customer, F(column, "int"));
+        AddField(schema, City, F(column, "int"));
+
+        var model = new EntityModelFactory().Create(inputs);
+
+        Assert.Equal(expected, Assert.Single(model.Fields, x => x.Name == column).PropertyName);
+        Assert.Equal("City" + expected, Assert.Single(model.JoinFields, x => x.Name == column).PropertyName);
     }
 
     [Fact]

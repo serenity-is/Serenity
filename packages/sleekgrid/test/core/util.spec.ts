@@ -449,6 +449,20 @@ describe("basicDOMSanitizer", () => {
         expect(basicDOMSanitizer(safe)).toBe(safe);
     });
 
+    it("should keep the tooltip of an SVG picture only as text, as other content can be parsed differently later", () => {
+        expect(basicDOMSanitizer('<svg><title>A &lt; B<!--</title><img src="x">--><a id="</title><b>">C</a></title></svg>')).toBe('<svg><title>A &lt; BC</title></svg>');
+
+        const image = '<img src="x" onerror="alert(1)">';
+        for (const dirty of [
+            `<math><mtext><table><mglyph><svg><desc><b></b></desc><title><!--</title>${image}-->`,
+            `${"<div>".repeat(508)}<svg><g><foreignObject><p></p></foreignObject></g><title><!--</title>${image}-->`
+        ]) {
+            const result = basicDOMSanitizer(dirty);
+            expect(result).not.toContain("onerror");
+            expect(new DOMParser().parseFromString(result, "text/html").querySelector("img")).toBeNull();
+        }
+    });
+
     it("should ignore line breaks and tabs when it looks for scripts in an attribute", () => {
         expect(basicDOMSanitizer('<div data-x="java\tscript:x" title="Java and scripts">Content</div>')).toBe('<div title="Java and scripts">Content</div>');
     });

@@ -37,13 +37,18 @@ public class PermissionGrantValidator(IPermissionService permissions,
     /// <inheritdoc/>
     public bool IsSuperAdmin => serviceOptions?.Value?.IsSuperAdmin(userAccessor.User?.Identity?.Name) == true;
 
-    private PermissionGrantDenial? GetOwnDenial(string permissionKey)
+    // the permissions of the current user, read when they are first needed. This class is a singleton, so it can't keep them
+    private Lazy<HashSet<string>> GetHeldPermissions() => new(() =>
+        new(userAccessor.User?.GetIdentifier() is { Length: > 0 } userId ?
+            grantedPermissions?.GetGrantedPermissions(userId) ?? [] : [], StringComparer.OrdinalIgnoreCase));
+
+    private PermissionGrantDenial? GetOwnDenial(string permissionKey, Lazy<HashSet<string>> held)
     {
         var tier = GetTier(permissionKey);
         if (tier == PermissionGrantTier.SuperAdminOnly)
             return PermissionGrantDenial.SuperAdminOnly;
 
-        if (tier == PermissionGrantTier.HolderOnly && !IsHeld(permissionKey))
+        if (tier == PermissionGrantTier.HolderOnly && !IsHeld(permissionKey, held))
             return PermissionGrantDenial.NotHeld;
 
         return null;
@@ -51,14 +56,9 @@ public class PermissionGrantValidator(IPermissionService permissions,
 
     // whether the current user has a permission. It is a key here, never an expression, but the name of a role can have the
     // characters of one, e.g. "Role:Sales (EU)", which the permission service would evaluate, or fail for
-    private bool IsHeld(string permissionKey)
-    {
-        if (!PermissionExpressionParser.IsExpression(permissionKey))
-            return permissions.HasPermission(permissionKey);
-
-        return userAccessor.User?.GetIdentifier() is { Length: > 0 } userId &&
-            grantedPermissions?.GetGrantedPermissions(userId)?.Contains(permissionKey, StringComparer.OrdinalIgnoreCase) == true;
-    }
+    private bool IsHeld(string permissionKey, Lazy<HashSet<string>> held) =>
+        PermissionExpressionParser.IsExpression(permissionKey) ? held.Value.Contains(permissionKey) :
+            permissions.HasPermission(permissionKey);
 
     // the tiers of the settings, with the ones the permission keys declare, see PermissionGrantTierAttribute
     private PermissionGrantTier GetTier(string permissionKey) =>
@@ -79,12 +79,28 @@ public class PermissionGrantValidator(IPermissionService permissions,
     }
 
     /// <inheritdoc/>
-    public PermissionGrantDenial? GetDenial(string permissionKey)
+    public PermissionGrantDenial? GetDenial(string permissionKey) => GetDenial(permissionKey, GetHeldPermissions());
+
+    /// <inheritdoc/>
+    public IReadOnlyDictionary<string, PermissionGrantDenial> GetDenials(IEnumerable<string> permissionKeys)
+    {
+        var denials = new Dictionary<string, PermissionGrantDenial>(StringComparer.OrdinalIgnoreCase);
+        var held = GetHeldPermissions();
+        // a class of an application that derives from this one may implement the interface again, with its own GetDenial
+        var derived = GetType() == typeof(PermissionGrantValidator) ? null : (IPermissionGrantValidator)this;
+        foreach (var key in (permissionKeys ?? []).Distinct(StringComparer.OrdinalIgnoreCase))
+            if ((derived == null ? GetDenial(key, held) : derived.GetDenial(key)) is PermissionGrantDenial denial)
+                denials[key] = denial;
+
+        return denials;
+    }
+
+    private PermissionGrantDenial? GetDenial(string permissionKey, Lazy<HashSet<string>> held)
     {
         if (string.IsNullOrEmpty(permissionKey) || IsSuperAdmin)
             return null;
 
-        var denial = GetOwnDenial(permissionKey);
+        var denial = GetOwnDenial(permissionKey, held);
         if (denial != null)
             return denial;
 
@@ -92,7 +108,7 @@ public class PermissionGrantValidator(IPermissionService permissions,
         var implicitPermissions = BasePermissionService.GetImplicitPermissions(memoryCache, typeSource);
         if (implicitPermissions.TryGetValue(permissionKey, out var implied))
             foreach (var key in implied)
-                if ((denial = GetOwnDenial(key)) != null)
+                if ((denial = GetOwnDenial(key, held)) != null)
                     return denial;
 
         return null;
@@ -104,9 +120,10 @@ public class PermissionGrantValidator(IPermissionService permissions,
         var keys = (permissionKeys ?? []).ToList();
         if (!IsSuperAdmin)
         {
+            var held = GetHeldPermissions();
             foreach (var key in keys)
             {
-                var denial = GetDenial(key);
+                var denial = GetDenial(key, held);
                 if (denial != null)
                     throw new ValidationError("PermissionGrantDenied", key, string.Format(CultureInfo.CurrentCulture,
                         (denial == PermissionGrantDenial.SuperAdminOnly ? PermissionGrantTexts.SuperAdminOnly : PermissionGrantTexts.NotHeld)
@@ -157,9 +174,10 @@ public class PermissionGrantValidator(IPermissionService permissions,
         if (serviceOptions?.Value?.IsSuperAdmin(user.Username) == true)
             return PermissionGrantDenial.SuperAdminOnly;
 
+        var held = GetHeldPermissions();
         foreach (var key in grantedPermissions?.GetGrantedPermissions(user.Id) ?? [])
         {
-            var denial = GetDenial(key);
+            var denial = GetDenial(key, held);
             if (denial != null)
                 return denial;
         }

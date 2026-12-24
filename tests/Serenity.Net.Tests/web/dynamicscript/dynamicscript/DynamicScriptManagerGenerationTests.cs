@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 
 namespace Serenity.Web;
@@ -245,6 +246,87 @@ public class DynamicScriptManagerGenerationTests
         Assert.Single(results, "canceled");
         Assert.Equal(3, results.Count(x => x == "content"));
         Assert.Equal(2, calls);
+    }
+
+    [Fact]
+    public void Canceled_Request_Does_Not_Cancel_The_Ones_That_Wait_For_It_While_It_Is_Ending()
+    {
+        var manager = Create();
+        var calls = 0;
+        manager.Register("Test", new CallbackScript(() =>
+        {
+            if (Interlocked.Increment(ref calls) > 1)
+                return "content";
+
+            Thread.Sleep(200);
+            throw new OperationCanceledException();
+        }));
+
+        using var others = new CountdownEvent(3);
+        var othersEndedFirst = false;
+        bool waitForOthers()
+        {
+            othersEndedFirst = others.Wait(TimeSpan.FromSeconds(5));
+            return true;
+        }
+
+        var results = RunParallel(4, _ =>
+        {
+            try
+            {
+                var content = manager.GetScriptText("Test", json: false);
+                others.Signal();
+                return content;
+            }
+            // a filter runs before the finally blocks of the manager, which remove the generation
+            catch (OperationCanceledException) when (waitForOthers())
+            {
+                return "canceled";
+            }
+        });
+
+        Assert.Single(results, "canceled");
+        Assert.Equal(3, results.Count(x => x == "content"));
+        Assert.Equal(2, calls);
+        Assert.True(othersEndedFirst);
+    }
+
+    /// <summary>What a source that doesn't answer in time ends with, e.g. an HttpClient.</summary>
+    private sealed class SourceTimeoutException : TaskCanceledException
+    {
+    }
+
+    [Fact]
+    public void Requests_Wait_For_At_Most_Two_Generations_When_The_Source_Of_The_Script_Times_Out()
+    {
+        var manager = Create();
+        manager.Register("Test", new CallbackScript(() =>
+        {
+            Thread.Sleep(200);
+            throw new SourceTimeoutException();
+        }));
+
+        // each generation has an exception of its own, which is thrown again in the requests that wait for it
+        using var generations = new ThreadLocal<HashSet<Exception>>(() => [], trackAllValues: true);
+        void onThrow(object? sender, FirstChanceExceptionEventArgs e)
+        {
+            if (e.Exception is SourceTimeoutException)
+                generations.Value!.Add(e.Exception);
+        }
+
+        AppDomain.CurrentDomain.FirstChanceException += onThrow;
+        try
+        {
+            var results = RunParallel(20, _ => Record.Exception(() => manager.GetScriptText("Test", json: false)));
+            Assert.All(results, x => Assert.IsType<SourceTimeoutException>(x));
+        }
+        finally
+        {
+            AppDomain.CurrentDomain.FirstChanceException -= onThrow;
+        }
+
+        Assert.Equal(20, generations.Values.Count);
+        Assert.Equal(2, generations.Values.Max(x => x.Count));
     }
 
     [Theory]

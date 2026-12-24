@@ -23,10 +23,14 @@ public class ServiceAuthorizeAttribute : Attribute, IResourceFilter
     {
         var filters = context.Filters;
 
-        // the position of this instance
-        var index = 0;
-        while (index < filters.Count && !ReferenceEquals(filters[index], this))
-            index++;
+        // the last position of this instance, as the same one can be there for both the class and the method, e.g. when
+        // a filter factory takes it from the services, and nobody would check the permission if it overrides itself
+        var index = filters.Count;
+        for (var i = 0; i < filters.Count; i++)
+        {
+            if (ReferenceEquals(filters[i], this))
+                index = i;
+        }
 
         var scope = GetScope(context, this);
         for (var i = index + 1; i < filters.Count; i++)
@@ -42,8 +46,9 @@ public class ServiceAuthorizeAttribute : Attribute, IResourceFilter
 
     private static int? GetScope(ResourceExecutingContext context, IFilterMetadata filter)
     {
+        // the one of its last position, which is the closest to the action
         return context.ActionDescriptor.FilterDescriptors?
-            .FirstOrDefault(x => ReferenceEquals(x.Filter, filter))?.Scope;
+            .LastOrDefault(x => ReferenceEquals(x.Filter, filter))?.Scope;
     }
 
     /// <inheritdoc/>

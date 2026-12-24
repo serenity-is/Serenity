@@ -195,4 +195,43 @@ public class WrappedPropertyInterfaceTests
         Assert.Equal("Own Title", property.GetPropertyAttribute<TitleAttribute>()?.Text);
         Assert.Equal(["FromCombined"], property.GetPropertyAttributes<TagAttribute>().Select(x => x.Name));
     }
+
+    private class Base
+    {
+        [Title("Base Title"), Tag("Base")]
+        public virtual string? Value { get; set; }
+
+        [Combined]
+        public virtual string? Combined { get; set; }
+
+        [Title("Base Title")]
+        public virtual string? Own { get; set; }
+    }
+
+    private class Derived : Base
+    {
+        [Tag("Own")]
+        public override string? Value { get; set; }
+
+        public override string? Combined { get; set; }
+
+        [Title("Own Title")]
+        public override string? Own { get; set; }
+    }
+
+    [Theory]
+    [InlineData(nameof(Derived.Value), "Base Title", new[] { "Own", "Base" })]
+    [InlineData(nameof(Derived.Combined), "Combined", new[] { "FromCombined" })]
+    [InlineData(nameof(Derived.Own), "Own Title", new string[0])]
+    public void Property_InheritsTheAttributes_OfThePropertyItOverrides(string name, string title, string[] tags)
+    {
+        var property = typeof(Derived).GetProperty(name)!;
+        var wrapped = new WrappedProperty(property);
+
+        Assert.Equal(title, wrapped.GetAttribute<TitleAttribute>()?.Text);
+        Assert.Equal(tags, wrapped.GetAttributes<TagAttribute>().Select(x => x.Name));
+        // the filtered lookup resolves the same
+        Assert.Equal(title, property.GetPropertyAttribute<TitleAttribute>()?.Text);
+        Assert.Equal(tags, property.GetPropertyAttributes<TagAttribute>().Select(x => x.Name));
+    }
 }

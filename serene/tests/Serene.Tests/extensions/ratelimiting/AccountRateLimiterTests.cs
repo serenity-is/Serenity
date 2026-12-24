@@ -92,6 +92,17 @@ public class AccountRateLimiterTests
         Assert.Equal(20, CountAcquired(limiter, () => Request(services, "/Account/Login"), 70));
     }
 
+    [Fact]
+    public void Limits_The_External_Logins_That_Are_Started()
+    {
+        var services = CreateServices();
+        var limiter = GetLimiter(services);
+
+        Assert.Equal(100, CountAcquired(limiter, () => Request(services, "/Account/ExternalLogin"), 120));
+        // the user comes back from the provider with a request that isn't counted
+        Assert.Equal(70, CountAcquired(limiter, () => Request(services, "/callback/login/google"), 70));
+    }
+
     [Theory]
     [InlineData("GET", "/Account/Login")]
     [InlineData("POST", "/Account/AccessDenied")]
@@ -151,7 +162,7 @@ public class AccountRateLimiterTests
         var options = new AccountRateLimitOptions();
         configuration.GetSection(AccountRateLimitOptions.SectionKey).Bind(options);
 
-        Assert.Equal(7, options.Paths.Count);
+        Assert.Equal(8, options.Paths.Count);
         Assert.Equal(5, options.Paths["/account/signup"].PermitLimit);
         Assert.Null(options.Paths["/Account/Login"].PermitLimit);
         Assert.Equal(30, options.Paths["/Custom/Action"].WindowSeconds);
@@ -177,5 +188,15 @@ public class AccountRateLimiterTests
         var response = JSON.Parse<ServiceResponse>(new StreamReader(context.Response.Body).ReadToEnd());
         Assert.Equal("TooManyRequests", response.Error?.Code);
         Assert.False(string.IsNullOrEmpty(response.Error?.Message));
+
+        // a form shows the answer as a page
+        context.Request.Headers.Accept = "text/html,*/*;q=0.8";
+        context.Response.Body = new MemoryStream();
+        await options.OnRejected(new OnRejectedContext { HttpContext = context, Lease = lease },
+            TestContext.Current.CancellationToken);
+
+        Assert.StartsWith("text/plain", context.Response.ContentType);
+        context.Response.Body.Position = 0;
+        Assert.Equal(response.Error.Message, new StreamReader(context.Response.Body).ReadToEnd());
     }
 }

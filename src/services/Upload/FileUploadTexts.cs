@@ -26,6 +26,7 @@ public static class FileUploadTexts
     public static readonly LocalText MinWidth = "Uploaded image should be at least {0} pixels in width!";
     public static readonly LocalText NotAnImageFile = "Uploaded file is not an image!";
     public static readonly LocalText NotAnImageWithExtensions = "Uploaded file extension is not in the list of allowed image extensions: '{1}'!";
+    public static readonly LocalText TooManyImages = "Too many images are being processed at the moment, please try again!";
     public static readonly LocalText UploadFileTooBig = "Uploaded file must be at most {0}!";
     public static readonly LocalText UploadFileTooSmall = "Uploaded file must be at least {0}!";
 }

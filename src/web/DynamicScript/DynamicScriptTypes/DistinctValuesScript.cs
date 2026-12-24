@@ -11,6 +11,8 @@ public class DistinctValuesScript<TRow> : LookupScript
 {
     private readonly ISqlConnections connections;
     private readonly string propertyName;
+    private readonly string? rowPermission;
+    private readonly string? defaultPermission;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DistinctValuesScript{TRow}"/> class.
@@ -30,14 +32,25 @@ public class DistinctValuesScript<TRow> : LookupScript
             (EntityFieldExtensions.IsSensitiveFieldBasedOnInterfaces(field, row) &&
              field.GetAttribute<MinSelectLevelAttribute>() == null);
 
+        rowPermission = typeof(TRow).GetCustomAttribute<ReadPermissionAttribute>(true)?.Permission;
+
         // a permission set for the editor, or by the code that registers the script, is used instead of this
-        Permission = isProtected ? SpecialPermissionKeys.Deny : field.ReadPermission.TrimToNull() ??
-            typeof(TRow).GetCustomAttribute<ReadPermissionAttribute>(true)?.Permission;
+        Permission = defaultPermission = isProtected ? SpecialPermissionKeys.Deny :
+            field.ReadPermission.TrimToNull() ?? rowPermission;
 
         GroupKey = row.GetFields().GenerationKey;
 
         TextField = "v";
         IdField = "v";
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>The permission of the row is also needed, unless another <see cref="DynamicScript.Permission"/> is assigned
+    /// to the script.</remarks>
+    public override bool HasPermission(IPermissionService permissions)
+    {
+        return base.HasPermission(permissions) &&
+            (rowPermission is null || Permission != defaultPermission || permissions.HasPermission(rowPermission));
     }
 
     private Field GetFieldFrom(IRow row)

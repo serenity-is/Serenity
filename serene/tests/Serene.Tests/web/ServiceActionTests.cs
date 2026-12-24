@@ -6,8 +6,7 @@ public class ServiceActionTests
     private static readonly string[] AlsoGet = [
         "Services/Administration/UserPermission/ListPermissionKeys",
         "Services/Administration/UserPermission/ListRolePermissions",
-        "Services/Serenity.Demo.BasicSamples/OrdersByShipper",
-        "Services/Northwind/Customer/GetNextNumber"
+        "Services/Serenity.Demo.BasicSamples/OrdersByShipper"
     ];
 
     [Fact]

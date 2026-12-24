@@ -24,7 +24,12 @@ public class AntiforgeryCookieResultFilterAttribute(IAntiforgery antiforgery) : 
         {
             var tokens = antiforgery.GetAndStoreTokens(context.HttpContext);
             context.HttpContext.Response.Cookies.Append("CSRF-TOKEN", tokens.RequestToken!, 
-                new CookieOptions() { HttpOnly = false, SameSite = SameSiteMode.Lax });
+                new CookieOptions()
+                {
+                    HttpOnly = false,
+                    SameSite = SameSiteMode.Lax,
+                    Secure = context.HttpContext.Request.IsHttps
+                });
         }
     }
 }

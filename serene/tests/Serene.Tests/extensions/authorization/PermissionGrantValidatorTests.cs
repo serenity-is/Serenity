@@ -16,7 +16,14 @@ public class PermissionGrantValidatorTests
 
     private sealed class GrantedPermissions(Dictionary<string, string[]> byUserId) : IUserGrantedPermissionsProvider
     {
-        public IEnumerable<string> GetGrantedPermissions(string userId) => byUserId.TryGetValue(userId, out var keys) ? keys : [];
+        /// <summary>The users whose permissions were read, in order.</summary>
+        public List<string> Reads { get; } = [];
+
+        public IEnumerable<string> GetGrantedPermissions(string userId)
+        {
+            Reads.Add(userId);
+            return byUserId.TryGetValue(userId, out var keys) ? keys : [];
+        }
     }
 
     /// <summary>An elevation handler that tells whether the password was confirmed lately, and counts the checks.</summary>
@@ -98,6 +105,76 @@ public class PermissionGrantValidatorTests
 
         Assert.Equal(PermissionGrantDenial.NotHeld, validator("Role:Sales", "Role:R", "Support").GetDenial(roleKey));
         Assert.Null(validator(roleKey.ToUpperInvariant()).GetDenial(roleKey));
+    }
+
+    [Fact]
+    public void The_Permissions_Of_The_User_Are_Read_Once_For_Many_Keys()
+    {
+        var sec = MockUserAccessor.MockUserId("sec");
+        string[] keys = ["Administration:A|1", "Northwind:General", "administration:a|2", "Administration:A|3", "Administration:A|4", "Administration:Security"];
+        var granted = new GrantedPermissions(new() { [sec] = ["Administration:A|1", "Administration:A|2"], ["2"] = keys });
+        var validator = Validator("sec", _ => false, granted);
+
+        var denied = new Serenity.Extensions.Endpoints.PermissionGrantEndpoint().List(new() { PermissionKeys = [.. keys, null, ""] }, validator).Denied;
+        Assert.Equal(new Dictionary<string, string>
+        {
+            ["Administration:A|3"] = "NotHeld",
+            ["Administration:A|4"] = "NotHeld",
+            ["Administration:Security"] = "SuperAdminOnly"
+        }, denied);
+        Assert.Equal([sec], granted.Reads);
+
+        granted.Reads.Clear();
+        validator.ValidateGrants([keys[0], keys[2], keys[1]]);
+        Assert.Equal([sec], granted.Reads);
+        // the first one that is denied is told
+        Assert.Equal("Administration:A|3", Assert.Throws<ValidationError>(() => validator.ValidateGrants(keys)).Arguments);
+
+        granted.Reads.Clear();
+        Assert.Equal(PermissionGrantDenial.NotHeld, validator.GetUserDenial(User("2", "nancy")));
+        Assert.Equal(["2", sec], granted.Reads);
+    }
+
+    /// <summary>A validator of an application that is older than <see cref="IPermissionGrantValidator.GetDenials"/>.</summary>
+    private sealed class OwnValidator(params string[] denied) : IPermissionGrantValidator
+    {
+        public bool IsSuperAdmin => false;
+        public PermissionGrantDenial? GetDenial(string permissionKey) => denied.Contains(permissionKey) ? PermissionGrantDenial.NotHeld : null;
+        public PermissionGrantDenial? GetUserDenial(IUserDefinition user) => null;
+        public bool IsSensitive(string permissionKey) => false;
+        public void ValidateGrants(IEnumerable<string> permissionKeys) { }
+        public void ValidateListed(IEnumerable<string> permissionKeys) { }
+        public void ValidateUser(IUserDefinition user) { }
+    }
+
+    [Fact]
+    public void A_Validator_Without_A_Check_Of_Many_Keys_Checks_Each_Of_Them()
+    {
+        IPermissionGrantValidator validator = new OwnValidator("Test:B", "Test:D");
+        var denials = validator.GetDenials(["Test:A", "Test:B", null, "Test:C", "Test:D", "test:b"]);
+        Assert.Equal(["Test:B", "Test:D"], denials.Keys.Order());
+        Assert.Equal(PermissionGrantDenial.NotHeld, denials["test:B"]);
+        Assert.Empty(validator.GetDenials(null));
+    }
+
+    /// <summary>A validator of an application with a rule of its own, which can only have one by implementing the interface again.</summary>
+    private sealed class DerivedValidator() : PermissionGrantValidator(new MockPermissions(_ => true), new MockUserAccessor(() => "sec"),
+        Options.Create(new PermissionGrantOptions { SuperAdminOnly = "Administration:Security" }), Options.Create(new PermissionServiceOptions()),
+        new MemoryCache(new MemoryCacheOptions()), new MockTypeSource(Type.EmptyTypes), NullTextLocalizer.Instance), IPermissionGrantValidator
+    {
+        public new PermissionGrantDenial? GetDenial(string permissionKey) =>
+            permissionKey.StartsWith("HR:", StringComparison.Ordinal) ? PermissionGrantDenial.NotHeld : base.GetDenial(permissionKey);
+    }
+
+    [Fact]
+    public void The_Rule_Of_A_Derived_Validator_Is_Also_Asked_For_Many_Keys()
+    {
+        IPermissionGrantValidator validator = new DerivedValidator();
+        Assert.Equal(new Dictionary<string, PermissionGrantDenial>
+        {
+            ["Administration:Security"] = PermissionGrantDenial.SuperAdminOnly,
+            ["HR:Salaries"] = PermissionGrantDenial.NotHeld
+        }, validator.GetDenials(["Northwind:General", "HR:Salaries", "Administration:Security"]));
     }
 
     [Fact]

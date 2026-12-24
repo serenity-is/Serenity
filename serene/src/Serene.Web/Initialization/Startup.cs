@@ -49,7 +49,11 @@ public partial class Startup
             dpBuilder.PersistKeysToFileSystem(dpDirInfo);
         }
 
-        services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
+        services.AddAntiforgery(options =>
+        {
+            options.HeaderName = "X-CSRF-TOKEN";
+            options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        });
         services.AddAccountRateLimiter();
         services.Configure<JsonOptions>(options => JSON.Defaults.Populate(options.JsonSerializerOptions));
         services.Configure<UserEntityOptions>(options => options.RowType = typeof(Administration.UserRow));
@@ -138,6 +142,7 @@ public partial class Startup
         app.Use(async (context, next) =>
         {
             context.Response.Headers.XFrameOptions = "SAMEORIGIN";
+            context.Response.Headers.XContentTypeOptions = "nosniff";
             await next();
         });
 

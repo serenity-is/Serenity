@@ -65,7 +65,24 @@ public class CsvExporterTests
     [InlineData("@SUM(A1)", "'@SUM(A1)")]
     [InlineData("  =1+1", "'  =1+1")]
     [InlineData("\u00a0=1+1", "'\u00a0=1+1")]
-    [InlineData("\n=1+1", "'\n=1+1")]
+    [InlineData("\n=1+1", "'\n'=1+1")]
+    [InlineData("\uFF1D1+1", "'\uFF1D1+1")] // full-width forms, which some programs read as the usual ones
+    [InlineData("\uFF0B1", "'\uFF0B1")]
+    [InlineData("\uFF0D1", "'\uFF0D1")]
+    [InlineData("\uFF20SUM(A1)", "'\uFF20SUM(A1)")]
+    [InlineData("a;=1+1;b", "a;'=1+1;b")] // a program that expects a semicolon starts a cell after it
+    [InlineData("a; =1+1", "a; '=1+1")]
+    [InlineData("a;\"=1+1\"", "a;\"'=1+1\"")]
+    [InlineData("a\t@SUM(A1)", "a\t'@SUM(A1)")]
+    [InlineData("a\r\n+SUM(A1)", "a\r\n'+SUM(A1)")]
+    [InlineData("a\n-2+cmd|' /C calc'!A0", "a\n'-2+cmd|' /C calc'!A0")]
+    [InlineData("a;\uFF0D1+Sheet2!A1", "a;'\uFF0D1+Sheet2!A1")]
+    [InlineData("Shopping:\n- milk\n- bread", "Shopping:\n- milk\n- bread")] // a list, or a phone number, does nothing
+    [InlineData("0212 555 00 00; +90 532 555 00 00", "0212 555 00 00; +90 532 555 00 00")]
+    [InlineData("(a)\n- b\n-SUM(A1)", "(a)\n- b\n'-SUM(A1)")]
+    [InlineData("x,=1+1", "x,=1+1")] // a comma is the separator of the file, so the value is quoted
+    [InlineData("a;\uFF1D1+1", "a;'\uFF1D1+1")]
+    [InlineData("a;b=1;c", "a;b=1;c")]
     [InlineData("a =1", "a =1")]
     [InlineData(-5, "-5")]
     [InlineData(true, "true")]
@@ -95,6 +112,15 @@ public class CsvExporterTests
         {
             CultureInfo.CurrentCulture = old;
         }
+    }
+
+    [Fact]
+    public void Escapes_After_A_Comma_When_It_Is_Not_The_Separator_Of_The_File()
+    {
+        var text = Export(new ArrayList { new { A = "x,=1+1", B = "1, -2" } }, [new() { Name = "A", Title = "t,@a" }, new() { Name = "B" }],
+            new CsvExportOptions { ByteOrderMark = false, Separator = ";" });
+
+        Assert.Equal("t,'@a;B\r\nx,'=1+1;1, -2\r\n", text);
     }
 
     [Fact]

@@ -64,6 +64,45 @@ public class GetNextNumberHelperTests
         Assert.Equal("0008", response.Serial);
     }
 
+    [Theory]
+    [InlineData("A", 101)]
+    [InlineData("A", 1_000_000)]
+    [InlineData("ABC", 0)]
+    [InlineData("ABC", 2)]
+    [InlineData("", -1)]
+    public void GetNextNumber_Refuses_A_Length_Out_Of_Range_Before_Querying(string prefix, int length)
+    {
+        var queried = false;
+        using var connection = new MockDbConnection()
+            .OnDbCommandExecuteReader(_ =>
+            {
+                queried = true;
+                return new MockDbDataReader();
+            });
+
+        var error = Assert.Throws<ValidationError>(() => GetNextNumberHelper.GetNextNumber(connection,
+            new GetNextNumberRequest { Prefix = prefix, Length = length }, TestRow.Fields.Serial));
+
+        Assert.Equal("ArgumentOutOfRange", error.ErrorCode);
+        Assert.Equal("Length", error.Arguments);
+        Assert.False(queried);
+    }
+
+    [Theory]
+    [InlineData("A", 100, 100)]
+    [InlineData("ABC", 3, 4)]
+    [InlineData(null, 0, 1)]
+    public void GetNextNumber_Accepts_The_Lengths_At_The_Limits(string? prefix, int length, int serialLength)
+    {
+        using var connection = new MockDbConnection()
+            .OnDbCommandExecuteReader(_ => new MockDbDataReader());
+
+        var response = GetNextNumberHelper.GetNextNumber(connection,
+            new GetNextNumberRequest { Prefix = prefix, Length = length }, TestRow.Fields.Serial);
+
+        Assert.Equal(serialLength, response.Serial?.Length);
+    }
+
     [Fact]
     public void GetNextNumberRequest_And_Response_Properties_Roundtrip()
     {

@@ -220,12 +220,13 @@ public class LocalTextRegistry : ILocalTextRegistry, IRemoveAll, IGetAllTexts, I
         if (string.IsNullOrEmpty(languageID))
             return null;
 
-        return store.LanguageFallbacks.GetOrAdd(languageID, static id =>
-        {
-            // one part less, e.g. "es" for "es-419", and "zh-Hans" for "zh-Hans-CN"
-            var separator = JsonLocalTextRegistration.IsValidLanguageId(id) ? id.LastIndexOf('-') : -1;
-            return separator > 0 ? id[..separator] : LocalText.InvariantLanguageID;
-        });
+        if (store.LanguageFallbacks.TryGetValue(languageID, out var fallbackID))
+            return fallbackID;
+
+        // not stored, as there can be any number of languages.
+        // one part less, e.g. "es" for "es-419", and "zh-Hans" for "zh-Hans-CN"
+        var separator = JsonLocalTextRegistration.IsValidLanguageId(languageID) ? languageID.LastIndexOf('-') : -1;
+        return separator > 0 ? languageID[..separator] : LocalText.InvariantLanguageID;
     }
 
     /// <summary>

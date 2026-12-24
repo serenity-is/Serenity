@@ -686,6 +686,16 @@ public static class SqlHelper
         return update;
     }
 
+    private static SqlQuery CreateUpsertNullKeyCount(SqlInsert query, SqlUpdate update) =>
+        new SqlQuery().Dialect(query.Dialect()).From(query.TableName()).Select("COUNT(*)")
+            .Where(((IFilterableQuery)update).GetWhereClause());
+
+    private static void CheckUpsertNullKeyCount(object? count)
+    {
+        if (Convert.ToInt32(count, CultureInfo.InvariantCulture) > 1)
+            throw new InvalidOperationException("More than one record has the key of the upsert, which has a null!");
+    }
+
     /// <summary>
     /// Executes the specified query on the connection.
     /// </summary>
@@ -750,7 +760,8 @@ public static class SqlHelper
     /// dialects. Prefer a dialect with native upsert support when atomicity is required. The
     /// fallback reports one affected row for a successful logical upsert, and uses that value
     /// when checking <paramref name="expectedRows"/>. Key matching is null-safe, so a null key
-    /// value matches another null key value.
+    /// value matches another null key value. When several records of these databases have the null
+    /// key, an exception is thrown and none of them is changed.
     /// In MySQL the statement fails when another record has the same value in a different unique index.
     /// </remarks>
     public static int ExecuteUpsert(this SqlInsert query, IDbConnection connection,
@@ -783,6 +794,12 @@ public static class SqlHelper
             // concurrent callers. Native dialect upsert SQL is required when atomicity matters.
             var effectiveParameters = MergeQueryParameters(query.Params, parameters);
             var update = CreateUpsertFallbackUpdate(query, keyFieldList, effectiveParameters);
+
+            // it is checked before the update, as there may be no transaction to undo it
+            if (IsNullKeyIgnoredByUpsert(query, keyFieldList, parameters))
+                CheckUpsertNullKeyCount(ExecuteScalar(connection, CreateUpsertNullKeyCount(query, update),
+                    effectiveParameters, logger));
+
             if (update.Execute(connection, ExpectedRows.ZeroOrOne,
                 logger: logger) != 1)
                 query.Execute(connection, parameters, logger);
@@ -822,7 +839,8 @@ public static class SqlHelper
     /// dialects. Prefer a dialect with native upsert support when atomicity is required. The
     /// fallback reports one affected row for a successful logical upsert, and uses that value
     /// when checking <paramref name="expectedRows"/>. Key matching is null-safe, so a null key
-    /// value matches another null key value.
+    /// value matches another null key value. When several records of these databases have the null
+    /// key, an exception is thrown and none of them is changed.
     /// In MySQL the statement fails when another record has the same value in a different unique index.
     /// </remarks>
     public static async Task<int> ExecuteUpsertAsync(this SqlInsert query, IDbConnection connection,
@@ -856,6 +874,12 @@ public static class SqlHelper
             // concurrent callers. Native dialect upsert SQL is required when atomicity matters.
             var effectiveParameters = MergeQueryParameters(query.Params, parameters);
             var update = CreateUpsertFallbackUpdate(query, keyFieldList, effectiveParameters);
+
+            // it is checked before the update, as there may be no transaction to undo it
+            if (IsNullKeyIgnoredByUpsert(query, keyFieldList, parameters))
+                CheckUpsertNullKeyCount(await ExecuteScalarAsync(connection, CreateUpsertNullKeyCount(query, update),
+                    effectiveParameters, logger, cancellationToken).ConfigureAwait(false));
+
             if (await update.ExecuteAsync(connection, ExpectedRows.ZeroOrOne,
                 logger: logger, cancellationToken: cancellationToken).ConfigureAwait(false) != 1)
                 await query.ExecuteAsync(connection, parameters, logger,

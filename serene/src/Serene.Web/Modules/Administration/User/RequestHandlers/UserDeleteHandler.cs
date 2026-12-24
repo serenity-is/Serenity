@@ -23,6 +23,9 @@ public class UserDeleteHandler(IRequestContext context,
     {
         await base.OnBeforeDeleteAsync(cancellationToken).ConfigureAwait(false);
 
+        // clears the cached permissions too, which are deleted below without a handler. The user may have an open session
+        Cache.InvalidateOnCommit(UnitOfWork, UserRoleRow.Fields);
+
         await new SqlDelete(UserPreferenceRow.Fields.TableName)
             .Where(UserPreferenceRow.Fields.UserId == Row.UserId!.Value)
             .ExecuteAsync(Connection, ExpectedRows.Ignore, cancellationToken: cancellationToken).ConfigureAwait(false);

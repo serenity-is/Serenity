@@ -393,7 +393,7 @@ public static class TextKeysWriter
 
                 cw.IndentedLine("// Not written, as they could not keep a name of their own:");
                 foreach (var (key, reason) in node.Skipped)
-                    cw.IndentedLine($"//   {key} -> {reason}");
+                    cw.IndentedLine($"//   {OneLine(key)} -> {OneLine(reason)}");
             }
         });
     }
@@ -424,15 +424,15 @@ public static class TextKeysWriter
     }
 
     /// <summary>
-    /// The text of a doc comment on a single line, as the lines of a summary that are in one line of source would break
-    /// the comment that they are in.
+    /// The text of a comment on a single line, as what comes after a line end of C# would be code and not a part of the
+    /// comment. The last three are line ends for C# as well.
     /// </summary>
     private static string OneLine(string? text)
     {
         if (string.IsNullOrEmpty(text))
             return "";
 
-        return string.Join(" ", text!.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
+        return string.Join(" ", text!.Split(['\r', '\n', '\u0085', '\u2028', '\u2029'], StringSplitOptions.RemoveEmptyEntries)
             .Select(x => x.Trim()).Where(x => x.Length > 0));
     }
 
@@ -453,6 +453,9 @@ public static class TextKeysWriter
                 case '\r': sb.Append("\\r"); break;
                 case '\n': sb.Append("\\n"); break;
                 case '\t': sb.Append("\\t"); break;
+                case '\u0085' or '\u2028' or '\u2029':
+                    sb.Append("\\u").Append(((int)c).ToString("X4", CultureInfo.InvariantCulture));
+                    break;
                 default: sb.Append(c); break;
             }
         }

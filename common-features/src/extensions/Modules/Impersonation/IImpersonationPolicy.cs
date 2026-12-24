@@ -12,7 +12,9 @@ namespace Serenity.Extensions;
 public interface IImpersonationPolicy
 {
     /// <summary>
-    /// Decides whether the impersonator, the current user, can impersonate the target.
+    /// Decides whether the impersonator, the current user, can impersonate the target. It is asked at the start, and again
+    /// at each request of the impersonation, which ends when it isn't allowed anymore. So it should be
+    /// fast, and use <paramref name="impersonator"/> instead of the user of the HTTP context.
     /// </summary>
     /// <param name="impersonator">The user who would impersonate, who is the current user.</param>
     /// <param name="target">The user who would be impersonated.</param>

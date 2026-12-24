@@ -244,6 +244,16 @@ public static class TwoLevelCacheExtensions
             return groupGenerationCache.Value;
         }
 
+        void addToLocalCache(object value, ulong generation)
+        {
+            localCache.Add(cacheKey, value, localExpiration);
+            localCache.Add(itemGenerationKey, generation, localExpiration);
+
+            // another thread can add an older item between the two, which must not count as current
+            if (!ReferenceEquals(localCache.Get<object>(cacheKey), value))
+                localCache.Remove(itemGenerationKey);
+        }
+
         if (!forceReload)
         {
             // first check local cache, if item exists and not expired (group version = item version) return it
@@ -285,8 +295,7 @@ public static class TwoLevelCacheExtensions
                     // if item exists in distributed cache
                     if (cachedObj != null)
                     {
-                        localCache.Add(cacheKey, cachedObj, localExpiration);
-                        localCache.Add(itemGenerationKey, getGroupGenerationValue(), localExpiration);
+                        addToLocalCache(cachedObj, getGroupGenerationValue());
                         return (TItem)cachedObj;
                     }
                 }
@@ -303,8 +312,7 @@ public static class TwoLevelCacheExtensions
         var item = loader();
 
         // add item and its version to cache
-        localCache.Add(cacheKey, (object?)item ?? DBNull.Value, localExpiration);
-        localCache.Add(itemGenerationKey, generation, localExpiration);
+        addToLocalCache((object?)item ?? DBNull.Value, generation);
 
         if (!localOnly)
         {

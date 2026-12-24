@@ -41,4 +41,10 @@ public class UploadFormattingTests
     {
         Assert.Equal(expected, UploadFormatting.FileSizeDisplay(bytes));
     }
+
+    [Fact]
+    public void FormatFilename_Leaves_Out_Spaces_Before_The_Original_Name()
+    {
+        Assert.Equal("Docs/my file.jpg", UploadFormatting.FormatFilename(new() { Format = "Docs/{4}", OriginalName = " my file.jpg", EntityId = 1 }));
+    }
 }

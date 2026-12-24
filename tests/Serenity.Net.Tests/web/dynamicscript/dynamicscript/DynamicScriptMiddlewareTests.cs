@@ -162,17 +162,23 @@ public class DynamicScriptMiddlewareTests
         Assert.Equal("gzip", context.Response.Headers.ContentEncoding.ToString());
     }
 
-    [Fact]
-    public async Task ReturnScript_Marks_Public_Cache_For_Anonymous_With_Version()
+    [Theory]
+    [InlineData("own", "public")]
+    // e.g. the version of the texts that signed in users see
+    [InlineData("other", "private")]
+    [InlineData("1", "private")]
+    [InlineData("", "private")]
+    public async Task ReturnScript_Marks_Public_Cache_For_Anonymous_Only_With_The_Version_Of_The_Content(string version, string expected)
     {
         var (_, manager, context, _) = Create("/DynJS.axd/X.js");
         var content = new ScriptContent("x"u8.ToArray(), DateTime.UtcNow, CompressionLevel.NoCompression);
-        context.Request.QueryString = new QueryString("?v=" + content.Hash);
+        var other = new ScriptContent("x and more"u8.ToArray(), DateTime.UtcNow, CompressionLevel.NoCompression);
+        context.Request.QueryString = new QueryString("?v=" + (version == "own" ? content.Hash : version == "other" ? other.Hash : version));
         manager.ReadScriptContentCallback = (_, _) => content;
 
         await DynamicScriptMiddleware.ReturnScript(context, "X", "text/javascript", json: false);
 
-        Assert.Contains("public", context.Response.Headers.CacheControl.ToString());
+        Assert.Contains(expected, context.Response.Headers.CacheControl.ToString());
     }
 
     [Fact]

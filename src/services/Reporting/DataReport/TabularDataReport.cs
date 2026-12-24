@@ -191,7 +191,7 @@ public class TabularDataReport : IDataOnlyReport
 
         exportColumns ??= [.. propertyItems!.Select(x => x.Name!)];
 
-        foreach (var columnName in exportColumns)
+        foreach (var columnName in exportColumns.Distinct(StringComparer.Ordinal))
         {
             if (!propertyItemByName!.TryGetValue(columnName, out PropertyItem? item))
                 continue;

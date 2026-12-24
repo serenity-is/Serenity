@@ -8,9 +8,12 @@
     <!--
         WKHTML does not properly work with flexbox, e.g. what Bootstrap 5 uses,
         and reports should not depend on the site styling, or they would break
-        when the site is updated, so we are using Bootstrap 3 directly from a CDN.
+        when the site is updated, so this report has its own style sheet.
+
+        Do not load anything from another site, e.g. a CDN, in a report, as WKHTML
+        also sends the cookies of the user, which it needs to open the report, there.
     -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@3.4.1/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="@Html.ResolveWithHash("~/Serenity.Demo.Northwind/reports/order-detail.css")" />
 </head>
 <body>
     <section class="invoice">

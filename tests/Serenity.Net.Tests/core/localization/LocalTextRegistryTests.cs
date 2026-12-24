@@ -162,6 +162,27 @@ public class LocalTextRegistryTests
     }
 
     [Fact]
+    public void Languages_That_Nobody_Registered_Are_Not_Kept()
+    {
+        var registry = new LocalTextRegistry();
+        var language = AskFor(registry);
+        GC.Collect();
+
+        Assert.False(language.IsAlive);
+        GC.KeepAlive(registry);
+
+        // not inlined, so nothing on the stack holds the language
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static WeakReference AskFor(LocalTextRegistry registry)
+        {
+            var language = new string('x', 100);
+            Assert.Equal([LocalText.InvariantLanguageID], registry.GetLanguageFallbacks(language).ToArray());
+            Assert.Null(registry.TryGet(language, "Test", false));
+            return new WeakReference(language);
+        }
+    }
+
+    [Fact]
     public void SetLanguageFallback_ThrowsArgumentNull_IfLanguageIDIsNull()
     {
         Assert.Throws<ArgumentNullException>(() => new LocalTextRegistry().SetLanguageFallback(null, "en"));

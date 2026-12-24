@@ -22,6 +22,21 @@ public class AntiforgeryCookieResultFilterTests
         Assert.Contains("CSRF-TOKEN", httpContext.Response.Headers.SetCookie.ToString());
     }
 
+    [Theory]
+    [InlineData("https", true)]
+    [InlineData("http", false)]
+    public void OnResultExecuting_Sends_The_Cookie_Only_Over_Https_For_A_Https_Request(string scheme, bool secure)
+    {
+        var filter = new AntiforgeryCookieResultFilterAttribute(new MockAntiforgery());
+        var httpContext = new DefaultHttpContext();
+        httpContext.Request.Scheme = scheme;
+
+        filter.OnResultExecuting(CreateContext(new ViewResult(), httpContext));
+
+        Assert.Equal(secure, httpContext.Response.Headers.SetCookie.ToString()
+            .Contains("; secure", StringComparison.OrdinalIgnoreCase));
+    }
+
     [Fact]
     public void OnResultExecuting_Does_Nothing_For_Non_ViewResult()
     {

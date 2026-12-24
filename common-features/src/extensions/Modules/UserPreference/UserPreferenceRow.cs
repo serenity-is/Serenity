@@ -7,6 +7,8 @@ namespace Serenity.Extensions.Entities;
 [DisplayText("User Preferences"), InstanceName("User Preference")]
 [ReadPermission(SpecialPermissionKeys.LoggedIn)]
 [ModifyPermission(SpecialPermissionKeys.LoggedIn)]
+// everyone may read it, but only the services check that the preference is of the user
+[EntityQuery(EntityQueryMode.Disabled)]
 [DataAuditLog(false)]
 public sealed class UserPreferenceRow : Row<UserPreferenceRow.RowFields>, IIdRow, INameRow
 {

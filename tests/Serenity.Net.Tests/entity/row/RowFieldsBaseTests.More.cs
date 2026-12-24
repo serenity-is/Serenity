@@ -24,6 +24,35 @@ public class RowFieldsBaseTestsMore
         public int? Id { get => fields.Id[this]; set => fields.Id[this] = value; }
     }
 
+    public class FlagsRow : Row<FlagsRow.RowFields>
+    {
+        public class RowFields : RowFieldsBase
+        {
+            public readonly StringField ReadOnlyTwice;
+            public readonly StringField ReadOnlyByAttribute;
+            public readonly StringField Token;
+            public StringField Removed = null!;
+
+            public RowFields() : base()
+            {
+                ReadOnlyTwice = new StringField(this, nameof(ReadOnlyTwice), flags: FieldFlags.None);
+                ReadOnlyByAttribute = new StringField(this, nameof(ReadOnlyByAttribute));
+                Token = new StringField(this, nameof(Token), flags: FieldFlags.None);
+            }
+        }
+
+        [Insertable(false), Updatable(false)]
+        public string? ReadOnlyTwice { get => fields.ReadOnlyTwice[this]; set => fields.ReadOnlyTwice[this] = value; }
+
+        [Insertable(false), Updatable(false)]
+        public string? ReadOnlyByAttribute { get => fields.ReadOnlyByAttribute[this]; set => fields.ReadOnlyByAttribute[this] = value; }
+
+        public string? Token { get => fields.Token[this]; set => fields.Token[this] = value; }
+
+        [SetFieldFlags(FieldFlags.None, FieldFlags.Updatable | FieldFlags.NotNull)]
+        public string? Removed { get => fields.Removed[this]; set => fields.Removed[this] = value; }
+    }
+
     public class GenRow : Row<GenRow.RowFields>
     {
         public class RowFields : RowFieldsBase
@@ -355,6 +384,22 @@ public class RowFieldsBaseTestsMore
     }
 
     #endregion
+
+    [Fact]
+    public void Removing_A_Flag_The_Field_Does_Not_Have_Does_Not_Add_It()
+    {
+        var f = new FlagsRow().GetFields();
+
+        Assert.Equal(FieldFlags.None, f.ReadOnlyTwice.Flags);
+        Assert.Equal(FieldFlags.DenyFiltering, f.Token.Flags);
+        Assert.Equal(FieldFlags.Insertable | FieldFlags.Trim, f.Removed.Flags);
+    }
+
+    [Fact]
+    public void Removes_The_Flags_The_Field_Has()
+    {
+        Assert.Equal(FieldFlags.Trim, new FlagsRow().GetFields().ReadOnlyByAttribute.Flags);
+    }
 
     [Fact]
     public void Extra_Field_Without_Property_Uses_Field_Level_Permissions()

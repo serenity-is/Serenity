@@ -64,7 +64,7 @@ public sealed class OrderRow : Row<OrderRow.RowFields>, IIdRow, INameRow
     [DisplayText("Shipper"), ForeignKey(typeof(ShipperRow)), LeftJoin(jShipVia)]
     public int? ShipVia { get => fields.ShipVia[this]; set => fields.ShipVia[this] = value; }
 
-    [DisplayText("Shipping Cost"), Scale(4), DisplayFormat("#,##0.####"), AlignRight, AIAssistantInclude]
+    [DisplayText("Shipping Cost"), Scale(4), DisplayFormat("#,##0.####"), AlignRight, AIAssistantInclude, ValidateRange(0.0, 100_000.0)]
     public decimal? Freight { get => fields.Freight[this]; set => fields.Freight[this] = value; }
 
     [DisplayText("Recipient Name"), Size(40)]

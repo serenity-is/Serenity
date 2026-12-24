@@ -405,6 +405,9 @@ public class SqlUpdateTests
         "EXISTS (SELECT 1 FROM C WHERE X IN (SELECT T0.X FROM D T0) AND Y = [P].Y)")]
     [InlineData("EXISTS (SELECT 1 FROM (SELECT A FROM B) T0 WHERE T0.A = 1 AND EXISTS (SELECT T0.A FROM C))",
         "EXISTS (SELECT 1 FROM (SELECT A FROM B) T0 WHERE T0.A = 1 AND EXISTS (SELECT T0.A FROM C))")]
+    [InlineData("EXISTS (/* a */ SELECT 1 FROM C WHERE X = T0.Y)", "EXISTS (/* a */ SELECT 1 FROM C WHERE X = [P].Y)")]
+    [InlineData("EXISTS (( -- b\nSELECT 1 FROM C WHERE X = T0.Y))", "EXISTS (( -- b\nSELECT 1 FROM C WHERE X = [P].Y))")]
+    [InlineData("(-T0.A > 1 AND (/* select */ T0.B / 2) > 1)", "(-A > 1 AND (/* select */ B / 2) > 1)")]
     public void The_Alias_Of_A_Subquery_Is_Not_Changed(string where, string expected)
     {
         Assert.Equal("DELETE FROM [P] WHERE " + expected, new SqlDelete("P").Where(new Criteria(where)).ToString());

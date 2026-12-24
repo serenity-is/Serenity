@@ -1,0 +1,95 @@
+/* The look of Bootstrap 3 for the few classes that the order report uses, without flexbox and grid */
+* {
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: #333;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.43;
+}
+
+.page-header {
+  margin: 40px 0 20px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid #eee;
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.page-header small {
+  color: #777;
+  font-size: 65%;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.pull-right {
+  float: right;
+}
+
+address {
+  margin-bottom: 20px;
+  font-style: normal;
+}
+
+.row::after {
+  clear: both;
+  content: "";
+  display: table;
+}
+
+.col-xs-4,
+.col-xs-6,
+.col-xs-12 {
+  float: left;
+  min-height: 1px;
+  padding: 0 15px;
+}
+
+.col-xs-4 {
+  width: 33.33%;
+}
+
+.col-xs-6 {
+  width: 50%;
+}
+
+.col-xs-12 {
+  width: 100%;
+}
+
+.table {
+  width: 100%;
+  margin-bottom: 20px;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 8px;
+  border-top: 1px solid #ddd;
+  text-align: left;
+  vertical-align: top;
+}
+
+.table thead th {
+  border-top: 0;
+  border-bottom: 2px solid #ddd;
+  vertical-align: bottom;
+}
+
+.table-striped tbody tr:nth-child(odd) {
+  background-color: #f9f9f9;
+}
+
+.lead {
+  margin: 0 0 20px;
+  font-size: 21px;
+  font-weight: 300;
+  line-height: 1.4;
+}

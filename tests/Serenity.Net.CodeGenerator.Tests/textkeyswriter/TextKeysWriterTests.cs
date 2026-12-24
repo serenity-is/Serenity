@@ -407,6 +407,37 @@ public class TextKeysWriterTests
         Assert.Contains("/// <summary>A &amp; &lt;B&gt;</summary>", source);
     }
 
+    /// <summary>
+    /// A text or a key stays in its comment.
+    /// </summary>
+    [Theory]
+    [InlineData('\r')]
+    [InlineData('\n')]
+    [InlineData('\u0085')]
+    [InlineData('\u2028')]
+    [InlineData('\u2029')]
+    public void Keeps_Texts_And_Keys_With_A_Line_End_In_Their_Comments(char lineEnd)
+    {
+        var rest = lineEnd + "class X{}//";
+        // the last key has the name of the one before it, which is then the reason in the comment
+        string[] keys = ["Site.Save", "Site.Load" + lineEnd, "!." + rest, "Site.x" + rest, "Site.x\u2192class\u2192X"];
+        var source = TextKeysWriter.Write(keys, texts: new Dictionary<string, string?>
+        {
+            ["Site.Save"] = "Save" + rest
+        }).Source;
+
+        char[] lineEnds = ['\r', '\n', '\u0085', '\u2028', '\u2029'];
+        var lines = source.Replace("\r\n", "\n").Split(lineEnds).Select(x => x.Trim()).ToList();
+        Assert.Contains("/// <summary>Save class X{}//</summary>", lines);
+        Assert.Contains(lines, x => x.StartsWith("//   !. class X{}// -> ", StringComparison.Ordinal));
+        Assert.Contains("//   Site.x\u2192class\u2192X -> Site.x class X{}//", lines);
+        Assert.DoesNotContain(lines, x => x.StartsWith("class X", StringComparison.Ordinal));
+
+        // a raw one in a string does not compile
+        var escaped = lineEnd switch { '\r' => "\\r", '\n' => "\\n", _ => "\\u" + ((int)lineEnd).ToString("X4") };
+        Assert.Contains($"public const string Load = \"Site.Load{escaped}\";", lines);
+    }
+
     [Fact]
     public void Skips_A_Key_That_Can_Not_Keep_A_Name_Of_Its_Own()
     {

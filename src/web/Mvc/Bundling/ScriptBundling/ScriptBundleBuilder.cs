@@ -43,7 +43,8 @@ public class ScriptBundleBuilder(IOptions<ScriptBundlingOptions> options,
     {
         ArgumentNullException.ThrowIfNull(sourceFiles);
 
-        bool minimize = options.Minimize == true;
+        // a site that doesn't use bundling doesn't need the minifier, so it isn't downloaded either
+        bool minimize = options.Enabled == true && options.Minimize == true;
         var noMinimize = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (options.NoMinimize != null)
             noMinimize.AddRange(options.NoMinimize);

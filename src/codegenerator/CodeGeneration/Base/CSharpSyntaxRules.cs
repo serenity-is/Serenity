@@ -98,14 +98,14 @@ public static partial class CSharpSyntaxRules
     // valid characters that are followed by an invalid one, like "A_Long_Local_Text_Key_Segment-Hint"
     const string identifierStartCharacter = "(?:" + letterCharacter + "|_)";
     const string identifierOrKeyword = identifierStartCharacter + "(?:" + identifierPartCharacter + ")*";
-    static readonly Regex ValidIdentifierRegex = new("^" + identifierOrKeyword + "$", RegexOptions.Compiled);
+    static readonly Regex ValidIdentifierRegex = new("^" + identifierOrKeyword + "\\z", RegexOptions.Compiled);
 #else
     static readonly Regex ValidIdentifierRegex = ValidIdentifierRegexGen();
 
     // the part characters must be repeated only once, e.g. not as "((part)+)*", which has
     // exponentially many ways to split a run of them, and never finished for a name of ~30
     // valid characters that are followed by an invalid one, like "A_Long_Local_Text_Key_Segment-Hint"
-    [GeneratedRegex(@"^[\p{Lu}\p{Ll}\p{Lt}\p{Lm}\p{Lo}\p{Nl}_][\p{Lu}\p{Ll}\p{Lt}\p{Lm}\p{Lo}\p{Nl}\p{Nd}\p{Pc}\p{Mn}\p{Mc}\p{Cf}]*$", RegexOptions.Compiled)]
+    [GeneratedRegex(@"^[\p{Lu}\p{Ll}\p{Lt}\p{Lm}\p{Lo}\p{Nl}_][\p{Lu}\p{Ll}\p{Lt}\p{Lm}\p{Lo}\p{Nl}\p{Nd}\p{Pc}\p{Mn}\p{Mc}\p{Cf}]*\z", RegexOptions.Compiled)]
     private static partial Regex ValidIdentifierRegexGen();
 #endif
 

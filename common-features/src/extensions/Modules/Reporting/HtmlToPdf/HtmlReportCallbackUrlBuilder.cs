@@ -138,8 +138,11 @@ public class HtmlReportCallbackUrlBuilder(
                     {
                         var chunkCookieName = authCookieName + ChunkKeySuffix + chunkId.ToString(CultureInfo.InvariantCulture);
                         var chunkCookie = request?.Cookies[chunkCookieName];
-                        if (!string.IsNullOrEmpty(chunkCookie))
-                            yield return new Cookie(chunkCookieName, chunkCookie);
+                        // the count is from the request, which may not have the parts
+                        if (string.IsNullOrEmpty(chunkCookie))
+                            break;
+
+                        yield return new Cookie(chunkCookieName, chunkCookie);
                     }
                 }
             }

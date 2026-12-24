@@ -90,8 +90,9 @@ public static class UploadPathHelper
 
     /// <summary>
     /// Checks file name security, e.g. it is a relative file (not rooted) that
-    /// does not contain ".." etc., and that no part of it ends with a dot or space,
-    /// as Windows ignores them, so the same file would have more than one name.
+    /// does not contain ".." etc., and that no part of it ends with a dot or white space,
+    /// as Windows ignores dots and spaces there, and some storages other white space too,
+    /// so the same file would have more than one name.
     /// </summary>
     /// <param name="path">The file path to check.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="path"/> is not a secure relative file.</exception>
@@ -102,14 +103,14 @@ public static class UploadPathHelper
     }
 
     /// <summary>
-    /// Returns false if the path has an empty part, or one that ends with a dot or space.
+    /// Returns false if the path has an empty part, or one that ends with a dot or white space.
     /// </summary>
     internal static bool HasCanonicalSegments(string path)
     {
         foreach (var range in path.AsSpan().SplitAny('/', '\\'))
         {
             var segment = path.AsSpan(range);
-            if (segment.IsEmpty || segment[^1] is '.' or ' ')
+            if (segment.IsEmpty || segment[^1] == '.' || char.IsWhiteSpace(segment[^1]))
                 return false;
         }
 

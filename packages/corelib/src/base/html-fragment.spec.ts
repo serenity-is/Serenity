@@ -1,3 +1,4 @@
+import { gridDefaults } from "@serenity-is/sleekgrid";
 import { describe, expect, it, vi } from "vitest";
 import { sanitizeHtmlToFragment } from "./html-fragment";
 
@@ -23,6 +24,22 @@ describe("sanitizeHtmlToFragment", () => {
         expect(links[0].getAttribute("href")).toBe("/a");
         expect(links[0].rel).toBe("noopener noreferrer");
         expect(links[1].hasAttribute("href")).toBe(false);
+    });
+
+    it("removes forms and keeps their content, as DOMPurify allows them", () => {
+        const sanitizer = gridDefaults.sanitizer;
+        gridDefaults.sanitizer = html => html;
+        try {
+            // the parser puts the second form into the first one, as the end tag in the div is ignored for it
+            const div = toDiv(`<p>a</p><form action="https://example.com/" method="post"><b>b</b><input name="c">` +
+                `<div></form><form action="https://example.com/"><i>d</i></form></div><p>e</p>`);
+            expect(div.querySelector("form")).toBeNull();
+            expect(div.textContent).toBe("abde");
+            expect(div.innerHTML).toBe(`<p>a</p><b>b</b><input name="c"><div><i>d</i></div><p>e</p>`);
+        }
+        finally {
+            gridDefaults.sanitizer = sanitizer;
+        }
     });
 
     it("sets the styles by script, so that no style is parsed", () => {
@@ -55,6 +72,21 @@ describe("sanitizeHtmlToFragment", () => {
         for (const part of ["<!--", "<a", "\"<a\"", "'<a'"])
             sanitizeHtmlToFragment(part.repeat(50000));
         expect(Date.now() - started).toBeLessThan(5000);
+    });
+
+    it("leaves out the attributes that open a popover or a dialog over the page", () => {
+        const sanitizer = vi.fn((html: string) => html);
+        vi.stubGlobal("DOMPurify", { sanitize: sanitizer });
+        try {
+            expect(toDiv(`<button class="btn" popovertarget="x" popovertargetaction="show">a</button><div id="x" popover="manual">b</div>`).innerHTML)
+                .toBe(`<button class="btn">a</button><div id="x">b</div>`);
+            expect(toDiv(`<button commandfor="x" command="show-modal">a</button><dialog id="x">b</dialog>`).innerHTML)
+                .toBe(`<button>a</button><dialog id="x">b</dialog>`);
+            expect(sanitizer).toHaveBeenCalledTimes(2);
+        }
+        finally {
+            vi.unstubAllGlobals();
+        }
     });
 
     it("leaves out the styles that could put the content over the page", () => {

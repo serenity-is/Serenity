@@ -292,6 +292,11 @@ a.category-link {
   overflow-y: auto;
 }
 
+.s-dialog-addon-button {
+  /* the classes of the icon can come from data, which can't put it over the rest of the page */
+  contain: paint;
+}
+
 .category-title {
   flex-basis: 100%;
   margin-right: 0.75rem;

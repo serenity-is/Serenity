@@ -9,11 +9,14 @@ namespace Serenity.Web;
 /// </summary>
 public class TempUploadStorage : DiskUploadStorage
 {
-    // in milliseconds, as listing a folder with many files for each upload takes time
-    private const int PurgeInterval = 30000;
+    private static readonly TimeSpan purgeInterval = TimeSpan.FromMinutes(1);
+
+    // the timestamp from which on another purge can begin, which is the highest value while one is running
+    private long nextPurge;
+
+    internal TimeProvider TimeProvider { get; set; } = TimeProvider.System;
 
     private readonly ILogger? logger;
-    private long nextPurge;
     private bool hasWarned;
 
     /// <summary>
@@ -63,15 +66,26 @@ public class TempUploadStorage : DiskUploadStorage
         }
     }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// Purges the temporary files. Each new upload calls this, and the whole folder is listed for it, so it does nothing
+    /// while another purge of this storage is running, and in the minute after that.
+    /// </summary>
     public override void PurgeTemporaryFiles()
     {
-        var now = Environment.TickCount64;
         var next = Interlocked.Read(ref nextPurge);
-        if (now < next || Interlocked.CompareExchange(ref nextPurge, now + PurgeInterval, next) != next)
+        if (TimeProvider.GetTimestamp() < next ||
+            Interlocked.CompareExchange(ref nextPurge, long.MaxValue, next) != next)
             return;
 
-        EnsureCheckFile();
-        fileSystem.PurgeDirectory(RootPath);
+        try
+        {
+            EnsureCheckFile();
+            fileSystem.PurgeDirectory(RootPath);
+        }
+        finally
+        {
+            Interlocked.Exchange(ref nextPurge, TimeProvider.GetTimestamp() +
+                (long)(purgeInterval.TotalSeconds * TimeProvider.TimestampFrequency));
+        }
     }
 }

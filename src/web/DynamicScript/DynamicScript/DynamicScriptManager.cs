@@ -194,6 +194,7 @@ public partial class DynamicScriptManager : IDynamicScriptManager
 
         var current = currentGeneration.Value;
         var requestNumber = Interlocked.Read(ref lastGenerationNumber);
+        var startedAgain = false;
 
         while (true)
         {
@@ -201,7 +202,9 @@ public partial class DynamicScriptManager : IDynamicScriptManager
             Task<ScriptContent>? running = null;
             lock (generations)
             {
+                // one that has failed is still here for a moment, and waiting for it again would not be a new attempt
                 if (generations.TryGetValue(cacheKey, out generation) &&
+                    !generation.Completion!.Task.IsFaulted &&
                     !IsChangedSince(name, generation.Time))
                 {
                     // the script asks for itself, directly or by another one, so waiting would never end
@@ -226,9 +229,11 @@ public partial class DynamicScriptManager : IDynamicScriptManager
             {
                 scriptContent = running.GetAwaiter().GetResult();
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (!startedAgain)
             {
-                // the request that has started it was canceled, which is not a reason for this one to fail
+                // the request that has started it was canceled, which is not a reason for this one to fail. Only once, as
+                // a script whose own source doesn't answer in time ends with the same exception
+                startedAgain = true;
                 continue;
             }
             finally

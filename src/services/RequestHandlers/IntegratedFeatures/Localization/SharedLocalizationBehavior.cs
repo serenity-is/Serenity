@@ -144,6 +144,8 @@ public class SharedLocalizationBehavior(IOptions<UserEntityOptions>? userEntityO
         if (handler.Request.Localizations is not { } localizations)
             return pending;
 
+        LocalizationBehavior.ValidateLanguageCount(localizations);
+
         foreach (DictionaryEntry pair in localizations)
         {
             var languageId = Convert.ToString(pair.Key, CultureInfo.InvariantCulture)?.Trim();
@@ -192,7 +194,7 @@ public class SharedLocalizationBehavior(IOptions<UserEntityOptions>? userEntityO
             // but only if the user can see it
             var old = existing?.FirstOrDefault(x => string.Equals(x.FieldName, item.FieldName, StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(x.LanguageId, item.LanguageId, StringComparison.OrdinalIgnoreCase))?.Value;
-            if (!handler.CanRead(item.Field) ||
+            if (!handler.CanRead(item.Field) || handler.IsNeverSelected(item.Field) ||
                 !string.Equals(old.TrimToNull(), item.Value.TrimToNull(), StringComparison.Ordinal))
                 throw DataValidation.ReadOnlyError(item.Field, handler.Context.Localizer);
         }

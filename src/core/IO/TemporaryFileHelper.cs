@@ -26,7 +26,7 @@ public class TemporaryFileHelper
 
     /// <summary>
     /// By default, files newer than this duration are not deleted because of the number of files, as somebody may still
-    /// have a form open that uses them.
+    /// have a form open that uses them, unless there are more than <see cref="DefaultMaxFilesOfAnyAge"/>.
     /// </summary>
     public static readonly TimeSpan DefaultMinAgeForMaxFiles = TimeSpan.FromHours(6);
 
@@ -37,9 +37,15 @@ public class TemporaryFileHelper
     public const long DefaultMaxTotalSize = 10L * 1024 * 1024 * 1024;
 
     /// <summary>
+    /// By default, if more than this many files exist in a directory, the oldest ones over it are deleted whatever their
+    /// age is, so that listing the directory does not become slow.
+    /// </summary>
+    public const int DefaultMaxFilesOfAnyAge = 50_000;
+
+    /// <summary>
     /// Clears a folder based on the default conditions. See <see cref="DefaultAutoExpireTime"/>,
-    /// <see cref="DefaultMaxFilesInDirectory"/>, <see cref="DefaultMinAgeForMaxFiles"/> and
-    /// <see cref="DefaultMaxTotalSize"/>.
+    /// <see cref="DefaultMaxFilesInDirectory"/>, <see cref="DefaultMinAgeForMaxFiles"/>,
+    /// <see cref="DefaultMaxFilesOfAnyAge"/> and <see cref="DefaultMaxTotalSize"/>.
     /// </summary>
     /// <param name="directoryToClean">The folder to be cleared.</param>
     /// <param name="fileSystem">The file system to use, or <c>null</c> to use the physical file system.</param>
@@ -83,7 +89,7 @@ public class TemporaryFileHelper
     /// <param name="autoExpireTime">Files with a creation time older than this are deleted. If passed as <see cref="TimeSpan.Zero"/>, time-based cleanup is skipped.</param>
     /// <param name="maxFilesInDirectory">If more than this number of files exist, files are deleted starting from oldest to newest. Passing <c>0</c> deletes all files; passing <c>-1</c> skips file-count-based cleanup.</param>
     /// <param name="checkFileName">The safety file to check. If specified and it does not exist, the operation is aborted.</param>
-    /// <param name="minAgeForMaxFiles">Files newer than this are not deleted because of <paramref name="maxFilesInDirectory"/>, unless it is <c>0</c>. Pass <see cref="TimeSpan.Zero"/> to delete files of any age.</param>
+    /// <param name="minAgeForMaxFiles">Files newer than this are not deleted because of <paramref name="maxFilesInDirectory"/>, unless it is <c>0</c>, or there are more than <see cref="DefaultMaxFilesOfAnyAge"/> files. Pass <see cref="TimeSpan.Zero"/> to delete files of any age.</param>
     /// <param name="maxTotalSize">If the files take more than this number of bytes, files are deleted starting from oldest to newest, whatever their age is. Passing <c>-1</c> skips size-based cleanup.</param>
     /// <param name="fileSystem">The file system to use, or <c>null</c> to use the physical file system.</param>
     /// <remarks>
@@ -149,7 +155,8 @@ public class TemporaryFileHelper
 
             // delete all before last "maxFilesInDirectory" files.
             var deleted = new HashSet<TemporaryFileInfo>();
-            for (int i = 0; i < files.Count - maxFilesInDirectory && files[i].CreationTime <= newestToDelete; i++)
+            for (int i = 0; i < files.Count - maxFilesInDirectory &&
+                (i < files.Count - DefaultMaxFilesOfAnyAge || files[i].CreationTime <= newestToDelete); i++)
             {
                 if (delete(files[i]))
                     deleted.Add(files[i]);

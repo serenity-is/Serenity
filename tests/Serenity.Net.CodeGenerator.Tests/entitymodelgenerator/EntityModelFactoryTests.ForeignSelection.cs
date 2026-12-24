@@ -51,6 +51,28 @@ public partial class EntityModelFactoryTests
         Assert.Null(Assert.Single(model.Fields, x => x.PropertyName == CityId).TextualField);
     }
 
+    [Theory]
+    [InlineData("Usr_Id", "Usr_PasswordHash", "Usr_Town")]
+    [InlineData("Usr_Id", "Usr_Pwd", "Usr_Town")]
+    [InlineData("Id", "password_hash", "Town")]
+    [InlineData("Id", "Password_Salt", "Town")]
+    public void Password_Fields_With_A_Prefix_Or_Underscore_Are_Not_Foreign_Fields(string id, string password, string town)
+    {
+        var inputs = new CustomerEntityInputs();
+        var schema = (CustomerDataSchema)inputs.DataSchema;
+        foreach (var field in new[] { F(id, "int", pk: true, nullable: false), F(password, "nvarchar", size: 100), F(town, "nvarchar", size: 50) })
+            AddField(schema, "Users", field);
+        AddField(schema, Customer, F("OwnerId", "int"));
+        schema.ForeignKeys.Add((TestSchema, Customer, new()
+        {
+            FKName = "FK_Customer_OwnerId", FKColumn = "OwnerId", PKSchema = TestSchema, PKTable = "Users", PKColumn = id
+        }));
+
+        var model = new EntityModelFactory().Create(inputs);
+
+        Assert.Equal([town], Assert.Single(model.Joins, j => j.Name == "Owner").Fields.Select(x => x.Name));
+    }
+
     [Fact]
     public void Default_Selection_Adds_Omittable_Fields_With_Display_Name_And_Expression()
     {
@@ -69,6 +91,21 @@ public partial class EntityModelFactoryTests
         Assert.Contains(cityCountryId.AttributeList, a =>
             a.TypeName == "Serenity.Data.Mapping.Expression" &&
             "jCity.[CountryId]".Equals(a.Arguments[0]));
+    }
+
+    [Theory]
+    [InlineData(true, "$\"{jCity}.[a\\\"b{{0}}]\"")]
+    [InlineData(false, "\"jCity.[a\\\"b{0}]\"")]
+    public void Foreign_Field_Expression_Quotes_The_Column_Name(bool joinConstants, string expected)
+    {
+        var inputs = new CustomerEntityInputs();
+        inputs.Config.DeclareJoinConstants = joinConstants;
+        AddField((CustomerDataSchema)inputs.DataSchema, City, F("a\"b{0}", "nvarchar", size: 50));
+
+        var model = new EntityModelFactory().Create(inputs);
+
+        var field = Assert.Single(model.JoinFields, x => x.Name == "a\"b{0}");
+        Assert.Contains("Expression(" + expected + ")", field.Attributes);
     }
 
     [Fact]

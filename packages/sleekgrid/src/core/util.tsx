@@ -114,8 +114,13 @@ export function basicDOMSanitizer(dirtyHtml: string): string {
 
         // Remove potentially dangerous elements completely
         targetElement.querySelectorAll('*').forEach(el => {
-            // the title of an SVG picture is only its tooltip
-            if (UNSAFE_ELEMENT_PATTERN.test(el.localName) && !(el.localName === 'title' && el.namespaceURI === 'http://www.w3.org/2000/svg'))
+            if (!UNSAFE_ELEMENT_PATTERN.test(el.localName))
+                return;
+
+            // the title of an SVG picture is its tooltip, so only its text is kept
+            if (el.localName === 'title' && el.namespaceURI === 'http://www.w3.org/2000/svg')
+                el.textContent = el.textContent;
+            else
                 el.remove();
         });
 

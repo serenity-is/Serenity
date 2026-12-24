@@ -128,6 +128,31 @@ public class ServiceAuthorizeAttributeTests
         Assert.Equal(AccessDeniedErrorCode, sutResult.Error.Code);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Fails_If_The_Same_Instance_Is_There_For_Both_Levels(bool withScopes)
+    {
+        var attribute = new ServiceAuthorizeAttribute("Test:DoesntHave");
+        var sutResult = TestResourceFilters([attribute, attribute],
+            scopes: withScopes ? [FilterScope.Controller, FilterScope.Action] : null);
+
+        Assert.Equal(AccessDeniedErrorCode, sutResult?.Error.Code);
+    }
+
+    [Fact]
+    public void Fails_If_An_Attribute_That_Another_Filter_Calls_Does_Not_Pass()
+    {
+        var sutResult = TestResourceFilters(
+            [
+                new CallingFilter(new ServiceAuthorizeAttribute("Test:DoesntHave")),
+                new ServiceAuthorizeAttribute("Test:Permission")
+            ],
+            permissions: testPermissionArray);
+
+        Assert.Equal(AccessDeniedErrorCode, sutResult?.Error.Code);
+    }
+
     [Fact]
     public void Passes_If_Permission_Is_LoggedIn_And_User_Is_Logged_In_And_Have_No_Permissions()
     {
@@ -289,6 +314,13 @@ public class ServiceAuthorizeAttributeTests
             OrPermission = orPermission;
             Override = setOverride;
         }
+    }
+
+    /// <summary>Calls an attribute that is not in the list of the filters itself.</summary>
+    private class CallingFilter(ServiceAuthorizeAttribute attribute) : IResourceFilter
+    {
+        public void OnResourceExecuting(ResourceExecutingContext context) => attribute.OnResourceExecuting(context);
+        public void OnResourceExecuted(ResourceExecutedContext context) { }
     }
 
     private class CallConstructorWithTypeAndParamsTypeAttribute(Type sourceType, params Type[] attributeTypes)

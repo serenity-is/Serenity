@@ -87,7 +87,7 @@ public class CriteriaFieldExpressionReplacer(IRow row, IPermissionService permis
             !permissions.HasPermission(field.ReadPermission))
             return false;
 
-        if (field.ReadPermission == null &&
+        if ((field.ReadPermission == null || field.IsReadPermissionInherited) &&
             lookupAccessMode &&
             !field.IsLookup)
             return false;

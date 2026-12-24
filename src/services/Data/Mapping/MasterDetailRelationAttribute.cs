@@ -85,6 +85,10 @@ public sealed class MasterDetailRelationAttribute(string foreignKey) : Attribute
     /// Optional: override the default behaviour and use a different master id (PK) field 
     /// (i.e. from a unique constraint)
     /// </summary>
+    /// <remarks>
+    /// The field must have a unique index, as a record that takes the key of another one also takes its details, and can
+    /// change or delete them. If users can change the key, the foreign key of the details should be ON UPDATE CASCADE.
+    /// </remarks>
     public string? MasterKeyField { get; set; }
 
     /// <summary>

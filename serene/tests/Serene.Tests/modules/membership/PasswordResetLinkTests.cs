@@ -67,7 +67,7 @@ public sealed class PasswordResetLinkTests : IDisposable
             Username = username,
             NormalizedUsername = username.ToUpperInvariant(),
             Email = email,
-            NormalizedEmail = email.ToUpperInvariant(),
+            NormalizedEmail = BaseUserRetrieveService.NormalizeEmail(email),
             DisplayName = username + " name",
             Source = "site",
             PasswordHash = hash,
@@ -131,15 +131,66 @@ public sealed class PasswordResetLinkTests : IDisposable
         Assert.True(HasPassword(ann, "New-Password-4"));
     }
 
+    /// <summary>
+    /// The normalized addresses are equal, but they are different mailboxes.
+    /// </summary>
+    [Theory]
+    [InlineData("boss@contoso-it.test", "boss@contoso-\u0131t.test")] // a dotless i
+    [InlineData("boss@contoso-it.test", "boss@contoso-\u0130t.test")] // an I with a dot
+    [InlineData("boss@contoso-it.test", "bo\u017Fs@contoso-it.test")] // a long s
+    [InlineData("boss@\u03B1\u03C3.test", "boss@\u03B1\u03C2.test")] // a final sigma, which has the same upper case
+    [InlineData("mike@contoso-it.test", "mi\u212Ae@contoso-it.test")] // a Kelvin sign, which has the same lower case
+    public void An_Address_That_Only_Looks_Alike_Does_Not_Get_The_Link_Of_Another_User(string address, string lookAlike)
+    {
+        AddUser("ursula", email: lookAlike);
+        var boss = AddUser("boss", email: address);
+        AddUser("second", email: address.ToUpperInvariant());
+
+        Assert.NotNull(Forgot(address));
+
+        var sent = emails.Sent.Zip(views.Models.Cast<ResetPasswordEmailModel>()).ToArray();
+        var (message, model) = Assert.Single(sent, x => x.Second.Links.Any(link => link.Username == "boss"));
+        Assert.Equal(address, Assert.Single(message.To.Mailboxes).Address);
+        Assert.Equal(["boss", "second"], model.Links.Select(x => x.Username));
+        Assert.Equal(model.Links[0].ResetLink, model.ResetLink);
+        Assert.Equal(address, model.DisplayName);
+        foreach (var other in sent.Where(x => x.Second != model))
+        {
+            Assert.Equal("ursula", Assert.Single(other.Second.Links).Username);
+            Assert.Equal(other.Second.Links[0].ResetLink, other.Second.ResetLink);
+            Assert.Equal("ursula name", other.Second.DisplayName);
+        }
+
+        Assert.Null(Reset(TokenOf(model.Links[0].ResetLink), "New-Password-2"));
+        Assert.True(HasPassword(boss, "New-Password-2"));
+    }
+
+    [Fact]
+    public void An_Address_That_Can_Not_Be_Reached_Does_Not_Stop_The_Email_Of_Another_User()
+    {
+        AddUser("ursula", email: "boss@contoso-\u0131t.test");
+        AddUser("boss", email: "boss@contoso-it.test");
+        emails.FailFor = "\u0131";
+
+        // the error is still told, like the one of a single email
+        Assert.NotNull(page.ForgotPassword(new ForgotPasswordRequest { Email = "boss@contoso-it.test" }, emails, new Site(),
+            services.GetRequiredService<ITwoLevelCache>(), NullTextLocalizer.Instance).Data.Error);
+        Assert.Equal("boss@contoso-it.test", Assert.Single(emails.Sent).To.Mailboxes.Single().Address);
+    }
+
     [Fact]
     public void One_User_Gets_One_Link_Also_Before_The_Account_Is_Activated()
     {
         var userId = AddUser("ann", isActive: 0);
         var model = Forgot()!;
-        Assert.Equal("ann name", model.DisplayName);
+        // the address may not be verified yet
+        Assert.Equal(Email, model.DisplayName);
         Assert.Null(Reset(TokenOf(Assert.Single(model.Links).ResetLink), "New-Password-2"));
         Assert.True(HasPassword(userId, "New-Password-2"));
         Assert.Equal((short)0, GetUser(userId).IsActive);
+
+        AddUser("bob", email: "bob@example.test");
+        Assert.Equal("bob name", Forgot("bob@example.test")!.DisplayName);
 
         Assert.Null(Forgot("nobody@example.test"));
     }
@@ -196,7 +247,14 @@ public sealed class PasswordResetLinkTests : IDisposable
     private sealed class Emails : IEmailSender
     {
         public List<MimeMessage> Sent { get; } = [];
-        public void Send(MimeMessage message, bool skipQueue = false) => Sent.Add(message);
+        public string? FailFor { get; set; }
+
+        public void Send(MimeMessage message, bool skipQueue = false)
+        {
+            if (FailFor != null && message.To.Mailboxes.Any(x => x.Address.Contains(FailFor, StringComparison.Ordinal)))
+                throw new InvalidOperationException("The email server is not available");
+            Sent.Add(message);
+        }
     }
 
     private sealed class Site : ISiteAbsoluteUrl

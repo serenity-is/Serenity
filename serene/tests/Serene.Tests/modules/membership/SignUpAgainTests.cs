@@ -198,6 +198,17 @@ public sealed class SignUpAgainTests : IDisposable
     }
 
     [Fact]
+    public void An_Address_That_Is_Not_Proved_Gets_No_Text_Of_Who_Signed_Up()
+    {
+        const string name = "Jane Doe";
+        Assert.Null(Invoke(new SignUpRequest { Email = Email, DisplayName = name, Password = FirstPassword }).Error);
+        Assert.Equal(name, GetUser().DisplayName);
+
+        Assert.Equal(Email, Assert.Single(views.Models.OfType<ActivateEmailModel>()).DisplayName);
+        Assert.Equal(Email, Assert.Single(emails.Sent).To.ToString());
+    }
+
+    [Fact]
     public void Signing_Up_Again_Sends_Only_Some_Emails()
     {
         Assert.Equal([null, null, null, null, "TooManyRequests"], Enumerable.Range(0, 5).Select(i => SignUp("Password-" + i)));

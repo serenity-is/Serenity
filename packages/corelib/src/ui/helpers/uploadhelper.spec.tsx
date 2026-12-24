@@ -254,6 +254,27 @@ describe("UploadHelper", () => {
             delete (globalThis as any).GLightbox;
         });
 
+        it("gives the file name to GLightbox as encoded html", () => {
+            const mockGLightbox = vi.fn((_: any) => ({ on: vi.fn(), open: vi.fn(), destroy: vi.fn() }));
+            (globalThis as any).GLightbox = mockGLightbox;
+            try {
+                const name = `Tom & <img src=x onerror="alert(1)">.png`;
+                const list = document.createElement("ul");
+                UploadHelper.populateFileSymbols(list, [{ Filename: "a.png", OriginalName: name }], true);
+                const thumb = list.querySelector<HTMLAnchorElement>("a.thumb");
+                thumb.click();
+
+                const div = document.createElement("div");
+                div.innerHTML = mockGLightbox.mock.calls[0][0].elements[0].title;
+                expect(div.children.length).toBe(0);
+                expect(div.textContent).toBe(name);
+                expect(thumb.title).toBe(name);
+            }
+            finally {
+                delete (globalThis as any).GLightbox;
+            }
+        });
+
         it("uses SimpleLightbox when GLightbox is not available", () => {
             const mockSimpleLightbox = vi.fn();
             (globalThis as any).SimpleLightbox = mockSimpleLightbox;
@@ -544,8 +565,10 @@ describe("UploadHelper", () => {
             (globalThis as any).jQuery = mock$;
 
             const link = document.createElement("a");
+            link.title = "<b>x</b>.png";
             UploadHelper.lightbox(link);
             expect(mockColorbox).toHaveBeenCalled();
+            expect(mockColorbox.mock.calls[0][0].title()).toBe("&lt;b&gt;x&lt;/b&gt;.png");
 
             delete (globalThis as any).$;
             delete (globalThis as any).jQuery;

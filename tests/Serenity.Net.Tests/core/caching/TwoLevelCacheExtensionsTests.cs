@@ -339,6 +339,68 @@ public class TwoLevelCacheExtensionsTests
         Assert.Equal(2, loadCount);
     }
 
+    /// <summary>A memory cache that lets a test do something just before an entry is added.</summary>
+    private sealed class HookedMemoryCache : IMemoryCache
+    {
+        private readonly MemoryCache cache = new(new MemoryCacheOptions());
+
+        public Action<object> Adding { get; set; }
+
+        public ICacheEntry CreateEntry(object key)
+        {
+            Adding?.Invoke(key);
+            return cache.CreateEntry(key);
+        }
+
+        public void Dispose() => cache.Dispose();
+        public void Remove(object key) => cache.Remove(key);
+        public bool TryGetValue(object key, out object value) => cache.TryGetValue(key, out value);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_Older_Item_Added_By_A_Slow_Thread_Does_Not_Count_As_Current(bool fromDistributed)
+    {
+        using var memory = new HookedMemoryCache();
+        var distributed = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
+        var cache = new TwoLevelCache(memory, distributed);
+        TestItem read(string value) => fromDistributed ?
+            cache.Get("key", TimeSpan.FromMinutes(1), "group", () => new TestItem { Value = value }) :
+            cache.GetLocalStoreOnly("key", TimeSpan.FromMinutes(1), "group", () => new TestItem { Value = value });
+
+        using var hasRead = new ManualResetEventSlim();
+        using var canGoOn = new ManualResetEventSlim();
+        var slow = Task.Run(() => cache.GetLocalStoreOnly("key", TimeSpan.FromMinutes(1), "group", () =>
+        {
+            hasRead.Set();
+            canGoOn.Wait(TimeSpan.FromSeconds(10));
+            return new TestItem { Value = "old" };
+        }), TestContext.Current.CancellationToken);
+        Assert.True(hasRead.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+
+        // the data changes after the slow one has read it
+        cache.ExpireGroupItems("group");
+        if (fromDistributed)
+            new TwoLevelCache(new MemoryCache(new MemoryCacheOptions()), distributed)
+                .Get("key", TimeSpan.FromMinutes(1), "group", () => new TestItem { Value = "new" });
+
+        // and it adds what it has between the item and the generation of another one
+        memory.Adding = key =>
+        {
+            if (!Equals(key, "key" + TwoLevelCache.GenerationSuffix))
+                return;
+            memory.Adding = null;
+            canGoOn.Set();
+            slow.Wait(TimeSpan.FromSeconds(10));
+        };
+        Assert.Equal("new", read("new").Value);
+        Assert.Null(memory.Adding);
+
+        Assert.Equal("new", read("new").Value);
+        Assert.Equal("old", (await slow).Value);
+    }
+
     [Fact]
     public void Set_StoresValueInBothCaches()
     {

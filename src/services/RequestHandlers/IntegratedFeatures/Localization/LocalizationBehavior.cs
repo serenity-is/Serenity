@@ -13,6 +13,8 @@ namespace Serenity.Services;
 public class LocalizationBehavior(IDefaultHandlerFactory handlerFactory) : BaseSaveDeleteBehaviorAsync,
     ISaveBehaviorSync, IDeleteBehaviorSync, IRetrieveBehaviorSync, IRetrieveBehaviorAsync, IImplicitBehavior
 {
+    private const int MaxLanguages = 500;
+
     private readonly IDefaultHandlerFactory handlerFactory = handlerFactory ?? throw new ArgumentNullException(nameof(handlerFactory));
     private int rowPrefixLength;
     private Func<IIdRow> rowFactory = null!;
@@ -387,12 +389,24 @@ public class LocalizationBehavior(IDefaultHandlerFactory handlerFactory) : BaseS
         return deleteHandler.ProcessAsync(uow, deleteRequest, cancellationToken);
     }
 
+    /// <summary>
+    /// Refuses a save request with more languages than any record needs, as each is searched or compared on its own.
+    /// </summary>
+    internal static void ValidateLanguageCount(IDictionary localizations)
+    {
+        if (localizations.Count > MaxLanguages)
+            throw new ValidationError("InvalidLocalization", null, string.Format(CultureInfo.InvariantCulture,
+                "A record can't have localizations for more than {0} languages!", MaxLanguages));
+    }
+
     /// <inheritdoc/>
     public virtual void OnAfterSave(ISaveRequestHandler handler)
     {
         var localizations = handler.Request.Localizations;
         if (localizations == null)
             return;
+
+        ValidateLanguageCount(localizations);
 
         var idField = handler.Row.GetIdField();
         var masterId = idField.AsObject(handler.Row);
@@ -431,7 +445,8 @@ public class LocalizationBehavior(IDefaultHandlerFactory handlerFactory) : BaseS
                 if (!IsFieldEditable(handler, field))
                 {
                     oldLocalRow ??= LoadOldLocalizationRow(handler.UnitOfWork.Connection, masterId, cultureId, oldId);
-                    if (oldLocalRow is not null && handler.CanRead(field) && Equals(match.AsObject(oldLocalRow), value))
+                    if (oldLocalRow is not null && handler.CanRead(field) && !handler.IsNeverSelected(field) &&
+                        Equals(match.AsObject(oldLocalRow), value))
                     {
                         anyNonEmpty |= IsNonEmptyValue(value);
                         continue;
@@ -467,6 +482,8 @@ public class LocalizationBehavior(IDefaultHandlerFactory handlerFactory) : BaseS
         var localizations = handler.Request.Localizations;
         if (localizations == null)
             return;
+
+        ValidateLanguageCount(localizations);
 
         var idField = handler.Row.GetIdField();
         var masterId = idField.AsObject(handler.Row);
@@ -506,7 +523,8 @@ public class LocalizationBehavior(IDefaultHandlerFactory handlerFactory) : BaseS
                 {
                     oldLocalRow ??= await LoadOldLocalizationRowAsync(handler.UnitOfWork.Connection, masterId, cultureId,
                         oldId, cancellationToken).ConfigureAwait(false);
-                    if (oldLocalRow is not null && handler.CanRead(field) && Equals(match.AsObject(oldLocalRow), value))
+                    if (oldLocalRow is not null && handler.CanRead(field) && !handler.IsNeverSelected(field) &&
+                        Equals(match.AsObject(oldLocalRow), value))
                     {
                         anyNonEmpty |= IsNonEmptyValue(value);
                         continue;

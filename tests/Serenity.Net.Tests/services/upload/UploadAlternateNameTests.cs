@@ -7,6 +7,8 @@ public class UploadAlternateNameTests
     [InlineData("a/b.txt ")]
     [InlineData("a./b.txt")]
     [InlineData("a /b.txt")]
+    [InlineData("a/b.txt\u00A0")]
+    [InlineData("a\u2003/b.txt")]
     [InlineData("a//b.txt")]
     [InlineData("a\\\\b.txt")]
     [InlineData("a/./b.txt")]
@@ -47,11 +49,50 @@ public class UploadAlternateNameTests
         storage.MockFileSystem.WriteAllText("a.txt.meta", "{}");
 
         Assert.True(storage.FileExists("a.txt"));
-        foreach (var name in new[] { "a.txt.meta", "a.txt.meta.", "a.txt.meta ", "a.txt." })
+        foreach (var name in new[] { "a.txt.meta", "a.txt.meta.", "a.txt.meta ", "a.txt.meta\u00A0", "a.txt.", "a.txt\\.", "a.txt\u00A0" })
         {
             Assert.False(storage.FileExists(name));
             Assert.Throws<ArgumentOutOfRangeException>(() => storage.OpenFile(name));
         }
+    }
+
+    /// <summary>
+    /// Has only one file, and finds it by any name without a number, as a database can do for the letters that its
+    /// collation takes as equal.
+    /// </summary>
+    private class LooseFileSystem(string storedPath) : MockDiskUploadFileSystem, IDiskUploadFileSystem
+    {
+        bool IFileSystem.FileExists(string path) => !path.Contains("(1)");
+        string IFileSystem.GetFullPath(string path) => storedPath;
+        System.IO.Stream IFileSystem.OpenRead(string path) => new System.IO.MemoryStream();
+    }
+
+    [Fact]
+    public void A_New_File_Does_Not_Get_A_Name_That_Another_File_Is_Found_By()
+    {
+        var storage = new MockUploadStorage(fs: new LooseFileSystem("/Docs/a.txt"));
+
+        using var stream = new System.IO.MemoryStream([1]);
+        Assert.Equal("Docs/\uFF41 (1).txt", storage.WriteFile("Docs/\uFF41.txt", stream, OverwriteOption.AutoRename));
+    }
+
+    [Theory]
+    [InlineData("Docs/a.txt", true)]
+    [InlineData("docs\\A.txt", true)]
+    [InlineData("\uFF24ocs/a.txt", false)]
+    [InlineData("Docs/\uFF41.txt", false)]
+    [InlineData(" Docs/a.txt", false)]
+    [InlineData("Docs/ a.txt", false)]
+    [InlineData("ocs/a.txt", false)]
+    public void A_File_Is_Only_Read_By_The_Name_It_Is_Stored_With(string path, bool expected)
+    {
+        var storage = new MockUploadStorage(fs: new LooseFileSystem("/Docs/a.txt"));
+
+        Assert.Equal(expected, storage.FileExists(path));
+        if (expected)
+            storage.OpenFile(path).Dispose();
+        else
+            Assert.Throws<ArgumentOutOfRangeException>(() => storage.OpenFile(path));
     }
 
     [Fact]

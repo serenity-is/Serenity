@@ -173,10 +173,29 @@ public class EsmAccessPolicyTests
     [InlineData("/esm/Modules\\Administration\\User\\UserPage.js")]
     [InlineData("/esm//Modules/Administration/User/UserPage.js")]
     [InlineData("/esm/modules/administration/user/userpage.js")]
+    // Windows ignores a dot at the end of a folder name, and the server only resolves "/../"
+    [InlineData("/esm/Modules./Administration./User/UserPage.js")]
+    [InlineData("/esm/bundles\\..\\Modules\\Administration\\User\\UserPage.js")]
+    [InlineData("/Content\\..\\esm/Modules/Administration/User/UserPage.js")]
+    // and it resolves the parent folders before it ignores the dots and spaces
+    [InlineData("/esm/ \\..\\Modules/Administration/User/UserPage.js")]
+    [InlineData("/esm/...\\..\\Modules/Administration/User/UserPage.js")]
+    [InlineData("/esm/. .\\..\\Modules/Administration/User/UserPage.js")]
+    [InlineData("/esm/bundles/ \\..\\..\\Modules/Administration/User/UserPage.js")]
+    [InlineData("/esm/bundles/.\\..\\Modules/Administration/User/UserPage.js")]
+    [InlineData("/esm/ /Modules/Administration/User/UserPage.js")]
     public void Path_Variants_Are_Normalized(string path)
     {
         var (policy, _) = Create(o => o.Permissions = new() { ["Modules/Administration/**"] = "Administration:General" });
         AssertRestricted(policy.GetAccess(path), "Administration:General");
+    }
+
+    [Fact]
+    public void Dots_And_Tildes_In_The_Names_Of_Actual_Files_Are_Allowed()
+    {
+        var (policy, _) = Create(manifest: ManifestJson.Replace("_chunks/chunk-LOGIN.js", "_chunks/chunk..~1.js"));
+        AssertPublic(policy.GetAccess("/esm/_chunks/chunk..~1.js"));
+        AssertRestricted(policy.GetAccess("/esm/Modules/.well-known/a..b.js"), "?");
     }
 
     [Fact]
@@ -280,6 +299,43 @@ public class EsmAccessPolicyTests
         var (policy, _) = Create(manifest: "not json");
         AssertRestricted(policy.GetAccess("/esm/_chunks/chunk-LOGIN.js"), "?");
         AssertPublic(policy.GetAccess("/esm/" + Login));
+    }
+
+    [Fact]
+    public void Requests_For_Files_And_Folders_That_Do_Not_Exist_Are_Not_Kept_In_Memory()
+    {
+        var env = new MockHostEnvironment();
+        env.AddWebFile("esm/" + EsmManifest.FileName, ManifestJson);
+        env.AddWebFile("Some.Package/esm/index.js", "");
+        var logger = new RecordingLogger();
+        var policy = new EsmAccessPolicy(env.WebRootFileProvider, new EsmAccessControlOptions
+        {
+            Enabled = true,
+            MissingManifestPermission = SpecialPermissionKeys.Deny
+        }, logger: logger);
+
+        // a result that is kept is returned again
+        Assert.Same(policy.GetAccess("/esm/" + User), policy.GetAccess("/esm/" + User));
+        Assert.NotSame(policy.GetAccess("/esm/none.js"), policy.GetAccess("/esm/none.js"));
+        Assert.NotSame(policy.GetAccess("/None/esm/none.js"), policy.GetAccess("/None/esm/none.js"));
+
+        policy.GetAccess("/Some.Package/esm/index.js");
+
+        // the folder that exists is reported once, and the others are not
+        Assert.Contains("/Some.Package/esm/", Assert.Single(logger.Entries).Message);
+    }
+
+    [Fact]
+    public void Request_With_Another_Casing_Of_The_Folder_Does_Not_Turn_The_Control_Off()
+    {
+        // on a case sensitive file system, e.g. on Linux, there is no "/ESM/" folder
+        var (policy, _) = Create();
+        policy.ManifestCheckInterval = TimeSpan.Zero;
+        AssertRestricted(policy.GetAccess("/esm/" + User), "?");
+
+        policy.GetAccess("/ESM/" + User);
+        policy.ManifestCheckInterval = TimeSpan.FromMinutes(1);
+        AssertRestricted(policy.GetAccess("/esm/" + User), "?");
     }
 
     [Fact]

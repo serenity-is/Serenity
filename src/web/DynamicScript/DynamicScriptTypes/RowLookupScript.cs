@@ -37,7 +37,8 @@ public class RowLookupScript<TRow> : LookupScript, ICacheSuffix
         var ext = (ISqlQueryExtensible)query;
         var row = (IRow)ext.FirstIntoRow!;
 
-        if (row.NameField is not null)
+        // the order would tell something about the names that are left out
+        if (row.NameField is not null && CanInclude(row.NameField, row))
             query.OrderBy(row.NameField);
         else if (row.IdField is not null)
             query.OrderBy(row.IdField);

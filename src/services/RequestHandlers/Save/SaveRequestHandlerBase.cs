@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
@@ -116,6 +117,14 @@ public abstract class SaveRequestHandlerBase<TRow, TSaveRequest, TSaveResponse>(
                     field.GetAttribute<MinSelectLevelAttribute>() == null)
                     continue;
 
+                // set by the delete and undelete handlers, which have their own permissions and behaviors. an own
+                // [Insertable] or [Updatable] attribute allows them, e.g. to import deleted records
+                if (Row is IDeleteLogRow deleteLogRow &&
+                    (ReferenceEquals(field, deleteLogRow.DeleteDateField) ||
+                     ReferenceEquals(field, deleteLogRow.DeleteUserIdField)) &&
+                    (IsCreate ? field.GetAttribute<InsertableAttribute>() is null : field.GetAttribute<UpdatableAttribute>() is null))
+                    continue;
+
                 if ((IsCreate && (field.InsertPermission == null ||
                         Permissions.HasPermission(field.InsertPermission))) ||
                     (IsUpdate && (field.UpdatePermission == null ||
@@ -146,14 +155,22 @@ public abstract class SaveRequestHandlerBase<TRow, TSaveRequest, TSaveResponse>(
     /// <summary>
     /// Handles assignment to a non-editable field. If the field did not change
     /// in an update operation, it will be ignored by clearing the assignment.
-    /// For non-table fields it will also be ignored.
+    /// For non-table fields, and fields that are never selected, it will also be ignored.
     /// </summary>
     /// <param name="field">The field to handle.</param>
     protected virtual void HandleNonEditable(Field field)
     {
-        // the result should not depend on the current value if the user can't read the field
-        if (IsUpdate && this.CanRead(field) && field.IndexCompare(Row, Old!, StringComparer.Ordinal) == 0)
+        // the result should not depend on the current value if the user can't read the field. one that is never
+        // selected is ignored for any value, as server code may save a row it loaded with all its fields
+        if (IsUpdate && this.CanRead(field) &&
+            ((this.IsNeverSelected(field) && !field.Flags.HasFlag(FieldFlags.Reflective)) ||
+             field.IndexCompare(Row, Old!, StringComparer.Ordinal) == 0))
         {
+            // e.g. a forgotten [Updatable(true)], or code that expects the value to be saved
+            if (!field.IsNull(Row) && field.IndexCompare(Row, Old!, StringComparer.Ordinal) != 0)
+                Connection.GetLogger()?.LogWarning("The value for {Field} of {Row} is ignored while saving, as the field is " +
+                    "never selected and is not updatable.", field.PropertyName ?? field.Name, Row.GetType().FullName);
+
             field.CopyNoAssignment(Old!, Row);
             Row.ClearAssignment(field);
             return;

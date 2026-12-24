@@ -29,6 +29,11 @@ public static class PermissionExpressionParser
 
     private static readonly char[] expressionChars = ['|', '&', '!', '(', ')'];
     private static readonly ConcurrentDictionary<string, string[]> rpnCache = new();
+    // enough for the ones in attributes and settings, the others are parsed each time
+    private const int MaxCachedLength = 1000;
+    private const int MaxCachedCount = 1000;
+    // the Count of the dictionary takes all of its locks, so the checks of all requests would wait for each other
+    private static int rpnCacheCount;
 
     /// <summary>
     /// Returns true if the permission is a logical expression, e.g. contains <c>!</c>, <c>&amp;</c>,
@@ -60,7 +65,14 @@ public static class PermissionExpressionParser
         try
         {
             if (!rpnCache.TryGetValue(permission, out var rpnTokens))
-                rpnCache[permission] = rpnTokens = [.. ShuntingYard(Tokenize(permission))];
+            {
+                if (permission.Length > MaxCachedLength || Volatile.Read(ref rpnCacheCount) >= MaxCachedCount)
+                    return Evaluate(ShuntingYard(Tokenize(permission)), hasPermissionKey);
+
+                rpnTokens = [.. ShuntingYard(Tokenize(permission))];
+                if (rpnCache.TryAdd(permission, rpnTokens))
+                    Interlocked.Increment(ref rpnCacheCount);
+            }
 
             return Evaluate(rpnTokens, hasPermissionKey);
         }

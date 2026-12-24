@@ -42,7 +42,8 @@ public partial class CssBundleBuilder(IOptions<CssBundlingOptions> options,
 
         rootPrefix ??= "";
 
-        bool minimize = options.Minimize == true;
+        // a site that doesn't use bundling doesn't need the minifier, so it isn't downloaded either
+        bool minimize = options.Enabled == true && options.Minimize == true;
         bool processImports = options.ProcessImports != false;
         bool dedupImports = options.DedupImports == true;
         var noMinimize = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

@@ -210,17 +210,10 @@ public class EntityModelFactory : IEntityModelFactory
             }
         }
 
-        var removeForeignFields = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            // these fields are always removed from foreign views as it might be a security
-            // concern for rows that have a fk to user table etc if the user is not careful
-            "pwd",
-            "pass",
-            "passw",
-            "password",
-            "passwordhash",
-            "passwordsalt"
-        };
+        // these fields are always removed from foreign views as it might be a security
+        // concern for rows that have a fk to user table etc if the user is not careful
+        string[] passwordFields = ["pwd", "pass", "passw", "password", "passwordhash", "passwordsalt"];
+        var removeForeignFields = new HashSet<string>(passwordFields, StringComparer.OrdinalIgnoreCase);
 
         var foreignSelection = inputs.Config.ForeignFieldSelection ?? GeneratorConfig.FieldSelection.All;
 
@@ -385,7 +378,10 @@ public class EntityModelFactory : IEntityModelFactory
                 if (foreignField.FieldName.Equals(foreignKeyInfo.PKColumn, StringComparison.OrdinalIgnoreCase))
                     continue;
 
-                if (removeForeignFields.Contains(foreignField.FieldName))
+                if (removeForeignFields.Contains(foreignField.FieldName) ||
+                    // also with the prefix of its table or an underscore, e.g. Usr_PasswordHash or password_hash
+                    passwordFields.Contains(foreignField.FieldName[foreignPrefixLength..].Replace("_", "", StringComparison.Ordinal),
+                        StringComparer.OrdinalIgnoreCase))
                     continue;
 
                 if (foreignSelection == GeneratorConfig.FieldSelection.None &&
@@ -430,7 +426,9 @@ public class EntityModelFactory : IEntityModelFactory
                 else
                 {
                     object expr = model.DeclareJoinConstants ?
-                        new RawCode("$\"{" + entityJoin.Alias + "}.[" + viewField.Name + "]\"") :
+                        new RawCode("$" + ("{" + entityJoin.Alias + "}.[" + viewField.Name
+                            .Replace("{", "{{", StringComparison.Ordinal)
+                            .Replace("}", "}}", StringComparison.Ordinal) + "]").ToDoubleQuoted()) :
                         (viewField.Expression!);
 
                     viewField.AttributeList.Add(new("Serenity.Data.Mapping.Expression", expr));
@@ -574,7 +572,9 @@ public class EntityModelFactory : IEntityModelFactory
 
     private static string PropertyNameFor(string fieldName)
     {
-        return Inflector.Inflector.Titleize(fieldName).Replace(" ", "", StringComparison.Ordinal);
+        // the result is written into the code as it is, so only what an identifier can have is kept
+        return string.Concat(Inflector.Inflector.Titleize(fieldName)
+            .Where(CodeGeneration.LocalTextKeyRules.IsIdentifierPart));
     }
 
     public static string IdentifierForTable(string tableName)

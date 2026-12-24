@@ -19,6 +19,12 @@ public class LocalizationDatabaseTests
         [Size(50)]
         public string? Description { get => fields.Description[this]; set => fields.Description[this] = value; }
 
+        [Size(50)]
+        public string? Hidden { get => fields.Hidden[this]; set => fields.Hidden[this] = value; }
+
+        [Size(50)]
+        public string? Fixed { get => fields.Fixed[this]; set => fields.Fixed[this] = value; }
+
         StringField ILocalizationRow.CultureIdField => fields.LanguageId;
 
         public class RowFields : RowFieldsBase
@@ -28,6 +34,8 @@ public class LocalizationDatabaseTests
             public StringField LanguageId = null!;
             public StringField Title = null!;
             public StringField Description = null!;
+            public StringField Hidden = null!;
+            public StringField Fixed = null!;
         }
     }
 
@@ -43,11 +51,19 @@ public class LocalizationDatabaseTests
         [Size(50), ReadPermission("Description")]
         public string? Description { get => fields.Description[this]; set => fields.Description[this] = value; }
 
+        [Size(50), MinSelectLevel(SelectLevel.Never), Updatable(false)]
+        public string? Hidden { get => fields.Hidden[this]; set => fields.Hidden[this] = value; }
+
+        [Size(50), Updatable(false)]
+        public string? Fixed { get => fields.Fixed[this]; set => fields.Fixed[this] = value; }
+
         public class RowFields : RowFieldsBase
         {
             public Int32Field ProductId = null!;
             public StringField Title = null!;
             public StringField Description = null!;
+            public StringField Hidden = null!;
+            public StringField Fixed = null!;
         }
     }
 
@@ -63,11 +79,19 @@ public class LocalizationDatabaseTests
         [Size(50), Localizable(true), ReadPermission("Description")]
         public string? Description { get => fields.Description[this]; set => fields.Description[this] = value; }
 
+        [Size(50), Localizable(true), MinSelectLevel(SelectLevel.Never), Updatable(false)]
+        public string? Hidden { get => fields.Hidden[this]; set => fields.Hidden[this] = value; }
+
+        [Size(50), Localizable(true), Updatable(false)]
+        public string? Fixed { get => fields.Fixed[this]; set => fields.Fixed[this] = value; }
+
         public class RowFields : RowFieldsBase
         {
             public Int32Field Id = null!;
             public StringField Title = null!;
             public StringField Description = null!;
+            public StringField Hidden = null!;
+            public StringField Fixed = null!;
         }
     }
 
@@ -114,6 +138,37 @@ public class LocalizationDatabaseTests
         foreach (var text in new[] { "d-de", "x" })
             Assert.Equal("ReadOnly", (await Assert.ThrowsAsync<ValidationError>(() =>
                 services.Update(id, new SharedRow { Title = "t" }, new() { ["de"] = new() { Description = text } }))).ErrorCode);
+    }
+
+    [Theory, InlineData(false), InlineData(true)]
+    public async Task A_Translation_Of_A_Field_That_Is_Never_Selected_Is_Read_Only_For_Every_Value(bool useAsync)
+    {
+        using var services = new SqliteServices(useAsync, typeof(ProductRow), typeof(ProductLangRow));
+        var id = await services.Create(new ProductRow { Title = "t" }, new() { ["de"] = new() { Hidden = "h", Fixed = "f" } });
+
+        foreach (var text in new[] { "h", "x" })
+            Assert.Equal("ReadOnly", (await Assert.ThrowsAsync<ValidationError>(() =>
+                services.Update(id, new ProductRow { Title = "t" }, new() { ["de"] = new() { Hidden = text } }))).ErrorCode);
+
+        // one that the user can see may be sent back
+        await services.Update(id, new ProductRow { Title = "u" }, new() { ["de"] = new() { Fixed = "f" } });
+    }
+
+    [Theory, InlineData(false), InlineData(true)]
+    public async Task A_Shared_Translation_Of_A_Field_That_Is_Never_Selected_Is_Read_Only_For_Every_Value(bool useAsync)
+    {
+        using var services = new SqliteServices(useAsync, typeof(SharedRow));
+        services.Execute("CREATE TABLE loc_DataTranslations (TranslationId INTEGER PRIMARY KEY AUTOINCREMENT, EntityType TEXT, " +
+            "EntityIdInt INTEGER, EntityIdGuid TEXT, EntityIdString TEXT, FieldName TEXT, LanguageId TEXT, Value TEXT, " +
+            "UpdateDate DATETIME, UpdateUserId TEXT, UpdateUsername TEXT)");
+        var id = await services.Create(new SharedRow { Title = "t" }, new() { ["de"] = new() { Hidden = "h", Fixed = "f" } });
+
+        foreach (var text in new[] { "h", "x" })
+            Assert.Equal("ReadOnly", (await Assert.ThrowsAsync<ValidationError>(() =>
+                services.Update(id, new SharedRow { Title = "t" }, new() { ["de"] = new() { Hidden = text } }))).ErrorCode);
+
+        // one that the user can see may be sent back
+        await services.Update(id, new SharedRow { Title = "u" }, new() { ["de"] = new() { Fixed = "f" } });
     }
 
     [Theory, InlineData(false), InlineData(true)]

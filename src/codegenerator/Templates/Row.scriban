@@ -6,7 +6,7 @@
 {{USING "System.ComponentModel"}}
 
 {{NAMESPACE ModuleNamespace}}{{capture block~}}
-[ConnectionKey("{{ConnectionKey}}"){{if Module}}, Module("{{Module}}"){{end}}, TableName("{{SchemaAndTable}}")]
+[ConnectionKey("{{ConnectionKey}}"){{if Module}}, Module("{{Module}}"){{end}}, TableName({{SchemaAndTableLiteral}})]
 [DisplayText("{{Title}}"), InstanceName("{{Title}}"){{if EnableGenerateFields}}, GenerateFields{{end}}]
 [ReadPermission("{{Permission}}")]
 [ModifyPermission("{{Permission}}")]

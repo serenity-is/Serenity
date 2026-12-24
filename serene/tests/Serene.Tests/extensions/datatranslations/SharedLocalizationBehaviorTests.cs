@@ -142,6 +142,32 @@ public class SharedLocalizationBehaviorTests
         Assert.Equal("InvalidLocalization", error.ErrorCode);
     }
 
+    /// <remarks>
+    /// Each text is saved with a query of its own, and the ones of a field that the user can't edit are compared with all
+    /// the stored ones.
+    /// </remarks>
+    [Fact]
+    public async Task Too_Many_Languages_Are_Refused()
+    {
+        static Dictionary<string, T> Languages<T>(int count, Func<T> text) => Enumerable.Range(0, count)
+            .ToDictionary(x => "en-" + x.ToString("D3", CultureInfo.InvariantCulture), _ => text());
+
+        using var db = new DataTranslationsTestDb();
+        CreateRegion(db, Context(), "North", Languages(500, () => new DataTranslationsTestRegionRow { Name = "Nord" }));
+        Assert.Equal(500, Stored(db).Count);
+        Assert.Equal("InvalidLocalization", Assert.Throws<ValidationError>(() => CreateRegion(db, Context(), "South",
+            Languages(501, () => new DataTranslationsTestRegionRow { Name = "Sud" }))).ErrorCode);
+
+        using var connection = db.Open();
+        Assert.Equal("InvalidLocalization", (await Assert.ThrowsAsync<ValidationError>(() =>
+            new SaveRequestHandlerAsync<DataTranslationsTestGuidRow>(Context()).CreateAsync(new MockUnitOfWork(connection), new()
+            {
+                Entity = new DataTranslationsTestGuidRow { Id = Guid.NewGuid(), Name = "South" },
+                Localizations = Languages(501, () => new DataTranslationsTestGuidRow { Name = "Sud" })
+            }, TestContext.Current.CancellationToken))).ErrorCode);
+        Assert.Equal(500, Stored(db).Count);
+    }
+
     [Fact]
     public void A_Field_The_User_Cant_Edit_Is_Refused_Unless_It_Is_Sent_Back_Unchanged()
     {

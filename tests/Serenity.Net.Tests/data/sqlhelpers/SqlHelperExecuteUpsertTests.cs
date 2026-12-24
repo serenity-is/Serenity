@@ -226,6 +226,39 @@ public class SqlHelperExecuteUpsertTests
         Assert.Equal("c,d", SqlHelper.ExecuteScalar(connection, "SELECT group_concat(Name) FROM (SELECT Name FROM T ORDER BY Id)"));
     }
 
+    /// <remarks>
+    /// The unique index allows them, and earlier versions added another one with each call.
+    /// </remarks>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExecuteUpsert_Changes_Nothing_When_Several_Records_Have_The_Null_Key(bool async)
+    {
+        using var actual = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");
+        actual.Open();
+        using var connection = new WrappedConnection(actual, SqliteDialect.Instance);
+        SqlHelper.ExecuteNonQuery(connection, """
+            CREATE TABLE T (Tenant INTEGER, Code TEXT, Name TEXT, UNIQUE (Tenant, Code));
+            INSERT INTO T VALUES (NULL, 'x', 'a'), (NULL, 'x', 'b'), (NULL, 'y', 'c'), (1, 'x', 'd');
+            """);
+
+        async Task upsert(string code)
+        {
+            var insert = new SqlInsert("T").Set("Tenant", (int?)null).Set("Code", code).Set("Name", "new");
+            if (async)
+                await insert.ExecuteUpsertAsync(connection, ["Tenant", "Code"], cancellationToken: TestContext.Current.CancellationToken);
+            else
+                insert.ExecuteUpsert(connection, ["Tenant", "Code"]);
+        }
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => upsert("x"));
+        // the ones with another value in the other field of the key don't count
+        await upsert("y");
+        await upsert("z");
+
+        Assert.Equal("a,b,new,d,new", SqlHelper.ExecuteScalar(connection, "SELECT group_concat(Name) FROM (SELECT Name FROM T ORDER BY rowid)"));
+    }
+
     [Fact]
     public void ExecuteUpsert_NullQuery_ThrowsArgumentNullException()
     {

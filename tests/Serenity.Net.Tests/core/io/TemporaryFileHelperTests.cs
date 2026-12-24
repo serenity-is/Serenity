@@ -23,6 +23,12 @@ public class TemporaryFileHelperTests
     }
 
     [Fact]
+    public void DefaultMaxFilesOfAnyAge_Is50000()
+    {
+        Assert.Equal(50_000, TemporaryFileHelper.DefaultMaxFilesOfAnyAge);
+    }
+
+    [Fact]
     public void PurgeDirectoryDefault_ThrowsArgumentNull_IfDirectoryToCleanIsNull()
     {
         Assert.Throws<ArgumentNullException>(() => TemporaryFileHelper.PurgeDirectoryDefault(null, new TemporaryPhysicalFileSystem()));
@@ -140,6 +146,55 @@ public class TemporaryFileHelperTests
         var files = fileSystem.GetFiles(tempPath).Select(fileSystem.GetFileName).ToArray();
         Assert.Equal(1200, files.Count(x => x.StartsWith("new")));
         Assert.DoesNotContain(files, x => x.StartsWith("old"));
+    }
+
+    /// <summary>Adds files that are newer than 6 hours, starting with the oldest one.</summary>
+    private static void AddNewFiles(MockTemporaryFileSystem fileSystem, int count)
+    {
+        var start = DateTime.Now.AddHours(-3);
+        for (var i = 1; i <= count; i++)
+            fileSystem.AddFile($"file{i:00000}.txt", new MockFile([]) { CreationTime = start.AddMilliseconds(i) });
+    }
+
+    [Fact]
+    public void PurgeDirectoryDefault_DeletesOldestNewFiles_IfMoreThan50000()
+    {
+        var fileSystem = CreateTestFileSystem();
+        var tempPath = fileSystem.Directory.GetCurrentDirectory();
+        string[] files() => [.. fileSystem.GetFiles(tempPath).Select(fileSystem.GetFileName).Order(StringComparer.Ordinal)];
+
+        // 50,000 with the check file
+        AddNewFiles(fileSystem, 49_999);
+        TemporaryFileHelper.PurgeDirectoryDefault(tempPath, fileSystem);
+        Assert.Equal(50_000, files().Length);
+
+        fileSystem.AddFile("new1.txt", new MockFile([]));
+        fileSystem.AddFile("new2.txt", new MockFile([]));
+        TemporaryFileHelper.PurgeDirectoryDefault(tempPath, fileSystem);
+
+        var left = files();
+        Assert.Equal(50_000, left.Length);
+        Assert.Equal([".temporary", "file00003.txt"], left[..2]);
+        Assert.Equal(["new1.txt", "new2.txt"], left[^2..]);
+    }
+
+    [Theory]
+    [InlineData(50_005, true, 50_005)]
+    [InlineData(50_005, false, 50_005)]
+    [InlineData(-1, true, 50_010)]
+    public void PurgeDirectory_KeepsMoreThan50000Files_IfTheCallerAllowsThem(int maxFilesInDirectory, bool withMinAge, int expected)
+    {
+        var fileSystem = CreateTestFileSystem();
+        var tempPath = fileSystem.Directory.GetCurrentDirectory();
+        AddNewFiles(fileSystem, 50_009);
+
+        if (withMinAge)
+            TemporaryFileHelper.PurgeDirectory(tempPath, TimeSpan.FromDays(1), maxFilesInDirectory, ".temporary",
+                TimeSpan.FromHours(6), maxTotalSize: -1, fileSystem);
+        else
+            TemporaryFileHelper.PurgeDirectory(tempPath, TimeSpan.FromDays(1), maxFilesInDirectory, ".temporary", fileSystem);
+
+        Assert.Equal(expected, fileSystem.GetFiles(tempPath).Length);
     }
 
     [Fact]

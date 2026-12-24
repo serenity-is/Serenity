@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
+using System.Runtime.ExceptionServices;
 
 namespace Serenity.Extensions;
 
@@ -83,6 +84,9 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
         if (GetPasswordChangeDenial(userId) is { } denial)
             throw new ValidationError(PasswordChangePolicyExtensions.PasswordChangeDeniedCode, denial);
     }
+
+    private static ValidationError NewPasswordSameAsOld(ITextLocalizer localizer) => new("PasswordSameAsOld",
+        nameof(ChangePasswordRequest.NewPassword), ChangePasswordValidationTexts.NewPasswordSameAsOld.ToString(localizer));
 
     /// <summary>
     /// Sends a reset password email to the current user, or returns a demo link in public demo mode.
@@ -188,6 +192,10 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
                 ArgumentException.ThrowIfNullOrEmpty(request.OldPassword);
                 if (passwordValidator.Validate(ref username, request.OldPassword) != PasswordValidationResult.Valid)
                     throw new ValidationError("CurrentPasswordMismatch", localizer.Get("Validation.CurrentPasswordMismatch"));
+
+                // one that an administrator gave would still be known to others
+                if (string.Equals(request.NewPassword, request.OldPassword, StringComparison.Ordinal))
+                    throw NewPasswordSameAsOld(localizer);
             }
             else
             {
@@ -256,7 +264,8 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
     /// <summary>
     /// Sends a reset password email to the user with the specified email address, up to
     /// <see cref="ForgotPasswordLimit"/> times in <see cref="ForgotPasswordLimitDuration"/>. When there are more than one,
-    /// see <see cref="FindUsersToReset"/>, the email has a link for each. The response doesn't tell whether an email is sent.
+    /// see <see cref="FindUsersToReset"/>, the email has a link for each, and each different address gets an email of its own.
+    /// The response doesn't tell whether an email is sent.
     /// </summary>
     /// <param name="request">The forgot password request.</param>
     /// <param name="emailSender">The email sender.</param>
@@ -290,7 +299,7 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
             var now = DateTime.UtcNow;
             now = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerSecond));
             var externalUrl = siteAbsoluteUrl.GetExternalUrl();
-            var links = new List<ResetPasswordEmailLink>();
+            var links = new List<(TUserRow User, ResetPasswordEmailLink Link)>();
             foreach (var user in users)
             {
                 var updateRow = new TUserRow();
@@ -304,38 +313,54 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
                     cache.InvalidateOnCommit(uow, user.Fields);
                 }
 
-                links.Add(new ResetPasswordEmailLink
+                links.Add((user, new ResetPasswordEmailLink
                 {
                     Username = user.NameField is { } nameField ? Convert.ToString(nameField.AsObject(user), CultureInfo.InvariantCulture) : null,
                     ResetLink = UriHelper.Combine(externalUrl, "Account/ResetPassword?t=") +
                         Uri.EscapeDataString(GenerateResetPasswordToken(user))
-                });
+                }));
             }
-
-            var first = users[0];
-            var displayNameField = (first as IDisplayNameRow)?.DisplayNameField ??
-                first.NameField as StringField ??
-                first.EmailField;
-            var displayName = displayNameField[first];
-
-            var emailModel = new ResetPasswordEmailModel
-            {
-                // the users of a shared address may be different people
-                DisplayName = users.All(user => displayNameField[user] == displayName) ? displayName : first.EmailField[first],
-                ResetLink = links[0].ResetLink,
-                Links = links,
-                LinkHours = ResetPasswordTokenLifetime.TotalHours
-            };
 
             // with the title of the site, like the other emails of the account
             var siteTitle = localizer.TryGet("Navigation.SiteTitle");
             var emailSubject = ResetPasswordFormTexts.EmailSubject.ToString(localizer);
             if (!string.IsNullOrEmpty(siteTitle))
                 emailSubject = siteTitle + ": " + emailSubject;
-            var emailBody = TemplateHelper.RenderViewToString(HttpContext.RequestServices,
-                MVC.Views.Membership.PasswordActions.ResetPasswordEmail, emailModel);
 
             ArgumentNullException.ThrowIfNull(emailSender);
+
+            // the links of a user only go to the address of that user, where only the two cases of a letter are the same
+            var emails = links.GroupBy(x =>
+            {
+                var email = x.User.EmailField[x.User]!.Trim();
+                return (email.ToLowerInvariant(), email.ToUpperInvariant());
+            }).Select(group =>
+            {
+                var first = group.First().User;
+                var displayNameField = (first as IDisplayNameRow)?.DisplayNameField ??
+                    first.NameField as StringField ??
+                    first.EmailField;
+                var displayName = displayNameField[first];
+                var isActiveField = (first as IIsActiveRow)?.IsActiveField;
+
+                var emailModel = new ResetPasswordEmailModel
+                {
+                    // the users of a shared address may be different people, and the address may not be verified yet
+                    DisplayName = group.All(x => displayNameField[x.User] == displayName &&
+                        (isActiveField is null || isActiveField[x.User] == 1)) ? displayName : first.EmailField[first],
+                    ResetLink = group.First().Link.ResetLink,
+                    Links = group.Select(x => x.Link).ToList(),
+                    LinkHours = ResetPasswordTokenLifetime.TotalHours
+                };
+
+                return (Body: TemplateHelper.RenderViewToString(HttpContext.RequestServices,
+                    MVC.Views.Membership.PasswordActions.ResetPasswordEmail, emailModel),
+                    Recipient: new EmailRecipient(first.EmailField[first]!)
+                    {
+                        DisplayName = emailModel.DisplayName,
+                        UserId = group.Count() == 1 ? first.GetIdField().AsObject(first) : null
+                    });
+            }).ToList();
 
             // by the user, or by an administrator for the user; after the commit, as the publisher reads the user with a
             // connection of its own, which would wait for the lock of the row that this transaction updated
@@ -351,17 +376,29 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
             // after the commit, as the email server may be slow, and the email queue writes with a connection of its own, which
             // would wait for this transaction in a database that has one writer, e.g. SQLite. It is the last one, as it fails
             // when the email can't be sent, and the ones after it would not run
-            uow.OnCommit += () => emailSender.Send(subject: emailSubject, body: emailBody, mailTo: null, new EmailSendOptions
+            uow.OnCommit += () =>
             {
-                Purpose = EmailPurposes.PasswordReset,
-                Template = MVC.Views.Membership.PasswordActions.ResetPasswordEmail,
-                Sensitive = true,
-                Recipients = [new EmailRecipient(first.EmailField[first]!)
+                ExceptionDispatchInfo? error = null;
+                foreach (var (body, recipient) in emails)
                 {
-                    DisplayName = emailModel.DisplayName,
-                    UserId = users.Count == 1 ? first.GetIdField().AsObject(first) : null
-                }]
-            });
+                    try
+                    {
+                        emailSender.Send(subject: emailSubject, body: body, mailTo: null, new EmailSendOptions
+                        {
+                            Purpose = EmailPurposes.PasswordReset,
+                            Template = MVC.Views.Membership.PasswordActions.ResetPasswordEmail,
+                            Sensitive = true,
+                            Recipients = [recipient]
+                        });
+                    }
+                    catch (Exception ex)
+                    {
+                        // an address that can't be reached doesn't stop the emails to the others
+                        error ??= ExceptionDispatchInfo.Capture(ex);
+                    }
+                }
+                error?.Throw();
+            };
 
             return new ServiceResponse();
         });
@@ -574,6 +611,12 @@ public abstract class AccountPasswordActionsPageBase<TUserRow> : MembershipPageB
 
             request.NewPassword ??= "";
             passwordStrengthValidator.Validate(request.NewPassword);
+
+            // otherwise a link would be a way around the check of the change password page
+            if (user is IPasswordChangeRequiredRow requiredRow && requiredRow.PasswordChangeRequiredField[user] == true &&
+                HttpContext.RequestServices.GetService<IPasswordHashService>() is { } passwordHash &&
+                passwordHash.Verify(request.NewPassword, user.PasswordHashField[user], user.PasswordSaltField[user]) != PasswordVerification.Failed)
+                throw NewPasswordSameAsOld(localizer);
 
             var (hash, salt) = HashPassword(request.NewPassword, membershipOptions.Value);
 #if (IsPublicDemo)

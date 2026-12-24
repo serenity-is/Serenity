@@ -90,6 +90,15 @@ public partial class AccountPage(ITwoLevelCache cache, ITextLocalizer localizer)
     [AllowDuringAccountSetup]
     public async Task<ActionResult> Signout()
     {
+        // only a page or a script signs out. Browsers don't tell over http what they load, but only a page accepts HTML there, so
+        // use a POST in a script
+        var destination = Request.Headers["Sec-Fetch-Dest"].ToString();
+        var accept = Request.Headers.Accept.ToString();
+        if (HttpMethods.IsGet(Request.Method) &&
+            (destination.Length > 0 ? destination is not ("document" or "iframe" or "frame" or "empty") :
+            accept.Length > 0 && !accept.Contains("text/html", StringComparison.OrdinalIgnoreCase)))
+            return BadRequest();
+
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         HttpContext.RequestServices.GetService<IElevationHandler>()?.DeleteToken();
         return new RedirectResult("~/");

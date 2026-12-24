@@ -49,7 +49,8 @@ public static class UploadFormatting
         // the names of the files don't depend on the language of the user, whose calendar can also be another one
         formatted = string.Format(CultureInfo.InvariantCulture, formatted, identity, groupKey, 
             TemporaryFileHelper.RandomFileCode(), DateTime.Now,
-            Path.GetFileNameWithoutExtension(originalName)) + Path.GetExtension(options.OriginalName);
+            // a file system in a database can store the name without the spaces before it
+            Path.GetFileNameWithoutExtension(originalName).TrimStart()) + Path.GetExtension(options.OriginalName);
 
         if (options.PostFormat != null)
             formatted = options.PostFormat(formatted);

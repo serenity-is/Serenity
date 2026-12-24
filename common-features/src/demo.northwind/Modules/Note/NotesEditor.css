@@ -23,6 +23,10 @@
 .s-NotesEditor .note-text {
   padding-right: 24px;
   display: block;
+  /* a class in the HTML that a user wrote, e.g. position-fixed, can't put it over the rest of the page */
+  contain: paint;
+  /* which would cut off what is wider, e.g. a table or a picture */
+  overflow-x: auto;
 }
 
 .s-NotesEditor .note-delete {

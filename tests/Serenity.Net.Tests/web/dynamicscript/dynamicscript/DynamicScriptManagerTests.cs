@@ -305,6 +305,37 @@ public class DynamicScriptManagerTests
         Assert.Equal(1, script.GetScriptCalls);
     }
 
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData(null, true)]
+    [InlineData("Group", false)]
+    public void Other_Spellings_Of_The_Name_Use_The_Same_Copy(string? groupKey, bool json)
+    {
+        var manager = Create();
+        manager.Register("Some.Test", new CacheSuffixScript { GroupKey = groupKey, Permission = SpecialPermissionKeys.Public });
+
+        var content = manager.ReadScriptContent("Some.Test", json);
+        foreach (var name in new[] { "some.test", "SOME.TEST", "sOmE.tEsT" })
+            Assert.Same(content, manager.ReadScriptContent(name, json));
+
+        if (!json)
+            Assert.Equal("some.TEST.js?v=" + ((ScriptContent)content!).Hash, manager.GetScriptInclude("some.TEST"));
+    }
+
+    [Fact]
+    public void Changed_Invalidates_The_Copy_Of_Other_Spellings_Of_The_Name()
+    {
+        var manager = Create();
+        var script = new TestScript();
+        manager.Register("Test", script);
+
+        manager.GetScriptText("test", false);
+        manager.Changed("Test");
+        manager.GetScriptText("test", false);
+
+        Assert.Equal(2, script.GetScriptCalls);
+    }
+
     [Fact]
     public void ScriptChanged_Can_Be_Removed()
     {

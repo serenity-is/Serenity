@@ -222,6 +222,19 @@ public class TabularDataReportTests
     }
 
     [Fact]
+    public void GetColumnListFor_Returns_A_Repeated_Column_Once()
+    {
+        var provider = CreateProvider(new TestPropertyItemProvider([
+            new PropertyItem { Name = "Name" },
+            new PropertyItem { Name = "Decorated" }
+        ]));
+        var columns = TabularDataReport.GetColumnListFor(typeof(TestColumns),
+            ["Decorated", .. Enumerable.Repeat("Name", 1000), "Decorated"], provider);
+
+        Assert.Equal(["Decorated", "Name"], columns.Select(x => x.Name));
+    }
+
+    [Fact]
     public void GetColumnListFor_Uses_BasedOnRow_Field()
     {
         var provider = CreateProvider(new TestPropertyItemProvider([

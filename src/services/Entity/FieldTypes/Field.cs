@@ -463,8 +463,19 @@ public abstract partial class Field : IFieldWithJoinInfo
     public string? ReadPermission
     {
         get { return readPermission; }
-        set { readPermission = value; }
+        set
+        {
+            readPermission = value;
+            IsReadPermissionInherited = false;
+        }
     }
+
+    /// <summary>
+    /// Gets whether <see cref="ReadPermission"/> is only the one of the source of a joined field, see
+    /// <see cref="OriginAttribute"/>, as neither the field nor its row has one for it. Unlike a permission of its own, it
+    /// doesn't open the field to a user who only has the lookup permission of the row.
+    /// </summary>
+    public bool IsReadPermissionInherited { get; internal set; }
 
     /// <summary>
     /// Gets or sets the textual field.

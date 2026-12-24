@@ -97,6 +97,14 @@ public static class AccountRateLimiterServiceCollectionExtensions
         var localizer = context.HttpContext.RequestServices.GetService<ITextLocalizer>();
         var message = AccountRateLimitTexts.TooManyRequests.ToString(localizer);
 
+        // an external login is started with a form, so the browser shows the answer as a page
+        if (context.HttpContext.Request.Headers.Accept.ToString().Contains("text/html", StringComparison.OrdinalIgnoreCase))
+        {
+            response.ContentType = "text/plain; charset=utf-8";
+            await response.WriteAsync(message, cancellationToken);
+            return;
+        }
+
         // account actions are called via serviceCall / serviceFetch, which displays the error message
         response.ContentType = "application/json; charset=utf-8";
         await response.WriteAsync(JSON.Stringify(new ServiceResponse

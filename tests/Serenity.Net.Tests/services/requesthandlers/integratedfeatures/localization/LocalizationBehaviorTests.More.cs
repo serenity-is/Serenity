@@ -405,6 +405,44 @@ public partial class LocalizationBehaviorTests
         Assert.Equal("Required", ex.ErrorCode);
     }
 
+    /// <remarks>The stored texts of each language are searched with a query of its own, which can read all of the texts.</remarks>
+    [Theory]
+    [InlineData(500, false)]
+    [InlineData(501, true)]
+    public async Task OnAfterSave_Throws_BeforeAnyQuery_WhenThereAreTooManyLanguages(int languages, bool refused)
+    {
+        foreach (var async in new[] { false, true })
+        {
+            var behavior = new LocalizationBehavior(new MockHandlerFactory((_, _) =>
+                throw new InvalidOperationException("should not create")));
+            var row = new LocMainRow { Id = 7 };
+            Assert.True(behavior.ActivateFor(row));
+
+            var queries = 0;
+            using var connection = new MockDbConnection().InterceptExecuteReader(_ =>
+            {
+                queries++;
+                return new MockDbDataReader();
+            });
+            var localizations = Enumerable.Range(0, languages).ToDictionary(x => "l" + x, _ => new LocMainRow());
+
+            async Task save()
+            {
+                if (async)
+                    await behavior.OnAfterSaveAsync(CreateSaveHandlerAsync(connection, false, row, localizations),
+                        TestContext.Current.CancellationToken);
+                else
+                    behavior.OnAfterSave(CreateSaveHandler(connection, false, row, localizations));
+            }
+
+            if (refused)
+                Assert.Equal("InvalidLocalization", (await Assert.ThrowsAsync<ValidationError>(save)).ErrorCode);
+            else
+                await save();
+            Assert.Equal(refused ? 0 : languages, queries);
+        }
+    }
+
     [Fact]
     public async Task OnAfterSaveAsync_Throws_WhenLocalizationValueNotRow()
     {

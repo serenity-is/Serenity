@@ -29,9 +29,8 @@ public class PermissionGrantEndpoint : ServiceEndpoint
         };
 
         if (!response.IsSuperAdmin)
-            foreach (var key in (request.PermissionKeys ?? []).Distinct(StringComparer.OrdinalIgnoreCase))
-                if (validator.GetDenial(key) is PermissionGrantDenial denial)
-                    response.Denied[key] = denial.ToString();
+            foreach (var (key, denial) in validator.GetDenials(request.PermissionKeys ?? []))
+                response.Denied[key] = denial.ToString();
 
         return response;
     }

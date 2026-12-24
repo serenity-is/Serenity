@@ -148,7 +148,9 @@ public static class T0ReferenceRemover
     private static bool IsSubquery(string expression, int openParen)
     {
         var index = openParen + 1;
-        while (index < expression.Length && (char.IsWhiteSpace(expression[index]) || expression[index] == '('))
+        while (index < expression.Length && (char.IsWhiteSpace(expression[index]) || expression[index] == '(' ||
+            (expression[index] is '-' or '/' &&
+             SqlRegionScanner.TrySkipQuotesAndComments(expression, ref index, skipBracketIdentifiers: false))))
             index++;
 
         return IsWord(expression, index, "SELECT") || IsWord(expression, index, "WITH");

@@ -290,6 +290,12 @@ public class EntityModel
     {
         get { return string.IsNullOrEmpty(Schema) ? Tablename : "[" + Schema + "].[" + Tablename + "]"; }
     }
+
+    /// <summary>
+    /// Gets <see cref="SchemaAndTable"/> as a C# string literal, including the quotes. Templates should use this one in code,
+    /// as names in a database may contain quotes.
+    /// </summary>
+    public string SchemaAndTableLiteral => SchemaAndTable.ToDoubleQuoted();
         
     /// <summary>
     /// Gets the row base class and interfaces as a comma-separated string.

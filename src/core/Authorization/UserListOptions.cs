@@ -6,12 +6,18 @@ namespace Serenity.Abstractions;
 public class UserListOptions
 {
     /// <summary>
-    /// Gets or sets a text that the username or the display name of the users should contain. The username is compared
-    /// the way the users are looked up by it, which is by its normalized form when the application keeps one, and the
-    /// display name the way the database compares text, so it is case insensitive with the usual collations.
-    /// All users match when it is blank.
+    /// Gets or sets a text that the username or the display name of the users should contain, or the email address with
+    /// <see cref="SearchEmail"/>. The username is compared the way the users are looked up by it, which is by its
+    /// normalized form when the application keeps one, and the display name the way the database compares text, so it is
+    /// case insensitive with the usual collations. All users match when it is blank.
     /// </summary>
     public string? ContainsText { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether <see cref="ContainsText"/> is searched in the email addresses too, which is <c>false</c> by
+    /// default. Only set it when the users are listed for someone who may see their email addresses.
+    /// </summary>
+    public bool SearchEmail { get; set; }
 
     /// <summary>
     /// Gets or sets whether to list the users that are disabled too, which is <c>false</c> by default.
