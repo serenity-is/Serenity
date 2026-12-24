@@ -21,12 +21,12 @@
     <PackageVersion Include="FluentMigrator.Runner.SQLite" Version="8.0.1" />
     <PackageVersion Include="FluentMigrator.Runner.SqlServer" Version="8.0.1" />
     <PackageVersion Include="FluentMigrator" Version="8.0.1" />
-    <PackageVersion Include="MailKit" Version="5.1.0" />
-    <PackageVersion Include="Markdig" Version="1.6.0" />
+    <PackageVersion Include="MailKit" Version="5.2.0" />
+    <PackageVersion Include="Markdig" Version="1.8.0" />
     <PackageVersion Include="Microsoft.AspNetCore.DataProtection" Version="[10.0.16, 11)" />
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="[10.0.16, 11)" />
-    <PackageVersion Include="Microsoft.Build.Tasks.Core" Version="18.12.2" />
-    <PackageVersion Include="Microsoft.Build.Utilities.Core" Version="18.12.2" />
+    <PackageVersion Include="Microsoft.Build.Tasks.Core" Version="18.13.1" />
+    <PackageVersion Include="Microsoft.Build.Utilities.Core" Version="18.13.1" />
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="[10.0.16, 11)" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="[10.0.16, 11)" />
@@ -36,7 +36,7 @@
     <PackageVersion Include="Microsoft.Extensions.FileSystemGlobbing" Version="[10.0.16, 11)" />
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
-    <PackageVersion Include="Microsoft.Playwright.Xunit.v3" Version="1.65.2" />
+    <PackageVersion Include="Microsoft.Playwright.Xunit.v3" Version="1.66.1" />
     <PackageVersion Include="Microsoft.TypeScript.MSBuild" Version="7.0.1" />
     <PackageVersion Include="Mono.Cecil" Version="0.11.6" />
     <PackageVersion Include="MySqlConnector" Version="3.0.0" />
@@ -45,11 +45,11 @@
     <PackageVersion Include="Npgsql" Version="[10.0.4, 11)" />
     <PackageVersion Include="NuGet.Packaging" Version="8.0.1" />
     <PackageVersion Include="NuGet.Protocol" Version="8.0.1" />
-    <PackageVersion Include="NUglify" Version="1.24.1" />
+    <PackageVersion Include="NUglify" Version="1.24.2" />
     <PackageVersion Include="OpenIddict.AspNetCore" Version="7.10.1" />
     <PackageVersion Include="Oracle.ManagedDataAccess.Core" Version="23.26.401" />    
-    <PackageVersion Include="PuppeteerSharp" Version="26.1.0" />
-    <PackageVersion Include="Scriban" Version="7.6.1" />
+    <PackageVersion Include="PuppeteerSharp" Version="26.3.0" />
+    <PackageVersion Include="Scriban" Version="7.7.0" />
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
     <PackageVersion Include="SkiaSharp" Version="4.159.0" />
     <PackageVersion Include="Spectre.Console" Version="0.57.2" />
@@ -63,6 +63,6 @@
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <PackageVersion Include="xunit.v3.assert" Version="4.0.4" />
     <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.4" />
-    <PackageVersion Include="YamlDotNet" Version="18.1.1" />
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 </Project>
