@@ -1,12 +1,13 @@
-## Unreleased
+## 10.22.0 (2026-12-24)
 
 ### Features
 - The Visual Studio extension of StartSharp now creates your project with its own wizard, which installs the npm packages before Visual Studio opens the project. You no longer get TypeScript errors in a new project that sometimes stay until you restart Visual Studio (StartSharp).
 - You now select the features of a new StartSharp project in a dialog of this wizard. It leaves the ones that need packages outside your license unchecked, and tells you if Node.js is missing (StartSharp).
-- The StartSharp extension is now 2.7 MB instead of 13, as it no longer contains npm packages. `dotnet new startsharp` works as before, but Visual Studio no longer lists that template next to the one of the extension (StartSharp).
+- The StartSharp extension is now 2.7 MB instead of 13, as it no longer contains npm packages. `dotnet new startsharp` works as before (StartSharp).
+- Visual Studio now shows the version of the StartSharp template in its *New Project* dialog. If you have both the extension and the `dotnet new` template, it lists both, e.g. *StartSharp 10.22.0* and *StartSharp 10.22.0 (dotnet new)*. Only the one of the extension has the new wizard (StartSharp).
+- You can now put `[LookupInclude(IgnoreReadPermission = true)]` on a property to keep it in the lookup script though it has a read permission of its own. Since 10.20.0 a lookup leaves it out, as all its users get the same content. Use it only if everyone who can read the lookup may see the values (Serenity.Net.Services, Serenity.Net.Web).
 - Bump template and shared NuGet package versions: MailKit 5.2.0, Markdig 1.8.0, `Microsoft.Build.*` 18.13.1, `Microsoft.Playwright.Xunit.v3` 1.66.1, NUglify 1.24.2, PuppeteerSharp 26.3.0, Scriban 7.7.0 and YamlDotNet 18.1.2 (Serene, StartSharp).
-- Bump template JS dependencies: dompurify 3.5.2, tiptap 3.35.3, `@preact/signals-core` 1.15.0, `@floating-ui/dom` 1.8.1, es-module-lexer 3.0.6 and the Inter font 5.3.2, besides `@preact/signals` 2.12.0, fullcalendar 7.2.0, highlight.js 11.13.0, jsvectormap 1.7.1, rtlcss 4.5.0, `datatables.net-bs5` 3.1.8 and `@codemirror/view` 6.44.4 of StartSharp. Our own builds and tests now use TypeScript 7.1.2, vite 8.4.5 and jsdom 31.3.0 (Serene, StartSharp).
-- Add `[LookupInclude(IgnoreReadPermission = true)]` for a property that should be in the lookup script though it has a read permission of its own. Since 10.20.0 a lookup leaves it out, as all its users get the same content. Use it only if everyone who can read the lookup may see the values (Serenity.Net.Services, Serenity.Net.Web).
+- Bump template JS dependencies: dompurify 3.5.2, tiptap 3.35.3, `@preact/signals-core` 1.15.0, `@floating-ui/dom` 1.8.1, es-module-lexer 3.0.6 and the Inter font 5.3.2, besides `@preact/signals` 2.12.0, fullcalendar 7.2.0, highlight.js 11.13.0, jsvectormap 1.7.1, rtlcss 4.5.0, `datatables.net-bs5` 3.1.8 and `@codemirror/view` 6.44.4 of StartSharp (Serene, StartSharp).
 
 ### Bugfixes
 - Fix the Visual Studio extension of Serene offering the outdated Node.js 16.13.2. It now offers the current LTS version, also when yours is older than 18, which the templates need (Serene).
@@ -17,7 +18,7 @@
 - **[Breaking Change]** Fix security: `Account/Signout` now takes a GET only when the browser opens it as a page. If a script of yours calls it, use a POST (Serene, StartSharp).
 - Fix security: a password reset link now goes only to the exact address of its user, and the new password must differ from the current one. Emails to an address that isn't verified greet the user by the address (Serenity.Extensions, Pro.Extensions, Serene, StartSharp).
 - Fix security: a code of the authenticator app now works for one sign-in only, and *Sign in as this user* ends as soon as its permission is taken away. Your own `IImpersonationPolicy` is now asked at each request, so keep it fast, and use the impersonator it is given instead of `HttpContext.User` (Pro.BusinessExtensions, Pro.Extensions).
-- Fix security: deactivating a user now revokes the OpenID tokens too. `scope`, `prompt` and `response_type` can have up to 2,000 characters (StartSharp, Pro.OpenIddict).
+- Fix security: deactivating a user now revokes the OpenID tokens too, an ended session no longer gets new ones, and the permissions of a token are checked more strictly. `scope`, `prompt` and `response_type` can have up to 2,000 characters (StartSharp, Pro.OpenIddict).
 - **[Breaking Change]** Fix security: external logins start only with a POST, up to 100 times a minute for each address with the account rate limiter, and with a return address of up to 4,000 characters (Pro.OpenIdClient, Serenity.Extensions).
 - Your site now logs a warning when it starts in production without `EnvironmentSettings:SiteExternalUrl` or `AllowedHosts`. Set one of them, as the links in emails and PDF reports need the address of your site (Serenity.Extensions).
 - **[Breaking Change]** Fix security: users who can invite but not manage users now only give roles whose permissions they all have themselves. Set `Invitations:UserManagementPermission` to an empty text for the old behavior (Pro.Extensions).
@@ -28,12 +29,15 @@
 - **[Breaking Change]** Fix security: `IUserListService` searches email addresses only with the new `UserListOptions.SearchEmail` option (Serenity.Net.Core, Serenity.Extensions, Pro.Extensions).
 - Fix security: the audit log no longer keeps or shows the values of fields that are never selected, and no longer writes failed exports of visitors. It now also has restored records, and the names of changed settings. Older values are hidden, but stay in the tables and on the old *Data Audit Log* page (Pro.Extensions).
 - Fix security: the settings page, in-memory lists and uploads now also apply permissions from a base class or an interface (Serenity.Net.Core, Pro.Extensions).
+- Fix security: source maps are now protected more strictly, and the exception log and the *Email Queue* page mask a few more secrets (Pro.Extensions).
+- Fix security: `GetNextNumber` now takes a length of up to 100, and a record can be saved with localizations for up to 500 languages (Serenity.Extensions, Serenity.Net.Services).
 - Fix security: HTML that users write no longer keeps `form` tags and popovers, and stays inside its own box. Use `contain: paint` where you show such HTML yourself. Lightbox titles and header filter values are now shown as text (@serenity-is/corelib, @serenity-is/sleekgrid, Pro.Extensions, Pro.Apps, Pro.Dashboards).
+- Fix security: the links of dashboards are now checked more strictly, so they open only `http` and `https` addresses (Pro.Dashboards).
 - **[Breaking Change]** Fix security: uploaded files are now found only by the name they are stored with. In your own `IDiskUploadFileSystem`, `GetFullPath` must return that name (Serenity.Net.Services, Pro.Extensions).
 - Fix security: thumbnails in the SQL upload storage now have the permission of their image, or `DefaultPermission` without one, and are deleted with it. Delete older ones that are left in the `FileSystem` table by hand (Pro.Extensions).
 - At most `UploadSettings.MaxParallelImages` images, 4 by default, are now processed at once. Others wait up to 5 seconds, and get an error after that, so raise it if many of your users upload images at the same time (Serenity.Net.Services).
 - **[Breaking Change]** Fix security: entity datasets can no longer use the audit log, account events, invitations, user preferences and meeting series. Add `[EntityQuery(EntityQueryMode.Disabled)]` to your own rows that only their endpoint protects (Pro.Dashboards, Pro.Extensions, Pro.Apps).
-- **[Breaking Change]** Datasets and dashboards now have limits: 100 MB for the result of a query, one million cells for JSON data, and 500 widgets and 100 filters for a dashboard. Change the first one with `DataSources:SqlDataConnector:MaxResultBytes`, e.g. if you raised `MaxRows` (Pro.Dashboards).
+- **[Breaking Change]** Datasets and dashboards now have limits: 100 MB for the result of a query, one million cells for JSON data, 500 widgets and 100 filters for a dashboard, and 1 MB for a personal one. Change the first one with `DataSources:SqlDataConnector:MaxResultBytes`, e.g. if you raised `MaxRows` (Pro.Dashboards).
 - **[Breaking Change]** A list can now be grouped by up to 13 fields with 500,000 group values in total, and an in-memory list ends with an error after 10 seconds. Change the latter with `InMemoryServiceAdapterOptions.MaxDuration` (Pro.Extensions, Pro.Dashboards).
 - **[Breaking Change]** `DashboardAddonProvider.CreateAddon` now gets filters with only their `Key` and `Hidden` values (Pro.Dashboards).
 - Access and table patterns now match the same in every language. In Turkish, write `[iİ]` where you need both letters, e.g. `k[iİ]ml[iİ]k` (Pro.DataExplorer, Pro.Dashboards).
@@ -52,6 +56,11 @@
 - Fix `SqlUpdate` and `SqlDelete` changing too many records when a comment comes before the `SELECT` of a subquery (Serenity.Net.Services).
 - Fix `ExecuteUpsert` with a null key changing all records that have it before its error on SQLite, PostgreSQL and MySQL. It now changes none (Serenity.Net.Services).
 - Fix uploads failing at save when more than 500 files were uploaded in a short time. New files are now kept for 6 hours, up to 50,000 files and 10 GB (Serenity.Net.Core, Serenity.Net.Services).
+- PDF reports now handle errors in the requests of their page better, and a PDF that nobody waits for anymore leaves the browser queue (Pro.Extensions).
+- Fix an old value sometimes staying in the local cache when two requests load it while it changes (Serenity.Net.Core).
+- Fix the exception log and account events missing some entries with very long values (Pro.Extensions).
+- Fix `SqlFileSystem` not finding files with names like `a%2Db.jpg` (Pro.Extensions).
+- Fix importing a large dashboard package taking minutes (Pro.Dashboards).
 
 ## 10.21.0 (2026-12-24)
 
