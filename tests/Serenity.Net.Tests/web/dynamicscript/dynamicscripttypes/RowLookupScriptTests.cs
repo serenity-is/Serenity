@@ -83,6 +83,55 @@ public class RowLookupScriptTests
         Assert.Equal("Name", script.TextField);
     }
 
+    [ReadPermission("Lookup")]
+    private class PermissionRow : Row<PermissionRow.RowFields>, IIdRow, INameRow
+    {
+        [IdProperty, Identity]
+        public int? Id { get => fields.Id[this]; set => fields.Id[this] = value; }
+
+        [NameProperty, LookupInclude(IgnoreReadPermission = true), ReadPermission("Other")]
+        public string? Name { get => fields.Name[this]; set => fields.Name[this] = value; }
+
+        [LookupInclude, ReadPermission("Other")]
+        public string? Hidden { get => fields.Hidden[this]; set => fields.Hidden[this] = value; }
+
+        [LookupInclude(IgnoreReadPermission = true), ReadPermission("Other")]
+        public string? Shown { get => fields.Shown[this]; set => fields.Shown[this] = value; }
+
+        [LookupInclude(IgnoreReadPermission = true), MinSelectLevel(SelectLevel.Never)]
+        public string? Never { get => fields.Never[this]; set => fields.Never[this] = value; }
+
+        public class RowFields : RowFieldsBase
+        {
+            public Int32Field Id = null!;
+            public StringField Name = null!;
+            public StringField Hidden = null!;
+            public StringField Shown = null!;
+            public StringField Never = null!;
+        }
+    }
+
+    [Fact]
+    public void GetScript_Selects_Fields_With_Another_Permission_Only_With_IgnoreReadPermission()
+    {
+        string? sql = null;
+        var connections = new MockSqlConnections
+        {
+            OnNewByKey = _ => new MockDbConnection().InterceptExecuteReader(command =>
+            {
+                sql = command.CommandText;
+                return new MockDbDataReader();
+            })
+        };
+
+        new RowLookupScript<PermissionRow>(connections) { LookupKey = "Test" }.GetScript();
+
+        Assert.Contains("T0.[Name]", sql);
+        Assert.Contains("T0.[Shown]", sql);
+        Assert.DoesNotContain("Hidden", sql);
+        Assert.DoesNotContain("Never", sql);
+    }
+
     [Fact]
     public void GetScript_Selects_LookupInclude_Fields()
     {

@@ -68,7 +68,8 @@ public class RowLookupScript<TRow> : LookupScript, ICacheSuffix
 
     /// <summary>
     /// Returns whether the lookup can have the values of the field. All users of a lookup get the same content, so it
-    /// can't have the fields that need another permission than the lookup itself, or the ones that are never selected.
+    /// can't have the fields that need another permission than the lookup itself, unless they are marked with
+    /// <see cref="LookupIncludeAttribute.IgnoreReadPermission"/>, or the ones that are never selected.
     /// </summary>
     /// <param name="field">The field.</param>
     /// <param name="row">The row.</param>
@@ -81,7 +82,8 @@ public class RowLookupScript<TRow> : LookupScript, ICacheSuffix
              field.GetAttribute<MinSelectLevelAttribute>() == null))
             return false;
 
-        return string.IsNullOrEmpty(field.ReadPermission) ||
+        return field.GetAttribute<LookupIncludeAttribute>()?.IgnoreReadPermission == true ||
+            string.IsNullOrEmpty(field.ReadPermission) ||
             field.ReadPermission == Permission ||
             field.ReadPermission == SpecialPermissionKeys.Public ||
             (field.ReadPermission == SpecialPermissionKeys.LoggedIn && Permission != SpecialPermissionKeys.Public);

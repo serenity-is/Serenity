@@ -6,6 +6,7 @@
 - The StartSharp extension is now 2.7 MB instead of 13, as it no longer contains npm packages. `dotnet new startsharp` works as before, but Visual Studio no longer lists that template next to the one of the extension (StartSharp).
 - Bump template and shared NuGet package versions: MailKit 5.2.0, Markdig 1.8.0, `Microsoft.Build.*` 18.13.1, `Microsoft.Playwright.Xunit.v3` 1.66.1, NUglify 1.24.2, PuppeteerSharp 26.3.0, Scriban 7.7.0 and YamlDotNet 18.1.2 (Serene, StartSharp).
 - Bump template JS dependencies: dompurify 3.5.2, tiptap 3.35.3, `@preact/signals-core` 1.15.0, `@floating-ui/dom` 1.8.1, es-module-lexer 3.0.6 and the Inter font 5.3.2, besides `@preact/signals` 2.12.0, fullcalendar 7.2.0, highlight.js 11.13.0, jsvectormap 1.7.1, rtlcss 4.5.0, `datatables.net-bs5` 3.1.8 and `@codemirror/view` 6.44.4 of StartSharp. Our own builds and tests now use TypeScript 7.1.2, vite 8.4.5 and jsdom 31.3.0 (Serene, StartSharp).
+- Add `[LookupInclude(IgnoreReadPermission = true)]` for a property that should be in the lookup script though it has a read permission of its own. Since 10.20.0 a lookup leaves it out, as all its users get the same content. Use it only if everyone who can read the lookup may see the values (Serenity.Net.Services, Serenity.Net.Web).
 
 ### Bugfixes
 - Fix the Visual Studio extension of Serene offering the outdated Node.js 16.13.2. It now offers the current LTS version, also when yours is older than 18, which the templates need (Serene).
