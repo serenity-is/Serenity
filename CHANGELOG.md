@@ -1,85 +1,78 @@
-## Unreleased
+## 10.21.0 (2026-12-24)
 
 ### Features
 - Your pages open faster under load: a bundle or script that many users ask for at once is now created only once, and an unchanged file is minified only once. In our test, 24 first requests started one esbuild process instead of 24 (Serenity.Net.Web).
-- Browsers can now keep lookups, forms and columns in their cache while the data is the same, instead of downloading them for each page (Serenity.Net.Web).
-- CSS bundles can now include `@import` statements with a condition, e.g. `print` or `layer(base)`. External ones are moved to the top of the bundle, as browsers ignore them elsewhere, together with the ones with a condition right before them (Serenity.Net.Web).
-- Your application starts faster, about half a second for a StartSharp site in our tests, as the types are no longer scanned again for each row when it starts (Serenity.Net.Core).
-- You can now upload `.webp` files as images without a setting (Serenity.Net.Core).
-- `First`, `TryFirst`, `Exists` and `ExistsById` now ask the database for one record instead of all of them. In our test, the first of 500,000 sorted records came in 25 ms instead of 625 on SQL Server (Serenity.Net.Services).
-- Calls of `IntoForeignRow` can now be nested, e.g. to load the manager of a manager (Serenity.Net.Services).
-- `DateOnly` columns now have a date filter instead of a text one (Serenity.Net.Services).
-- `[ModifyPermission]` now also works on the properties of a form (Serenity.Net.Services).
+- Lookups, forms and columns can now stay in the browser cache while their data is the same, so they aren't downloaded again for each page (Serenity.Net.Web).
+- Your application starts faster, about half a second for a StartSharp site in our tests (Serenity.Net.Core).
+- `First`, `TryFirst`, `Exists` and `ExistsById` now ask the database for one record only. In our test, the first of 500,000 sorted records came in 25 ms instead of 625 on SQL Server (Serenity.Net.Services).
+- Your users now keep seeing the old texts while you save a translation or a language, instead of text keys. If you reload texts yourself, use `registry.ReloadTexts(...)` instead of `RemoveAll` (Serenity.Net.Core, Pro.Extensions, Serene).
+- You can now nest `IntoForeignRow` calls, e.g. to load the manager of a manager (Serenity.Net.Services).
+- You can now override the editor or formatter of a base class, interface or combination attribute. The one closest to the property wins, instead of an *ambiguous match* error (Serenity.Net.Core).
+- **[Breaking Change]** You can now set `ShowText`, `ShowHint` and `ShowCheckbox` in boolean and checkbox formatter attributes, and `SwitchPlacement` of a card view. These properties are not nullable anymore (Serenity.Net.Core).
+- CSS bundles now support conditional `@import` statements, e.g. with `print` or `layer(base)`, and move external imports to the top of the bundle so that browsers apply them (Serenity.Net.Web).
+- `DateOnly` columns now get a date filter instead of a text one (Serenity.Net.Services).
+- `[ModifyPermission]` now works on form properties too (Serenity.Net.Services).
+- Excel exports now format dates for the user's language, and show the time unless the field is `DateOnly` (Serenity.Net.Services).
+- You can now upload `.webp` images without changing a setting (Serenity.Net.Core).
+- Languages now fall back through their script and region parts, e.g. `es-419` to `es`, and `zh-Hans-CN` to `zh-Hans` and `zh` (Serenity.Net.Core).
+- Permission expressions now accept a repeated `!`, e.g. `!!A`, and report a missing operator between two keys (Serenity.Net.Core).
 
 ### Bugfixes
-- Fix security: the permissions of services are checked more strictly in a few cases. Please update soon (Serenity.Net.Web).
-- Fix security: the addresses of script files are checked more strictly when `EsmAccessControl` is on (Serenity.Net.Web).
-- **[Breaking Change]** Your services answer with HTTP 400 instead of 500 for invalid JSON, and with 415 when the content isn't JSON or a form. Send `Content-Type: application/json` if you call them from another application. Requests over 1 MB (128 KB without a length) are kept in a temporary file, so your site needs a temporary folder it can write to (Serenity.Net.Web).
-- **[Breaking Change]** `UploadHelper.dbFileUrl`, `FileDownloadFormatter.dbFileUrl` and `IUploadStorage.GetFileUrl` now return encoded addresses, so files with characters like `#` or `%` in their name open. Don't encode the result again (Serenity.Net.Services, @serenity-is/corelib).
-- Fix published sites that kept the scripts and styles of an older Serenity version after an update, as their compressed files were not made again (Serenity.Net.Web).
-- Fix services that answered with success when their transaction couldn't be committed. The caller gets the error now (Serenity.Net.Web).
-- Fix photos of phones that were saved sideways when they are scaled, and their thumbnails (Serene, StartSharp).
-- Fix sites that could stop answering when script and style files changed at the same time (Serenity.Net.Web).
-- Fix changes that were missing in a lookup or script when they were made while it was being created (Serenity.Net.Web).
-- Slow uploads of a request no longer keep a database connection and a transaction open, as your services open them after the request is received (Serenity.Net.Web).
-- Fix uploads that failed at save when more than 1000 files were uploaded in a short time. New files are now kept for 6 hours, up to 10 GB in total. A temporary folder that already has files but no `.temporary` file isn't cleaned, and a warning in the log tells you (Serenity.Net.Core, Serenity.Net.Services).
-- Fix the clean-up of temporary files that are kept in the database, which failed (Pro.Extensions).
-- Fix copies of images whose thumbnail could replace another file with the same name (Serenity.Net.Services).
-- Fix *Clone* in dialogs with uploaded files, which failed at save. The clone starts without the files now, also for fields with `DisableDefaultBehavior`. Override `getCloningEntity` if you copy the files yourself (@serenity-is/corelib).
-- Fix image fields with a `MinWidth` or `MinHeight`, which refused every image (Serenity.Net.Services).
-- Fix Excel exports that failed for texts longer than 32,767 characters, which are cut now, and for values that are not a number (Serenity.Extensions).
-- Dates in Excel exports now follow the format of the user's language, and show the time unless the field is `DateOnly` (Serenity.Net.Services).
-- Fix report titles that stayed in the language of the first user, and report categories like `Northwind` that also had the reports of `NorthwindPro` (Serenity.Net.Services).
-- Fix sites that waited a long time for each file when esbuild couldn't be downloaded. The files are served without being minified, and the download is tried again after 5 minutes. The bundles are minified then, without a restart (Serenity.Net.Web).
-- Fix wkhtmltopdf and esbuild processes that went on after a timeout, and esbuild on macOS (Serenity.Net.Web).
-- Fix uploads whose original name kept the old extension when the image was saved as JPEG, and history copies that stayed when a save was rolled back (Serenity.Net.Web).
-- Fix download names with non-English characters, thumbnails with only a width or height that were not deleted, and file name formats whose time had 12 hours (Serenity.Net.Web, Serenity.Net.Services).
-- Fix image addresses in CSS bundles for data addresses, quotes and folders with special characters (Serenity.Net.Web).
-- Fix bundles that were not used when your site is under a virtual folder, and `{version}` with numbers over 9, e.g. `3.10.2`, or with `.min.js` after it (Serenity.Net.Web).
-- Fix `[JsonRequest]` with a `ParamName` other than `request` (Serenity.Net.Web).
-- Fix compressed files that were sent to clients that refuse them, and the missing `Vary` header of scripts (Serenity.Net.Web).
-- Fix a text whose key is also the start of another key, e.g. `Site.X` and `Site.X.Y`, which was missing in the browser (Serenity.Net.Web, @serenity-is/corelib).
-- `new PreCompressedFileProviderOptions()` now has `Brotli` and `Gzip` on (Serenity.Net.Web).
-- Fix navigation menus that were shown twice when their titles differ only by case, and links of an `INavigationItemSource` that ignored `RequireFeatures`. A menu without its own attribute now takes the smallest order of its links (Serenity.Net.Web).
-- Requests that the browser cancels no longer fill your exception log (Serenity.Net.Web).
-- Error pages of `HandleControllerException` now have the status 400 or 500 instead of 200, and the `Dispose(bool)` of your endpoints is called (Serenity.Net.Web).
-- Fix *MSBuild server unavailable* warnings and waits in builds with the .NET 11 SDK. Sergen now reads your project without the MSBuild server (sergen).
-- **[Breaking Change]** Options that you set in a form or columns class, e.g. with `[EditorOption]`, now win over the same option of the row, as other attributes do. Check the forms that set an option again, as it was ignored before (Serenity.Net.Services).
-- **[Breaking Change]** An invalid value in a row, e.g. a text for a number, is now a `JsonException` that names the field, so your services answer with 400 instead of 500. Infinity and NaN are refused for numbers (Serenity.Net.Services).
-- **[Breaking Change]** An expression for a dialect, e.g. `Postgres`, now wins over one for all others, e.g. `!SqlServer`. The longer text won before (Serenity.Net.Services).
-- Fix `time` columns of PostgreSQL, which gave an error in some languages, and lost their seconds in others (Serenity.Net.Services).
-- Fix numbers with many digits on Oracle, e.g. the result of a division or an average, which gave an error. They are rounded to the 28 digits of a `decimal` (Serenity.Net.Services).
-- Fix `DateOnly` and `Guid` fields on Oracle, which couldn't be saved or used in a filter. A `Guid` is sent as `RAW(16)`, as migrations create it (Serenity.Net.Services).
-- Fix booleans on Oracle in queries that run with `connection.Query` (Serenity.Net.Services).
-- Fix dates on SQLite for users with another calendar, e.g. Persian or Thai, who saw a wrong year or an error (Serenity.Net.Services).
-- Fix `Guid` fields that are kept as text on Oracle and Firebird. On Oracle, add `[Size(36)]` to the property, so that the text is used for saves and filters, too (Serenity.Net.Services).
-- **[Breaking Change]** Dates in text columns are now read the same way for all languages. A text like `03/04/2024` is March 4 now, so keep dates as `2024-03-04` in such columns (Serenity.Net.Services).
-- Fix rows with two fields that come through the same second-level join, and fields that come through a `[LeftJoin]` on the class of the other row. Your site couldn't start or stopped with these. If the class has a join for each dialect, the one for your database is used now (Serenity.Net.Services).
-- Fix updates of rows with a `StreamField` when their changes are logged (Serenity.Net.Services).
-- Fix `IntoForeignRow`, which could load the wrong record when the row had another alias than `T0` or was a joined one, and `LeftJoinVia` by a joined key, whose join was missing (Serenity.Net.Services).
-- Fix projections for enums and for members with another type than the column, e.g. `long` for an `int`, and results with both constructor arguments and an initializer (Serenity.Net.Services).
-- Fix decimal editors with a minimum or maximum, which refused valid values with many digits (Serenity.Net.Services).
-- Fix `[Expression("T0.Other")]`, which was saved as if it was a column of its own. It is still loaded with the table fields (Serenity.Net.Services).
-- Fix filters of a `[ServiceLookupEditor]` whose fields are set with `[EditorOption]`, `GetFieldsByAttribute`, which returned a field twice, and large numbers in text fields, which lost digits (Serenity.Net.Services).
-- Texts are now loaded again in the background when you save a translation or a language. Your users keep the old texts until the new ones are ready, instead of seeing text keys. Use `registry.ReloadTexts(...)` instead of `RemoveAll` if you do this yourself (Serenity.Net.Core, Pro.Extensions, Serene).
+- Fix security: the permissions of services are now checked more strictly in a few cases. Please update soon (Serenity.Net.Web).
+- Fix security: script file addresses are now checked more strictly when `EsmAccessControl` is on (Serenity.Net.Web).
+- **[Breaking Change]** Fix services answering with 500 for invalid input: you now get 400 for invalid JSON and 415 for content that isn't JSON or a form, so send `Content-Type: application/json` from other applications. Requests over 1 MB need a writable temporary folder (Serenity.Net.Web).
+- **[Breaking Change]** Fix files with `#` or `%` in their name not opening: `dbFileUrl` and `IUploadStorage.GetFileUrl` now return encoded addresses, so don't encode the result again (Serenity.Net.Services, @serenity-is/corelib).
+- **[Breaking Change]** Fix options set in a form or columns class, e.g. with `[EditorOption]`, being ignored when the row sets the same option. They win now, so check the forms that set one (Serenity.Net.Services).
+- **[Breaking Change]** Fix invalid row and enum values in JSON giving error 500. They are now a `JsonException`, answered with 400. Infinity and NaN are refused for numbers, and enums can now be the keys of a dictionary (Serenity.Net.Core, Serenity.Net.Services).
+- **[Breaking Change]** Fix the longer dialect expression winning over a more specific one. An expression for e.g. `Postgres` now wins over one like `!SqlServer` (Serenity.Net.Services).
+- **[Breaking Change]** Fix dates in text columns being read differently per language. `03/04/2024` is now always March 4, so keep dates as `2024-03-04` in such columns (Serenity.Net.Services).
 - **[Breaking Change]** Without a request, e.g. in a background task, a transient grant or an impersonation now applies only to the task that made it and the ones it starts. Undo it in the same method, as an `async` method that you await can't change it for its caller (Serenity.Net.Core).
-- Fix `[ValidateRange]` with integer limits for decimal and large numbers. A value was rounded before it was checked on the server, and a very large one gave an error 500 (Serenity.Net.Core).
-- You can now use another editor or formatter than the one of a base class, an interface or a combination attribute. The closest one to the property wins, instead of an *ambiguous match* error (Serenity.Net.Core).
-- **[Breaking Change]** An invalid enum value in JSON is now a `JsonException` instead of an `InvalidCastException` or `ArgumentException`, so your services answer with 400 instead of 500. Names are checked like numbers, and enums can be the keys of a dictionary (Serenity.Net.Core).
-- Fix a plain `new object()` in a response, which stopped the whole site. It is written as `{}` now (Serenity.Net.Core).
-- Languages with a script or a region number now fall back to their language, e.g. `es-419` to `es`, and `zh-Hans-CN` to `zh-Hans` and `zh` (Serenity.Net.Core).
-- **[Breaking Change]** You can now set `ShowText`, `ShowHint` and `ShowCheckbox` of the boolean and checkbox formatters, and `SwitchPlacement` of a card view, in their attributes. Their types are not nullable anymore (Serenity.Net.Core).
-- **[Breaking Change]** In file patterns, e.g. `CDNSettings:Include`, `*` and `?` don't match a folder separator anymore, and `*.txt` also finds `A.TXT`. Use `**` for any number of folders (Serenity.Net.Core).
-- Fix uploads with the same name at the same time, one of which could replace the other (Serenity.Net.Core, Serenity.Net.Services).
+- **[Breaking Change]** Fix file patterns like `CDNSettings:Include`: `*` and `?` no longer match folder separators, so use `**` for any number of folders. `*.txt` also finds `A.TXT` now (Serenity.Net.Core).
+- Fix published sites keeping the old Serenity scripts and styles after an update, as their compressed files were not made again (Serenity.Net.Web).
+- Fix services answering with success when their transaction couldn't be committed. The caller gets the error now (Serenity.Net.Web).
+- Fix sites that could stop answering when script and style files changed at the same time (Serenity.Net.Web).
+- Fix a plain `new object()` in a response stopping the whole site. It is written as `{}` now (Serenity.Net.Core).
+- Fix lookups and scripts missing changes made while they were being created (Serenity.Net.Web).
+- Fix slow requests, e.g. uploads, holding a database connection and transaction open while they were still being received (Serenity.Net.Web).
+- Fix uploads failing at save after more than 1000 files in a short time. New files are now kept for 6 hours, up to 10 GB; a non-empty temporary folder without a `.temporary` file is not cleaned, with a warning (Serenity.Net.Core, Serenity.Net.Services).
+- Fix uploads with the same name at the same time, and thumbnails of image copies, replacing another file (Serenity.Net.Core, Serenity.Net.Services).
+- Fix phone photos being saved sideways, including their thumbnails (Serene, StartSharp).
+- Fix *Clone* failing at save in dialogs with uploaded files. The clone now starts without them; override `getCloningEntity` if you copy the files yourself (@serenity-is/corelib).
+- Fix image fields with a `MinWidth` or `MinHeight` refusing every image (Serenity.Net.Services).
+- Fix uploads saved as JPEG keeping the old extension in their original name, and history copies staying after a rolled back save (Serenity.Net.Web).
+- Fix download names with non-English characters, thumbnails with only a width or height not being deleted, and 12-hour times in file name formats (Serenity.Net.Web, Serenity.Net.Services).
+- Fix clean-up of temporary files kept in the database (Pro.Extensions).
+- Fix Excel exports failing for texts over 32,767 characters, which are cut now, and for values that are not a number (Serenity.Extensions).
+- Fix report titles staying in the first user's language, and the `Northwind` report category also listing `NorthwindPro` reports (Serenity.Net.Services).
+- Fix long waits for each file when esbuild couldn't be downloaded. Files are served unminified, and the download is retried after 5 minutes, without a restart (Serenity.Net.Web).
+- Fix wkhtmltopdf and esbuild processes running on after a timeout, and esbuild on macOS (Serenity.Net.Web).
+- Fix bundles not used under a virtual folder, `{version}` with numbers over 9, e.g. `3.10.2`, or before `.min.js`, and CSS bundle image addresses with data URLs, quotes or special characters (Serenity.Net.Web).
+- Fix compressed files sent to clients that refuse them, and the missing `Vary` header of scripts. `new PreCompressedFileProviderOptions()` now has `Brotli` and `Gzip` on (Serenity.Net.Web).
+- Fix duplicate navigation menus for titles that differ only by case, and `INavigationItemSource` links ignoring `RequireFeatures`. A menu without its own attribute now takes the smallest order of its links (Serenity.Net.Web).
+- Fix *MSBuild server unavailable* warnings and waits in builds with the .NET 11 SDK. Sergen now reads your project without the MSBuild server (sergen).
+- Fix canceled browser requests filling your exception log (Serenity.Net.Web).
+- Fix error pages of `HandleControllerException` having status 200 instead of 400 or 500, and `Dispose(bool)` of endpoints not being called (Serenity.Net.Web).
+- Fix `[JsonRequest]` with a `ParamName` other than `request` (Serenity.Net.Web).
+- Fix texts missing in the browser when their key starts another key, e.g. `Site.X` and `Site.X.Y` (Serenity.Net.Web, @serenity-is/corelib).
+- Fix startup errors for rows with two fields through the same second-level join, or fields through a `[LeftJoin]` on the other row's class. Joins per dialect now use your database's one (Serenity.Net.Services).
+- Fix `IntoForeignRow` loading the wrong record for rows with an alias other than `T0` or joined rows, and `LeftJoinVia` by a joined key missing its join (Serenity.Net.Services).
+- Fix projections of enums and of members typed differently from the column, e.g. `long` for `int`, and of constructor arguments combined with an initializer (Serenity.Net.Services).
+- Fix `[Expression("T0.Other")]` fields being saved as if they were columns of their own (Serenity.Net.Services).
+- Fix updates of rows with a `StreamField` when their changes are logged (Serenity.Net.Services).
+- Fix Oracle errors for numbers with many digits, e.g. averages, which are rounded to `decimal` now, and `DateOnly`, `Guid` and boolean values that couldn't be saved, filtered or queried. A `Guid` is sent as `RAW(16)`, as migrations create it (Serenity.Net.Services).
+- Fix `Guid` fields kept as text on Oracle and Firebird. On Oracle, add `[Size(36)]` to the property so that saves and filters use the text too (Serenity.Net.Services).
+- Fix `time` columns of PostgreSQL giving an error or losing their seconds in some languages (Serenity.Net.Services).
+- Fix wrong years or errors for SQLite dates of users with another calendar, e.g. Persian or Thai (Serenity.Net.Services).
+- Fix decimal editors with a minimum or maximum refusing valid values with many digits (Serenity.Net.Services).
+- Fix `[ServiceLookupEditor]` filters set with `[EditorOption]`, `GetFieldsByAttribute` returning a field twice, and large numbers in text fields losing digits (Serenity.Net.Services).
+- Fix `[ValidateRange]` with integer limits rounding decimals before the check, and failing with error 500 for very large numbers (Serenity.Net.Core).
+- Fix `[VisibleWhen]`, `[RequiredWhen]` and `[ReadOnlyWhen]` not matching `1.00` with `1` on the server (Serenity.Net.Core).
+- Fix `[ValidateEmail]` accepting a line break at the end, report options whose names differ by case, and lookup editor `CascadeValue` with a number (Serenity.Net.Core).
+- Fix one slow permission check making the others wait (Serenity.Net.Core).
 - Relative paths are now checked more strictly (Serenity.Net.Core).
-- Fix `StringHelper.RemoveDiacritics`, which removed vowel signs of languages like Hindi and Thai, e.g. from file names, and failed for half of an emoji (Serenity.Net.Core).
-- Fix `[VisibleWhen]`, `[RequiredWhen]` and `[ReadOnlyWhen]` for decimals like `1.00`, which didn't match the value `1` on the server (Serenity.Net.Core).
-- Fix `[ValidateEmail]` for a line break at the end, options of a report whose names differ by case, and `CascadeValue` of a lookup editor with a number (Serenity.Net.Core).
-- Permission expressions can now have a repeated `!`, e.g. `!!A`, and tell you when there is no operator between two keys (Serenity.Net.Core).
-- One slow permission check no longer makes the others wait (Serenity.Net.Core).
-- Fix lookup keys that depended on the language of the server for a few row names, e.g. `HRRow` in Albanian (Serenity.Net.Core).
-- Fix an empty `LocalText` in a `[NestedLocalTexts]` class, which changed `LocalText.Empty` for the whole application (Serenity.Net.Core).
-- Fix `EnumMapper` for enums with values over the `int` range, generated types with more than one type argument, and dates with one to seven digits after the second in `TryParseISO8601DateTime` (Serenity.Net.Core).
+- Fix `StringHelper.RemoveDiacritics` removing vowel signs of e.g. Hindi and Thai, and failing for half of an emoji (Serenity.Net.Core).
+- Fix lookup keys depending on the server language for some row names, and an empty `LocalText` in a `[NestedLocalTexts]` class changing `LocalText.Empty` (Serenity.Net.Core).
+- Fix `EnumMapper` for values over the `int` range, generated types with several type arguments, and `TryParseISO8601DateTime` with one to seven fraction digits (Serenity.Net.Core).
 
 ## 10.20.0 (2026-12-23)
 

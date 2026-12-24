@@ -3031,6 +3031,7 @@ export declare function sanitizeHtmlToFragment(dirtyHtml: string): DocumentFragm
  * @param obj - Either a single key (string) whose value is `pre`, or a nested object map where leaf string values are stored under dot-joined keys (recursively). Pass `null`/`undefined`/empty to no-op.
  * @param pre - Prefix prepended to each key, or the value when `obj` is a string. Defaults to `""` for object mode.
  * @remarks The table is stored on the global object under {@link localTextTableSymbol} and is shared across the application. Nested objects are flattened with `.` separators (e.g. `{ a: { b: "x" } }` with `pre="Ns."` registers `"Ns.a.b"`).
+ * An empty key has the text of the parent itself (e.g. `{ a: { "": "y", b: "x" } }` registers `"a"` and `"a.b"`).
  * @example
  * ```ts
  * addLocalText({ "Db.Northwind.CustomerName": "Customer Name" });
@@ -15843,7 +15844,8 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
     private updateSaveHotkeyHint;
     private getEntityToolbarButtons;
     /**
-     * Returns a clone of the current entity with identity and state fields removed.
+     * Returns a clone of the current entity with identity and state fields removed. The fields of the upload editors
+     * are left out, too, as their files belong to the current entity, and only new uploads are accepted for another one.
      * @returns The cloning entity.
      */
     protected getCloningEntity(): TItem;
@@ -18291,8 +18293,9 @@ export declare namespace UploadHelper {
      */
     function thumbFileName(filename: string): string;
     /**
-     * Returns the resolved URL for a database-stored file.
-     * @param filename - The filename.
+     * Returns the resolved URL for a database-stored file. The parts of its path are encoded, as a file name can have
+     * characters like # or %, so the filename should not be encoded before.
+     * @param filename - The filename, as it is stored.
      * @returns The resolved file URL.
      */
     function dbFileUrl(filename: string): string;
@@ -19949,8 +19952,8 @@ export declare class FileDownloadFormatter implements Formatter, IInitializeColu
      */
     format(ctx: FormatterContext): FormatterResult;
     /**
-     * Builds the download URL for a temp/upload file.
-     * @param filename - Stored file path.
+     * Builds the download URL for a temp/upload file, see {@link UploadHelper.dbFileUrl}.
+     * @param filename - Stored file path, which is not encoded.
      * @returns Resolved URL under `~/upload/`.
      */
     static dbFileUrl(filename: string): string;
