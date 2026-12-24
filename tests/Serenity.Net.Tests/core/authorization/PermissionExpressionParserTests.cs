@@ -21,7 +21,7 @@ public class PermissionExpressionParserTests
     [InlineData("*|A")]
     [InlineData("((A))")]
     [InlineData("!!A")]
-    public void IsValid_ReturnsTrue_ForAKeyOrAnExpressionThatCanBeChecked(string permission)
+    public void IsValid_ReturnsTrue_ForAKeyOrAnExpressionThatCanBeChecked(string? permission)
     {
         Assert.True(PermissionExpressionParser.IsValid(permission));
     }

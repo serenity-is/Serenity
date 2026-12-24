@@ -176,6 +176,31 @@ public static class MigrationUtils
     }
     
     /// <summary>
+    /// Renames an Oracle column to its name in capital letters, if it was created with its name as it is. That happens for a
+    /// name that is a keyword there, e.g. <c>Date</c>, as it is quoted, while the queries always use capital letters.
+    /// It does nothing for other databases, or when there is no such column.
+    /// </summary>
+    /// <param name="migration">The migration reference.</param>
+    /// <param name="table">The table name.</param>
+    /// <param name="column">The column name, as it was created.</param>
+    public static void FixOracleKeywordColumn(this MigrationBase migration, string table, string column)
+    {
+        ArgumentNullException.ThrowIfNull(migration);
+        ArgumentNullException.ThrowIfNull(table);
+        ArgumentNullException.ThrowIfNull(column);
+
+        var tableName = table.ToUpperInvariant();
+        IfDatabaseType(migration, "Oracle")
+            .Execute.Sql($"""
+                BEGIN
+                    FOR x IN (SELECT 1 FROM USER_TAB_COLUMNS WHERE TABLE_NAME = '{tableName}' AND COLUMN_NAME = '{column}') LOOP
+                        EXECUTE IMMEDIATE 'ALTER TABLE "{tableName}" RENAME COLUMN "{column}" TO "{column.ToUpperInvariant()}"';
+                    END LOOP;
+                END;
+                """);
+    }
+
+    /// <summary>
     /// Invokes the callback only when the predicate is true, otherwise returns the syntax unchanged.
     /// </summary>
     /// <typeparam name="TSyntax">The fluent syntax type.</typeparam>

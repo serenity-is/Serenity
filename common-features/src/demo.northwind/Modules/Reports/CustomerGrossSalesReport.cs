@@ -19,13 +19,14 @@ public class CustomerGrossSalesReport(ISqlConnections sqlConnections, ITextLocal
     public object GetData()
     {
         using var connection = SqlConnections.NewFor<SalesByCategoryRow>();
-        return connection.Query<Item>("CustomerGrossSales",
-            param: new
-            {
-                startDate = StartDate,
-                endDate = EndDate
-            },
-            commandType: System.Data.CommandType.StoredProcedure);
+        return CustomerGrossSalesQuery.List(connection, StartDate, EndDate).ConvertAll(x => new Item
+        {
+            CustomerId = x.CustomerId,
+            ContactName = x.ContactName,
+            ProductId = x.ProductId,
+            ProductName = x.ProductName,
+            GrossAmount = x.GrossAmount ?? 0
+        });
     }
 
     public List<ReportColumn> GetColumnList()

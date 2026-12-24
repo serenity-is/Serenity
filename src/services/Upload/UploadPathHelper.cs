@@ -98,9 +98,17 @@ public static class UploadPathHelper
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="path"/> is not a secure relative file.</exception>
     public static void CheckFileNameSecurity(string path)
     {
-        if (!PathHelper.IsSecureRelativeFile(path) || !HasCanonicalSegments(path))
+        if (!IsSecureFileName(path))
             throw new ArgumentOutOfRangeException(nameof(path));
     }
+
+    /// <summary>
+    /// Returns true if the path passes <see cref="CheckFileNameSecurity"/>. Use it for an address that anyone can type, to answer
+    /// that there is no such file, instead of with an error.
+    /// </summary>
+    /// <param name="path">The file path to check.</param>
+    public static bool IsSecureFileName([NotNullWhen(true)] string? path) =>
+        PathHelper.IsSecureRelativeFile(path) && HasCanonicalSegments(path!);
 
     /// <summary>
     /// Returns false if the path has an empty part, or one that ends with a dot or white space.

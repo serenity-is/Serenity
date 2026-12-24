@@ -18,9 +18,7 @@ public class DefaultUploadFileResponder(IUploadStorage uploadStorage) : IUploadF
     /// <inheritdoc />
     public IActionResult Read(string pathInfo, IHeaderDictionary responseHeaders)
     {
-        UploadPathHelper.CheckFileNameSecurity(pathInfo);
-
-        if (!uploadStorage.FileExists(pathInfo))
+        if (!UploadPathHelper.IsSecureFileName(pathInfo) || !uploadStorage.FileExists(pathInfo))
             return new NotFoundResult();
 
         return UploadResponseHelper.CreateResult(uploadStorage, pathInfo, responseHeaders);

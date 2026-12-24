@@ -89,6 +89,21 @@ public class UploadPathHelperTests
         Assert.Equal(expected, UploadPathHelper.EncodePath(path));
     }
 
+    [Theory]
+    [InlineData("folder/file.jpg", true)]
+    [InlineData("folder\\file.jpg", true)]
+    [InlineData("../file.jpg", false)]
+    [InlineData("..\\file.jpg", false)]
+    [InlineData("folder/file.jpg.", false)]
+    [InlineData("folder//file.jpg", false)]
+    [InlineData("folder/", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void IsSecureFileName_TellsWhetherThePathPassesTheCheck(string? path, bool expected)
+    {
+        Assert.Equal(expected, UploadPathHelper.IsSecureFileName(path));
+    }
+
     [Fact]
     public void CheckFileNameSecurity_AcceptsRelativeFile()
     {

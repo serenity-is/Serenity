@@ -16,6 +16,13 @@
 - Fix a mistyped permission of a dashboard, e.g. `Sales:View|`, giving errors in the menu and the home page for all users. You now can't save one for dashboards, datasets, catalog widgets and meeting types, and if you already have one, only the managers can view that dashboard or dataset (Pro.Dashboards, Pro.Apps).
 - Fix the **All Dashboards** link not appearing in the menu when users get their first dashboard, and for users whose permission has a space, e.g. `Role:Sales Managers` (Pro.Dashboards).
 - Fix the `admin` user getting the default dashboard of any role as the home page (Pro.Dashboards).
+- Fix the lists of datasets and work logs giving an error on PostgreSQL (Pro.Dashboards, Pro.Apps).
+- Fix the roles list and the two-factor field of users giving an error on MySQL. If you use MySQL, also replace `t0.` with `T0.` in the expressions of `RoleRow.cs` and `UserRow.cs` in your project (StartSharp template).
+- Fix many lists giving an error on Oracle, such as roles, meetings and other lists with translated names, invoices, work logs and the exception log. New migrations correct the names of three columns (Pro.Extensions, Pro.Apps).
+- Decisions of meetings are now sorted by their number by default, instead of their description (Pro.Apps).
+- Fix the Northwind samples **Sales by Category** and **Customer Gross Sales** giving an error on databases other than SQL Server, and the first one being empty on SQLite (Demo.Northwind, Demo.AdvancedSamples).
+- Fix the sample meetings giving an error on Firebird, and the sample work logs on Oracle (Pro.Apps).
+- An address under `/upload` that can't be a file now gets a 404 answer, instead of an error in your exception log. Use the new `UploadPathHelper.IsSecureFileName` for this in your own pages (Serenity.Net.Web, Serenity.Net.Services, Pro.Extensions).
 - Fix the sample dashboards giving an error on Oracle, the Translations page not listing the title keys of catalog widgets, and a few dashboard texts that were always in English (Pro.Dashboards).
 - **[Breaking Change]** Fix averages of integer columns losing their decimals on SQL Server, and sums above 2,147,483,647 giving an error, in datasets and in the server totals of grids. An average that was 2 can now be 2.75 (Pro.Dashboards, Pro.Extensions).
 - Fix column filters on dates, booleans, times and GUIDs giving wrong rows or errors in Data Explorer (Pro.DataExplorer).

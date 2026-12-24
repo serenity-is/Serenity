@@ -20,12 +20,14 @@ public class DefaultUploadFileResponderTests
     }
 
     [Fact]
-    public void Read_Throws_For_Unsafe_Path()
+    public void Read_Returns_NotFound_For_Unsafe_Path()
     {
         var responder = new DefaultUploadFileResponder(CreateStorage());
         var headers = new HeaderDictionary();
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => responder.Read("../test.png", headers));
+        Assert.IsType<NotFoundResult>(responder.Read("../test.png", headers));
+        Assert.IsType<NotFoundResult>(responder.Read("..\\test.png", headers));
+        Assert.IsType<NotFoundResult>(responder.Read(null!, headers));
     }
 
     [Fact]
