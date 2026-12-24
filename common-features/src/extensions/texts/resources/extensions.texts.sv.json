@@ -125,6 +125,7 @@
   "Validation.ListExport.UnknownColumns": "\"{0}\" är inte en lista som kan exporteras.",
   "Validation.ListExport.UnknownFormat": "En lista kan inte exporteras som \"{0}\".",
   "Validation.MinRequiredPasswordLength": "Det angivna lösenordet har inte tillräckligt många tecken (min {0})!",
+  "Validation.NewPasswordSameAsOld": "Det nya lösenordet måste skilja sig från det nuvarande.",
   "Validation.PasswordConfirmMismatch": "De angivna lösenorden matchar inte!",
   "Validation.PasswordManagedByDirectory": "Du loggar in med din organisations lösenord och kan därför inte ändra det här.",
   "Validation.PasswordStrengthRequireDigit": "Lösenordet måste innehålla en siffra (0-9).",

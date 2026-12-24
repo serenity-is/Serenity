@@ -22,6 +22,7 @@
   "Controls.ImageUpload.NotAnImageFile": "আপলোড করা ফাইল ছবি নয়!",
   "Controls.ImageUpload.NotAnImageWithExtensions": "আপলোড করা ফাইলের এক্সটেনশন অনুমোদিত ছবি এক্সটেনশনের তালিকায় নেই: '{1}'!",
   "Controls.ImageUpload.ReplaceButton": "প্রতিস্থাপন করুন",
+  "Controls.ImageUpload.TooManyImages": "এই মুহূর্তে অনেক বেশি ছবি প্রক্রিয়া করা হচ্ছে, অনুগ্রহ করে আবার চেষ্টা করুন!",
   "Controls.ImageUpload.UploadFileTooBig": "ফাইলের সর্বোচ্চ আকার: {0}!",
   "Controls.ImageUpload.UploadFileTooSmall": "আপলোড করা ফাইলটি অন্তত {0} হতে হবে!",
   "Enums.ImageCheckResult.DataSizeTooHigh": "ফাইলের সর্বোচ্চ আকার: {0}. প্রকৃত মান: {1}!",

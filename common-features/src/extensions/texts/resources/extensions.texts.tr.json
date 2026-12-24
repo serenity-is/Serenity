@@ -125,6 +125,7 @@
   "Validation.ListExport.UnknownColumns": "\"{0}\" dışa aktarılabilen bir liste değildir.",
   "Validation.ListExport.UnknownFormat": "Bir liste \"{0}\" olarak dışa aktarılamaz.",
   "Validation.MinRequiredPasswordLength": "Şifre en az {0} karakter içermelidir.",
+  "Validation.NewPasswordSameAsOld": "Yeni şifreniz mevcut şifrenizden farklı olmalıdır.",
   "Validation.PasswordConfirmMismatch": "Girilen şifreler eşleşmiyor!",
   "Validation.PasswordManagedByDirectory": "Kurumunuzun şifresiyle oturum açtığınız için şifrenizi burada değiştiremezsiniz.",
   "Validation.PasswordStrengthRequireDigit": "Şifre en az bir rakam (0-9) içermelidir.",

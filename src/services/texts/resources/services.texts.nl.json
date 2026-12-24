@@ -22,6 +22,7 @@
   "Controls.ImageUpload.NotAnImageFile": "Geüploade bestand is geen afbeelding!",
   "Controls.ImageUpload.NotAnImageWithExtensions": "Geüploade bestandsextensie staat niet in de lijst met toegestane afbeeldingsextensies: '{1}'!",
   "Controls.ImageUpload.ReplaceButton": "Vervangen",
+  "Controls.ImageUpload.TooManyImages": "Er worden op dit moment te veel afbeeldingen verwerkt, probeer het opnieuw!",
   "Controls.ImageUpload.UploadFileTooBig": "Maximale bestandsgrootte: {0}!",
   "Controls.ImageUpload.UploadFileTooSmall": "Geüploade bestand moet minstens {0} zijn!",
   "Enums.ImageCheckResult.DataSizeTooHigh": "Maximale bestandsgrootte: {0}. Werkelijke waarde: {1}!",

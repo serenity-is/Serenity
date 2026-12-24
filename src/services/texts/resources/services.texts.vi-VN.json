@@ -22,6 +22,7 @@
   "Controls.ImageUpload.NotAnImageFile": "Tệp đã tải lên không phải là hình ảnh!",
   "Controls.ImageUpload.NotAnImageWithExtensions": "Tập tin đã tải lên không có trong danh sách các phần mở rộng hình ảnh được phép: '{1}'!",
   "Controls.ImageUpload.ReplaceButton": "Thay thế",
+  "Controls.ImageUpload.TooManyImages": "Hiện có quá nhiều hình ảnh đang được xử lý, vui lòng thử lại!",
   "Controls.ImageUpload.UploadFileTooBig": "Kích thước tệp tối đa: {0}!",
   "Controls.ImageUpload.UploadFileTooSmall": "Tệp đã tải lên phải ít nhất {0}!",
   "Enums.ImageCheckResult.DataSizeTooHigh": "Kích thước tệp tối đa: {0}. Giá trị thực tế: {1}!",

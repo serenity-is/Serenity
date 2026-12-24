@@ -22,6 +22,7 @@
   "Controls.ImageUpload.NotAnImageFile": "Yüklenen dosya bir resim değil!",
   "Controls.ImageUpload.NotAnImageWithExtensions": "Yüklenen dosya uzantısı izin verilen resim uzantıları listesinde değil: '{1}'!",
   "Controls.ImageUpload.ReplaceButton": "Değiştir",
+  "Controls.ImageUpload.TooManyImages": "Şu anda çok fazla resim işleniyor, lütfen tekrar deneyin!",
   "Controls.ImageUpload.UploadFileTooBig": "Dosya boyutu en fazla {0} olabilir!",
   "Controls.ImageUpload.UploadFileTooSmall": "Dosya boyutu en az {0} olmalıdır!",
   "Enums.ImageCheckResult.DataSizeTooHigh": "Dosya boyutu en fazla {0} olabilir. Mevcut boyut {1}!",

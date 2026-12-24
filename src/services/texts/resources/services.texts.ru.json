@@ -22,6 +22,7 @@
   "Controls.ImageUpload.NotAnImageFile": "Загруженный файл не является изображением!",
   "Controls.ImageUpload.NotAnImageWithExtensions": "Загруженное расширение файла отсутствует в списке разрешенных расширений изображений: '{1}'!",
   "Controls.ImageUpload.ReplaceButton": "Заменить",
+  "Controls.ImageUpload.TooManyImages": "Сейчас обрабатывается слишком много изображений, попробуйте ещё раз!",
   "Controls.ImageUpload.UploadFileTooBig": "Максимальный размер файла: {0}!",
   "Controls.ImageUpload.UploadFileTooSmall": "Загруженный файл должен быть не менее {0}!",
   "Enums.ImageCheckResult.DataSizeTooHigh": "Максимальный размер файла: {0}. Фактическое значение: {1}!",

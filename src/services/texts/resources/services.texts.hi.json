@@ -22,6 +22,7 @@
   "Controls.ImageUpload.NotAnImageFile": "अपलोड की गई फ़ाइल छवि नहीं है!",
   "Controls.ImageUpload.NotAnImageWithExtensions": "अपलोड की गई फ़ाइल का विस्तार अनुमतियों की छवि एक्स्टेंशन की सूची में नहीं है: '{1}'!",
   "Controls.ImageUpload.ReplaceButton": "बदलें",
+  "Controls.ImageUpload.TooManyImages": "इस समय बहुत अधिक छवियाँ संसाधित हो रही हैं, कृपया पुनः प्रयास करें!",
   "Controls.ImageUpload.UploadFileTooBig": "फ़ाइल का अधिकतम आकार: {0}!",
   "Controls.ImageUpload.UploadFileTooSmall": "अपलोड की गई फ़ाइल कम से कम {0} होनी चाहिए!",
   "Enums.ImageCheckResult.DataSizeTooHigh": "फ़ाइल का अधिकतम आकार: {0}. वास्तविक मान: {1}!",

@@ -125,6 +125,7 @@
   "Validation.ListExport.UnknownColumns": "\"{0}\" ليست قائمة قابلة للتصدير.",
   "Validation.ListExport.UnknownFormat": "لا يمكن تصدير قائمة بصيغة \"{0}\".",
   "Validation.MinRequiredPasswordLength": "طول كلمة المرور المطلوبة الأدنى {0}!",
+  "Validation.NewPasswordSameAsOld": "يجب أن تكون كلمة المرور الجديدة مختلفة عن الحالية.",
   "Validation.PasswordConfirmMismatch": "لا تتطابق كلمات المرور المدخلة!",
   "Validation.PasswordManagedByDirectory": "تسجّل الدخول باستخدام كلمة مرور مؤسستك، لذا لا يمكنك تغييرها هنا.",
   "Validation.PasswordStrengthRequireDigit": "يجب أن تحتوي كلمة المرور على رقم (0-9).",

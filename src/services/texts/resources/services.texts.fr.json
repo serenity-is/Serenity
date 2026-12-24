@@ -22,6 +22,7 @@
   "Controls.ImageUpload.NotAnImageFile": "Le fichier téléchargé n’est pas une image!",
   "Controls.ImageUpload.NotAnImageWithExtensions": "L’extension du fichier téléchargé n’est pas dans la liste des extensions d’image autorisées: '{1}'!",
   "Controls.ImageUpload.ReplaceButton": "Remplacer",
+  "Controls.ImageUpload.TooManyImages": "Trop d’images sont en cours de traitement, veuillez réessayer !",
   "Controls.ImageUpload.UploadFileTooBig": "Taille maximale du fichier : {0} !",
   "Controls.ImageUpload.UploadFileTooSmall": "Le fichier téléchargé doit être d’au moins {0} !",
   "Enums.ImageCheckResult.DataSizeTooHigh": "Taille maximale du fichier : {0}. Valeur réelle : {1} !",

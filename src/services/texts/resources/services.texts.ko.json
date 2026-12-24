@@ -22,6 +22,7 @@
   "Controls.ImageUpload.NotAnImageFile": "업로드 된 파일은 이미지가 아닙니다!",
   "Controls.ImageUpload.NotAnImageWithExtensions": "업로드 된 파일 확장자가 허용된 이미지 확장자 목록에 없습니다: '{1}'!",
   "Controls.ImageUpload.ReplaceButton": "바꾸기",
+  "Controls.ImageUpload.TooManyImages": "현재 처리 중인 이미지가 너무 많습니다. 다시 시도해 주세요!",
   "Controls.ImageUpload.UploadFileTooBig": "최대 파일 크기: {0}!",
   "Controls.ImageUpload.UploadFileTooSmall": "업로드 된 파일은 최소 {0} 이어야합니다!",
   "Enums.ImageCheckResult.DataSizeTooHigh": "최대 파일 크기: {0}. 실제 값: {1}!",

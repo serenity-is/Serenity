@@ -22,6 +22,7 @@
   "Controls.ImageUpload.NotAnImageFile": "Fișierul încărcat nu este o imagine!",
   "Controls.ImageUpload.NotAnImageWithExtensions": "Extensia fișierului încărcat nu se află în lista extensiilor de imagini permise: '{1}'!",
   "Controls.ImageUpload.ReplaceButton": "Înlocuiește",
+  "Controls.ImageUpload.TooManyImages": "În acest moment se procesează prea multe imagini, încercați din nou!",
   "Controls.ImageUpload.UploadFileTooBig": "Dimensiunea maximă a fișierului: {0}!",
   "Controls.ImageUpload.UploadFileTooSmall": "Fișierul încărcat trebuie să fie cel puțin {0}!",
   "Enums.ImageCheckResult.DataSizeTooHigh": "Dimensiunea maximă a fișierului: {0}. Valoarea actuală: {1}!",

@@ -125,6 +125,7 @@
   "Validation.ListExport.UnknownColumns": "«{0}» — не список, который можно экспортировать.",
   "Validation.ListExport.UnknownFormat": "Список нельзя экспортировать как «{0}».",
   "Validation.MinRequiredPasswordLength": "Введенный пароль не содержит достаточное количество символов (мин {0})!",
+  "Validation.NewPasswordSameAsOld": "Новый пароль должен отличаться от текущего.",
   "Validation.PasswordConfirmMismatch": "Введенные пароли не совпадают!",
   "Validation.PasswordManagedByDirectory": "Вы входите с паролем своей организации, поэтому изменить его здесь нельзя.",
   "Validation.PasswordStrengthRequireDigit": "Пароль должен содержать цифру (0-9).",

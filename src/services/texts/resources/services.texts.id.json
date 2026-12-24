@@ -22,6 +22,7 @@
   "Controls.ImageUpload.NotAnImageFile": "File yang diunggah bukan gambar!",
   "Controls.ImageUpload.NotAnImageWithExtensions": "Ekstensi file yang diunggah tidak ada dalam daftar ekstensi gambar yang diizinkan: '{1}'!",
   "Controls.ImageUpload.ReplaceButton": "Ganti",
+  "Controls.ImageUpload.TooManyImages": "Terlalu banyak gambar sedang diproses saat ini, silakan coba lagi!",
   "Controls.ImageUpload.UploadFileTooBig": "Ukuran maksimum file: {0}!",
   "Controls.ImageUpload.UploadFileTooSmall": "File yang diunggah harus minimal {0}!",
   "Enums.ImageCheckResult.DataSizeTooHigh": "Ukuran maksimum file: {0}. Nilai aktual: {1}!",

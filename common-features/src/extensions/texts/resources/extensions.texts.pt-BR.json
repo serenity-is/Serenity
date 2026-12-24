@@ -125,6 +125,7 @@
   "Validation.ListExport.UnknownColumns": "\"{0}\" não é uma lista que possa ser exportada.",
   "Validation.ListExport.UnknownFormat": "Uma lista não pode ser exportada como \"{0}\".",
   "Validation.MinRequiredPasswordLength": "A senha digitada não possui caracteres suficientes (mín {0})!",
+  "Validation.NewPasswordSameAsOld": "A nova senha deve ser diferente da atual.",
   "Validation.PasswordConfirmMismatch": "As senhas digitadas não correspondem!",
   "Validation.PasswordManagedByDirectory": "Você entra com a senha da sua organização, por isso não pode alterá-la aqui.",
   "Validation.PasswordStrengthRequireDigit": "A senha deve conter um dígito (0-9).",

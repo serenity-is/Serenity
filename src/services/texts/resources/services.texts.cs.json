@@ -22,6 +22,7 @@
   "Controls.ImageUpload.NotAnImageFile": "Nahraný soubor není obrázek!",
   "Controls.ImageUpload.NotAnImageWithExtensions": "Nahraný soubor má příponu, která není v seznamu povolených přípon obrázků: '{1}'!",
   "Controls.ImageUpload.ReplaceButton": "Nahradit",
+  "Controls.ImageUpload.TooManyImages": "Právě se zpracovává příliš mnoho obrázků, zkuste to prosím znovu!",
   "Controls.ImageUpload.UploadFileTooBig": "Maximální velikost souboru: {0}!",
   "Controls.ImageUpload.UploadFileTooSmall": "Nahraný soubor musí být alespoň {0}!",
   "Enums.ImageCheckResult.DataSizeTooHigh": "Maximální velikost souboru: {0}. Skutečná hodnota: {1}!",

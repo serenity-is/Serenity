@@ -22,6 +22,7 @@
   "Controls.ImageUpload.NotAnImageFile": "上传的文件不是图像！",
   "Controls.ImageUpload.NotAnImageWithExtensions": "上传文件的扩展名不在允许的图像扩展名列表中: '{1}'!",
   "Controls.ImageUpload.ReplaceButton": "替换",
+  "Controls.ImageUpload.TooManyImages": "当前正在处理的图像过多，请重试！",
   "Controls.ImageUpload.UploadFileTooBig": "文件大小上限：{0}！",
   "Controls.ImageUpload.UploadFileTooSmall": "上传的文件必须至少为{0}！",
   "Enums.ImageCheckResult.DataSizeTooHigh": "文件大小上限：{0}。实际值：{1}！",

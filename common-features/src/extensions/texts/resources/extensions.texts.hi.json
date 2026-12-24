@@ -125,6 +125,7 @@
   "Validation.ListExport.UnknownColumns": "\"{0}\" निर्यात योग्य सूची नहीं है।",
   "Validation.ListExport.UnknownFormat": "सूची को \"{0}\" के रूप में निर्यात नहीं किया जा सकता।",
   "Validation.MinRequiredPasswordLength": "दर्ज की गई पासवर्ड पर्याप्त वर्ण नहीं हैं (न्यूनतम {0})!",
+  "Validation.NewPasswordSameAsOld": "नया पासवर्ड वर्तमान पासवर्ड से अलग होना चाहिए।",
   "Validation.PasswordConfirmMismatch": "दर्ज की गई पासवर्ड मेल नहीं खाते!",
   "Validation.PasswordManagedByDirectory": "आप अपने संगठन के पासवर्ड से साइन इन करते हैं, इसलिए आप इसे यहाँ नहीं बदल सकते।",
   "Validation.PasswordStrengthRequireDigit": "पासवर्ड में एक अंक (0-9) होना आवश्यक है।",

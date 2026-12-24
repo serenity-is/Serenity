@@ -125,6 +125,7 @@
   "Validation.ListExport.UnknownColumns": "\"{0}\" không phải danh sách có thể xuất.",
   "Validation.ListExport.UnknownFormat": "Danh sách không thể xuất dưới dạng \"{0}\".",
   "Validation.MinRequiredPasswordLength": "Mật khẩu đã nhập không có đủ ký tự (tối thiểu {0})!",
+  "Validation.NewPasswordSameAsOld": "Mật khẩu mới phải khác mật khẩu hiện tại.",
   "Validation.PasswordConfirmMismatch": "Mật khẩu đã nhập không khớp!",
   "Validation.PasswordManagedByDirectory": "Bạn đăng nhập bằng mật khẩu của tổ chức nên không thể đổi mật khẩu tại đây.",
   "Validation.PasswordStrengthRequireDigit": "Mật khẩu phải chứa ít nhất một chữ số (0-9).",

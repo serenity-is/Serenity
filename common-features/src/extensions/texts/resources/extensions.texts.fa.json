@@ -125,6 +125,7 @@
   "Validation.ListExport.UnknownColumns": "\"{0}\" فهرستی قابل خروجی نیست.",
   "Validation.ListExport.UnknownFormat": "یک فهرست را نمی‌توان به‌صورت \"{0}\" خروجی گرفت.",
   "Validation.MinRequiredPasswordLength": "رمز عبور وارد شده کافی نمی باشد (حداقل {0})!",
+  "Validation.NewPasswordSameAsOld": "رمز عبور جدید باید با رمز عبور فعلی متفاوت باشد.",
   "Validation.PasswordConfirmMismatch": "رمزهای وارد شده یکسان نیستند!",
   "Validation.PasswordManagedByDirectory": "برای ورود از رمز عبور سازمان خود استفاده می‌کنید، بنابراین نمی‌توانید آن را اینجا تغییر دهید.",
   "Validation.PasswordStrengthRequireDigit": "رمز عبور باید شامل یک رقم (0-9) باشد.",

@@ -125,6 +125,7 @@
   "Validation.ListExport.UnknownColumns": "\"{0}\"은(는) 내보낼 수 있는 목록이 아닙니다.",
   "Validation.ListExport.UnknownFormat": "목록을 \"{0}\"으로 내보낼 수 없습니다.",
   "Validation.MinRequiredPasswordLength": "입력한 비밀번호에 충분한 문자가 없습니다 (최소 {0})!",
+  "Validation.NewPasswordSameAsOld": "새 비밀번호는 현재 비밀번호와 달라야 합니다.",
   "Validation.PasswordConfirmMismatch": "입력한 비밀번호가 일치하지 않습니다!",
   "Validation.PasswordManagedByDirectory": "조직의 비밀번호로 로그인하므로 여기에서는 비밀번호를 변경할 수 없습니다.",
   "Validation.PasswordStrengthRequireDigit": "비밀번호에는 숫자(0-9)가 포함되어야 합니다.",

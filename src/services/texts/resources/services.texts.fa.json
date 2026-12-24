@@ -22,6 +22,7 @@
   "Controls.ImageUpload.NotAnImageFile": "فایل بارگذاری شده تصویر نیست!",
   "Controls.ImageUpload.NotAnImageWithExtensions": "پسوند فایل بارگذاری شده در لیست افزونه های مجاز تصویر وجود ندارد: '{1}'!",
   "Controls.ImageUpload.ReplaceButton": "جایگزینی",
+  "Controls.ImageUpload.TooManyImages": "در حال حاضر تصاویر زیادی در حال پردازش هستند، لطفاً دوباره تلاش کنید!",
   "Controls.ImageUpload.UploadFileTooBig": "حداکثر حجم فایل: {0}!",
   "Controls.ImageUpload.UploadFileTooSmall": "فایل بارگذاری شده باید حداقل {0} باشد!",
   "Enums.ImageCheckResult.DataSizeTooHigh": "حداکثر حجم فایل: {0}. مقدار واقعی: {1}!",

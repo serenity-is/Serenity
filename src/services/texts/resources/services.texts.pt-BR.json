@@ -22,6 +22,7 @@
   "Controls.ImageUpload.NotAnImageFile": "O arquivo carregado não é uma imagem!",
   "Controls.ImageUpload.NotAnImageWithExtensions": "A extensão do arquivo carregado não está na lista de extensões de imagem permitidas: '{1}'!",
   "Controls.ImageUpload.ReplaceButton": "Substituir",
+  "Controls.ImageUpload.TooManyImages": "Há imagens demais sendo processadas no momento, tente novamente!",
   "Controls.ImageUpload.UploadFileTooBig": "Tamanho máximo do arquivo: {0}!",
   "Controls.ImageUpload.UploadFileTooSmall": "O arquivo carregado deve ser pelo menos {0}!",
   "Enums.ImageCheckResult.DataSizeTooHigh": "Tamanho máximo do arquivo: {0}. Valor real: {1}!",

@@ -125,6 +125,7 @@
   "Validation.ListExport.UnknownColumns": "„{0}” nu este o listă care poate fi exportată.",
   "Validation.ListExport.UnknownFormat": "O listă nu poate fi exportată ca „{0}”.",
   "Validation.MinRequiredPasswordLength": "Parola introdusă nu are suficiente caractere (min {0})!",
+  "Validation.NewPasswordSameAsOld": "Parola nouă trebuie să fie diferită de cea actuală.",
   "Validation.PasswordConfirmMismatch": "Parolele introduse nu se potrivesc!",
   "Validation.PasswordManagedByDirectory": "Vă autentificați cu parola organizației dumneavoastră, așa că nu o puteți schimba aici.",
   "Validation.PasswordStrengthRequireDigit": "Parola trebuie să conțină o cifră (0-9).",

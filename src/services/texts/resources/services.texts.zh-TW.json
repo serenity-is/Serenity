@@ -22,6 +22,7 @@
   "Controls.ImageUpload.NotAnImageFile": "上傳的檔案不是圖像！",
   "Controls.ImageUpload.NotAnImageWithExtensions": "上傳的檔案副檔名不在允許的圖片副檔名清單中：'{1}'!",
   "Controls.ImageUpload.ReplaceButton": "取代",
+  "Controls.ImageUpload.TooManyImages": "目前正在處理的圖像過多，請再試一次！",
   "Controls.ImageUpload.UploadFileTooBig": "檔案大小上限：{0}！",
   "Controls.ImageUpload.UploadFileTooSmall": "上傳的檔案必須至少為{0}！",
   "Enums.ImageCheckResult.DataSizeTooHigh": "檔案大小上限：{0}。實際值：{1}！",

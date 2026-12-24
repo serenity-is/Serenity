@@ -22,6 +22,7 @@
   "Controls.ImageUpload.NotAnImageFile": "الملف الذي تم تحميله ليس صورة!",
   "Controls.ImageUpload.NotAnImageWithExtensions": "تحميل ملف الامتداد غير موجود في قائمة الامتدادات المسموح بها للصور: '{1}'!",
   "Controls.ImageUpload.ReplaceButton": "استبدال",
+  "Controls.ImageUpload.TooManyImages": "تتم معالجة عدد كبير جدًا من الصور حاليًا، يرجى المحاولة مرة أخرى!",
   "Controls.ImageUpload.UploadFileTooBig": "الحد الأقصى لحجم الملف: {0}!",
   "Controls.ImageUpload.UploadFileTooSmall": "يجب أن يكون الملف الذي تم تحميله على الأقل {0}!",
   "Enums.ImageCheckResult.DataSizeTooHigh": "الحد الأقصى لحجم الملف: {0}. القيمة الفعلية: {1}!",

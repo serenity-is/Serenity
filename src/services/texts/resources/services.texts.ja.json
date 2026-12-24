@@ -22,6 +22,7 @@
   "Controls.ImageUpload.NotAnImageFile": "アップロードされたファイルは画像ではありません！",
   "Controls.ImageUpload.NotAnImageWithExtensions": "アップロードされたファイルの拡張子は許可された画像の拡張子のリストにありません: '{1}'!",
   "Controls.ImageUpload.ReplaceButton": "置き換え",
+  "Controls.ImageUpload.TooManyImages": "現在処理中の画像が多すぎます。もう一度お試しください！",
   "Controls.ImageUpload.UploadFileTooBig": "最大ファイルサイズ：{0}！",
   "Controls.ImageUpload.UploadFileTooSmall": "アップロードされたファイルは少なくとも{0}である必要があります！",
   "Enums.ImageCheckResult.DataSizeTooHigh": "最大ファイルサイズ：{0}。実際の値：{1}！",

@@ -23,6 +23,7 @@
   "Controls.ImageUpload.NotAnImageFile": "Uploaded file is not an image!",
   "Controls.ImageUpload.NotAnImageWithExtensions": "Uploaded file extension is not in the list of allowed image extensions: '{1}'!",
   "Controls.ImageUpload.ReplaceButton": "Replace",
+  "Controls.ImageUpload.TooManyImages": "Too many images are being processed at the moment, please try again!",
   "Controls.ImageUpload.UploadFileTooBig": "Uploaded file must be at most {0}!",
   "Controls.ImageUpload.UploadFileTooSmall": "Uploaded file must be at least {0}!",
   "Enums.ImageCheckResult.DataSizeTooHigh": "File size must be at most {0}, but it is {1}!",

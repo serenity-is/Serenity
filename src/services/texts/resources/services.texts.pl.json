@@ -22,6 +22,7 @@
   "Controls.ImageUpload.NotAnImageFile": "Plik wgrany nie jest obrazem!",
   "Controls.ImageUpload.NotAnImageWithExtensions": "Rozszerzenie przesłanego pliku nie znajduje się na liście dozwolonych rozszerzeń obrazu: '{1}'!",
   "Controls.ImageUpload.ReplaceButton": "Zastąp",
+  "Controls.ImageUpload.TooManyImages": "W tej chwili przetwarzanych jest zbyt wiele obrazów, spróbuj ponownie!",
   "Controls.ImageUpload.UploadFileTooBig": "Maksymalny rozmiar pliku: {0}!",
   "Controls.ImageUpload.UploadFileTooSmall": "Przesłany plik musi mieć co najmniej {0}!",
   "Enums.ImageCheckResult.DataSizeTooHigh": "Maksymalny rozmiar pliku: {0}. Rzeczywista wartość: {1}!",

@@ -125,6 +125,7 @@
   "Validation.ListExport.UnknownColumns": "\"{0}\" non è un elenco esportabile.",
   "Validation.ListExport.UnknownFormat": "Un elenco non può essere esportato come \"{0}\".",
   "Validation.MinRequiredPasswordLength": "La password inserita non contiene abbastanza caratteri (min {0})!",
+  "Validation.NewPasswordSameAsOld": "La nuova password deve essere diversa da quella attuale.",
   "Validation.PasswordConfirmMismatch": "Le password inserite non corrispondono!",
   "Validation.PasswordManagedByDirectory": "Accedi con la password della tua organizzazione, quindi non puoi modificarla qui.",
   "Validation.PasswordStrengthRequireDigit": "La password deve contenere una cifra (0-9).",

@@ -125,6 +125,7 @@
   "Validation.ListExport.UnknownColumns": "「{0}」はエクスポート可能なリストではありません。",
   "Validation.ListExport.UnknownFormat": "リストを「{0}」としてエクスポートすることはできません。",
   "Validation.MinRequiredPasswordLength": "入力されたパスワードに十分な文字がありません（最小{0}）！",
+  "Validation.NewPasswordSameAsOld": "新しいパスワードは現在のパスワードと異なるものにしてください。",
   "Validation.PasswordConfirmMismatch": "入力されたパスワードが一致しません！",
   "Validation.PasswordManagedByDirectory": "組織のパスワードでサインインしているため、ここではパスワードを変更できません。",
   "Validation.PasswordStrengthRequireDigit": "パスワードには数字（0-9）を含める必要があります。",

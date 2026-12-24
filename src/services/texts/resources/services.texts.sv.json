@@ -22,6 +22,7 @@
   "Controls.ImageUpload.NotAnImageFile": "Den uppladdade filen är inte en bild!",
   "Controls.ImageUpload.NotAnImageWithExtensions": "Uppladdad filändelse finns inte i listan över tillåtna bildändelser: '{1}'!",
   "Controls.ImageUpload.ReplaceButton": "Ersätt",
+  "Controls.ImageUpload.TooManyImages": "För många bilder bearbetas just nu, försök igen!",
   "Controls.ImageUpload.UploadFileTooBig": "Maximal filstorlek: {0}!",
   "Controls.ImageUpload.UploadFileTooSmall": "Uppladdad fil måste vara minst {0}!",
   "Enums.ImageCheckResult.DataSizeTooHigh": "Maximal filstorlek: {0}. Faktiskt värde: {1}!",

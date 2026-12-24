@@ -125,6 +125,7 @@
   "Validation.ListExport.UnknownColumns": "„{0}“ ist keine Liste, die exportiert werden kann.",
   "Validation.ListExport.UnknownFormat": "Eine Liste kann nicht als „{0}“ exportiert werden.",
   "Validation.MinRequiredPasswordLength": "Das eingegebene Passwort hat nicht genügend Zeichen (min {0})!",
+  "Validation.NewPasswordSameAsOld": "Das neue Passwort muss sich vom aktuellen unterscheiden.",
   "Validation.PasswordConfirmMismatch": "Die eingegebenen Passwörter stimmen nicht überein!",
   "Validation.PasswordManagedByDirectory": "Sie melden sich mit dem Passwort Ihrer Organisation an. Deshalb können Sie es hier nicht ändern.",
   "Validation.PasswordStrengthRequireDigit": "Das Passwort muss eine Ziffer (0-9) enthalten.",
