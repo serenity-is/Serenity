@@ -84,6 +84,27 @@ public static class PermissionExpressionParser
         }
     }
 
+    /// <summary>
+    /// Returns true if a permission can be checked by <see cref="HasPermission"/>, i.e. it is a single permission key, or a
+    /// logical expression that is written correctly. An empty one is valid, as being required is another concern.
+    /// </summary>
+    /// <param name="permission">Permission or permission expression</param>
+    public static bool IsValid(string? permission)
+    {
+        if (permission is null || !IsExpression(permission))
+            return true;
+
+        try
+        {
+            HasPermission(permission, _ => true);
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
     private static string? GetMissingOperatorHint(string permission)
     {
         string? previous = null;

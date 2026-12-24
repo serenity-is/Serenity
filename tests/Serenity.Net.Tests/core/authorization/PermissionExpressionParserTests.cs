@@ -8,6 +8,43 @@ public class PermissionExpressionParserTests
     }
 
     [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("Sales")]
+    [InlineData("Sales View")]
+    [InlineData("Sales:View|Reports:View")]
+    [InlineData("(A|B)&!C")]
+    [InlineData("!A")]
+    [InlineData("A & B")]
+    [InlineData("!(A|B)")]
+    [InlineData("?")]
+    [InlineData("*|A")]
+    [InlineData("((A))")]
+    [InlineData("!!A")]
+    public void IsValid_ReturnsTrue_ForAKeyOrAnExpressionThatCanBeChecked(string permission)
+    {
+        Assert.True(PermissionExpressionParser.IsValid(permission));
+    }
+
+    [Theory]
+    [InlineData("Sales|")]
+    [InlineData("|Sales")]
+    [InlineData("(Sales")]
+    [InlineData("Sales)")]
+    [InlineData("Sales View|Reports")]
+    [InlineData("A&&B")]
+    [InlineData("()")]
+    [InlineData("!")]
+    [InlineData("A(B)")]
+    [InlineData("A&|B")]
+    [InlineData("&")]
+    public void IsValid_ReturnsFalse_ForAnExpressionThatCantBeChecked(string permission)
+    {
+        Assert.False(PermissionExpressionParser.IsValid(permission));
+        Assert.Throws<InvalidOperationException>(() => PermissionExpressionParser.HasPermission(permission, _ => true));
+    }
+
+    [Theory]
     [InlineData("1", true)]
     [InlineData("0", false)]
     [InlineData("!1", false)]

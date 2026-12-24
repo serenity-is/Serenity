@@ -4,6 +4,7 @@
 - Data Explorer now opens large tables faster. It shows the size of binary values instead of reading them, lists up to 1,000 values in the filter of a column, and shows the rows without their total when counting them takes longer than 10 seconds. Change these with the new `MaxDistinctValues`, `CountTimeout` and `CommandTimeout` options (Pro.DataExplorer).
 - The filter of a grid column now tells you when it lists only some of the values, which it does when the response of the list service has `More` with its distinct values (Pro.Extensions).
 - `SafeCriteriaValidator` now has an `IsValidFieldName` method to override, and the new `ColumnCriteriaJsonConverter` reads criteria on columns whose names have spaces. Use it only when you look up each name in the columns you know (Serenity.Net.Services).
+- The new `[ValidatePermissionExpression]` attribute checks a permission that users type, e.g. `Sales:View|Reports:View`, in the form and in the save handler. `PermissionExpressionParser.IsValid` does the same check in code (Pro.Extensions, Serenity.Net.Core).
 - The new `SqlTypeNames.ToText` gives the SQL that reads a column as text if its type can't be read or compared as it is, e.g. `geography` or `jsonb` (Serenity.Net.Services).
 
 ### Bugfixes
@@ -11,6 +12,11 @@
 - **[Breaking Change]** The `List` and `ExportCsv` methods of `DataExplorerEndpoint` are now asynchronous. Add `await` if you call them in your own code (Pro.DataExplorer).
 - **[Breaking Change]** A CSV export of Data Explorer is now written to a temporary file instead of memory, has only the size of binary values, and ends with an error above 250 MB. Change the limit with `ExportSizeLimit` (Pro.DataExplorer).
 - Fix security: datasets now check all authorization attributes of a list service, and columns that are hidden from the viewer more strictly in queries (Pro.Dashboards).
+- **[Breaking Change]** Dashboards and datasets are now only for users who signed in, as the widgets never showed data to others. The permission lists don't offer `*` anymore, and if you already chose it, it means every signed-in user (Pro.Dashboards).
+- Fix a mistyped permission of a dashboard, e.g. `Sales:View|`, giving errors in the menu and the home page for all users. You now can't save one for dashboards, datasets, catalog widgets and meeting types, and if you already have one, only the managers can view that dashboard or dataset (Pro.Dashboards, Pro.Apps).
+- Fix the **All Dashboards** link not appearing in the menu when users get their first dashboard, and for users whose permission has a space, e.g. `Role:Sales Managers` (Pro.Dashboards).
+- Fix the `admin` user getting the default dashboard of any role as the home page (Pro.Dashboards).
+- Fix the sample dashboards giving an error on Oracle, the Translations page not listing the title keys of catalog widgets, and a few dashboard texts that were always in English (Pro.Dashboards).
 - **[Breaking Change]** Fix averages of integer columns losing their decimals on SQL Server, and sums above 2,147,483,647 giving an error, in datasets and in the server totals of grids. An average that was 2 can now be 2.75 (Pro.Dashboards, Pro.Extensions).
 - Fix column filters on dates, booleans, times and GUIDs giving wrong rows or errors in Data Explorer (Pro.DataExplorer).
 - Fix filters on columns with a space or a dash in their name, e.g. `Unit Price`, in Data Explorer and datasets (Pro.DataExplorer, Pro.Dashboards).
