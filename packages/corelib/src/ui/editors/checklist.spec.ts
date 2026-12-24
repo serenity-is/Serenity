@@ -628,7 +628,7 @@ describe("the search box of a checklist", () => {
     });
 
     it("takes what is typed in the control, which opens the dropdown", () => {
-        // a touch device, as jsdom looks like one, does not move the focus, see shouldFocusInput
+        // a touch device does not move the focus, see shouldFocusInput
         const { select, internal } = createChecklist({ shouldFocusInput: () => true });
         const focusser = internal.focusser as HTMLInputElement;
         focusser.focus();
@@ -753,9 +753,9 @@ describe("the search box of a checklist", () => {
     });
 
     it("ticks it with Space on a touch device too, where the search box does not get the focus on opening", () => {
-        // jsdom looks like a touch device, so the search box is not focused, and the keys of a hardware keyboard come
-        // from the document instead
-        const { select, internal } = createChecklist();
+        // the search box is not focused on a touch device, and the keys of a hardware keyboard come from the document
+        // instead
+        const { select, internal } = createChecklist({ shouldFocusInput: () => false });
         select.open();
         expect(document.activeElement).not.toBe(internal.search);
 
@@ -827,7 +827,7 @@ describe("the search box of a checklist", () => {
     });
 
     it("accepts the selection with Enter on a touch device too, where the keys come from the document", () => {
-        const { select, internal } = createChecklist({ selectAll: false });
+        const { select, internal } = createChecklist({ selectAll: false, shouldFocusInput: () => false });
         select.open();
         document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
         document.body.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }));
