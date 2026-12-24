@@ -136,6 +136,10 @@ public static partial class StringHelper
         else
             return "...";
 
+        // a character like an emoji has two parts, which are not separated
+        if (char.IsHighSurrogate(str[maxLength - 1]))
+            maxLength--;
+
         return str[..maxLength] + "...";
     }
 
@@ -278,11 +282,14 @@ public static partial class StringHelper
         if (string.IsNullOrEmpty(value))
             return string.Empty;
 
+        if (startIndex < 0)
+            startIndex = 0;
+
         var len = value.Length;
         if (startIndex >= len || maxLength <= 0)
             return string.Empty;
 
-        if (startIndex + maxLength > len)
+        if (maxLength > len - startIndex)
             return value[startIndex..];
 
         return value.Substring(startIndex, maxLength);
@@ -353,7 +360,8 @@ public static partial class StringHelper
     }
 
     /// <summary>
-    /// Removes the diacritic characters from string by replacing them with ASCII versions.
+    /// Removes the diacritic characters from string by replacing them with ASCII versions. The marks that are a part of
+    /// the word itself are kept, e.g. the vowel signs of Hindi and Thai.
     /// </summary>
     /// <param name="str">The string.</param>
     /// <returns>String with diacritics replaced.</returns>
@@ -362,22 +370,50 @@ public static partial class StringHelper
         if (str == null)
             throw new ArgumentNullException(nameof(str));
 
-        var normalizedString = str.Normalize(NormalizationForm.FormKD);
-        var stringBuilder = new StringBuilder();
+        var result = new StringBuilder();
+        var start = 0;
 
-        for (int i = 0; i < normalizedString.Length; i++)
+        for (var i = 0; i < str.Length; i++)
         {
-            char c = normalizedString[i];
-            if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
-            {
-                if (c == 'ı')
-                    c = 'i';
+            if (!char.IsSurrogate(str[i]))
+                continue;
 
-                stringBuilder.Append(c);
+            if (i + 1 < str.Length && char.IsSurrogatePair(str[i], str[i + 1]))
+            {
+                i++;
+                continue;
             }
+
+            // half of a pair, e.g. of a text that is cut in the middle of an emoji, which can't be normalized
+            AppendWithoutDiacritics(result, str[start..i]);
+            result.Append(str[i]);
+            start = i + 1;
         }
 
-        return stringBuilder.ToString();
+        AppendWithoutDiacritics(result, str[start..]);
+        return result.ToString();
+    }
+
+    private static void AppendWithoutDiacritics(StringBuilder result, string str)
+    {
+        var stringBuilder = new StringBuilder();
+
+        foreach (var ch in str.Normalize(NormalizationForm.FormKD))
+        {
+            if (!IsDiacritic(ch))
+                stringBuilder.Append(ch == 'ı' ? 'i' : ch);
+        }
+
+        // the letters and marks that are kept are combined again, e.g. the syllables of Korean
+        result.Append(stringBuilder.ToString().Normalize(NormalizationForm.FormC));
+    }
+
+    private static bool IsDiacritic(char c)
+    {
+        // in other scripts, e.g. from Devanagari (0900) to Khmer (17FF), and in Japanese, a mark changes the word
+        return CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark &&
+            (c < '\u0900' || c is (>= '\u1AB0' and <= '\u1AFF') or (>= '\u1DC0' and <= '\u1DFF') or
+                (>= '\u20D0' and <= '\u20FF') or (>= '\uFE00' and <= '\uFE2F'));
     }
 
     /// <summary>

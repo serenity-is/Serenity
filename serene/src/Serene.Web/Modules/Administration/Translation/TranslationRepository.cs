@@ -156,18 +156,22 @@ public partial class TranslationRepository(IRequestContext context, IWebHostEnvi
         Directory.CreateDirectory(Path.GetDirectoryName(textsFilePath)!);
         File.WriteAllText(textsFilePath, json);
 
-        (LocalTextRegistry as IRemoveAll)?.RemoveAll();
+        LocalTextRegistry.ReloadTexts(() =>
+        {
+            var initializer = services.GetService<ILocalTextInitializer>();
+            if (initializer != null)
+                initializer.Initialize(LocalTextRegistry);
+            else
+            {
+                services.AddBaseTexts();
+                if (HostEnvironment != null)
+                    LocalTextRegistry.AddJsonTexts(HostEnvironment.ContentRootFileProvider, "App_Data/texts");
+            }
+        });
+
+        // after the texts are complete, as a script that is created in between would keep the old ones
         Cache.ExpireGroupItems(UserRow.Fields.GenerationKey);
         services.GetService<IDynamicScriptManager>()?.Reset();
-        var initializer = services.GetService<ILocalTextInitializer>();
-        if (initializer != null)
-            initializer.Initialize(LocalTextRegistry);
-        else
-        {
-            services.AddBaseTexts();
-            if (HostEnvironment != null)
-                LocalTextRegistry.AddJsonTexts(HostEnvironment.ContentRootFileProvider, "App_Data/texts");
-        }
         return new SaveResponse();
     }
 }

@@ -29,7 +29,7 @@ public class FallbackLocalTextSource(ILocalTextRegistry source) : ILocalTextRegi
         // Get text without key's suffixes
         string[] suffixes = [".EntitySingular", ".EntityPlural"];
         foreach (var suffix in suffixes)
-            if (key.EndsWith(suffix))
+            if (key.EndsWith(suffix, StringComparison.Ordinal))
             {
                 key = key[..^suffix.Length];
 
@@ -68,7 +68,7 @@ public class FallbackLocalTextSource(ILocalTextRegistry source) : ILocalTextRegi
             key = key[(lastDot + 1)..];
 
             // Remove Id
-            if (key.Length > 2 && key.EndsWith("Id"))
+            if (key.Length > 2 && key.EndsWith("Id", StringComparison.Ordinal))
                 key = key[0..^2];
 
             return key;

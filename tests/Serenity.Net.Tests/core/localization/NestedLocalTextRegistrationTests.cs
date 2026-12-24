@@ -182,4 +182,24 @@ public class NestedLocalTextRegistrationTests
 
         public static LocalText X4 = "4";
     }
+
+    [NestedLocalTexts(Prefix = "Empty.")]
+    private static class EmptyTexts
+    {
+        public static readonly LocalText First = "";
+        public static readonly LocalText Second = LocalText.Empty;
+        public static readonly LocalText Third = "Third Text";
+    }
+
+    [Fact]
+    public void AddNestedTexts_DoesNotChangeTheKeyOfTheEmptyText()
+    {
+        var registry = new MockLocalTextRegistry();
+        registry.AddNestedTexts(new MockTypeSource(typeof(EmptyTexts)));
+
+        Assert.Equal(["Empty.Third"], registry.AddedList.Select(x => x.key));
+        Assert.Equal("", EmptyTexts.First.Key);
+        Assert.Equal("", LocalText.Empty.Key);
+        Assert.Throws<InvalidOperationException>(() => ((ILocalText)LocalText.Empty).ReplaceKey("X"));
+    }
 }

@@ -11,55 +11,13 @@ namespace Serenity.Web;
 /// <param name="itemsAccessor">The accessor that provides the per-request item dictionary used to store the impersonation stack.</param>
 public class ImpersonatingUserAccessor(IUserAccessor userContext, IHttpContextItemsAccessor itemsAccessor) : IUserAccessor, IImpersonator
 {
-    private readonly ReaderWriterLockSlim sync = new();
     private readonly IUserAccessor userContext = userContext ?? throw new ArgumentNullException(nameof(userContext));
-    private readonly IHttpContextItemsAccessor? requestContext = itemsAccessor;
-    private readonly AsyncLocal<Stack<ClaimsPrincipal>> impersonationStack = new();
-
-    private Stack<ClaimsPrincipal>? GetImpersonationStack(bool createIfNull)
-    {
-        Stack<ClaimsPrincipal>? stack;
-        var requestItems = requestContext?.Items;
-
-        if (requestItems != null)
-        {
-            stack = requestItems["ImpersonationStack"] as Stack<ClaimsPrincipal>;
-            if (stack == null && createIfNull)
-                requestItems["ImpersonationStack"] = stack = new Stack<ClaimsPrincipal>();
-        }
-        else
-        {
-            stack = impersonationStack.Value;
-            if (stack == null && createIfNull)
-                impersonationStack.Value = stack = new Stack<ClaimsPrincipal>();
-        }
-
-        return stack;
-    }
+    private readonly AmbientStack<ClaimsPrincipal> impersonated = new(itemsAccessor, "ImpersonationStack");
 
     /// <summary>
     /// Gets the current user principal, returning the top of the impersonation stack when impersonation is active.
     /// </summary>
-    public ClaimsPrincipal? User
-    {
-        get
-        {
-            sync.EnterReadLock();
-            try
-            {
-                var impersonationStack = GetImpersonationStack(false);
-
-                if (impersonationStack != null && impersonationStack.Count > 0)
-                    return impersonationStack.Peek();
-
-                return userContext.User;
-            }
-            finally
-            {
-                sync.ExitReadLock();
-            }
-        }
-    }
+    public ClaimsPrincipal? User => impersonated.TryPeek(out var user) ? user : userContext.User;
 
     /// <summary>
     /// Pushes the specified principal onto the impersonation stack.
@@ -71,16 +29,7 @@ public class ImpersonatingUserAccessor(IUserAccessor userContext, IHttpContextIt
         if (user == null)
             throw new ArgumentNullException(nameof(user));
 
-        sync.EnterWriteLock();
-        try
-        {
-            var impersonationStack = GetImpersonationStack(true)!;
-            impersonationStack.Push(user);
-        }
-        finally
-        {
-            sync.ExitWriteLock();
-        }
+        impersonated.Push(user);
     }
 
     /// <summary>
@@ -89,18 +38,7 @@ public class ImpersonatingUserAccessor(IUserAccessor userContext, IHttpContextIt
     /// <exception cref="InvalidOperationException">The impersonation stack is empty.</exception>
     public void UndoImpersonate()
     {
-        sync.EnterWriteLock();
-        try
-        {
-            var impersonationStack = GetImpersonationStack(false);
-            if (impersonationStack == null || impersonationStack.Count == 0)
-                throw new InvalidOperationException("UndoImpersonate() is called while impersonation stack is empty!");
-
-            impersonationStack.Pop();
-        }
-        finally
-        {
-            sync.ExitWriteLock();
-        }
+        if (!impersonated.TryPop())
+            throw new InvalidOperationException("UndoImpersonate() is called while impersonation stack is empty!");
     }
 }

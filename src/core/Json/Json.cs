@@ -77,7 +77,9 @@ public static class JSON
         if (target is null)
             return;
 
-        var propertyInfo = target.GetType().GetProperty(updatedProperty.Name);
+        var propertyInfo = target.GetType().GetProperty(updatedProperty.Name) ??
+            (options?.PropertyNameCaseInsensitive == true ? target.GetType().GetProperties()
+                .FirstOrDefault(x => string.Equals(x.Name, updatedProperty.Name, StringComparison.OrdinalIgnoreCase)) : null);
 
         if (propertyInfo == null || !CanPopulate(propertyInfo))
             return;

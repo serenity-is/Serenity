@@ -3,7 +3,8 @@ using System.Text.Json;
 namespace Serenity.JsonConverters;
 
 /// <summary>
-/// Serializes enum values as numbers while trying to handle string values when deserializing.
+/// Serializes enum values as numbers, and as names when they are the keys of a dictionary. Both numbers and names are
+/// accepted when deserializing.
 /// </summary>
 public class EnumJsonConverter : JsonConverterFactory
 {
@@ -23,38 +24,48 @@ public class EnumJsonConverter : JsonConverterFactory
 
     class EnumValueConverter<T> : JsonConverter<T> where T : struct
     {
+        private static readonly bool isUInt64 = Enum.GetUnderlyingType(typeof(T)) == typeof(ulong);
+
         public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
-            static T ensureDefined(long value)
-            {
-                var val = (T)Enum.Parse(typeof(T), value.ToString());
-                if (!IsValid(val))
-                    throw new InvalidCastException(string.Format("{0} is not a valid {1} enum value!", value, typeof(T).Name));
-                return val;
-            }
-
-            long l;
             switch (reader.TokenType)
             {
                 case JsonTokenType.True:
+                    return Parse("1");
+
                 case JsonTokenType.False:
+                    return Parse("0");
+
                 case JsonTokenType.Number:
-                    if (reader.TokenType == JsonTokenType.Number)
-                        l = reader.GetInt64();
-                    else
-                        l = reader.TokenType == JsonTokenType.True ? 1 : 0;
-                    return ensureDefined(l);
+                    if (isUInt64 && reader.TryGetUInt64(out var unsigned))
+                        return Parse(unsigned.ToString(CultureInfo.InvariantCulture));
+
+                    if (reader.TryGetInt64(out var signed))
+                        return Parse(signed.ToString(CultureInfo.InvariantCulture));
+
+                    throw new JsonException($"The number is not a valid {typeof(T).Name} enum value!");
 
                 case JsonTokenType.String:
-                    string s = reader.GetString()!.Trim();
-                    if (long.TryParse(s, out l))
-                        return ensureDefined(l);
-
-                    return (T)Enum.Parse(typeof(T), s, true);
+                    return Parse(reader.GetString()!);
 
                 default:
                     throw new JsonException($"Unexpected token when deserializing enum type {typeof(T).FullName}: " + reader.TokenType);
             }
+        }
+
+        public override T ReadAsPropertyName(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            return Parse(reader.GetString()!);
+        }
+
+        /// <summary>
+        /// Parses a number or a name. It is an exception of JSON when it isn't a value of the enum, so that a request with
+        /// such a value is known to be an invalid one.
+        /// </summary>
+        private static T Parse(string text)
+        {
+            return Enum.TryParse<T>(text.Trim(), ignoreCase: true, out var value) && IsValid(value) ? value :
+                throw new JsonException(string.Format("{0} is not a valid {1} enum value!", text, typeof(T).Name));
         }
 
         private static readonly bool isFlags = typeof(T).IsDefined(typeof(FlagsAttribute), inherit: false);
@@ -62,7 +73,7 @@ public class EnumJsonConverter : JsonConverterFactory
         // all the bits of the defined values, which any combination of the values of a flags enum is made of
         private static readonly ulong definedBits = isFlags ? Enum.GetValues(typeof(T)).Cast<T>().Aggregate(0UL, (bits, x) => bits | ToBits(x)) : 0;
 
-        private static ulong ToBits(T value) => Enum.GetUnderlyingType(typeof(T)) == typeof(ulong) ?
+        private static ulong ToBits(T value) => isUInt64 ?
             Convert.ToUInt64(value, CultureInfo.InvariantCulture) : unchecked((ulong)Convert.ToInt64(value, CultureInfo.InvariantCulture));
 
         /// <summary>
@@ -74,7 +85,15 @@ public class EnumJsonConverter : JsonConverterFactory
 
         public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options)
         {
-            writer.WriteNumberValue(Convert.ToInt64(value));
+            if (isUInt64)
+                writer.WriteNumberValue(ToBits(value));
+            else
+                writer.WriteNumberValue(Convert.ToInt64(value));
+        }
+
+        public override void WriteAsPropertyName(Utf8JsonWriter writer, T value, JsonSerializerOptions options)
+        {
+            writer.WritePropertyName(value.ToString()!);
         }
     }
 }

@@ -173,4 +173,35 @@ public class ValidateAttributesTests
         Assert.Equal("Must be even", Check(new ValidateEvenAttribute(), 3, Context(localizer: localizer)));
         Assert.Equal("Validation.Even", Check(new ValidateEvenAttribute(), 3));
     }
+
+    public static TheoryData<object?, bool> IntegerRangeValues => new()
+    {
+        { 1m, true }, { 100m, true }, { 100.00m, true }, { 50.5m, true }, { 0.6m, false }, { 100.4m, false },
+        { 1.5, true }, { 100.4, false }, { double.NaN, false }, { double.PositiveInfinity, false }, { 99.5f, true },
+        { 100L, true }, { 5_000_000_000L, false }, { ulong.MaxValue, false }, { decimal.MaxValue, false },
+        { "100", true }, { "100.4", false }, { "5000000000", false }, { "x", false }, { 100, true }, { 101, false },
+        { null, true }, { "", true }
+    };
+
+    [Theory]
+    [MemberData(nameof(IntegerRangeValues))]
+    public void Range_OfIntegers_DoesNotRoundTheValue(object? value, bool expected)
+    {
+        Assert.Equal(expected, new ValidateRangeAttribute(1, 100).IsValid(value));
+    }
+
+    [Fact]
+    public void Range_OfIntegers_RejectsAFractionBelowItsMinimum()
+    {
+        Assert.False(new ValidateRangeAttribute(0, 10).IsValid(-0.4m));
+        Assert.False(new ValidateRangeAttribute(0, 10) { MinimumIsExclusive = true }.IsValid(0m));
+        Assert.True(new ValidateRangeAttribute(0, 10) { MinimumIsExclusive = true }.IsValid(0.1m));
+    }
+
+    [Fact]
+    public void Email_WithALineBreakAtItsEnd_IsNotValid()
+    {
+        Assert.True(new ValidateEmailAttribute().IsValid("a@b.com"));
+        Assert.False(new ValidateEmailAttribute().IsValid("a@b.com\n"));
+    }
 }

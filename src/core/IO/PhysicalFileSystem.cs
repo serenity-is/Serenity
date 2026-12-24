@@ -20,7 +20,9 @@ public class PhysicalFileSystem : IFileSystem
         if (!overwrite && FileExists(path))
             throw new IOException("Target file exists!");
 
-        return File.Create(path);
+        // it may be created by another thread after the check, so an existing one must not be replaced here either
+        return overwrite ? File.Create(path) :
+            new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
     }
 
     /// <inheritdoc/>

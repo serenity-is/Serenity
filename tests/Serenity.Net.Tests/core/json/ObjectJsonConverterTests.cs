@@ -138,4 +138,11 @@ public class ObjectJsonConverterTests
         Assert.IsType<string>(result);
         Assert.Equal(s, (string)result);
     }
+
+    [Fact]
+    public void Serializes_APlainObject_AsAnEmptyOne()
+    {
+        Assert.Equal("{}", JSON.Stringify(new object()));
+        Assert.Equal("""{"a":{},"b":[{}]}""", JSON.Stringify(new { a = new object(), b = new object[] { new() } }));
+    }
 }

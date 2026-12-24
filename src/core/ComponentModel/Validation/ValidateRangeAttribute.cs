@@ -10,6 +10,8 @@ namespace Serenity.ComponentModel;
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter, AllowMultiple = false)]
 public class ValidateRangeAttribute : RangeAttribute, IClientValidationRule, IHasTextKey
 {
+    private readonly bool hasIntegerLimits;
+
     /// <summary>
     /// The type key of the class of the rule on the client side, i.e. <c>Serenity.RangeValidationRule</c>.
     /// </summary>
@@ -22,6 +24,7 @@ public class ValidateRangeAttribute : RangeAttribute, IClientValidationRule, IHa
     /// <param name="maximum">The maximum.</param>
     public ValidateRangeAttribute(int minimum, int maximum) : base(minimum, maximum)
     {
+        hasIntegerLimits = true;
         ParseLimitsInInvariantCulture = true;
         ConvertValueInInvariantCulture = true;
     }
@@ -60,6 +63,47 @@ public class ValidateRangeAttribute : RangeAttribute, IClientValidationRule, IHa
 
     /// <inheritdoc/>
     public object? RuleParams => new[] { Minimum, Maximum };
+
+    /// <inheritdoc/>
+    public override bool IsValid(object? value)
+    {
+        // the base class converts the value to an integer when the limits are, so it would be rounded, or overflow
+        if (hasIntegerLimits && TryGetNumber(value, out var number))
+        {
+            if (!(number >= int.MinValue && number <= int.MaxValue))
+                return false;
+
+            var whole = Math.Floor(number);
+            if (whole != number)
+                return number > (int)Minimum && number < (int)Maximum;
+
+            value = (int)whole;
+        }
+
+        return base.IsValid(value);
+    }
+
+    private static bool TryGetNumber(object? value, out double number)
+    {
+        number = 0;
+        switch (Convert.GetTypeCode(value))
+        {
+            case TypeCode.Decimal:
+            case TypeCode.Double:
+            case TypeCode.Single:
+            case TypeCode.Int64:
+            case TypeCode.UInt64:
+            case TypeCode.UInt32:
+                number = Convert.ToDouble(value, CultureInfo.InvariantCulture);
+                return true;
+
+            case TypeCode.String:
+                return double.TryParse((string)value!, NumberStyles.Float, CultureInfo.InvariantCulture, out number);
+
+            default:
+                return false;
+        }
+    }
 
     /// <inheritdoc/>
     protected override ValidationResult? IsValid(object? value, ValidationContext validationContext)

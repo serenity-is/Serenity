@@ -719,5 +719,36 @@ public class StringHelperTests
         Assert.Equal("hello-world", StringHelper.JoinNonEmpty("-", (IEnumerable<string>)["hello", "world"]));
     }
 
+    [Theory]
+    [InlineData("Ünïcödé Ǻ ﬁ", "Unicode A fi")]
+    [InlineData("Ελλάδα Йод", "Ελλαδα Иод")]
+    [InlineData("हिन्दी", "हिन्दी")]
+    [InlineData("ภาษาไทยที่", "ภาษาไทยที่")]
+    [InlineData("한국어 が", "한국어 が")]
+    public void RemoveDiacritics_KeepsTheMarksThatAreAPartOfTheWord(string text, string expected)
+    {
+        Assert.Equal(expected, StringHelper.RemoveDiacritics(text));
+    }
 
+    [Fact]
+    public void RemoveDiacritics_KeepsTheHalfOfAnEmoji()
+    {
+        Assert.Equal("a\uD83De.txt", StringHelper.RemoveDiacritics("á\uD83Dé.txt"));
+        Assert.Equal("a\uDE00", StringHelper.RemoveDiacritics("á\uDE00"));
+        Assert.Equal("a\uD83D\uDE00e", StringHelper.RemoveDiacritics("á\uD83D\uDE00é"));
+    }
+
+    [Fact]
+    public void ThreeDots_DoesNotCutAnEmojiInHalf()
+    {
+        Assert.Equal("abc...", "abc\uD83D\uDE00def".ThreeDots(7));
+        Assert.Equal("abc\uD83D\uDE00...", "abc\uD83D\uDE00defg".ThreeDots(8));
+    }
+
+    [Fact]
+    public void SafeSubstring_AcceptsAnyStartAndLength()
+    {
+        Assert.Equal("bc", "abc".SafeSubstring(1, int.MaxValue));
+        Assert.Equal("ab", "abc".SafeSubstring(-1, 2));
+    }
 }

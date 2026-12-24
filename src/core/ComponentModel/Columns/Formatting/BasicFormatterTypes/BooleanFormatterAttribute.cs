@@ -71,9 +71,9 @@ public class BooleanFormatterAttribute : CustomFormatterAttribute
     /// Gets or sets a value indicating whether to show text next to the icon.
     /// Defaults to true.
     /// </summary>
-    public bool? ShowText
+    public bool ShowText
     {
-        get { return GetOption<bool?>("showText"); }
+        get { return GetOption<bool>("showText"); }
         set { SetOption("showText", value); }
     }
 
@@ -83,9 +83,9 @@ public class BooleanFormatterAttribute : CustomFormatterAttribute
     /// When displayed in header filter, defaults to false, otherwise defaults to true
     /// when showText is false.
     /// </summary>
-    public bool? ShowHint
+    public bool ShowHint
     {
-        get { return GetOption<bool?>("showHint"); }
+        get { return GetOption<bool>("showHint"); }
         set { SetOption("showHint", value); }
     }
 }

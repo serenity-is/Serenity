@@ -97,7 +97,7 @@ public class EnumJsonConverterTests
     [Fact]
     public void Deserializes_InvalidNumber_Throws()
     {
-        Assert.Throws<InvalidCastException>(() =>
+        Assert.Throws<JsonException>(() =>
             JsonSerializer.Deserialize<TestEnum>("99", options));
     }
 
@@ -129,7 +129,7 @@ public class EnumJsonConverterTests
     [InlineData("\"8\"")]
     public void Deserializes_AValueWithABitThatIsNotDefined_ForAFlagsEnum_Throws(string json)
     {
-        Assert.Throws<InvalidCastException>(() => JsonSerializer.Deserialize<TestFlags>(json, options));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<TestFlags>(json, options));
     }
 
     [Fact]
@@ -151,20 +151,51 @@ public class EnumJsonConverterTests
     [Fact]
     public void Deserializes_AValueWithABitThatIsNotInTheNamedValues_OfAFlagsEnum_Throws()
     {
-        Assert.Throws<InvalidCastException>(() => JsonSerializer.Deserialize<TestGroupedFlags>("4", options));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<TestGroupedFlags>("4", options));
     }
 
     [Fact]
     public void Deserializes_AnEnumThatIsNotFlags_OnlyAsADefinedValue()
     {
         // a sum of the values of an enum that is not flags is not a value of it
-        Assert.Throws<InvalidCastException>(() => JsonSerializer.Deserialize<TestEnum>("3", options));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<TestEnum>("3", options));
     }
 
     [Fact]
     public void Deserializes_ACombinationOfTheValuesOfAFlagsEnum_OfAnUnsignedType()
     {
         Assert.Equal(TestUnsignedFlags.Low, JsonSerializer.Deserialize<TestUnsignedFlags>("1", options));
-        Assert.Throws<InvalidCastException>(() => JsonSerializer.Deserialize<TestUnsignedFlags>("2", options));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<TestUnsignedFlags>("2", options));
+    }
+
+    [Theory]
+    [InlineData("\"One,Two\"")]
+    [InlineData("\"Unknown\"")]
+    [InlineData("\"\"")]
+    [InlineData("1.5")]
+    [InlineData("99999999999999999999")]
+    public void Deserializes_AnInvalidName_Throws(string json)
+    {
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<TestEnum>(json, options));
+    }
+
+    [Fact]
+    public void Serializes_AValueOfAnUnsignedType_OverTheRangeOfLong()
+    {
+        var json = JsonSerializer.Serialize(TestUnsignedFlags.High, options);
+
+        Assert.Equal("9223372036854775808", json);
+        Assert.Equal(TestUnsignedFlags.High, JsonSerializer.Deserialize<TestUnsignedFlags>(json, options));
+    }
+
+    [Fact]
+    public void Serializes_TheKeysOfADictionary_AsNames()
+    {
+        var json = JsonSerializer.Serialize(new Dictionary<TestEnum, int> { [TestEnum.One] = 5 }, options);
+
+        Assert.Equal("""{"One":5}""", json);
+        Assert.Equal(5, JsonSerializer.Deserialize<Dictionary<TestEnum, int>>(json, options)![TestEnum.One]);
+        Assert.Equal(5, JsonSerializer.Deserialize<Dictionary<TestEnum, int>>("""{"1":5}""", options)![TestEnum.One]);
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Dictionary<TestEnum, int>>("""{"X":5}""", options));
     }
 }

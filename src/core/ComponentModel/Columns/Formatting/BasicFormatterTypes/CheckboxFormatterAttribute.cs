@@ -84,9 +84,9 @@ public class CheckboxFormatterAttribute : CustomFormatterAttribute
     /// Gets or sets a value indicating whether to show text next to checkbox icon.
     /// When displayed in header filter, defaults to true, otherwise defaults to false.
     /// </summary>
-    public bool? ShowText
+    public bool ShowText
     {
-        get { return GetOption<bool?>("showText"); }
+        get { return GetOption<bool>("showText"); }
         set { SetOption("showText", value); }
     }
 
@@ -94,9 +94,9 @@ public class CheckboxFormatterAttribute : CustomFormatterAttribute
     /// Gets or sets a value indicating whether to show a checkbox. By default, only the cells that can be edited have it.
     /// Set it to true when the value is changed by clicking it without an editor, or to false for a check mark in all the cells.
     /// </summary>
-    public bool? ShowCheckbox
+    public bool ShowCheckbox
     {
-        get { return GetOption<bool?>("showCheckbox"); }
+        get { return GetOption<bool>("showCheckbox"); }
         set { SetOption("showCheckbox", value); }
     }
 
@@ -106,9 +106,9 @@ public class CheckboxFormatterAttribute : CustomFormatterAttribute
     /// When displayed in header filter, defaults to false, otherwise defaults to true
     /// when showText is false and any of the texts are provided, or there is a check mark.
     /// </summary>
-    public bool? ShowHint
+    public bool ShowHint
     {
-        get { return GetOption<bool?>("showHint"); }
+        get { return GetOption<bool>("showHint"); }
         set { SetOption("showHint", value); }
     }
 }

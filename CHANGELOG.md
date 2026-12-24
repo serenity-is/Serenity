@@ -61,6 +61,25 @@
 - Fix decimal editors with a minimum or maximum, which refused valid values with many digits (Serenity.Net.Services).
 - Fix `[Expression("T0.Other")]`, which was saved as if it was a column of its own. It is still loaded with the table fields (Serenity.Net.Services).
 - Fix filters of a `[ServiceLookupEditor]` whose fields are set with `[EditorOption]`, `GetFieldsByAttribute`, which returned a field twice, and large numbers in text fields, which lost digits (Serenity.Net.Services).
+- Texts are now loaded again in the background when you save a translation or a language. Your users keep the old texts until the new ones are ready, instead of seeing text keys. Use `registry.ReloadTexts(...)` instead of `RemoveAll` if you do this yourself (Serenity.Net.Core, Pro.Extensions, Serene).
+- **[Breaking Change]** Without a request, e.g. in a background task, a transient grant or an impersonation now applies only to the task that made it and the ones it starts. Undo it in the same method, as an `async` method that you await can't change it for its caller (Serenity.Net.Core).
+- Fix `[ValidateRange]` with integer limits for decimal and large numbers. A value was rounded before it was checked on the server, and a very large one gave an error 500 (Serenity.Net.Core).
+- You can now use another editor or formatter than the one of a base class, an interface or a combination attribute. The closest one to the property wins, instead of an *ambiguous match* error (Serenity.Net.Core).
+- **[Breaking Change]** An invalid enum value in JSON is now a `JsonException` instead of an `InvalidCastException` or `ArgumentException`, so your services answer with 400 instead of 500. Names are checked like numbers, and enums can be the keys of a dictionary (Serenity.Net.Core).
+- Fix a plain `new object()` in a response, which stopped the whole site. It is written as `{}` now (Serenity.Net.Core).
+- Languages with a script or a region number now fall back to their language, e.g. `es-419` to `es`, and `zh-Hans-CN` to `zh-Hans` and `zh` (Serenity.Net.Core).
+- **[Breaking Change]** You can now set `ShowText`, `ShowHint` and `ShowCheckbox` of the boolean and checkbox formatters, and `SwitchPlacement` of a card view, in their attributes. Their types are not nullable anymore (Serenity.Net.Core).
+- **[Breaking Change]** In file patterns, e.g. `CDNSettings:Include`, `*` and `?` don't match a folder separator anymore, and `*.txt` also finds `A.TXT`. Use `**` for any number of folders (Serenity.Net.Core).
+- Fix uploads with the same name at the same time, one of which could replace the other (Serenity.Net.Core, Serenity.Net.Services).
+- Relative paths are now checked more strictly (Serenity.Net.Core).
+- Fix `StringHelper.RemoveDiacritics`, which removed vowel signs of languages like Hindi and Thai, e.g. from file names, and failed for half of an emoji (Serenity.Net.Core).
+- Fix `[VisibleWhen]`, `[RequiredWhen]` and `[ReadOnlyWhen]` for decimals like `1.00`, which didn't match the value `1` on the server (Serenity.Net.Core).
+- Fix `[ValidateEmail]` for a line break at the end, options of a report whose names differ by case, and `CascadeValue` of a lookup editor with a number (Serenity.Net.Core).
+- Permission expressions can now have a repeated `!`, e.g. `!!A`, and tell you when there is no operator between two keys (Serenity.Net.Core).
+- One slow permission check no longer makes the others wait (Serenity.Net.Core).
+- Fix lookup keys that depended on the language of the server for a few row names, e.g. `HRRow` in Albanian (Serenity.Net.Core).
+- Fix an empty `LocalText` in a `[NestedLocalTexts]` class, which changed `LocalText.Empty` for the whole application (Serenity.Net.Core).
+- Fix `EnumMapper` for enums with values over the `int` range, generated types with more than one type argument, and dates with one to seven digits after the second in `TryParseISO8601DateTime` (Serenity.Net.Core).
 
 ## 10.20.0 (2026-12-23)
 

@@ -15,7 +15,7 @@ public static class EnumMapper
     private class EnumTypeItem
     {
         public readonly Dictionary<string, object> stringToValue;
-        public readonly Dictionary<int, string> valueToString;
+        public readonly Dictionary<long, string> valueToString;
 
         public EnumTypeItem()
         {
@@ -34,7 +34,7 @@ public static class EnumMapper
             {
                 string key = value.ToString();
                 item.stringToValue[key] = value;
-                item.valueToString[Convert.ToInt32(value)] = key;
+                item.valueToString[ToNumber(value)] = key;
             }
 
             cache[enumType] = item;
@@ -97,12 +97,17 @@ public static class EnumMapper
             return StringEnum.GetName(enumType, value as string) ?? value?.ToString() ?? "";
 
         var item = Get(enumType);
-        var intValue = Convert.ToInt32(value);
-        if (item.valueToString.TryGetValue(intValue, out string key))
+        var number = ToNumber(value);
+        if (item.valueToString.TryGetValue(number, out string key))
             return key;
 
-        return intValue.ToString();
+        return IsUInt64(value) ? unchecked((ulong)number).ToString() : number.ToString();
     }
+
+    private static bool IsUInt64(object? value) => Convert.GetTypeCode(value) == TypeCode.UInt64;
+
+    private static long ToNumber(object? value) => IsUInt64(value) ?
+        unchecked((long)Convert.ToUInt64(value)) : Convert.ToInt64(value);
 
     /// <summary>
     /// Gets the name of the enum value.

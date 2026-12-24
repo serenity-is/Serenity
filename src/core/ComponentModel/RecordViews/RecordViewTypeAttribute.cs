@@ -73,12 +73,12 @@ public class RecordViewTypeAttribute(string viewType) : Attribute
     /// quick filters, else of the toolbar, else in the title bar, or a part of the grid to put them in. A grid that
     /// lacks the part it names puts the buttons in the closest one it has.
     /// </summary>
-    public CardViewSwitchPlacement? SwitchPlacement
+    public CardViewSwitchPlacement SwitchPlacement
     {
         // the views get their options as the client side names them, e.g. "toolbar" for Toolbar
         get => GetOption<string>("switchPlacement") is { } placement ?
-            Enum.Parse<CardViewSwitchPlacement>(placement, ignoreCase: true) : null;
-        set => SetOption("switchPlacement", value?.ToString().ToLowerInvariant());
+            Enum.Parse<CardViewSwitchPlacement>(placement, ignoreCase: true) : CardViewSwitchPlacement.Closest;
+        set => SetOption("switchPlacement", value.ToString().ToLowerInvariant());
     }
 
     /// <summary>

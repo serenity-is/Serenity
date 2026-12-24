@@ -1,4 +1,5 @@
 using System.IO;
+using System.Threading;
 
 namespace Serenity;
 
@@ -184,5 +185,29 @@ public class PhysicalFileSystemTests : IDisposable
         var path = PathOf("file.txt");
         fs.WriteAllText(path, "hello", Encoding.UTF8);
         Assert.Equal("hello", File.ReadAllText(path, Encoding.UTF8));
+    }
+
+    [Fact]
+    public void CreateFile_WithoutOverwrite_LetsOnlyOneOfTheWritersCreateIt()
+    {
+        for (var i = 0; i < 50; i++)
+        {
+            var path = PathOf("same" + i);
+            var created = 0;
+            Parallel.For(0, 4, new ParallelOptions { MaxDegreeOfParallelism = 4 }, _ =>
+            {
+                try
+                {
+                    using var stream = fs.CreateFile(path, overwrite: false);
+                    stream.WriteByte(1);
+                    Interlocked.Increment(ref created);
+                }
+                catch (IOException)
+                {
+                }
+            });
+
+            Assert.Equal(1, created);
+        }
     }
 }

@@ -65,7 +65,7 @@ public partial class CheckLookupEditorAttribute : CustomEditorAttribute
     /// </summary>
     public object? CascadeField
     {
-        get { return GetOption<string>("cascadeField"); }
+        get { return GetOption<object?>("cascadeField"); }
         set { SetOption("cascadeField", value); }
     }
 
@@ -75,7 +75,7 @@ public partial class CheckLookupEditorAttribute : CustomEditorAttribute
     /// </summary>
     public object? CascadeValue
     {
-        get { return GetOption<string>("cascadeValue"); }
+        get { return GetOption<object?>("cascadeValue"); }
         set { SetOption("cascadeValue", value); }
     }
 
@@ -86,7 +86,7 @@ public partial class CheckLookupEditorAttribute : CustomEditorAttribute
     /// </summary>
     public object? FilterField
     {
-        get { return GetOption<string>("filterField"); }
+        get { return GetOption<object?>("filterField"); }
         set { SetOption("filterField", value); }
     }
 
@@ -95,7 +95,7 @@ public partial class CheckLookupEditorAttribute : CustomEditorAttribute
     /// </summary>
     public object? FilterValue
     {
-        get { return GetOption<string>("filterValue"); }
+        get { return GetOption<object?>("filterValue"); }
         set { SetOption("filterValue", value); }
     }
 

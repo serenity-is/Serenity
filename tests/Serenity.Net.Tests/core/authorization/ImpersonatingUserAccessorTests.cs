@@ -113,4 +113,40 @@ public class ImpersonatingUserAccessorTests
         accessor.UndoImpersonate();
         Assert.Same(underlying, accessor.User);
     }
+
+    [Fact]
+    public async Task Impersonation_AppliesOnlyToTheTaskThatStartedIt()
+    {
+        var underlying = NewPrincipal("admin");
+        var accessor = NewAccessor(underlying, items: null);
+        var outer = NewPrincipal("outer");
+        accessor.Impersonate(outer);
+
+        var impersonated = new TaskCompletionSource();
+        var isChecked = new TaskCompletionSource();
+        var inner = NewPrincipal("inner");
+        var first = Task.Run(async () =>
+        {
+            accessor.Impersonate(inner);
+            impersonated.SetResult();
+            await isChecked.Task;
+            Assert.Same(inner, accessor.User);
+            accessor.UndoImpersonate();
+            Assert.Same(outer, accessor.User);
+        }, TestContext.Current.CancellationToken);
+
+        await impersonated.Task;
+        try
+        {
+            Assert.Same(outer, accessor.User);
+        }
+        finally
+        {
+            isChecked.SetResult();
+        }
+
+        await first;
+        accessor.UndoImpersonate();
+        Assert.Same(underlying, accessor.User);
+    }
 }

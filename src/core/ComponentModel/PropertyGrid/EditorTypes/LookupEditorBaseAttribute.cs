@@ -87,7 +87,7 @@ public abstract class LookupEditorBaseAttribute(string editorType) : CustomEdito
     /// </summary>
     public object? CascadeValue
     {
-        get { return GetOption<string>("cascadeValue"); }
+        get { return GetOption<object?>("cascadeValue"); }
         set { SetOption("cascadeValue", value); }
     }
 

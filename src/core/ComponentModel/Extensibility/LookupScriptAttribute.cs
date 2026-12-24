@@ -53,22 +53,22 @@ public sealed class LookupScriptAttribute : Attribute
         {
             module = type.Namespace ?? "";
 
-            if (module.EndsWith(".Entities"))
+            if (module.EndsWith(".Entities", StringComparison.Ordinal))
                 module = module[0..^9];
-            else if (module.EndsWith(".Scripts"))
+            else if (module.EndsWith(".Scripts", StringComparison.Ordinal))
                 module = module[0..^8];
-            else if (module.EndsWith(".Lookups"))
+            else if (module.EndsWith(".Lookups", StringComparison.Ordinal))
                 module = module[0..^8];
 
-            var idx = module.IndexOf(".");
+            var idx = module.IndexOf(".", StringComparison.Ordinal);
             if (idx >= 0)
                 module = module[(idx + 1)..];
         }
 
         var name = type.Name;
-        if (name.EndsWith("Row"))
+        if (name.EndsWith("Row", StringComparison.Ordinal))
             name = name[0..^3];
-        else if (name.EndsWith("Lookup"))
+        else if (name.EndsWith("Lookup", StringComparison.Ordinal))
             name = name[0..^6];
 
         return string.IsNullOrEmpty(module) ? name :

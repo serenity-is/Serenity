@@ -1,3 +1,5 @@
+using System.Threading;
+
 namespace Serenity.Localization;
 
 public class LocalTextRegistryTests
@@ -295,5 +297,80 @@ public class LocalTextRegistryTests
 
         var texts = registry.GetAllAvailableTextsInLanguage("en", false);
         Assert.Equal("value2", texts["key"]);
+    }
+
+    [Theory]
+    [InlineData("es-419", new[] { "es", "" })]
+    [InlineData("zh-Hans", new[] { "zh", "" })]
+    [InlineData("zh-Hans-CN", new[] { "zh-Hans", "zh", "" })]
+    [InlineData("fil-PH", new[] { "fil", "" })]
+    [InlineData("other-Name", new[] { "" })]
+    public void Languages_With_A_Script_Or_Region_Fall_Back_To_The_One_Without_It(string languageId, string[] expected)
+    {
+        Assert.Equal(expected, new LocalTextRegistry().GetLanguageFallbacks(languageId));
+    }
+
+    [Fact]
+    public async Task ReloadTexts_Gives_The_Old_Texts_To_Others_Until_The_New_Ones_Are_Complete()
+    {
+        var registry = new LocalTextRegistry { BaseLanguageID = "tr" };
+        registry.Add("", "Kept", "old");
+        registry.Add("", "Removed", "old");
+        registry.AddSourceLanguage("en");
+
+        var loading = new TaskCompletionSource();
+        var isChecked = new ManualResetEventSlim();
+        var reload = Task.Run(() => registry.ReloadTexts(() =>
+        {
+            Assert.Null(registry.TryGet("", "Kept", false));
+            Assert.Equal("tr", registry.BaseLanguageID);
+            registry.Add("tr", "Kept", "new");
+            Assert.Equal("new", registry.TryGet("", "Kept", false));
+            loading.SetResult();
+            Assert.True(isChecked.Wait(TimeSpan.FromSeconds(30)));
+            registry.Add("", "Added", "new");
+        }), TestContext.Current.CancellationToken);
+
+        await loading.Task;
+        Assert.Equal("old", registry.TryGet("", "Kept", false));
+        Assert.Equal("old", registry.TryGet("", "Removed", false));
+        Assert.Equal(2, registry.GetAllTextKeys(false).Count);
+        isChecked.Set();
+        await reload;
+
+        Assert.Equal("new", registry.TryGet("", "Kept", false));
+        Assert.Equal("new", registry.TryGet("tr", "Added", false));
+        Assert.Null(registry.TryGet("", "Removed", false));
+        Assert.Empty(registry.SourceLanguages);
+    }
+
+    [Fact]
+    public void ReloadTexts_Keeps_The_Old_Texts_When_Loading_Fails()
+    {
+        var registry = new LocalTextRegistry();
+        registry.Add("", "Key", "old");
+
+        Assert.Throws<FormatException>(() => registry.ReloadTexts(() =>
+        {
+            registry.Add("", "Key", "new");
+            throw new FormatException();
+        }));
+
+        Assert.Equal("old", registry.TryGet("", "Key", false));
+        registry.Add("", "Other", "text");
+        Assert.Equal("text", registry.TryGet("", "Other", false));
+    }
+
+    [Fact]
+    public void ReloadTexts_Can_Be_Called_While_Texts_Are_Loaded()
+    {
+        var registry = new LocalTextRegistry();
+        registry.ReloadTexts(() =>
+        {
+            registry.Add("", "Outer", "text");
+            registry.ReloadTexts(() => registry.Add("", "Inner", "text"));
+        });
+
+        Assert.Equal(["Inner"], registry.GetAllTextKeys(false));
     }
 }

@@ -81,4 +81,11 @@ public class DefaultReportFactoryTests
 
         Assert.Null(report.Foo);
     }
+
+    [Fact]
+    public void Create_Sets_The_Options_Whose_Names_Differ_By_Case()
+    {
+        var report = Assert.IsType<TestReport>(Create().Create("Test", """{"foo":"Bar","unknown":1}""", true));
+        Assert.Equal("Bar", report.Foo);
+    }
 }

@@ -340,10 +340,28 @@ public class DiskUploadStorage : IUploadStorage
         if (!fileSystem.DirectoryExists(targetDir))
             fileSystem.CreateDirectory(targetDir);
 
-        using var targetStream = fileSystem.CreateFile(targetFullPath, 
-            overwrite: overwrite == OverwriteOption.Overwrite);
+        using var targetStream = CreateTargetFile(ref path, targetFullPath, overwrite);
         source.CopyTo(targetStream);
 
         return path;
+    }
+
+    private System.IO.Stream CreateTargetFile(ref string path, string targetFullPath, OverwriteOption overwrite)
+    {
+        var requestedPath = path;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return fileSystem.CreateFile(targetFullPath, overwrite: overwrite == OverwriteOption.Overwrite);
+            }
+            catch (System.IO.IOException) when (overwrite == OverwriteOption.AutoRename && attempt < 100 &&
+                fileSystem.FileExists(targetFullPath))
+            {
+                // another upload took the name after it was found to be available
+                path = UploadPathHelper.FindAvailableName(requestedPath, FileExists);
+                targetFullPath = FilePath(path);
+            }
+        }
     }
 }

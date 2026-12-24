@@ -15,6 +15,10 @@ public static class DateHelper
     public static string ISODateTimeFormatLocal =
         "yyyy'-'MM'-'dd'T'HH':'mm':'ss'.'fff";
 
+    // a second can have one to seven digits after it, e.g. seven as .NET writes it
+    private static readonly string[] _isoFractionFormats = [.. Enumerable.Range(1, 7).SelectMany(digits =>
+        new[] { "", "K", "'Z'" }.Select(zone => "yyyy'-'MM'-'dd'T'HH':'mm':'ss'.'" + new string('f', digits) + zone))];
+
     private static readonly string[] _isoDateTimeFormats = [
        "yyyy'-'MM'-'dd",
        "yyyy'-'MM'-'dd'T'HH':'mm",
@@ -23,9 +27,7 @@ public static class DateHelper
        "yyyy'-'MM'-'dd'T'HH':'mm':'ss",
        "yyyy'-'MM'-'dd'T'HH':'mm':'ssK",
        "yyyy'-'MM'-'dd'T'HH':'mm':'ss'Z'",
-       "yyyy'-'MM'-'dd'T'HH':'mm':'ss'.'fff",
-       "yyyy'-'MM'-'dd'T'HH':'mm':'ss'.'fffK",
-       "yyyy'-'MM'-'dd'T'HH':'mm':'ss'.'fff'Z'"
+       .. _isoFractionFormats
    ];
 
     /// <summary>

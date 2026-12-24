@@ -190,4 +190,27 @@ public class PermissionExpressionParserTests
         Assert.False(PermissionExpressionParser.HasPermission(permission, x => { checkedKeys.Add(x); return false; }));
         Assert.Equal([permission], checkedKeys);
     }
+
+    [Theory]
+    [InlineData("!!A", true)]
+    [InlineData("!!B", false)]
+    [InlineData("!!!A", false)]
+    [InlineData("A&!!A", true)]
+    [InlineData("B|!!A&!B", true)]
+    public void HasPermission_SupportsARepeatedNot(string expression, bool expected)
+    {
+        Assert.Equal(expected, PermissionExpressionParser.HasPermission(expression, key => key == "A"));
+    }
+
+    [Theory]
+    [InlineData("My Key|A")]
+    [InlineData("A|!My Key")]
+    public void HasPermission_TellsAboutAKeyWithASpaceInAnExpression(string expression)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            PermissionExpressionParser.HasPermission(expression, _ => true));
+
+        Assert.Contains($"'{expression}'", ex.Message);
+        Assert.Contains("no operator between 'My' and 'Key'", ex.Message);
+    }
 }

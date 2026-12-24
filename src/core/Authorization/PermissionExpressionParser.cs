@@ -67,8 +67,25 @@ public static class PermissionExpressionParser
         catch (InvalidOperationException ex)
         {
             // e.g. a missing operand pops from an empty stack, which says nothing about the expression
-            throw new InvalidOperationException($"Invalid permission expression: '{permission}'", ex);
+            throw new InvalidOperationException($"Invalid permission expression: '{permission}'" +
+                (GetMissingOperatorHint(permission) ?? ""), ex);
         }
+    }
+
+    private static string? GetMissingOperatorHint(string permission)
+    {
+        string? previous = null;
+        foreach (var token in Tokenize(permission))
+        {
+            var key = IsExpression(token) ? null : token;
+            if (key != null && previous != null)
+                return $". There is no operator between '{previous}' and '{key}'. " +
+                    "A permission key that contains spaces can't be used in an expression.";
+
+            previous = key;
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -129,7 +146,8 @@ public static class PermissionExpressionParser
 
                 if (precedence >= 0)
                 {
-                    while (stack.Count > 0)
+                    // "!" comes before its operand, so the ones before it are not complete yet, e.g. in "!!A"
+                    while (token != "!" && stack.Count > 0)
                     {
                         var prevPrecedence = Array.IndexOf(operators, stack.Peek());
                         if (prevPrecedence < 0 || prevPrecedence > precedence)

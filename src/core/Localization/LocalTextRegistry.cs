@@ -11,17 +11,35 @@ namespace Serenity.Localization;
 /// some moderator is using the site by registering an ILocalTextContext provider. Thus,
 /// moderators can see unapproved texts while they are logged in to the site.
 /// </remarks>
-public class LocalTextRegistry : ILocalTextRegistry, IRemoveAll, IGetAllTexts, ILanguageFallbacks, IBaseLanguage
+public class LocalTextRegistry : ILocalTextRegistry, IRemoveAll, IGetAllTexts, ILanguageFallbacks, IBaseLanguage, IReloadTexts
 {
-    private string? baseLanguageID;
+    /// <summary>
+    /// The texts and the languages, which are replaced together when the texts are loaded again.
+    /// </summary>
+    private sealed class Store
+    {
+        public volatile bool IsLoading;
+        public volatile string? BaseLanguageID;
+        public volatile string[] SourceLanguages = [];
+        public readonly ConcurrentDictionary<LanguageIdKeyPair, string?> ApprovedTexts = new();
+        public readonly ConcurrentDictionary<LanguageIdKeyPair, string?> PendingTexts = new();
+        public readonly ConcurrentDictionary<string, string> LanguageFallbacks = new(StringComparer.OrdinalIgnoreCase);
 
-    private volatile string[] sourceLanguages = [];
+        public void Clear()
+        {
+            ApprovedTexts.Clear();
+            PendingTexts.Clear();
+            LanguageFallbacks.Clear();
+            SourceLanguages = [];
+        }
+    }
 
-    private readonly ConcurrentDictionary<LanguageIdKeyPair, string?> approvedTexts = new();
+    private readonly object reloadLock = new();
+    private readonly AsyncLocal<Store?> loadingStore = new();
+    private volatile Store currentStore = new();
 
-    private readonly ConcurrentDictionary<LanguageIdKeyPair, string?> pendingTexts = new();
-
-    private readonly ConcurrentDictionary<string, string> languageFallbacks = new(StringComparer.OrdinalIgnoreCase);
+    // the one that is being loaded for the flow that loads it, otherwise the one that is complete
+    private Store Current => loadingStore.Value is { IsLoading: true } loading ? loading : currentStore;
 
     /// <summary>
     /// Adds a local text entry to the registry.
@@ -37,16 +55,17 @@ public class LocalTextRegistry : ILocalTextRegistry, IRemoveAll, IGetAllTexts, I
         if (key == null)
             throw new ArgumentNullException(nameof(languageID));
 
-        languageID = MapLanguage(languageID);
+        var store = Current;
+        languageID = MapLanguage(store, languageID);
 
         if (text is null)
         {
             // probably null entry in texts.xy.json, save it to remember the key only
             var pair = new LanguageIdKeyPair(LocalText.InvariantLanguageID, key);
-            approvedTexts.GetOrAdd(pair, (string?)null);
+            store.ApprovedTexts.GetOrAdd(pair, (string?)null);
         }
         else
-            approvedTexts[new LanguageIdKeyPair(languageID, key)] = text;
+            store.ApprovedTexts[new LanguageIdKeyPair(languageID, key)] = text;
     }
 
     /// <summary>
@@ -65,7 +84,8 @@ public class LocalTextRegistry : ILocalTextRegistry, IRemoveAll, IGetAllTexts, I
         if (key == null)
             throw new ArgumentNullException(nameof(key));
 
-        pendingTexts[new LanguageIdKeyPair(MapLanguage(languageID), key)] = text;
+        var store = Current;
+        store.PendingTexts[new LanguageIdKeyPair(MapLanguage(store, languageID), key)] = text;
     }
 
     /// <summary>
@@ -84,27 +104,32 @@ public class LocalTextRegistry : ILocalTextRegistry, IRemoveAll, IGetAllTexts, I
 
         if (textKey == null)
             throw new ArgumentNullException(nameof(textKey));
-        
-        languageID = MapLanguage(languageID);
+
+        return TryGet(Current, languageID, textKey, pending);
+    }
+
+    private static string? TryGet(Store store, string languageID, string textKey, bool pending)
+    {
+        languageID = MapLanguage(store, languageID);
         var circularCheck = 0;
         LanguageIdKeyPair k;
         do
         {
             k = new LanguageIdKeyPair(languageID, textKey);
 
-            if (pending && pendingTexts.TryGetValue(k, out string? s))
+            if (pending && store.PendingTexts.TryGetValue(k, out string? s))
             {
                 if (s != null)
                     return s;
             }
-            else if (approvedTexts.TryGetValue(k, out s) && (s != null || languageID != LocalText.InvariantLanguageID))
+            else if (store.ApprovedTexts.TryGetValue(k, out s) && (s != null || languageID != LocalText.InvariantLanguageID))
                 return s;
             
             // a key without a text, e.g. of a text file, or one with none at all, may have one in a source language
             if (languageID == LocalText.InvariantLanguageID)
-                return TryGetFromSourceLanguages(textKey, pending);
+                return TryGetFromSourceLanguages(store, textKey, pending);
 
-            languageID = MapLanguage(TryGetLanguageFallback(languageID) ?? LocalText.InvariantLanguageID);
+            languageID = MapLanguage(store, TryGetLanguageFallback(store, languageID) ?? LocalText.InvariantLanguageID);
         }
         while (circularCheck++ < 10);
 
@@ -115,14 +140,14 @@ public class LocalTextRegistry : ILocalTextRegistry, IRemoveAll, IGetAllTexts, I
     /// Gets a text that the invariant language has none of in the languages that the code is written in besides
     /// the base language, e.g. the English text of a feature that the Turkish base language has no translation of.
     /// </summary>
-    private string? TryGetFromSourceLanguages(string textKey, bool pending)
+    private static string? TryGetFromSourceLanguages(Store store, string textKey, bool pending)
     {
-        foreach (var source in sourceLanguages)
+        foreach (var source in store.SourceLanguages)
         {
             var k = new LanguageIdKeyPair(source, textKey);
-            if (pending && pendingTexts.TryGetValue(k, out var s) && s != null)
+            if (pending && store.PendingTexts.TryGetValue(k, out var s) && s != null)
                 return s;
-            if (approvedTexts.TryGetValue(k, out s) && s != null)
+            if (store.ApprovedTexts.TryGetValue(k, out s) && s != null)
                 return s;
         }
 
@@ -132,9 +157,9 @@ public class LocalTextRegistry : ILocalTextRegistry, IRemoveAll, IGetAllTexts, I
     /// <summary>
     /// The language that the texts of a language are stored for: the invariant one for the base language.
     /// </summary>
-    private string MapLanguage(string languageID)
+    private static string MapLanguage(Store store, string languageID)
     {
-        var baseID = baseLanguageID;
+        var baseID = store.BaseLanguageID;
         return baseID != null && string.Equals(languageID, baseID, StringComparison.OrdinalIgnoreCase) ?
             LocalText.InvariantLanguageID : languageID;
     }
@@ -142,27 +167,26 @@ public class LocalTextRegistry : ILocalTextRegistry, IRemoveAll, IGetAllTexts, I
     /// <inheritdoc/>
     public string? BaseLanguageID
     {
-        get => baseLanguageID;
-        set => baseLanguageID = string.IsNullOrEmpty(value) ? null : value;
+        get => Current.BaseLanguageID;
+        set => Current.BaseLanguageID = string.IsNullOrEmpty(value) ? null : value;
     }
 
     /// <inheritdoc/>
-    public IReadOnlyList<string> SourceLanguages => sourceLanguages;
+    public IReadOnlyList<string> SourceLanguages => Current.SourceLanguages;
 
     /// <inheritdoc/>
     public void AddSourceLanguage(string languageID)
     {
-        if (string.IsNullOrEmpty(languageID) || MapLanguage(languageID) == LocalText.InvariantLanguageID)
+        var store = Current;
+        if (string.IsNullOrEmpty(languageID) || MapLanguage(store, languageID) == LocalText.InvariantLanguageID)
             return;
 
-        lock (approvedTexts)
+        lock (store.ApprovedTexts)
         {
-            if (!sourceLanguages.Contains(languageID, StringComparer.OrdinalIgnoreCase))
-                sourceLanguages = [.. sourceLanguages, languageID];
+            if (!store.SourceLanguages.Contains(languageID, StringComparer.OrdinalIgnoreCase))
+                store.SourceLanguages = [.. store.SourceLanguages, languageID];
         }
     }
-
-
 
     /// <inheritdoc/>
     public IEnumerable<string> GetLanguageFallbacks(string languageID)
@@ -170,13 +194,14 @@ public class LocalTextRegistry : ILocalTextRegistry, IRemoveAll, IGetAllTexts, I
         if (string.IsNullOrEmpty(languageID))
             yield break;
 
+        var store = Current;
         var circularCheck = 0;
         do
         {
             if (languageID == LocalText.InvariantLanguageID)
                 yield break;
 
-            yield return languageID = TryGetLanguageFallback(languageID) ?? LocalText.InvariantLanguageID;
+            yield return languageID = TryGetLanguageFallback(store, languageID) ?? LocalText.InvariantLanguageID;
         }
         while (circularCheck++ < 10);
     }
@@ -187,27 +212,19 @@ public class LocalTextRegistry : ILocalTextRegistry, IRemoveAll, IGetAllTexts, I
         if (languageID == null)
             throw new ArgumentNullException(nameof(languageID));
 
-        languageFallbacks[languageID] = fallbackID ?? throw new ArgumentNullException(nameof(fallbackID));
+        Current.LanguageFallbacks[languageID] = fallbackID ?? throw new ArgumentNullException(nameof(fallbackID));
     }
 
-    private string? TryGetLanguageFallback(string languageID)
+    private static string? TryGetLanguageFallback(Store store, string languageID)
     {
         if (string.IsNullOrEmpty(languageID))
             return null;
 
-        return languageFallbacks.GetOrAdd(languageID, static id =>
+        return store.LanguageFallbacks.GetOrAdd(languageID, static id =>
         {
-            if (id.Length == 5 &&
-                id[2] == '-' &&
-                id[0] >= 'a' && id[0] <= 'z' &&
-                id[1] >= 'a' && id[1] <= 'z' &&
-                id[3] >= 'A' && id[3] <= 'Z' &&
-                id[4] >= 'A' && id[4] <= 'Z')
-            {
-                return id[..2];
-            }
-
-            return LocalText.InvariantLanguageID;
+            // one part less, e.g. "es" for "es-419", and "zh-Hans" for "zh-Hans-CN"
+            var separator = JsonLocalTextRegistration.IsValidLanguageId(id) ? id.LastIndexOf('-') : -1;
+            return separator > 0 ? id[..separator] : LocalText.InvariantLanguageID;
         });
     }
 
@@ -225,7 +242,8 @@ public class LocalTextRegistry : ILocalTextRegistry, IRemoveAll, IGetAllTexts, I
 
         var texts = new Dictionary<string, string>();
 
-        var currentID = MapLanguage(languageID);
+        var store = Current;
+        var currentID = MapLanguage(store, languageID);
         int circularCheck = 0;
 
         void scanItems(IEnumerable<KeyValuePair<LanguageIdKeyPair, string?>> items)
@@ -240,7 +258,7 @@ public class LocalTextRegistry : ILocalTextRegistry, IRemoveAll, IGetAllTexts, I
                 if (texts.ContainsKey(key))
                     continue;
 
-                if (TryGet(languageID, key, pending) is string text)
+                if (TryGet(store, languageID, key, pending) is string text)
                     texts[key] = text;
             }
         }
@@ -248,24 +266,24 @@ public class LocalTextRegistry : ILocalTextRegistry, IRemoveAll, IGetAllTexts, I
         do
         {
             if (pending)
-                scanItems(pendingTexts);
+                scanItems(store.PendingTexts);
 
-            scanItems(approvedTexts);
+            scanItems(store.ApprovedTexts);
 
             if (currentID == LocalText.InvariantLanguageID)
                 break;
 
-            currentID = MapLanguage(TryGetLanguageFallback(currentID) ?? LocalText.InvariantLanguageID);
+            currentID = MapLanguage(store, TryGetLanguageFallback(store, currentID) ?? LocalText.InvariantLanguageID);
         }
         while (circularCheck++ < 10);
 
         // the texts that the invariant language has none of, in the languages that the code is written in
-        foreach (var source in sourceLanguages)
+        foreach (var source in store.SourceLanguages)
         {
             currentID = source;
             if (pending)
-                scanItems(pendingTexts);
-            scanItems(approvedTexts);
+                scanItems(store.PendingTexts);
+            scanItems(store.ApprovedTexts);
         }
 
         return texts;
@@ -274,7 +292,8 @@ public class LocalTextRegistry : ILocalTextRegistry, IRemoveAll, IGetAllTexts, I
     /// <inheritdoc/>
     public IDictionary<LanguageIdKeyPair, string?> GetAllTexts(bool pending)
     {
-        return pending ? pendingTexts : approvedTexts;
+        var store = Current;
+        return pending ? store.PendingTexts : store.ApprovedTexts;
     }
 
     /// <summary>
@@ -285,19 +304,48 @@ public class LocalTextRegistry : ILocalTextRegistry, IRemoveAll, IGetAllTexts, I
     public HashSet<string> GetAllTextKeys(bool pending)
     {
         var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var k in (pending ? pendingTexts : approvedTexts).Keys)
+        foreach (var k in GetAllTexts(pending).Keys)
             result.Add(k.Key);
         return result;
     }
 
     /// <summary>
-    /// Removes all cached texts.
+    /// Removes all cached texts. To load them again while the application is used, prefer <see cref="ReloadTexts"/>,
+    /// as there are no texts until they are loaded otherwise.
     /// </summary>
     public void RemoveAll()
     {
-        approvedTexts.Clear();
-        pendingTexts.Clear();
-        languageFallbacks.Clear();
-        sourceLanguages = [];
+        Current.Clear();
+    }
+
+    /// <inheritdoc/>
+    public void ReloadTexts(Action load)
+    {
+        if (load is null)
+            throw new ArgumentNullException(nameof(load));
+
+        lock (reloadLock)
+        {
+            // inside of another one, which already loads into a store of its own
+            if (loadingStore.Value is { IsLoading: true } outer)
+            {
+                outer.Clear();
+                load();
+                return;
+            }
+
+            var store = new Store { IsLoading = true, BaseLanguageID = currentStore.BaseLanguageID };
+            loadingStore.Value = store;
+            try
+            {
+                load();
+                currentStore = store;
+            }
+            finally
+            {
+                store.IsLoading = false;
+                loadingStore.Value = null;
+            }
+        }
     }
 }

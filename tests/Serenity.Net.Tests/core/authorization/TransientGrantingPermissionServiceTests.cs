@@ -1,3 +1,5 @@
+using System.Threading;
+
 namespace Serenity.Web;
 
 public class TransientGrantingPermissionServiceTests
@@ -198,5 +200,63 @@ public class TransientGrantingPermissionServiceTests
 
         service2.UndoGrant();
         Assert.False(service1.HasPermission("B"));
+    }
+
+    [Fact]
+    public async Task Grants_ApplyOnlyToTheTaskThatMadeThem_AndTheOnesItStarts()
+    {
+        var service = new TransientGrantingPermissionService(Allowed());
+        service.Grant("Shared");
+
+        var granted = new TaskCompletionSource();
+        var isChecked = new TaskCompletionSource();
+        var first = Task.Run(async () =>
+        {
+            service.GrantAll();
+            granted.SetResult();
+            await isChecked.Task;
+            Assert.True(await Task.Run(() => service.HasPermission("Other")));
+            service.UndoGrant();
+            Assert.False(service.HasPermission("Other"));
+        }, TestContext.Current.CancellationToken);
+
+        await granted.Task;
+        try
+        {
+            Assert.False(await Task.Run(() => service.HasPermission("Other"), TestContext.Current.CancellationToken));
+            Assert.False(service.HasPermission("Other"));
+            Assert.False(service.IsAllGranted());
+        }
+        finally
+        {
+            isChecked.SetResult();
+        }
+
+        await first;
+        Assert.True(service.HasPermission("Shared"));
+    }
+
+    [Fact]
+    public void HasPermission_DoesNotWaitForACheckOfTheUnderlyingService()
+    {
+        TransientGrantingPermissionService service = null!;
+        // one that grants while it checks, and the grant of another thread meanwhile
+        service = new TransientGrantingPermissionService(new MockPermissions(permission =>
+        {
+            service.Grant("Inner");
+            try
+            {
+                var thread = new Thread(() => { service.Grant("X"); service.UndoGrant(); }) { IsBackground = true };
+                thread.Start();
+                return thread.Join(TimeSpan.FromSeconds(30));
+            }
+            finally
+            {
+                service.UndoGrant();
+            }
+        }));
+
+        Assert.True(service.HasPermission("Slow"));
+        Assert.Empty(service.GetGranted());
     }
 }

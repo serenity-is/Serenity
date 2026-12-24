@@ -87,4 +87,42 @@ public class PathHelperTests
         Assert.Equal("file.txt", PathHelper.ToPath("file.txt"));
         Assert.Null(PathHelper.ToPath(null));
     }
+
+    [Theory]
+    [InlineData("./..", false)]
+    [InlineData(".//..", false)]
+    [InlineData(".\\..", false)]
+    [InlineData("a/..", false)]
+    [InlineData("a/.. ", false)]
+    [InlineData("a..b", true)]
+    [InlineData("a/b..", true)]
+    [InlineData("\u0301a.txt", true)]
+    public void IsSecureRelativePath_ChecksEachPartOfThePath(string path, bool expected)
+    {
+        Assert.Equal(expected, PathHelper.IsSecureRelativePath(path));
+    }
+
+    [Fact]
+    public void IsSecureRelativePath_AcceptsNoPathThatLeavesTheFolder()
+    {
+        var root = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "root", "sub"));
+        var leaving = new List<string>();
+
+        void check(string path)
+        {
+            if (path.Length > 0 && PathHelper.IsSecureRelativePath(path))
+            {
+                var full = Path.GetFullPath(PathHelper.SecureCombine(root, path));
+                if (!(full + Path.DirectorySeparatorChar).StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+                    leaving.Add(path);
+            }
+
+            if (path.Length < 6)
+                foreach (var c in "./\\ a")
+                    check(path + c);
+        }
+
+        check("");
+        Assert.Empty(leaving);
+    }
 }

@@ -181,4 +181,20 @@ public class GlobFilterTests
         Assert.True(sw.Elapsed < TimeSpan.FromSeconds(3),
             $"Matching a path with 60 folders took {sw.Elapsed}.");
     }
+
+    [Theory]
+    [InlineData("*.txt", "A.TXT", true)]
+    [InlineData("*.txt", "x/a.Txt", true)]
+    [InlineData("/src/a*b.js", "src/a-b.js", true)]
+    [InlineData("/src/a*b.js", "src/ab.js", true)]
+    [InlineData("/src/a*b.js", "src/ax/b.js", false)]
+    [InlineData("/a?b", "axb", true)]
+    [InlineData("/a?b", "a/b", false)]
+    [InlineData("/src/a*", "src/abc", true)]
+    [InlineData("/src/a*", "src/abc/", true)]
+    [InlineData("/src/a*", "src/abc/d", false)]
+    public void Wildcards_Ignore_The_Case_And_Do_Not_Cross_A_Folder(string glob, string path, bool result)
+    {
+        Assert.Equal(result, new GlobFilter([glob]).IsMatch(path));
+    }
 }

@@ -4,6 +4,11 @@ namespace Serenity.Abstractions;
 /// <summary>
 /// Defines a permission service that supports temporarily granting permissions.
 /// </summary>
+/// <remarks>
+/// A grant applies to the current request. Without a request, it applies to the current asynchronous flow and to the
+/// tasks that are started in it, but not to the ones that run at the same time, so undo a grant in the method that
+/// made it: a grant or an undo in an async method that is awaited doesn't apply to its caller.
+/// </remarks>
 public interface ITransientGrantor
 {
     /// <summary>

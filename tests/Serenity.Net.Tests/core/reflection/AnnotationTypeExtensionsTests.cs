@@ -111,4 +111,28 @@ public class AnnotationTypeExtensionsTests
 
         Assert.Equal(2, attrs.Count);
     }
+
+    [AttributeUsage(AttributeTargets.Property)]
+    private class CombinedEditAttribute : Attribute, IIntrinsicPropertyAttributeProvider
+    {
+        [Edit]
+        public object PropertyAttributes { get; set; } = null!;
+    }
+
+    private class CombinedAnnotationClass
+    {
+        [CombinedEdit]
+        public string Name { get; set; } = null!;
+    }
+
+    [Fact]
+    public void GetAnnotatedProperty_UsesTheOriginForTheAttributesOfTheAnnotation()
+    {
+        var result = new[] { typeof(CombinedAnnotationClass) }.GetAnnotatedType()
+            .GetAnnotatedProperty(typeof(TargetClass).GetProperty(nameof(TargetClass.Name)));
+
+        Assert.NotNull(result.GetAttribute<EditAttribute>());
+        Assert.Null(result.GetAttribute<EditAttribute>(AttributeOrigin.Annotation));
+        Assert.Empty(result.GetAttributes<EditAttribute>(AttributeOrigin.Annotation));
+    }
 }

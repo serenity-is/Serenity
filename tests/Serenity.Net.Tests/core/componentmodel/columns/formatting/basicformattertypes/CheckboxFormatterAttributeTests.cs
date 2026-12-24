@@ -77,7 +77,6 @@ public class CheckboxFormatterAttributeTests
             ShowCheckbox = true
         };
         Assert.True(attr.ShowCheckbox);
-        Assert.Null(new CheckboxFormatterAttribute().ShowCheckbox);
     }
 
     [Fact]

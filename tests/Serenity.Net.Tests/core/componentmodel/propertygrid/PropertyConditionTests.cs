@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Serenity.ComponentModel;
 
 public class PropertyConditionTests
@@ -65,5 +67,18 @@ public class PropertyConditionTests
     public void Attribute_Requires_A_Field()
     {
         Assert.Throws<ArgumentNullException>(() => new VisibleWhenAttribute(" "));
+    }
+
+    [Theory]
+    [InlineData("1.00", "1")]
+    [InlineData("0.00", "0")]
+    [InlineData("-0.0", "0")]
+    [InlineData("1.50", "1.5")]
+    [InlineData("-100", "-100")]
+    public void ToText_WritesADecimal_WithoutTheZerosAtItsEnd(string value, string expected)
+    {
+        var number = decimal.Parse(value, CultureInfo.InvariantCulture);
+        Assert.Equal(expected, PropertyCondition.ToText(number));
+        Assert.True(new PropertyCondition { Field = "A", Values = [double.Parse(expected, CultureInfo.InvariantCulture)] }.IsMet(number));
     }
 }

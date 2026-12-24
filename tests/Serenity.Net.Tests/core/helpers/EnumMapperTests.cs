@@ -208,4 +208,27 @@ public class EnumMapperTests
     {
         Assert.Equal("missing", NullTextLocalizer.Instance.FormatEnum(typeof(WidgetCategory), "missing"));
     }
+
+    private enum LongValues : long
+    {
+        Small = 1,
+        Large = 5_000_000_000
+    }
+
+    private enum UnsignedValues : ulong
+    {
+        Small = 1,
+        Large = ulong.MaxValue
+    }
+
+    [Fact]
+    public void Supports_ValuesOverTheRangeOfInt()
+    {
+        Assert.Equal(LongValues.Small, EnumMapper.Parse<LongValues>("Small"));
+        Assert.Equal("Large", EnumMapper.ToString(typeof(LongValues), 5_000_000_000));
+        Assert.Equal("Small", EnumMapper.ToString(typeof(LongValues), 1));
+        Assert.Equal("7", EnumMapper.ToString(typeof(LongValues), 7));
+        Assert.Equal("Large", EnumMapper.ToString(typeof(UnsignedValues), UnsignedValues.Large));
+        Assert.Equal("18446744073709551614", EnumMapper.ToString(typeof(UnsignedValues), ulong.MaxValue - 1));
+    }
 }

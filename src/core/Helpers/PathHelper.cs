@@ -21,15 +21,21 @@ public static class PathHelper
 
         return !(trim == null ||
             trim == "." ||
-            trim == ".." ||
+            HasParentSegment(relativePath!) ||
             relativePath!.IndexOf("../", StringComparison.Ordinal) >= 0 ||
             relativePath!.IndexOf("..\\", StringComparison.Ordinal) >= 0 ||
             relativePath!.IndexOf(':') >= 0 ||
-            trim.StartsWith("/") ||
-            trim.StartsWith("\\") ||
+            trim.StartsWith('/') ||
+            trim.StartsWith('\\') ||
             Path.IsPathRooted(relativePath) ||
             relativePath.IndexOfAny(invalidChars) >= 0 ||
-            !Path.Combine("a/", relativePath).StartsWith("a/"));
+            !Path.Combine("a/", relativePath).StartsWith("a/", StringComparison.Ordinal));
+    }
+
+    private static bool HasParentSegment(string path)
+    {
+        // spaces are trimmed as Windows ignores the ones at the end of a name
+        return path.Split('/', '\\').Any(x => x.Trim() == "..");
     }
 
     /// <summary>

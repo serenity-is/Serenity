@@ -538,7 +538,7 @@ public class CodeWriter(StringBuilder sb, int tabSize)
             return string.Empty;
 
         var nullableText = "";
-        if (fullName.EndsWith("?"))
+        if (fullName.EndsWith('?'))
         {
             fullName = fullName[..^1];
             nullableText = "?";
@@ -567,14 +567,36 @@ public class CodeWriter(StringBuilder sb, int tabSize)
             }
         }
 
-        if (fullName.EndsWith(">"))
+        if (fullName.EndsWith('>'))
         {
             var idx = fullName.IndexOf('<', StringComparison.OrdinalIgnoreCase);
             if (idx >= 0)
-                return ShortTypeName(fullName[..idx]) + '<' + ShortTypeRef(fullName[(idx + 1)..^1]) + '>' + nullableText;
+                return ShortTypeName(fullName[..idx]) + '<' + string.Join(", ",
+                    SplitTypeArguments(fullName[(idx + 1)..^1]).Select(ShortTypeRef)) + '>' + nullableText;
         }
 
         return ShortTypeName(fullName) + nullableText;
+    }
+
+    private static IEnumerable<string> SplitTypeArguments(string arguments)
+    {
+        var start = 0;
+        var depth = 0;
+        for (var i = 0; i < arguments.Length; i++)
+        {
+            var c = arguments[i];
+            if (c is '<' or '[' or '(')
+                depth++;
+            else if (c is '>' or ']' or ')')
+                depth--;
+            else if (c == ',' && depth == 0)
+            {
+                yield return arguments[start..i];
+                start = i + 1;
+            }
+        }
+
+        yield return arguments[start..];
     }
 
     /// <summary>

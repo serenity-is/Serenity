@@ -44,7 +44,9 @@ public static class NestedLocalTextRegistration
             var fi = member as FieldInfo;
             if (fi != null &&
                 fi.FieldType == typeof(LocalText) &&
-                fi.GetValue(null) is ILocalText value)
+                fi.GetValue(null) is ILocalText value &&
+                // an empty text is the one that the whole application shares, so it can't have the key of the field
+                !ReferenceEquals(value, LocalText.Empty))
             { 
                 if (value.OriginalKey is null)
                     value.ReplaceKey(prefix + fi.Name);
@@ -56,7 +58,7 @@ public static class NestedLocalTextRegistration
         foreach (var nested in type.GetNestedTypes(BindingFlags.Public | BindingFlags.DeclaredOnly))
         {
             var name = nested.Name;
-            if (name.EndsWith("_"))
+            if (name.EndsWith("_", StringComparison.Ordinal))
                 name = name[0..^1];
 
             Initialize(registry, nested, languageID, prefix + name + ".");

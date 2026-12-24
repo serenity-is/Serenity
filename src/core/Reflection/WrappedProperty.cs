@@ -38,7 +38,10 @@ public class WrappedProperty(PropertyInfo property) : IPropertyInfo
     /// </summary>
     /// <typeparam name="TAttr">The type of the attribute.</typeparam>
     /// <param name="origin">The attribute origin to search.</param>
-    /// <returns>The attribute of the specified type, or <c>null</c> if none is found.</returns>
+    /// <returns>The attribute of the specified type, or <c>null</c> if none is found. When there is more than one, e.g.
+    /// another editor type than the one of its interface, it is the closest one: one of the property itself, then of its
+    /// combination attributes, of the properties it overrides, and of the interfaces it implements.</returns>
+    /// <exception cref="AmbiguousMatchException">There is more than one that is equally close.</exception>
     public TAttr? GetAttribute<TAttr>(AttributeOrigin origin = AttributeOrigin.All) where TAttr : Attribute
     {
         TAttr? result = null;
@@ -46,7 +49,8 @@ public class WrappedProperty(PropertyInfo property) : IPropertyInfo
             if (attr is TAttr typed)
             {
                 if (result is not null)
-                    throw new AmbiguousMatchException(string.Format("Property {0} has multiple attributes of type {1}", Name, typeof(TAttr).FullName));
+                    return ReflectionExtensions.GetClosestAttribute<TAttr>(property,
+                        inherit: origin.HasFlag(AttributeOrigin.Inherit), intrinsic: origin.HasFlag(AttributeOrigin.Intrinsic));
 
                 result = typed;
             }

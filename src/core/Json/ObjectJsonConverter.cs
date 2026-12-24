@@ -66,6 +66,16 @@ public class ObjectJsonConverter : JsonConverter<object>
     }
 
     /// <inheritdoc/>
-    public override void Write(Utf8JsonWriter writer, object objectToWrite, JsonSerializerOptions options) =>
+    public override void Write(Utf8JsonWriter writer, object objectToWrite, JsonSerializerOptions options)
+    {
+        // a plain object has no members, and this converter would be called for it again
+        if (objectToWrite.GetType() == typeof(object))
+        {
+            writer.WriteStartObject();
+            writer.WriteEndObject();
+            return;
+        }
+
         JsonSerializer.Serialize(writer, objectToWrite, objectToWrite.GetType(), options);
+    }
 }

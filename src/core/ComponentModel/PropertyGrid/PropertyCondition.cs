@@ -81,6 +81,8 @@ public class PropertyCondition
             "" => null,
             bool b => b ? "true" : "false",
             Enum e => Convert.ToInt64(e, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture),
+            // without the zeros at the end, which a column with decimals has, as the forms have the number itself
+            decimal d => d == 0 ? "0" : d.ToString("0.############################", CultureInfo.InvariantCulture),
             IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
             _ => value.ToString()
         };

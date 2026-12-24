@@ -62,7 +62,7 @@ public class GlobFilter
 
             var s = glob.Replace('\\', '/');
 
-            var starDotIndex = s.IndexOf("*.");
+            var starDotIndex = s.IndexOf("*.", StringComparison.Ordinal);
 
             // exact match
             if (s[0] == '/' &&
@@ -79,7 +79,7 @@ public class GlobFilter
             if (starDotIndex == 0 &&
                 s.IndexOfAny(DotAsteriskSlashBackQue, 2) < 0)
             {
-                extensions ??= [];
+                extensions ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
                 extensions.Add(s[1..]);
                 continue;
@@ -347,8 +347,12 @@ public class GlobFilter
             // which has exponentially many ways to split the folders of a path, e.g. took seconds for 25+ levels
             .Replace(@"\*\*/", "(.+/)?")
             .Replace(@"\*\*", ".*") // For recursive wildcards that don't end in a slash e.g. **.txt would be treated as a .txt file at any depth
-            .Replace(@"\*", @"[^/]*(/)?") // For non recursive searches, limit it any character that is not a directory separator
-            .Replace(@"\?", "."); // ? translates to a single any character
+            .Replace(@"\*", "[^/]*") // For non recursive searches, limit it any character that is not a directory separator
+            .Replace(@"\?", "[^/]"); // ? translates to a single character that is not a directory separator
+
+        // a folder can be given with a separator at its end
+        if (wildcard.EndsWith('*'))
+            pattern += "/?";
 
         return new Regex('^' + pattern + '$', RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant);
     }
@@ -363,14 +367,14 @@ public class GlobFilter
         if (string.IsNullOrEmpty(glob))
             return glob;
 
-        if (glob!.StartsWith("/") ||
-            glob.StartsWith("\\"))
+        if (glob![0] == '/' ||
+            glob[0] == '\\')
             glob = glob[1..];
         else if (!glob.StartsWith("**", StringComparison.Ordinal))
             glob = "**/" + glob;
 
-        if (glob.EndsWith("/") ||
-            glob.EndsWith("\\"))
+        if (glob[^1] == '/' ||
+            glob[^1] == '\\')
             glob += "**/*";
 
         return glob;

@@ -53,7 +53,7 @@ public static class NestedPermissionKeyRegistration
                 key.IndexOfAny(splitChar) >= 0) // skip permissions with logical operators
                 continue;
 
-            if (key.EndsWith(":"))
+            if (key.EndsWith(":", StringComparison.Ordinal))
             {
                 if (registry != null)
                     AddDescriptionText(registry, languageID, key, member.Name,
@@ -75,11 +75,11 @@ public static class NestedPermissionKeyRegistration
         {
             var displayName = type.GetCustomAttribute<DisplayNameAttribute>();
 
-            var lastColonIndex = thisKeys[0].LastIndexOf(":");
+            var lastColonIndex = thisKeys[0].LastIndexOf(":", StringComparison.Ordinal);
             if (displayName != null &&
                 lastColonIndex > 0 &&
                 lastColonIndex < thisKeys[0].Length - 1 &&
-                thisKeys.TrueForAll(x => x.LastIndexOf(":") == lastColonIndex))
+                thisKeys.TrueForAll(x => x.LastIndexOf(":", StringComparison.Ordinal) == lastColonIndex))
             {
                 var defaultKey = "Permission." + thisKeys[0][..(lastColonIndex + 1)];
                 var resolved = LocalText.ResolveFromAttribute(displayName, displayName.DisplayName, defaultKey);

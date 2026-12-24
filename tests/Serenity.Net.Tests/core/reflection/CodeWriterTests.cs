@@ -829,4 +829,14 @@ public class CodeWriterTests
         Assert.Contains("System", CodeWriter.SafeSetOfUsings);
         Assert.Contains("System.Collections.Generic", CodeWriter.SafeSetOfUsings);
     }
+
+    [Theory]
+    [InlineData("System.Collections.Generic.Dictionary<string, My.Models.Foo>", "Dictionary<string, Foo>")]
+    [InlineData("My.Pair<My.Pair<int, My.Foo>, System.Guid?>?", "Pair<Pair<int, Foo>, Guid?>?")]
+    public void ShortTypeRef_HandlesMoreThanOneTypeArgument(string fullName, string expected)
+    {
+        var cw = new CodeWriter { IsCSharp = true, AllowUsing = _ => true };
+        Assert.Equal(expected, cw.ShortTypeRef(fullName));
+        Assert.DoesNotContain(cw.LocalUsings, x => x.Contains(','));
+    }
 }

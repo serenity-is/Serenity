@@ -98,4 +98,16 @@ public class DateHelperTests
     {
         Assert.Equal("yyyy'-'MM'-'dd'T'HH':'mm':'ss'.'fff", DateHelper.ISODateTimeFormatLocal);
     }
+
+    [Theory]
+    [InlineData("2026-01-02T03:04:05.1", 1000000)]
+    [InlineData("2026-01-02T03:04:05.123", 1230000)]
+    [InlineData("2026-01-02T03:04:05.1234567", 1234567)]
+    public void TryParseISO8601DateTime_AcceptsOneToSevenDigitsAfterTheSecond(string text, int ticks)
+    {
+        Assert.True(text.TryParseISO8601DateTime(out var date));
+        Assert.Equal(new DateTime(2026, 1, 2, 3, 4, 5).AddTicks(ticks), date);
+        Assert.True((text + "Z").TryParseISO8601DateTime(out date));
+        Assert.Equal(new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc).AddTicks(ticks), date.ToUniversalTime());
+    }
 }

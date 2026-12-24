@@ -69,10 +69,10 @@ public class DataScriptAttribute : Attribute
         {
             module = type.Namespace ?? "";
 
-            if (module.EndsWith(".Lookups") || module.EndsWith(".Scripts"))
+            if (module.EndsWith(".Lookups", StringComparison.Ordinal) || module.EndsWith(".Scripts", StringComparison.Ordinal))
                 module = module[0..^8];
 
-            var idx = module.IndexOf(".");
+            var idx = module.IndexOf(".", StringComparison.Ordinal);
             if (idx >= 0)
                 module = module[(idx + 1)..];
         }

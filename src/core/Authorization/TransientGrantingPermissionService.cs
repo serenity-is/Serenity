@@ -16,31 +16,8 @@ namespace Serenity.Web;
 /// <param name="requestContext">The accessor that provides per-request storage for the granting stack.</param>
 public class TransientGrantingPermissionService(IPermissionService? permissionService = null, IHttpContextItemsAccessor? requestContext = null) : IPermissionService, ITransientGrantor
 {
-    private readonly ReaderWriterLockSlim sync = new();
-    private readonly IHttpContextItemsAccessor? requestContext = requestContext;
-    private readonly AsyncLocal<Stack<HashSet<string>?>> grantingStack = new();
-    
-    private Stack<HashSet<string>?>? GetGrantingStack(bool createIfNull)
-    {
-        Stack<HashSet<string>?>? stack;
-
-        var requestItems = requestContext?.Items;
-
-        if (requestItems != null)
-        {
-            stack = requestItems["GrantingStack"] as Stack<HashSet<string>?>;
-            if (stack == null && createIfNull)
-                requestItems["GrantingStack"] = stack = new Stack<HashSet<string>?>();
-        }
-        else
-        {
-            stack = grantingStack.Value;
-            if (stack == null && createIfNull)
-                grantingStack.Value = stack = new Stack<HashSet<string>?>();
-        }
-
-        return stack;
-    }
+    // null for the sets that have all the permissions, which are never changed after they are added
+    private readonly AmbientStack<HashSet<string>?> grants = new(requestContext, "GrantingStack");
 
     /// <summary>
     /// Determines whether the current user has the specified permission, taking transient grants into account.
@@ -53,27 +30,11 @@ public class TransientGrantingPermissionService(IPermissionService? permissionSe
             string.Equals(permission, SpecialPermissionKeys.Deny, StringComparison.OrdinalIgnoreCase))
             return false;
 
-        sync.EnterReadLock();
-        try
-        {
-            var grantingStack = GetGrantingStack(false);
+        if (grants.TryPeek(out var granted) &&
+            (granted is null || granted.Contains(permission)))
+            return true;
 
-            if (grantingStack != null && grantingStack.Count > 0)
-            {
-                var permissionSet = grantingStack.Peek();
-                if (permissionSet == null)
-                    return true;
-
-                return permissionSet.Contains(permission) ||
-                    (permissionService != null && permissionService.HasPermission(permission));
-            }
-
-            return permissionService != null && permissionService.HasPermission(permission);
-        }
-        finally
-        {
-            sync.ExitReadLock();
-        }
+        return permissionService != null && permissionService.HasPermission(permission);
     }
 
     /// <summary>
@@ -83,35 +44,11 @@ public class TransientGrantingPermissionService(IPermissionService? permissionSe
     /// <exception cref="ArgumentNullException"><paramref name="permissions"/> is <c>null</c> or empty.</exception>
     public void Grant(params string[] permissions)
     {
-        sync.EnterWriteLock();
-        try
-        {
-            if (permissions == null || permissions.Length == 0)
-                throw new ArgumentNullException("permissions");
+        if (permissions == null || permissions.Length == 0)
+            throw new ArgumentNullException(nameof(permissions));
 
-            var grantingStack = GetGrantingStack(true);
-
-            if (grantingStack!.Count > 0)
-            {
-                var oldSet = grantingStack.Peek();
-                if (oldSet == null)
-                    grantingStack.Push(null);
-                else
-                {
-                    var newSet = new HashSet<string>(oldSet);
-                    newSet.AddRange(permissions);
-                    grantingStack.Push(newSet);
-                }
-            }
-            else
-            {
-                grantingStack.Push([.. permissions]);
-            }
-        }
-        finally
-        {
-            sync.ExitWriteLock();
-        }
+        grants.Push((hasTop, top) => !hasTop ? [.. permissions] :
+            top is null ? null : [.. top, .. permissions]);
     }
 
     /// <summary>
@@ -119,16 +56,7 @@ public class TransientGrantingPermissionService(IPermissionService? permissionSe
     /// </summary>
     public void GrantAll()
     {
-        sync.EnterWriteLock();
-        try
-        {
-            var grantingStack = GetGrantingStack(true);
-            grantingStack!.Push(null);
-        }
-        finally
-        {
-            sync.ExitWriteLock();
-        }
+        grants.Push((HashSet<string>?)null);
     }
 
     /// <summary>
@@ -137,61 +65,19 @@ public class TransientGrantingPermissionService(IPermissionService? permissionSe
     /// <exception cref="InvalidOperationException">The granting stack is empty.</exception>
     public void UndoGrant()
     {
-        sync.EnterWriteLock();
-        try
-        {
-            var grantingStack = GetGrantingStack(false);
-            if (grantingStack == null || grantingStack.Count == 0)
-                throw new InvalidOperationException("UndoGrant() is called while Granting stack is empty!");
-
-            grantingStack.Pop();
-        }
-        finally
-        {
-            sync.ExitWriteLock();
-        }
+        if (!grants.TryPop())
+            throw new InvalidOperationException("UndoGrant() is called while Granting stack is empty!");
     }
 
     /// <inheritdoc/>
     public bool IsAllGranted()
     {
-        sync.EnterReadLock();
-        try
-        {
-            var grantingStack = GetGrantingStack(false);
-
-            if (grantingStack != null && grantingStack.Count > 0)
-                return grantingStack.Peek() == null;
-        }
-        finally
-        {
-            sync.ExitReadLock();
-        }
-
-        return false;
+        return grants.TryPeek(out var granted) && granted is null;
     }
 
     /// <inheritdoc/>
     public IEnumerable<string> GetGranted()
     {
-        sync.EnterReadLock();
-        try
-        {
-            var grantingStack = GetGrantingStack(false);
-
-            if (grantingStack != null && grantingStack.Count > 0)
-            {
-                var permissionSet = grantingStack.Peek();
-                if (permissionSet != null)
-                    return permissionSet;
-            }
-        }
-        finally
-        {
-            sync.ExitReadLock();
-        }
-
-        return [];
+        return grants.TryPeek(out var granted) && granted is not null ? granted : [];
     }
-
 }

@@ -30,21 +30,71 @@ public static class ReflectionExtensions
     /// </remarks>
     /// <typeparam name="TAttribute">The type of the attribute.</typeparam>
     /// <param name="property">The property.</param>
-    /// <returns>The attribute, or null when the property has none.</returns>
-    /// <exception cref="AmbiguousMatchException">The property has more than one attribute of the type.</exception>
+    /// <returns>The attribute, or null when the property has none. When it has more than one, it is the closest one: one of the
+    /// property itself, then of its combination attributes, of the properties it overrides, and of the interfaces it
+    /// implements.</returns>
+    /// <exception cref="AmbiguousMatchException">The property has more than one that is equally close.</exception>
     public static TAttribute? GetPropertyAttribute<TAttribute>(this PropertyInfo property) where TAttribute : Attribute
     {
         TAttribute? result = null;
         foreach (var attr in GetPropertyAttributes<TAttribute>(property))
         {
             if (result is not null)
-                throw new AmbiguousMatchException(string.Format("Property {0} has multiple attributes of type {1}",
-                    property.Name, typeof(TAttribute).FullName));
+                return GetClosestAttribute<TAttribute>(property, inherit: true, intrinsic: true);
 
             result = attr;
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Gets the closest attribute of a property that has more than one, see <see cref="GetPropertyAttribute{TAttribute}(PropertyInfo)"/>.
+    /// </summary>
+    internal static TAttribute? GetClosestAttribute<TAttribute>(PropertyInfo property, bool inherit, bool intrinsic)
+        where TAttribute : Attribute
+    {
+        for (var current = property; current is not null; current = inherit ? GetOverriddenProperty(current) : null)
+        {
+            if (GetClosestAttributeAt<TAttribute>(property, current, intrinsic, isBase: current != property) is { } attribute)
+                return attribute;
+        }
+
+        if (!inherit)
+            return null;
+
+        TAttribute? result = null;
+        foreach (var interfaceProperty in Reflection.WrappedProperty.GetImplementedInterfaceProperties(property))
+        {
+            if (GetClosestAttributeAt<TAttribute>(property, interfaceProperty, intrinsic, isBase: false) is { } attribute)
+                result = result is null ? attribute : throw MultipleAttributes<TAttribute>(property);
+        }
+
+        return result;
+    }
+
+    private static TAttribute? GetClosestAttributeAt<TAttribute>(PropertyInfo property, PropertyInfo source, bool intrinsic, bool isBase)
+        where TAttribute : Attribute
+    {
+        bool applies(Type type) => !isBase || type.GetCustomAttribute<AttributeUsageAttribute>(inherit: true)?.Inherited != false;
+
+        var candidates = source.GetCustomAttributes(typeof(TAttribute), inherit: false).Cast<TAttribute>()
+            .Where(x => applies(x.GetType())).ToList();
+
+        if (candidates.Count == 0 && intrinsic)
+        {
+            candidates = GetIntrinsicProviderTypes(source, inherit: false).Where(applies)
+                .Select(GetIntrinsicAttributesProperty).OfType<PropertyInfo>()
+                .SelectMany(x => x.GetCustomAttributes(typeof(TAttribute), inherit: false).Cast<TAttribute>()).ToList();
+        }
+
+        return candidates.Count > 1 ? throw MultipleAttributes<TAttribute>(property) : candidates.FirstOrDefault();
+    }
+
+    private static AmbiguousMatchException MultipleAttributes<TAttribute>(PropertyInfo property)
+    {
+        return new AmbiguousMatchException(string.Format("Property {0} has multiple attributes of type {1}",
+            property.Name, typeof(TAttribute).FullName));
     }
 
     /// <summary>
@@ -81,15 +131,15 @@ public static class ReflectionExtensions
     private static List<TAttribute> GetOwnAndIntrinsicAttributes<TAttribute>(PropertyInfo property, bool inherit)
         where TAttribute : Attribute
     {
-        var result = property.GetCustomAttributes(typeof(TAttribute), inherit).Cast<TAttribute>().ToList();
+        // not the method of the property itself, which ignores inherit
+        var result = Attribute.GetCustomAttributes(property, typeof(TAttribute), inherit).Cast<TAttribute>().ToList();
         var ownTypes = new HashSet<Type>(result.Select(x => x.GetType()));
 
         // the attributes a combination attribute carries are on the PropertyAttributes property of its type, so it is found
         // without being created, as its constructor could read the attributes of a row too, e.g. one deriving from ForeignKey
         foreach (var providerType in GetIntrinsicProviderTypes(property, inherit))
         {
-            var attributesProperty = providerType.GetProperty(nameof(Reflection.IIntrinsicPropertyAttributeProvider.PropertyAttributes),
-                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            var attributesProperty = GetIntrinsicAttributesProperty(providerType);
             if (attributesProperty is not null)
             {
                 // an attribute of the property itself wins over the one of the same type a combination attribute has
@@ -103,6 +153,12 @@ public static class ReflectionExtensions
         }
 
         return result;
+    }
+
+    private static PropertyInfo? GetIntrinsicAttributesProperty(Type providerType)
+    {
+        return providerType.GetProperty(nameof(Reflection.IIntrinsicPropertyAttributeProvider.PropertyAttributes),
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
     }
 
     /// <summary>

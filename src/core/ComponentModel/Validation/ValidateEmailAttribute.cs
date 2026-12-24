@@ -20,7 +20,7 @@ public class ValidateEmailAttribute() : DataTypeAttribute(DataType.EmailAddress)
     /// domain of labels of letters, digits and hyphens.
     /// </summary>
     public static readonly Regex Pattern = new(
-        @"^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$",
+        @"^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*\z",
         RegexOptions.Compiled | RegexOptions.ECMAScript, TimeSpan.FromSeconds(1));
 
     /// <inheritdoc/>

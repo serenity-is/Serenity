@@ -36,6 +36,7 @@ public abstract class RegisterServiceAttribute : Attribute
     /// If only one interface is found, it will use that, or if multiple is found, it will prefer
     /// the one with I{ClassName}. Otherwise an exception will be raised.
     /// Note that all the types specified must be assignable from the current type.
+    /// Each type is a registration of its own, so a singleton that is registered for two types has an instance for each of them.
     /// </summary>
     public Type[]? Types { get; set; }
     

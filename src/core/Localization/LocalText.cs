@@ -81,6 +81,9 @@ public class LocalText(string? key) : ILocalText
         if (newKey is null)
             throw new ArgumentNullException(nameof(newKey));
 
+        if (ReferenceEquals(this, Empty))
+            throw new InvalidOperationException("The key of the empty local text can't be replaced!");
+
         if (originalKey != null)
             throw new InvalidOperationException("Local text already has an original key!");
 

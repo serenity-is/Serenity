@@ -65,7 +65,7 @@ public static class AnnotationTypeExtensions
             {
                 foreach (var annotation in annotations)
                 {
-                    attr = annotation.GetAttribute<TAttr>();
+                    attr = annotation.GetAttribute<TAttr>(origin);
                     if (attr != null)
                         return attr;
                 }

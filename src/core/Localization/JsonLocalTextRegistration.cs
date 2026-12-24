@@ -185,7 +185,7 @@ public static class JsonLocalTextRegistration
             System.IO.Path.GetFileName(path));
 
         var prefix = "";
-        var idx = langID.LastIndexOf(".");
+        var idx = langID.LastIndexOf(".", StringComparison.Ordinal);
         if (idx >= 0)
         {
             prefix = langID[..idx];

@@ -77,7 +77,7 @@ public class EnumKeyAttribute : Attribute
                 module = module[0..^6];
 
             // skip the first part of the namespace (usually the root namespace)
-            var idx = module.IndexOf(".");
+            var idx = module.IndexOf(".", StringComparison.Ordinal);
             if (idx >= 0)
                 module = module[(idx + 1)..];
         }

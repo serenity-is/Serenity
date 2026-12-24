@@ -1,4 +1,5 @@
 using System.IO;
+using System.Threading;
 
 namespace Serenity.Web;
 
@@ -110,5 +111,34 @@ public class DiskUploadStorageMoreTests
 
         Assert.Contains("a.jpg", files);
         Assert.DoesNotContain(files, f => f.EndsWith(".meta"));
+    }
+
+    [Fact]
+    public async Task WriteFile_WithAutoRename_KeepsTheContentOfAllTheUploadsWithTheSameName()
+    {
+        var root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "Serenity_DiskUploadStorage_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var storage = new DiskUploadStorage(new() { RootPath = root, RootUrl = "/upload/" });
+            var start = new ManualResetEventSlim();
+            var writers = Enumerable.Range(0, 16).Select(i => Task.Run(() =>
+            {
+                start.Wait();
+                using var stream = Stream("content " + i);
+                return (Content: "content " + i, Path: storage.WriteFile("folder/same.txt", stream, OverwriteOption.AutoRename));
+            })).ToArray();
+
+            start.Set();
+            var written = await Task.WhenAll(writers);
+
+            Assert.Equal(written.Length, written.Select(x => x.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+            Assert.All(written, x => Assert.Equal(x.Content, File.ReadAllText(System.IO.Path.Combine(root, x.Path))));
+            Assert.Contains("folder/same.txt", written.Select(x => x.Path));
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
+        }
     }
 }
