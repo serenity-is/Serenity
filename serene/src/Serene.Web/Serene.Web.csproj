@@ -4,6 +4,10 @@
     <RootNamespace>Serene</RootNamespace>
     <TypeScriptCompileBlocked>true</TypeScriptCompileBlocked>
     <TypeScriptNoEmitOnError>false</TypeScriptNoEmitOnError>
+    <!-- Visual Studio suggests installing ESLint for each TypeScript file otherwise, remove this line if you use ESLint -->
+    <IsLinterEnabled>false</IsLinterEnabled>
+    <!-- Visual Studio warns about an invalid TypeScriptToolsVersion if it loads the project before its packages are restored -->
+    <TypeScriptNuGetToolsVersion Condition="'$(TypeScriptNuGetToolsVersion)' == ''">7.0</TypeScriptNuGetToolsVersion>
     <GenerateComputedBuildStaticWebAssetsDependsOn>RunTSBuild;$(GenerateComputedBuildStaticWebAssetsDependsOn)</GenerateComputedBuildStaticWebAssetsDependsOn>
     <CompressionExcludePatterns>$(CompressionExcludePatterns);**\*.map;**\*.txt</CompressionExcludePatterns>
     <Nullable>annotations</Nullable>

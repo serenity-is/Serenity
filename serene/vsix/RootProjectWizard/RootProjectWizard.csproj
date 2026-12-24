@@ -54,6 +54,7 @@
     <Reference Include="System.Drawing" />
     <Reference Include="System.IO.Compression" />
     <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="System.Web.Extensions" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Xaml" />
     <Reference Include="System.Xml" />
@@ -62,6 +63,7 @@
   <ItemGroup>
     <Compile Include="ChildWizard.cs" />
     <Compile Include="CompatHelpers.cs" />
+    <Compile Include="NodeJsRelease.cs" />
     <Compile Include="PathMatchingHelper.cs" />
     <Compile Include="FeatureSelection.cs">
       <SubType>Form</SubType>

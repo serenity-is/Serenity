@@ -86,46 +86,67 @@ namespace RootProjectWizard
             var npmParts = npmVersion.Split('.');
 
             int i;
-            if (nodeParts.Length < 2 || !int.TryParse(nodeParts[0], out i) || i < 16 ||
+            if (nodeParts.Length < 2 || !int.TryParse(nodeParts[0], out i) || i < 18 || // esbuild needs 18
                 npmParts.Length < 2 || !int.TryParse(npmParts[0], out i) || i < 8)
             {
-                if (MessageBox.Show("You don't seem to have a recent version of NodeJS/NPM installed!\r\n\r\n" +
-                    "It is required for TypeScript compilation and some script packages.\r\n\r\n" +
-                    "Latest version can be downloaded from https://nodejs.org/en/download/\r\n\r\n" +
-                    "Would you like to download and install it now?", "NodeJS/NPM Warning",
-                        MessageBoxButtons.YesNo) == DialogResult.Yes)
-                {
-                    WebClient client = new WebClient();
-                    var npmBytes = client.DownloadData("https://nodejs.org/dist/v16.13.2/node-v16.13.2-" +
-                        (Environment.Is64BitOperatingSystem ? "x64" : "x86") + ".msi");
-                    var tmp = Path.GetTempFileName() + ".msi";
-                    File.WriteAllBytes(tmp, npmBytes);
-                    try
-                    {
-                        var msiProcess = new System.Diagnostics.Process
-                        {
-                            StartInfo = new ProcessStartInfo
-                            {
-                                FileName = "msiexec",
-                                Arguments = "/l* \"" + Path.GetFileName(tmp) + ".log\" /i \"" + Path.GetFileName(tmp) + "\"",
-                                WorkingDirectory = Path.GetDirectoryName(tmp)
-                            }
-                        };
+                InstallNodeJs();
+            }
+        }
 
-                        msiProcess.Start();
-                        if (!msiProcess.WaitForExit(1000000) ||
-                            msiProcess.ExitCode != 0)
-                        {
-                            MessageBox.Show("Error code " + msiProcess.ExitCode + " occured while installing NodeJS!");
-                        }
-                        else
-                            MessageBox.Show("Please restart Visual Studio after project creation, so that Node/NPM will be in your PATH");
-                    }
-                    finally
+        private static void InstallNodeJs()
+        {
+            const string title = "Node.js / npm Warning";
+
+            var release = NodeJsRelease.FindLatestLTS();
+            if (MessageBox.Show("You don't seem to have a recent version of Node.js / npm installed!\r\n\r\n" +
+                "It is required for TypeScript compilation and some script packages.\r\n\r\n" +
+                (release != null ? "Would you like to download and install the current LTS version (" + release.Version + ") now?" :
+                    "Would you like to open its download page now? Please install the LTS version."),
+                title, MessageBoxButtons.YesNo) != DialogResult.Yes)
+                return;
+
+            if (release == null)
+            {
+                Process.Start(NodeJsRelease.DownloadPageUrl);
+                return;
+            }
+
+            string installer;
+            try
+            {
+                installer = release.DownloadInstaller();
+            }
+            catch (Exception ex) when (ex is WebException || ex is IOException)
+            {
+                MessageBox.Show("Node.js could not be downloaded: " + ex.Message + "\r\n\r\n" +
+                    "Please install the LTS version from " + NodeJsRelease.DownloadPageUrl, title);
+                return;
+            }
+
+            try
+            {
+                var msiProcess = new System.Diagnostics.Process
+                {
+                    StartInfo = new ProcessStartInfo
                     {
-                        File.Delete(tmp);
+                        FileName = "msiexec",
+                        Arguments = "/l* \"" + Path.GetFileName(installer) + ".log\" /i \"" + Path.GetFileName(installer) + "\"",
+                        WorkingDirectory = Path.GetDirectoryName(installer)
                     }
-                }
+                };
+
+                msiProcess.Start();
+                if (!msiProcess.WaitForExit(1000000))
+                    MessageBox.Show("The Node.js installation did not finish in time!", title);
+                else if (msiProcess.ExitCode != 0 && msiProcess.ExitCode != 3010) // 3010: installed, but Windows needs a restart
+                    MessageBox.Show("Error code " + msiProcess.ExitCode + " occurred while installing Node.js!", title);
+                else
+                    MessageBox.Show("Please restart Visual Studio after project creation, so that Node.js / npm will be in your PATH", title);
+            }
+            finally
+            {
+                // the installer may still be open when it did not finish in time
+                try { File.Delete(installer); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             }
         }
 
