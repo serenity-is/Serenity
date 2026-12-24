@@ -251,6 +251,29 @@ public class PermissionExpressionParserTests
         Assert.Contains("no operator between 'My' and 'Key'", ex.Message);
     }
 
+    [Theory]
+    [InlineData("\"My Key\"|Other", "My Key", true)]
+    [InlineData("\"My Key\"|Other", "My", false)]
+    [InlineData("Other & \"My Key\"", "My Key", false)]
+    [InlineData("!\"My Key\"", "My Key", false)]
+    [InlineData("(\"Role:Sales (EU)\"&!Other)", "Role:Sales (EU)", true)]
+    [InlineData("A\"B|Other", "A\"B", true)]
+    public void HasPermission_Reads_A_Key_In_Double_Quotes_As_It_Is(string expression, string key, bool expected)
+    {
+        Assert.Equal(expected, PermissionExpressionParser.HasPermission(expression, x => x == key));
+        Assert.True(PermissionExpressionParser.IsValid(expression));
+    }
+
+    [Theory]
+    [InlineData("A:B", "A:B")]
+    [InlineData("My Key", "\"My Key\"")]
+    [InlineData("A|B", "(A|B)")]
+    public void ToOperand_Makes_A_Permission_Ready_For_An_Expression(string permission, string expected)
+    {
+        Assert.Equal(expected, PermissionExpressionParser.ToOperand(permission));
+        Assert.Throws<ArgumentNullException>(() => PermissionExpressionParser.ToOperand(null!));
+    }
+
     [Fact]
     public void HasPermission_Keeps_A_Limited_Number_Of_Parsed_Expressions_And_No_Long_One()
     {

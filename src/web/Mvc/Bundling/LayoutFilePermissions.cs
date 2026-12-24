@@ -86,6 +86,6 @@ public static class LayoutFilePermissions
         if (permissions.Count == 1)
             return permissions[0];
 
-        return string.Join(op, permissions.Select(x => PermissionExpressionParser.IsExpression(x) ? "(" + x + ")" : x));
+        return string.Join(op, permissions.Select(PermissionExpressionParser.ToOperand));
     }
 }

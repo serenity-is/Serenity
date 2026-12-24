@@ -6,7 +6,7 @@ namespace Serene.Administration;
 public interface IUserDeleteHandler : IDeleteHandlerAsync<MyRow> { }
 
 public class UserDeleteHandler(IRequestContext context,
-    IOptions<EnvironmentSettings> environmentOptions)
+    IOptions<EnvironmentSettings> environmentOptions, IOptions<PermissionServiceOptions>? permissionOptions = null)
     : DeleteRequestHandlerAsync<MyRow>(context), IUserDeleteHandler
 {
     private readonly IOptions<EnvironmentSettings> environmentOptions = environmentOptions ??
@@ -17,6 +17,12 @@ public class UserDeleteHandler(IRequestContext context,
         await base.ValidateRequestAsync(cancellationToken).ConfigureAwait(false);
 
         environmentOptions.CheckPublicDemo(Row.UserId);
+
+        // only a super admin deletes the account of a super admin
+        var options = permissionOptions?.Value ?? new();
+        if (options.IsSuperAdmin(Row.Username) && !options.IsSuperAdmin(User?.Identity?.Name))
+            throw new ValidationError("PermissionGrantDenied", nameof(MyRow.Username), string.Format(CultureInfo.CurrentCulture,
+                PermissionGrantTexts.UserSuperAdmin.ToString(Localizer), Row.Username));
     }
 
     protected override async Task OnBeforeDeleteAsync(CancellationToken cancellationToken = default)

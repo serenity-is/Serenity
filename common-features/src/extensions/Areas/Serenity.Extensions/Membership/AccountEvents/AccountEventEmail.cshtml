@@ -19,9 +19,9 @@
 <p style="margin: 0 0 16px; font-size: 13px; color: #4b5563;">
     @(e.IsSelf ? T(AccountEventEmailTexts.BySelf) : T(AccountEventEmailTexts.ByOther, string.IsNullOrEmpty(e.ActorDisplayName) ? e.ActorUsername : e.ActorDisplayName))<br />
     @T(AccountEventEmailTexts.When, e.Time.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture))
-    @if (!string.IsNullOrEmpty(e.IPAddress))
+    @if (!string.IsNullOrEmpty(Model.IPAddress))
     {
-        <br />@T(AccountEventEmailTexts.Where, e.IPAddress)
+        <br />@T(AccountEventEmailTexts.Where, Model.IPAddress)
     }
 </p>
 

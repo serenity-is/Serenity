@@ -41,6 +41,15 @@ public class AccountEventEmailHandlerTests
         public string? GetAbsolutePath(string? executingFilePath, string? pagePath) => pagePath;
     }
 
+    [Theory]
+    [InlineData("5", "10.0.0.1")]
+    [InlineData("1", null)]
+    public void The_Email_Has_The_Address_Only_When_The_User_Did_It(string actorUserId, string? expected)
+    {
+        var model = new AccountEventEmailModel { Event = new() { UserId = "5", ActorUserId = actorUserId, IPAddress = "10.0.0.1" } };
+        Assert.Equal(expected, model.IPAddress);
+    }
+
     [Fact]
     public void A_Kind_Of_Event_Has_A_View_Of_Its_Own_When_The_Application_Adds_One()
     {

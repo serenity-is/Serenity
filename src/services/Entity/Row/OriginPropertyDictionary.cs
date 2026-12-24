@@ -309,6 +309,58 @@ internal class OriginPropertyDictionary
         }
     }
 
+    /// <summary>
+    /// Gets the read permission of the source of a joined property, which is the one that the field of the source has: its own
+    /// one, or the ones of the source row for its fields, and of the source of the source, if it is also a joined one.
+    /// </summary>
+    /// <param name="propertyName">The property</param>
+    /// <param name="expressionSelector">The expression selector</param>
+    /// <param name="recursion">The number of the rows that are passed</param>
+    /// <returns>The permission, or null if there is none, or it is ignored</returns>
+    public string? OriginReadPermission(string propertyName, DialectExpressionSelector expressionSelector, int recursion = 0)
+    {
+        if (recursion > 1000)
+            throw new OriginRecursionException();
+
+        if (!originAttrByPropertyName.TryGetValue(propertyName, out var origin) || origin.IgnoreReadPermission)
+            return null;
+
+        var (property, type) = GetOriginProperty(propertyName, expressionSelector);
+        if (property.GetPropertyAttribute<ReadPermissionAttribute>() is { } own)
+            return own.Permission;
+
+        var source = GetPropertyDictionary(type, userEntityOptions);
+        return RowFieldsBase.CombineReadPermissions(source.FieldReadPermission(property),
+            source.OriginReadPermission(property.Name, expressionSelector, recursion + 1));
+    }
+
+    /// <summary>
+    /// Gets the permission that the row has for its fields, if it is for a property too.
+    /// </summary>
+    private string? FieldReadPermission(PropertyInfo property)
+    {
+        var attribute = rowType.GetCustomAttribute<FieldReadPermissionAttribute>();
+        return attribute is null || (!attribute.ApplyToLookups && IsLookup(property)) ? null : attribute.Permission;
+    }
+
+    // the same ones as the fields with IsLookup, which may not be ready yet
+    private bool IsLookup(PropertyInfo property)
+    {
+        if (has<LookupIncludeAttribute>(property) || has<IdPropertyAttribute>(property) || has<NamePropertyAttribute>(property))
+            return true;
+
+        if (propertyByName.Values.Any(has<IdPropertyAttribute>))
+            return false;
+
+        var ids = propertyByName.Values.Where(has<IdentityAttribute>).ToList();
+        if (ids.Count != 1)
+            ids = [.. propertyByName.Values.Where(has<PrimaryKeyAttribute>)];
+        return ids.Count == 1 && ids[0].Name == property.Name;
+
+        static bool has<TAttr>(PropertyInfo property) where TAttr : Attribute =>
+            property.GetPropertyAttribute<TAttr>() is not null;
+    }
+
     public DisplayNameAttribute OriginDisplayName(string propertyName, OriginAttribute origin,
         DialectExpressionSelector expressionSelector, int recursion = 0)
     {

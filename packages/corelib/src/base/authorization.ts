@@ -3,14 +3,68 @@ import { notifyError } from "./notify";
 import { getRemoteData, getRemoteDataAsync } from "./scriptdata";
 import { UserDefinition } from "./userdefinition";
 
-const andOrRegex = /[|&]/;
+const expressionRegex = /[|&!()]/;
+const tokenRegex = /"[^"]+"|[|&!()]|[^|&!()"]+|"/g;
+
+/** Evaluates a permission expression like the PermissionExpressionParser class of the server. An empty part of it is false. */
+function evaluateExpression(expression: string, hasKey: (key: string) => boolean): boolean {
+    const tokens = expression.match(tokenRegex).filter(x => x.trim());
+    let index = 0;
+    let missing = 0;
+
+    function operand(): boolean {
+        const token = tokens[index];
+        if (token === "!") {
+            index++;
+            const before = missing;
+            const value = operand();
+            // what is not written correctly is false, also when it is negated
+            return !value && missing === before;
+        }
+        if (token === "(") {
+            index++;
+            const value = or();
+            if (tokens[index] === ")")
+                index++;
+            else
+                missing++;
+            return value && tokens[index - 1] === ")";
+        }
+        if (token === undefined || (token.length === 1 && expressionRegex.test(token))) {
+            missing++;
+            return false;
+        }
+        index++;
+        return hasKey(token.length > 2 && token.startsWith('"') ? token.slice(1, -1) : token.trim());
+    }
+
+    function and(): boolean {
+        let result = operand();
+        while (tokens[index] === "&") {
+            index++;
+            result = operand() && result;
+        }
+        return result;
+    }
+
+    function or(): boolean {
+        let result = and();
+        while (tokens[index] === "|") {
+            index++;
+            result = and() || result;
+        }
+        return result;
+    }
+
+    return or() && index === tokens.length;
+}
 
 /**
  * Provides permission checks and user-state accessors for the current session.
  *
  * Aggregates synchronous and asynchronous helpers that are intended for UI gating only;
  * server-side authorization must still be enforced. Permission expressions may combine
- * keys with `&` (AND) and `|` (OR), e.g. `"Admin&Sales|Manager"`.
+ * keys with `&` (AND), `|` (OR), `!` (NOT) and parentheses, e.g. `"Admin&(Sales|Manager)"`.
  *
  * @remarks
  * Defined as a namespace (rather than plain functions) for backward compatibility and
@@ -110,10 +164,11 @@ export namespace Authorization {
      *
      * @remarks
      * Handles logical operators: `"A&B"` requires all listed permissions, `"A|B"`
-     * requires at least one. `&` binds tighter than `|`, so `"A&B|C"` is
-     * `(A AND B) OR C`. An exact key match is checked first before parsing operators.
+     * requires at least one, and `"!A"` that there isn't one. `&` binds tighter than `|`, so `"A&B|C"` is
+     * `(A AND B) OR C`. Parentheses can group them, and a key that contains spaces or one of these
+     * characters can be in double quotes. An exact key match is checked first before parsing operators.
      * @param permissionSet - Dictionary of granted permissions (key → `true`). `null`/`undefined` yields `false`.
-     * @param permission - Permission key or expression with `&`/`|` operators. `null` returns `false`.
+     * @param permission - Permission key or expression with `&`, `|`, `!` and parentheses. `null` returns `false`.
      * @returns `true` if the permission is implied by the set, otherwise `false`.
      * @example
      * Authorization.isPermissionInSet({ "A": true, "B": true }, "A&B"); // true
@@ -129,29 +184,10 @@ export namespace Authorization {
         if (permissionSet[permission])
             return true;
 
-        if (!andOrRegex.test(permission))
+        if (!expressionRegex.test(permission))
             return false;
 
-        const orParts = permission.split('|');
-        for (const r of orParts) {
-            if (!r.length)
-                continue;
-
-            const andParts = r.split('&');
-
-            let anyFalse = false;
-            for (const n of andParts) {
-                if (!n || !permissionSet[n]) {
-                    anyFalse = true;
-                    break;
-                }
-            }
-
-            if (!anyFalse)
-                return true;
-        }
-
-        return false;
+        return evaluateExpression(permission, key => key === "*" || key === "?" || !!permissionSet[key]);
     }
 
     /**

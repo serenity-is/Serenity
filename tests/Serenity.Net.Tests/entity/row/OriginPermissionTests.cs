@@ -235,13 +235,188 @@ public class OriginPermissionTests
     }
 
     [Fact]
-    public void A_Joined_Field_Keeps_The_Permission_Of_Its_Source_If_The_One_Of_The_Row_Has_Spaces()
+    public void A_Joined_Field_Needs_Both_Permissions_Also_If_One_Has_Spaces()
     {
         var fld = new SpacePermissionRow().GetFields();
 
         Assert.Equal("View Fields", fld.SourceId.ReadPermission);
-        Assert.Equal("Source:Read", fld.Salary.ReadPermission);
-        Assert.True(fld.Salary.IsReadPermissionInherited);
+        Assert.Equal("\"View Fields\"&Source:Read", fld.Salary.ReadPermission);
+        Assert.False(fld.Salary.IsReadPermissionInherited);
+
+        static bool has(params string[] keys) => PermissionExpressionParser.HasPermission(
+            SpacePermissionRow.Fields.Salary.ReadPermission!, x => keys.Contains(x));
+        Assert.True(has("View Fields", "Source:Read"));
+        Assert.False(has("View Fields"));
+        Assert.False(has("Source:Read"));
+    }
+
+    [TableName("Guarded"), FieldReadPermission("Guarded:Fields", ApplyToLookups = false)]
+    public class GuardedRow : Row<GuardedRow.RowFields>
+    {
+        const string jSource = nameof(jSource);
+
+        [Identity]
+        public int? GuardedId { get => fields.GuardedId[this]; set => fields.GuardedId[this] = value; }
+
+        [NameProperty]
+        public string? Name { get => fields.Name[this]; set => fields.Name[this] = value; }
+
+        [LookupInclude]
+        public string? Code { get => fields.Code[this]; set => fields.Code[this] = value; }
+
+        public string? Phone { get => fields.Phone[this]; set => fields.Phone[this] = value; }
+
+        [ReadPermission("Guarded:Tax")]
+        public string? TaxId { get => fields.TaxId[this]; set => fields.TaxId[this] = value; }
+
+        [ForeignKey(typeof(SourceRow)), LeftJoin(jSource)]
+        public int? SourceId { get => fields.SourceId[this]; set => fields.SourceId[this] = value; }
+
+        [Origin(jSource)]
+        public string? Salary { get => fields.Salary[this]; set => fields.Salary[this] = value; }
+
+        public class RowFields : RowFieldsBase
+        {
+            public Int32Field GuardedId = null!;
+            public StringField Name = null!;
+            public StringField Code = null!;
+            public StringField Phone = null!;
+            public StringField TaxId = null!;
+            public Int32Field SourceId = null!;
+            public StringField Salary = null!;
+        }
+    }
+
+    [TableName("Users of Guarded")]
+    public class GuardedViewRow : Row<GuardedViewRow.RowFields>
+    {
+        const string jGuarded = nameof(jGuarded);
+
+        [ForeignKey(typeof(GuardedRow)), LeftJoin(jGuarded)]
+        public int? GuardedId { get => fields.GuardedId[this]; set => fields.GuardedId[this] = value; }
+
+        [Origin(jGuarded, nameof(GuardedRow.GuardedId))]
+        public int? SameId { get => fields.SameId[this]; set => fields.SameId[this] = value; }
+
+        [Origin(jGuarded)]
+        public string? Name { get => fields.Name[this]; set => fields.Name[this] = value; }
+
+        [Origin(jGuarded)]
+        public string? Code { get => fields.Code[this]; set => fields.Code[this] = value; }
+
+        [Origin(jGuarded)]
+        public string? Phone { get => fields.Phone[this]; set => fields.Phone[this] = value; }
+
+        [Origin(jGuarded)]
+        public string? TaxId { get => fields.TaxId[this]; set => fields.TaxId[this] = value; }
+
+        [Origin(jGuarded)]
+        public string? Salary { get => fields.Salary[this]; set => fields.Salary[this] = value; }
+
+        [Origin(jGuarded, nameof(GuardedRow.Phone)), ReadPermission("Own:Read")]
+        public string? OwnPhone { get => fields.OwnPhone[this]; set => fields.OwnPhone[this] = value; }
+
+        [Origin(jGuarded, nameof(GuardedRow.Phone), IgnoreReadPermission = true)]
+        public string? OpenPhone { get => fields.OpenPhone[this]; set => fields.OpenPhone[this] = value; }
+
+        [Origin(jGuarded, nameof(GuardedRow.TaxId), IgnoreReadPermission = true)]
+        public string? OpenTaxId { get => fields.OpenTaxId[this]; set => fields.OpenTaxId[this] = value; }
+
+        public class RowFields : RowFieldsBase
+        {
+            public Int32Field GuardedId = null!;
+            public Int32Field SameId = null!;
+            public StringField Name = null!;
+            public StringField Code = null!;
+            public StringField Phone = null!;
+            public StringField TaxId = null!;
+            public StringField Salary = null!;
+            public StringField OwnPhone = null!;
+            public StringField OpenPhone = null!;
+            public StringField OpenTaxId = null!;
+        }
+    }
+
+    [Fact]
+    public void A_Joined_Field_Needs_The_Permission_That_Its_Source_Row_Has_For_Its_Fields()
+    {
+        var fld = GuardedViewRow.Fields;
+        Assert.Equal("Guarded:Fields", fld.Phone.ReadPermission);
+        Assert.True(fld.Phone.IsReadPermissionInherited);
+        Assert.Equal("Guarded:Tax", fld.TaxId.ReadPermission);
+        Assert.Equal("Guarded:Fields&Source:Read", fld.Salary.ReadPermission);
+
+        // the source row leaves its lookup fields out
+        Assert.Null(fld.SameId.ReadPermission);
+        Assert.Null(fld.Name.ReadPermission);
+        Assert.Null(fld.Code.ReadPermission);
+    }
+
+    [Fact]
+    public void A_Joined_Field_Has_The_Permission_That_Its_Source_Has()
+    {
+        var source = new GuardedRow().GetFields();
+        var fld = GuardedViewRow.Fields;
+        foreach (var (joined, field) in new (Field, Field)[] { (fld.SameId, source.GuardedId), (fld.Name, source.Name), (fld.Code, source.Code),
+            (fld.Phone, source.Phone), (fld.TaxId, source.TaxId), (fld.Salary, source.Salary) })
+            Assert.Equal(field.ReadPermission, joined.ReadPermission);
+    }
+
+    [Fact]
+    public void A_Joined_Field_Can_Have_Another_Permission_Than_Its_Source_Or_None()
+    {
+        var fld = GuardedViewRow.Fields;
+        Assert.Equal("Own:Read", fld.OwnPhone.ReadPermission);
+        Assert.Null(fld.OpenPhone.ReadPermission);
+        Assert.Null(fld.OpenTaxId.ReadPermission);
+    }
+
+    [TableName("AllGuarded"), FieldReadPermission("All:Fields")]
+    public class AllGuardedRow : Row<AllGuardedRow.RowFields>
+    {
+        const string jSource = nameof(jSource);
+
+        [ForeignKey(typeof(SourceRow)), LeftJoin(jSource)]
+        public int? SourceId { get => fields.SourceId[this]; set => fields.SourceId[this] = value; }
+
+        [Origin(jSource)]
+        public string? Salary { get => fields.Salary[this]; set => fields.Salary[this] = value; }
+
+        [NameProperty]
+        public string? Name { get => fields.Name[this]; set => fields.Name[this] = value; }
+
+        public class RowFields : RowFieldsBase
+        {
+            public Int32Field SourceId = null!;
+            public StringField Salary = null!;
+            public StringField Name = null!;
+        }
+    }
+
+    [TableName("AllGuardedViews")]
+    public class AllGuardedViewRow : Row<AllGuardedViewRow.RowFields>
+    {
+        const string jAll = nameof(jAll);
+
+        [ForeignKey(typeof(AllGuardedRow), nameof(AllGuardedRow.SourceId)), LeftJoin(jAll)]
+        public int? AllId { get => fields.AllId[this]; set => fields.AllId[this] = value; }
+
+        [Origin(jAll)]
+        public string? Name { get => fields.Name[this]; set => fields.Name[this] = value; }
+
+        public class RowFields : RowFieldsBase
+        {
+            public Int32Field AllId = null!;
+            public StringField Name = null!;
+        }
+    }
+
+    [Fact]
+    public void A_Permission_For_All_The_Fields_Of_A_Row_Is_Also_For_Its_Name_And_Doesnt_Replace_The_One_Of_A_Source()
+    {
+        Assert.Equal("All:Fields&Source:Read", AllGuardedRow.Fields.Salary.ReadPermission);
+        Assert.Equal("All:Fields", AllGuardedRow.Fields.Name.ReadPermission);
+        Assert.Equal("All:Fields", AllGuardedViewRow.Fields.Name.ReadPermission);
     }
 
     [Fact]
@@ -250,7 +425,7 @@ public class OriginPermissionTests
         // it is given to the fields when the first row is created, unless it is for the lookup fields too
         var fld = new FieldPermissionRow().GetFields();
 
-        Assert.Equal("(View:Fields)&(Source:Read)", fld.Salary.ReadPermission);
+        Assert.Equal("View:Fields&Source:Read", fld.Salary.ReadPermission);
         Assert.Equal("View:Fields", fld.SourceId.ReadPermission);
         Assert.False(fld.Salary.IsReadPermissionInherited);
         // the row leaves its lookup fields out, so they are as protected as their source

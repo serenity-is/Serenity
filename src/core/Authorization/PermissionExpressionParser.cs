@@ -2,6 +2,8 @@
 
 /// <summary>
 /// Parses and evaluates logical permission expressions containing <c>!</c>, <c>&amp;</c>, <c>|</c>, and parentheses.
+/// A permission key that contains spaces, or one of these characters, has to be in double quotes in an expression, e.g.
+/// <c>"Sales Reports"|Sales:View</c>.
 /// </summary>
 public static class PermissionExpressionParser
 {
@@ -43,6 +45,20 @@ public static class PermissionExpressionParser
     public static bool IsExpression(string? permission)
     {
         return !string.IsNullOrEmpty(permission) && permission.IndexOfAny(expressionChars) >= 0;
+    }
+
+    /// <summary>
+    /// Gets a permission in the form that it can be used in as a part of an expression: another expression is put in
+    /// parentheses, and a permission key that contains spaces in double quotes.
+    /// </summary>
+    /// <param name="permission">Permission or permission expression</param>
+    public static string ToOperand(string permission)
+    {
+        if (permission is null)
+            throw new ArgumentNullException(nameof(permission));
+
+        return IsExpression(permission) ? "(" + permission + ")" :
+            permission.Any(char.IsWhiteSpace) ? "\"" + permission + "\"" : permission;
     }
 
     /// <summary>
@@ -110,10 +126,10 @@ public static class PermissionExpressionParser
         string? previous = null;
         foreach (var token in Tokenize(permission))
         {
-            var key = IsExpression(token) ? null : token;
+            var key = token.Length == 1 && IsExpression(token) ? null : token;
             if (key != null && previous != null)
                 return $". There is no operator between '{previous}' and '{key}'. " +
-                    "A permission key that contains spaces can't be used in an expression.";
+                    "A permission key that contains spaces has to be in double quotes in an expression.";
 
             previous = key;
         }
@@ -125,7 +141,7 @@ public static class PermissionExpressionParser
     /// Tokenizes a permission expression into individual operators, parentheses, and permission keys.
     /// </summary>
     /// <param name="expression">The permission expression to tokenize.</param>
-    /// <returns>An enumerable of tokens.</returns>
+    /// <returns>An enumerable of tokens. The ones for the permission keys in double quotes are without the quotes.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="expression"/> is <c>null</c>.</exception>
     public static IEnumerable<string> Tokenize(string expression)
     {
@@ -141,6 +157,13 @@ public static class PermissionExpressionParser
             var type = DetermineType(ch);
             if (type == TokenType.WhiteSpace)
                 continue;
+
+            if (ch == '"' && token.Length == 0 && expression.IndexOf('"', index + 1) is var end && end > index + 1)
+            {
+                yield return expression[(index + 1)..end];
+                index = end;
+                continue;
+            }
 
             token.Append(ch);
 

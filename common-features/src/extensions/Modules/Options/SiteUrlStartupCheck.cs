@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 namespace Serenity.Extensions;
 
 /// <summary>
-/// Logs a warning when a production site starts without its public URL, for which <see cref="SiteAbsoluteUrl"/> then has to
+/// Logs a warning, or stops the start with <see cref="EnvironmentSettings.RequireSiteUrl"/>, when a production site starts without its public URL, for which <see cref="SiteAbsoluteUrl"/> then has to
 /// use the host of the current request: neither <see cref="EnvironmentSettings.SiteExternalUrl"/> is set, nor does
 /// AllowedHosts have the host names of the site.
 /// </summary>
@@ -25,8 +25,15 @@ public class SiteUrlStartupCheck(ISiteAbsoluteUrl siteAbsoluteUrl, IOptionsMonit
             siteAbsoluteUrl is SiteAbsoluteUrl &&
             string.IsNullOrWhiteSpace(environmentSettings.CurrentValue?.SiteExternalUrl) &&
             SiteAbsoluteUrl.AllowsAnyHost(hostFilteringOptions))
-            logger.LogWarning("The public URL of the site is not known, which the links in its emails and its reports need. " +
-                "Please set EnvironmentSettings:SiteExternalUrl to it, or AllowedHosts to the host names of the site.");
+        {
+            const string message = "The public URL of the site is not known, which the links in its emails and its reports need. " +
+                "Please set EnvironmentSettings:SiteExternalUrl to it, or AllowedHosts to the host names of the site.";
+
+            if (environmentSettings.CurrentValue?.RequireSiteUrl == true)
+                throw new InvalidOperationException(message + " To start without it, set EnvironmentSettings:RequireSiteUrl to false.");
+
+            logger.LogWarning(message);
+        }
 
         return Task.CompletedTask;
     }

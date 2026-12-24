@@ -26,6 +26,12 @@ public class EnvironmentSettings
     /// </summary>
     public string? SiteExternalUrl { get; set; }
 
+    /// <summary>
+    /// Whether a production site doesn't start when its public URL is not known, i.e. neither <see cref="SiteExternalUrl"/> is
+    /// set, nor does AllowedHosts have the host names of the site. It only logs a warning by default.
+    /// </summary>
+    public bool RequireSiteUrl { get; set; }
+
 
     /// <summary>
     /// The internally accessible, local network url of the web site, used for URL generation for report

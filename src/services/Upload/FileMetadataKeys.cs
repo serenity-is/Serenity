@@ -51,6 +51,12 @@ public static class FileMetadataKeys
     public const string OriginalName = "OriginalName";
 
     /// <summary>
+    /// The ID of the signed-in user who uploaded a temporary file, which only that user can use. It is not kept once the file
+    /// is saved to a record.
+    /// </summary>
+    public const string TemporaryOwner = "TemporaryOwner";
+
+    /// <summary>
     /// Generated default thumbnail size like 96x96.
     /// </summary>
     public const string ThumbSize = "ThumbSize";

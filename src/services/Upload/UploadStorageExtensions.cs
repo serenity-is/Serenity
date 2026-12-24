@@ -8,6 +8,63 @@ namespace Serenity.Web;
 public static class UploadStorageExtensions
 {
     /// <summary>
+    /// Keeps the user who uploads a temporary file, so that only this user can use it, see <see cref="CanUseTemporaryFile"/>.
+    /// There is nothing to keep for one who is not signed in.
+    /// </summary>
+    /// <param name="uploadStorage">Upload storage</param>
+    /// <param name="path">Path of the temporary file</param>
+    /// <param name="user">The user</param>
+    public static void SetTemporaryOwner(this IUploadStorage uploadStorage, string path, ClaimsPrincipal? user)
+    {
+        ArgumentNullException.ThrowIfNull(uploadStorage);
+
+        if (GetOwnerId(user) is { } userId)
+            uploadStorage.SetFileMetadata(path, new Dictionary<string, string>()
+            {
+                [FileMetadataKeys.TemporaryOwner] = userId
+            }, overwriteAll: false);
+    }
+
+    /// <summary>
+    /// Returns false if the file is a temporary file, or a thumbnail of it, that another signed-in user uploaded. Any user can
+    /// use one that is uploaded without signing in, as only the one who uploaded it knows its name.
+    /// </summary>
+    /// <param name="uploadStorage">Upload storage</param>
+    /// <param name="path">Path of the file</param>
+    /// <param name="user">The user, or null if there is none, e.g. in a background job, which can use all of them</param>
+    public static bool CanUseTemporaryFile(this IUploadStorage uploadStorage, string path, ClaimsPrincipal? user)
+    {
+        ArgumentNullException.ThrowIfNull(uploadStorage);
+
+        if (user is null || string.IsNullOrEmpty(path) ||
+            !PathHelper.ToUrl(path).StartsWith(UploadPathHelper.TemporaryFilePrefix, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        var owner = getOwner(path) ??
+            (uploadStorage.GetPrimaryFileFromThumb(path) is { } primaryFile ? getOwner(primaryFile) : null);
+        return owner is null || owner == GetOwnerId(user);
+
+        string? getOwner(string file) =>
+            uploadStorage.GetFileMetadata(file)?.TryGetValue(FileMetadataKeys.TemporaryOwner, out var value) == true ? value : null;
+    }
+
+    /// <summary>
+    /// Throws an access denied error if <see cref="CanUseTemporaryFile"/> returns false.
+    /// </summary>
+    /// <param name="uploadStorage">Upload storage</param>
+    /// <param name="path">Path of the file</param>
+    /// <param name="user">The user</param>
+    /// <param name="localizer">Text localizer</param>
+    public static void ValidateTemporaryFile(this IUploadStorage uploadStorage, string path, ClaimsPrincipal? user, ITextLocalizer? localizer)
+    {
+        if (!uploadStorage.CanUseTemporaryFile(path, user))
+            throw new ValidationError("AccessDenied", null, CoreTexts.Authorization.AccessDenied.ToString(localizer));
+    }
+
+    internal static string? GetOwnerId(ClaimsPrincipal? user) =>
+        user?.Identity?.IsAuthenticated != true ? null : user.GetIdentifier() is { Length: > 0 } id ? id : user.Identity.Name;
+
+    /// <summary>
     /// Gets thumbnail URL for the file path.
     /// </summary>
     /// <param name="uploadStorage">Upload storage</param>
@@ -120,6 +177,10 @@ public static class UploadStorageExtensions
             OriginalName = options.OriginalName,
             HasThumbnail = hasThumbnail
         };
+
+        // it is not a temporary file any more
+        if (uploadStorage.GetFileMetadata(path) is { } metadata && metadata.Remove(FileMetadataKeys.TemporaryOwner))
+            uploadStorage.SetFileMetadata(path, metadata, overwriteAll: true);
 
         options.FilesToDelete?.RegisterNewFile(path);
         options.FilesToDelete?.RegisterOldFile(options.TemporaryFile!);

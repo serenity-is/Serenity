@@ -55,6 +55,7 @@ public class UserSaveHandler(IRequestContext context, IPasswordStrengthValidator
         if (IsUpdate)
         {
             environmentOptions.CheckPublicDemo(Row.UserId);
+            ValidateSuperAdminAccount();
 
             if (Row.Username != Old.Username)
                 Row.Username = await ValidateUsernameAsync(Connection, Row.Username!, Old.UserId!.Value,
@@ -95,6 +96,18 @@ public class UserSaveHandler(IRequestContext context, IPasswordStrengthValidator
         }
 
         ValidateSuperAdminUsername();
+    }
+
+    /// <summary>
+    /// Checks that only a super admin changes the account of a super admin, as whoever sets its password or email can sign in
+    /// with every permission.
+    /// </summary>
+    protected virtual void ValidateSuperAdminAccount()
+    {
+        var options = permissionOptions?.Value ?? new();
+        if (options.IsSuperAdmin(Old!.Username) && !options.IsSuperAdmin(User?.Identity?.Name))
+            throw new ValidationError("PermissionGrantDenied", nameof(MyRow.Username), string.Format(CultureInfo.CurrentCulture,
+                PermissionGrantTexts.UserSuperAdmin.ToString(Localizer), Old.Username));
     }
 
     /// <summary>

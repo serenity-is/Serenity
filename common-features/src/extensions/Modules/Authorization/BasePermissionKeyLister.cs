@@ -273,7 +273,7 @@ public abstract class BasePermissionKeyLister(ITwoLevelCache cache, ITypeSource 
             return [permission];
 
         return PermissionExpressionParser.Tokenize(permission)
-            .Where(token => token.IndexOfAny(SplitChars) < 0);
+            .Where(token => token.Length != 1 || token.IndexOfAny(SplitChars) < 0);
     }
 
     /// <summary>

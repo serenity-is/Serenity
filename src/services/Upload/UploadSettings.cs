@@ -72,6 +72,19 @@ public class UploadSettings : IOptions<UploadSettings>
     public int MaxParallelImages { get; set; } = 4;
 
     /// <summary>
+    /// How many temporary uploads of a signed-in user, which are not saved to a record yet, are kept, 1000 by default. The
+    /// oldest ones of the user are deleted when there are more, so that they don't push out the ones of the other users. Zero
+    /// turns the limit off. Each server counts the ones that it takes.
+    /// </summary>
+    public int MaxTemporaryFilesPerUser { get; set; } = 1000;
+
+    /// <summary>
+    /// The total size of the temporary uploads of a signed-in user that are kept, in megabytes, 2048 by default, see
+    /// <see cref="MaxTemporaryFilesPerUser"/>. The last one is kept whatever its size is. Zero turns the limit off.
+    /// </summary>
+    public int MaxTemporaryMegabytesPerUser { get; set; } = 2048;
+
+    /// <summary>
     /// Gets or sets the root path for uploads, default is "App_Data/upload/".
     /// </summary>
     public string? Path { get; set; }

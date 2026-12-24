@@ -150,6 +150,41 @@ function sharedPermissionSetBasedTests(testMethod: (permissionSet: { [key: strin
         expect(await testMethod({ x: true, y: true }, "&&")).toBe(false);
     });
 
+    it('evaluates parentheses and ! like the server', async function () {
+        const Authorization = (await import("./authorization")).Authorization;
+        const set = { A: true, B: true, "My Key": true, "Role:Sales (EU)": true };
+        const check = (expression: string) => Authorization.isPermissionInSet(set, expression);
+        expect(check("(A)&(B)")).toBe(true);
+        expect(check("(A)&(X)")).toBe(false);
+        expect(check("A&(X|B)")).toBe(true);
+        expect(check("X&(A|B)")).toBe(false);
+        expect(check("(X&A)|(B)")).toBe(true);
+        expect(check(" A & B ")).toBe(true);
+        expect(check("!X")).toBe(true);
+        expect(check("!A")).toBe(false);
+        expect(check("A&!X")).toBe(true);
+        expect(check("!(A&B)")).toBe(false);
+        expect(check("!!A")).toBe(true);
+        expect(check("A&*")).toBe(true);
+    });
+
+    it('evaluates the keys in double quotes as they are', async function () {
+        const Authorization = (await import("./authorization")).Authorization;
+        const set = { A: true, "My Key": true, "Role:Sales (EU)": true };
+        const check = (expression: string) => Authorization.isPermissionInSet(set, expression);
+        expect(check('"My Key"&A')).toBe(true);
+        expect(check('"Your Key"&A')).toBe(false);
+        expect(check('A&"Role:Sales (EU)"')).toBe(true);
+        // also worked before
+        expect(check("My Key|X")).toBe(true);
+    });
+
+    it('returns false for an expression that is not written correctly', async function () {
+        const Authorization = (await import("./authorization")).Authorization;
+        for (const expression of ["!", "!&A", "(A", "A)", "()", "!()", "!(X|)", "!(A&)", "!(X", "A(A)", '"A"A|A', "&", "|", '"|X'])
+            expect([expression, Authorization.isPermissionInSet({ A: true }, expression)]).toEqual([expression, false]);
+    });
+
     it('gives operator precedence to &', async function () {
         expect(await testMethod({ TRUE: true }, "TRUE&FALSE|TRUE")).toBe(true);
         expect(await testMethod({ TRUE: true }, "TRUE&FALSE|FALSE")).toBe(false);

@@ -7,7 +7,23 @@
 - The new `[ValidatePermissionExpression]` attribute checks a permission that users type, e.g. `Sales:View|Reports:View`, in the form and in the save handler. `PermissionExpressionParser.IsValid` does the same check in code (Pro.Extensions, Serenity.Net.Core).
 - The new `SqlTypeNames.ToText` gives the SQL that reads a column as text if its type can't be read or compared as it is, e.g. `geography` or `jsonb` (Serenity.Net.Services).
 
+- You can now set `EnvironmentSettings:RequireSiteUrl` to `true`, so a production site doesn't start until you set `SiteExternalUrl` or `AllowedHosts`, instead of only logging a warning. It is `true` in the `appsettings.json` of new projects (Serenity.Extensions, Serene, StartSharp).
+- You can now use a permission key that has spaces in a permission expression if you put it in double quotes, e.g. `"Sales Reports"|Sales:View`. The new `PermissionExpressionParser.ToOperand` does this for you in code (Serenity.Net.Core, Corelib).
+- The new `IgnoreReadPermission` option of `[Origin]` shows a joined field without the read permission of its source (Serenity.Net.Services).
+- The new `SetTemporaryOwner`, `CanUseTemporaryFile` and `ValidateTemporaryFile` methods of the upload storage tell whose a temporary file is. Call the last one if your service reads a temporary file whose name comes from the request (Serenity.Net.Services).
+
 ### Bugfixes
+- **[Breaking Change]** Fix security: a joined field with `[Origin]` now also needs the `[FieldReadPermission]` of its source row, besides the `[ReadPermission]` of the source property. If some users no longer see such a column and they should, set `IgnoreReadPermission = true` in its `[Origin]`, or a `[ReadPermission]` on it (Serenity.Net.Services).
+- Fix security: a joined field now needs both the permission of its row and the one of its source in all cases, also when one of them has a space in its name (Serenity.Net.Services).
+- Fix columns with a combined permission, e.g. `(A)&(B)`, being hidden from the users who have both. `Authorization.hasPermission` now understands parentheses and `!` like the server does (Corelib).
+- Fix security: in Serene, only a super admin can now change or delete the account of a super admin. In your own project, copy the changes of `UserSaveHandler.cs` and `UserDeleteHandler.cs` (Serene template).
+- **[Breaking Change]** Fix security: a temporary upload can now only be used by the signed-in user who uploaded it (Serenity.Net.Services, Serenity.Net.Web, Pro.Extensions, Pro.EmailClient).
+- Only the last 1,000 temporary uploads of a user, up to 2 GB, are now kept until they are saved, so one user can't push out the files of others. Change this with `MaxTemporaryFilesPerUser` and `MaxTemporaryMegabytesPerUser` in `UploadSettings` (Serenity.Net.Services).
+- One user can now cause up to 50 emails with mentions in an hour, and up to 50 other notification emails to the same person. The rest is only shown in the application. Change this with `Notifications:MaxPerSenderInHour` (Pro.Extensions).
+- A user can now send up to 20 emails about meetings to the same person in an hour. Change this with the *Emails per Attendee in an Hour* setting of meetings (Pro.Apps).
+- A user can now request up to 10 codes in a day to set up two-factor authentication by email or SMS. Change this with `2FA:MaxSetupCodesPerDay` (Pro.Extensions).
+- Fix security: when a user ends a session, the apps that were connected in it with the OpenID server can't renew their tokens anymore. A normal sign-out doesn't stop them. This works for the apps connected after the upgrade (Pro.OpenIddict).
+- Users no longer see the IP address and browser of an administrator who changes or impersonates their account, in their activity, sessions and emails (Serenity.Extensions, Pro.Extensions).
 - **[Breaking Change]** Fix security: Data Explorer now hides the columns whose names tell that they may have secrets, e.g. `PasswordHash` or `ApiKey`, in all tables, as datasets already do. Set `UseDefaultExcludeColumns` to `false` for a connection to show them (Pro.DataExplorer).
 - **[Breaking Change]** The `List` and `ExportCsv` methods of `DataExplorerEndpoint` are now asynchronous. Add `await` if you call them in your own code (Pro.DataExplorer).
 - **[Breaking Change]** A CSV export of Data Explorer is now written to a temporary file instead of memory, has only the size of binary values, and ends with an error above 250 MB. Change the limit with `ExportSizeLimit` (Pro.DataExplorer).

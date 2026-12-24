@@ -43,5 +43,14 @@ public class SiteUrlStartupCheckTests
         await check.StartAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(expected, logger.Entries.Count);
+
+        // it doesn't start then when the settings require the address
+        settings.CurrentValue.RequireSiteUrl = true;
+        if (expected == 0)
+            await check.StartAsync(TestContext.Current.CancellationToken);
+        else
+            Assert.Contains("SiteExternalUrl", (await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                check.StartAsync(TestContext.Current.CancellationToken))).Message);
+        Assert.Equal(expected, logger.Entries.Count);
     }
 }

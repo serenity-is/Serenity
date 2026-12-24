@@ -16,4 +16,10 @@ public class AccountEventEmailModel
 
     /// <summary>The name of the site, e.g. for the signature.</summary>
     public string SiteTitle { get; set; } = "";
+
+    /// <summary>
+    /// The address that the change came from when the user did it, or null when someone else did, e.g. an administrator, whose
+    /// address is not for the user.
+    /// </summary>
+    public string? IPAddress => Event?.IsSelf == true ? Event.IPAddress : null;
 }

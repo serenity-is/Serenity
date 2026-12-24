@@ -444,7 +444,8 @@ public partial class RowFieldsBase : Collection<Field>, IAlias, IHaveJoins, IHas
                 List<Attribute>? extraAttrs = null;
 
                 PermissionAttributeBase? readPermission;
-                PermissionAttributeBase? originReadPermission = null;
+                PermissionAttributeBase? ownReadPermission = null;
+                string? originReadPermission = null;
                 PermissionAttributeBase? insertPermission;
                 PermissionAttributeBase? updatePermission;
 
@@ -504,7 +505,8 @@ public partial class RowFieldsBase : Collection<Field>, IAlias, IHaveJoins, IHas
                     dateTimeKind = property.GetAttribute<DateTimeKindAttribute>();
                     sortable = property.GetAttribute<SortableAttribute>();
                     filterableAttr = property.GetAttribute<FilterableAttribute>();
-                    readPermission = property.GetAttribute<ReadPermissionAttribute>() ?? (PermissionAttributeBase?)fieldsReadPerm;
+                    ownReadPermission = property.GetAttribute<ReadPermissionAttribute>();
+                    readPermission = ownReadPermission ?? fieldsReadPerm;
                     // what the property has comes before the defaults of the row
                     var modifyPermission = property.GetAttribute<ModifyPermissionAttribute>();
                     insertPermission = property.GetAttribute<InsertPermissionAttribute>() ?? modifyPermission ??
@@ -533,10 +535,11 @@ public partial class RowFieldsBase : Collection<Field>, IAlias, IHaveJoins, IHas
                                     property.Name, expressionSelector);
 
                             // a joined field is as protected as its source, unless it has its own attributes
+                            if (ownReadPermission is null)
+                                originReadPermission = propertyDictionary.OriginReadPermission(property.Name, expressionSelector);
+
                             foreach (var originProperty in propertyDictionary.OriginProperties(property.Name, expressionSelector))
                             {
-                                originReadPermission ??= originProperty.GetPropertyAttribute<ReadPermissionAttribute>();
-
                                 if (selectLevel is not null || isOriginSensitive)
                                     continue;
 
@@ -786,9 +789,9 @@ public partial class RowFieldsBase : Collection<Field>, IAlias, IHaveJoins, IHas
                     dtf.DateTimeKind = dateTimeKind.Value;
                 }
 
-                if ((readPermission ?? originReadPermission) is { } effectiveReadPermission)
+                if (CombineReadPermissions(readPermission?.Permission, originReadPermission) is { } effectiveReadPermission)
                 {
-                    field.readPermission = effectiveReadPermission.Permission;
+                    field.readPermission = effectiveReadPermission;
                     field.IsReadPermissionInherited = readPermission == null;
                 }
 
@@ -1409,8 +1412,7 @@ public partial class RowFieldsBase : Collection<Field>, IAlias, IHaveJoins, IHas
                 !ReferenceEquals(nameField, field) &&
                 field.GetAttribute<LookupIncludeAttribute>() == null)
             {
-                if (GetFieldsReadPermission(permission, field.ReadPermission) is { } readPermission)
-                    field.ReadPermission = readPermission;
+                field.ReadPermission = CombineReadPermissions(permission, field.ReadPermission);
                 field.InsertPermission ??= permission;
                 field.UpdatePermission ??= permission;
             }
@@ -1418,21 +1420,18 @@ public partial class RowFieldsBase : Collection<Field>, IAlias, IHaveJoins, IHas
     }
 
     /// <summary>
-    /// Gets the read permission for a field of a row with a permission for its fields. A joined field that took over the
-    /// permission of its source needs both. Returns null to keep the one of the source, when they can't be combined.
+    /// Gets the read permission of a field for two ones that it needs, e.g. a joined field of a row with a permission for its
+    /// fields needs that one and the one of its source.
     /// </summary>
-    private static string? GetFieldsReadPermission(string permission, string? inherited)
+    internal static string? CombineReadPermissions(string? permission, string? other)
     {
-        if (string.IsNullOrEmpty(inherited) || inherited == permission || inherited == SpecialPermissionKeys.Public)
+        if (string.IsNullOrEmpty(other) || other == permission || (other == SpecialPermissionKeys.Public && !string.IsNullOrEmpty(permission)))
             return permission;
 
-        // a key that contains spaces can't be used in an expression
-        static bool hasSpaces(string key) => !PermissionExpressionParser.IsExpression(key) && key.Any(char.IsWhiteSpace);
+        if (string.IsNullOrEmpty(permission) || permission == SpecialPermissionKeys.Public)
+            return other;
 
-        if (permission == SpecialPermissionKeys.Public || hasSpaces(permission) || hasSpaces(inherited))
-            return null;
-
-        return $"({permission})&({inherited})";
+        return PermissionExpressionParser.ToOperand(permission!) + "&" + PermissionExpressionParser.ToOperand(other!);
     }
 
     private volatile bool calledRowCreated;
