@@ -316,10 +316,10 @@ function fixNumber(s: string, aDec: string, aNeg: string) {
  * Writes a number like 1.5e-7 or 1e21 without an exponent, digit by digit, so that none is lost.
  */
 function expandExponent(value: string): string {
-    const m = /^([+-]?)(\d*)(?:\.(\d*))?e([+-]?\d+)$/i.exec(value);
+    const m = /^([+-]?)(\d*)\.?(\d*)e([+-]?\d+)$/i.exec(value);
     if (!m)
         return value;
-    let digits = m[2] + (m[3] ?? '');
+    let digits = m[2] + m[3];
     let point = m[2].length + parseInt(m[4], 10);
     if (point <= 0) {
         digits = '0'.repeat(1 - point) + digits;
@@ -333,12 +333,8 @@ function expandExponent(value: string): string {
  * removes the zeros at the end of the decimals
  */
 function checkValue(value: string, settings: AutoNumericOptions) {
-    if (value.indexOf('.') >= 0) {
-        let end = value.length;
-        while (value[end - 1] === '0')
-            end--;
-        value = value.substring(0, value[end - 1] === '.' ? end - 1 : end);
-    }
+    if (value.indexOf('.') >= 0)
+        value = value.replace(/\.?0*$/, '');
     return (settings.lZero === 'keep') ? value : value.replace(/^0*(\d)/, '$1');
 }
 

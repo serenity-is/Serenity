@@ -226,11 +226,10 @@ export function matchesCriteria(item: any, criteria: any): boolean {
 
 export function sortItems<T>(items: T[], sort: string[]): T[] {
     const descriptors = sort.map(value => {
-        const text = value.trim();
-        const direction = /\s(ASC|DESC)$/i.exec(text)?.[1];
+        const match = /^\s*(.*?)\s*(?:(ASC|DESC))?\s*$/i.exec(value);
         return {
-            field: direction ? text.slice(0, -direction.length).trimEnd() : text,
-            descending: direction?.toUpperCase() === "DESC"
+            field: match?.[1] ?? value,
+            descending: match?.[2]?.toUpperCase() === "DESC"
         };
     });
 
