@@ -95,15 +95,115 @@ public class WKHtmlToPdfTests
         }
     }
 
+    /// <summary>Runs the converter, and gets the arguments, the cookie file and its content at the start of the process.</summary>
+    private static (string Arguments, string? CookieFile, string? Content) RunWithCookies(HtmlToPdfOptions options, int exitCode = 0)
+    {
+        var exe = CreateExeFile();
+        var output = System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".tmp");
+        var arguments = "";
+        string? cookieFile = null, content = null;
+        try
+        {
+            var converter = new WKHtmlToPdf(options)
+            {
+                ExecutablePath = exe,
+                ProcessFactory = info =>
+                {
+                    arguments = info.Arguments;
+                    var match = System.Text.RegularExpressions.Regex.Match(arguments, "--cookie-jar \"?([^\" ]+)");
+                    if (match.Success && System.IO.File.Exists(match.Groups[1].Value))
+                    {
+                        cookieFile = match.Groups[1].Value;
+                        content = System.IO.File.ReadAllText(cookieFile);
+                        Assert.NotEqual(0xEF, System.IO.File.ReadAllBytes(cookieFile)[0]);
+                    }
+                    System.IO.File.WriteAllBytes(output, [1]);
+                    return new FakeStartedProcess { ExitCode = exitCode };
+                },
+                TempFileNameFactory = () => output
+            };
+
+            if (exitCode == 0)
+                converter.Execute();
+            else
+                Assert.Throws<InvalidOperationException>(() => converter.Execute());
+        }
+        finally
+        {
+            System.IO.File.Delete(exe);
+            System.IO.File.Delete(output);
+        }
+        return (arguments, cookieFile, content);
+    }
+
+    [Theory]
+    [InlineData("https://Example.com:5001/report?a=b", "example.com")]
+    [InlineData("http://localhost/", "localhost")]
+    [InlineData("http://127.0.0.1:5000/", "127.0.0.1")]
+    [InlineData("http://b\u00FCcher.example/", "xn--bcher-kva.example")]
+    public void Execute_Gives_The_Cookies_Only_For_The_Host_Of_The_Url(string url, string domain)
+    {
+        var options = new HtmlToPdfOptions { Url = url };
+        options.Cookies["a"] = "1";
+        options.Cookies["b"] = "x;y\r\nz=\u00FC \"%3B\\,";
+        options.AdditionalUrls.Add("http://other/");
+
+        var (arguments, _, content) = RunWithCookies(options);
+
+        Assert.Equal($"a=1; domain={domain}; path=/\nb=x%3By%0D%0Az=%C3%BC%20%22%3B%5C%2C; domain={domain}; path=/\n", content);
+        Assert.DoesNotContain("--cookie ", arguments);
+        // it is an option of the whole document, which must be before the first page
+        Assert.True(arguments.IndexOf("--cookie-jar") < arguments.IndexOf("http://other/"));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(5)]
+    public void Execute_Deletes_The_Cookie_File(int exitCode)
+    {
+        var options = new HtmlToPdfOptions { Url = "http://test" };
+        options.Cookies["a"] = "1";
+
+        var (_, cookieFile, _) = RunWithCookies(options, exitCode);
+
+        Assert.NotNull(cookieFile);
+        Assert.False(System.IO.File.Exists(cookieFile));
+    }
+
     [Fact]
-    public void Execute_Leaves_The_Cookies_Out_Of_The_Error()
+    public void Execute_Has_No_Cookie_File_Without_Cookies()
+    {
+        Assert.DoesNotContain("--cookie", RunWithCookies(new HtmlToPdfOptions { Url = "http://test" }).Arguments);
+    }
+
+    [Theory]
+    [InlineData("http://[::1]:5000/", null)]
+    [InlineData("file:///C:/report.html", null)]
+    [InlineData("http://test", "--cookie-jar")]
+    public void Execute_Passes_The_Cookies_As_Arguments_When_They_Cant_Be_In_A_File(string url, string? customArg)
+    {
+        var options = new HtmlToPdfOptions { Url = url };
+        options.Cookies["a"] = "1 2";
+        if (customArg != null)
+            options.CustomArgs.AddRange([customArg, "own.txt"]);
+
+        var (arguments, cookieFile, _) = RunWithCookies(options);
+
+        Assert.Contains("--cookie a 1%202", arguments);
+        Assert.Null(cookieFile);
+    }
+
+    [Theory]
+    [InlineData("http://test")]
+    [InlineData("http://[::1]/")]
+    public void Execute_Leaves_The_Cookies_Out_Of_The_Error(string url)
     {
         var exe = CreateExeFile();
         var output = System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".tmp");
         try
         {
             var arguments = "";
-            var options = new HtmlToPdfOptions { Url = "http://test" };
+            var options = new HtmlToPdfOptions { Url = url };
             options.Cookies[".AspNetAuth"] = "secretvalue";
             var converter = new WKHtmlToPdf(options)
             {
@@ -118,10 +218,9 @@ public class WKHtmlToPdfTests
 
             var ex = Assert.Throws<InvalidOperationException>(() => converter.Execute());
 
-            Assert.Contains("secretvalue", arguments);
+            Assert.Equal(url == "http://[::1]/", arguments.Contains("secretvalue"));
             var logged = ex.Data["log:CommandLineArguments"]?.ToString();
-            Assert.Contains(".AspNetAuth", logged);
-            Assert.Contains("http://test", logged);
+            Assert.Contains(url, logged);
             Assert.DoesNotContain("secretvalue", logged);
         }
         finally

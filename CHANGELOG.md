@@ -1,6 +1,9 @@
 ## Unreleased
 
 ### Bugfixes
+- Fix security: wkhtmltopdf now sends the cookies of a report only to the host of its URL. If a header, footer or additional page on another host needs them, add `--cookie` with the name and value to `CustomArgs` (Serenity.Net.Web).
+- Fix wkhtmltopdf losing cookies whose value has a character that cookies can't have, e.g. a space or `ü` (Serenity.Net.Web).
+- Fix the *Product Excel Import* sample needing much memory for some files. It now reads only the first sheet. If you copied it to your project, take over `ExcelSheetReader.cs` and the changes of the endpoint (StartSharp).
 - Fix date editors taking a text that starts with a T, e.g. `Tomorrow`, as empty instead of showing a message (Corelib).
 - Fix a service lookup sorting by the wrong field if its name ends with `Desc` or `Asc`, e.g. `ItemDesc`, when it sorts the items in the browser (Corelib).
 - Fix the browser getting slow when a very long number, date or sort text is read (Corelib).
@@ -170,7 +173,7 @@
 - Permission expressions now accept a repeated `!`, e.g. `!!A`, and report a missing operator between two keys (Serenity.Net.Core).
 
 ### Bugfixes
-- Fix security: the permissions of services are now checked more strictly in a few cases. Please update soon (Serenity.Net.Web).
+- **[Critical]** Fix security: some services could be called without the permission they ask for. All versions from 6.0.1 to 10.20.0 are affected, so please update to this version or a later one now (Serenity.Net.Web).
 - Fix security: script file addresses are now checked more strictly when `EsmAccessControl` is on (Serenity.Net.Web).
 - **[Breaking Change]** Fix services answering with 500 for invalid input: you now get 400 for invalid JSON and 415 for content that isn't JSON or a form, so send `Content-Type: application/json` from other applications. Requests over 1 MB need a writable temporary folder (Serenity.Net.Web).
 - **[Breaking Change]** Fix files with `#` or `%` in their name not opening: `dbFileUrl` and `IUploadStorage.GetFileUrl` now return encoded addresses, so don't encode the result again (Serenity.Net.Services, @serenity-is/corelib).

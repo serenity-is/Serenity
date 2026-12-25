@@ -2,6 +2,7 @@ using Serenity.IO;
 using Serenity.Web;
 using System.Diagnostics;
 using System.IO;
+using System.Text.RegularExpressions;
 
 namespace Serenity.Reporting;
 
@@ -12,7 +13,7 @@ namespace Serenity.Reporting;
 /// WKHtmlToPdf converter class.
 /// </remarks>
 /// <param name="options">The list of options.</param>
-public class WKHtmlToPdf(IHtmlToPdfOptions? options = null) : IHtmlToPdfOptions
+public partial class WKHtmlToPdf(IHtmlToPdfOptions? options = null) : IHtmlToPdfOptions
 {
     private readonly IHtmlToPdfOptions options = options ?? new HtmlToPdfOptions();
 
@@ -124,12 +125,21 @@ public class WKHtmlToPdf(IHtmlToPdfOptions? options = null) : IHtmlToPdfOptions
             args.Add("Landscape");
         }
 
-        foreach (var cookie in Cookies)
+        // wkhtmltopdf sends the ones of --cookie to all sites, and the ones in a file only to their domain
+        var cookieFileContent = GetCookieFileContent();
+        var cookieFile = cookieFileContent != null ? Path.GetTempFileName() : null;
+        if (cookieFile != null)
         {
-            args.Add("--cookie");
-            args.Add(cookie.Key);
-            args.Add(cookie.Value);
+            args.Add("--cookie-jar");
+            args.Add(cookieFile);
         }
+        else
+            foreach (var cookie in Cookies)
+            {
+                args.Add("--cookie");
+                args.Add(cookie.Key);
+                args.Add(EncodeCookieValue(cookie.Value));
+            }
 
         foreach (var replace in FooterHeaderReplace)
         {
@@ -154,9 +164,13 @@ public class WKHtmlToPdf(IHtmlToPdfOptions? options = null) : IHtmlToPdfOptions
 
         args.Add(Url);
 
-        var tempFile = TempFileNameFactory?.Invoke() ?? Path.GetTempFileName();
+        string? tempFile = null;
         try
         {
+            if (cookieFile != null)
+                File.WriteAllText(cookieFile, cookieFileContent);
+
+            tempFile = TempFileNameFactory?.Invoke() ?? Path.GetTempFileName();
             args.Add(tempFile);
 
             var commandLineArgs = CommandLineTools.EscapeArguments([.. args]);
@@ -208,9 +222,41 @@ public class WKHtmlToPdf(IHtmlToPdfOptions? options = null) : IHtmlToPdfOptions
         }
         finally
         {
-            TemporaryFileHelper.TryDelete(tempFile, fileSystem: null);
+            if (tempFile != null)
+                TemporaryFileHelper.TryDelete(tempFile, fileSystem: null);
+
+            // it can be used to sign in
+            if (cookieFile != null)
+                TemporaryFileHelper.TryDelete(cookieFile, fileSystem: null);
         }
     }
+
+    /// <summary>
+    /// Gets the content of the cookie file, which has a line for each cookie in the format of the Set-Cookie header.
+    /// </summary>
+    /// <returns>The content, or <c>null</c> if there are no cookies, or if they can't be in such a file, as
+    /// <see cref="Url"/> has no host name that wkhtmltopdf accepts as a domain, or <see cref="CustomArgs"/> has another file.</returns>
+    private string? GetCookieFileContent()
+    {
+        if (Cookies.Count == 0 ||
+            CustomArgs.Contains("--cookie-jar") ||
+            !Uri.TryCreate(Url, UriKind.Absolute, out var uri) ||
+            uri.HostNameType is not (UriHostNameType.Dns or UriHostNameType.IPv4))
+            return null;
+
+        return string.Concat(Cookies.Select(cookie =>
+            $"{EncodeCookieValue(cookie.Key)}={EncodeCookieValue(cookie.Value)}; domain={uri.IdnHost}; path=/\n"));
+    }
+
+    /// <summary>
+    /// Encodes the characters that a cookie can't have, as ASP.NET does in its responses. The values that it reads from
+    /// a request are decoded, and it ignores a cookie with such a character. An encoded value stays as it is.
+    /// </summary>
+    private static string EncodeCookieValue(string? value) =>
+        InvalidCookieCharacters().Replace(value ?? "", match => Uri.EscapeDataString(match.Value));
+
+    [GeneratedRegex(@"[^!#-+\--:<-\[\]-~]+")]
+    private static partial Regex InvalidCookieCharacters();
 
     private static void KillProcess(IStartedProcess process)
     {
