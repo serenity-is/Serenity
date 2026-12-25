@@ -1,161 +1,83 @@
-## Unreleased
+## 10.23.0 (2026-12-25)
 
 ### Features
-- Data Explorer now opens large tables faster. It shows the size of binary values instead of reading them, lists up to 1,000 values in the filter of a column, and shows the rows without their total when counting them takes longer than 10 seconds. Change these with the new `MaxDistinctValues`, `CountTimeout` and `CommandTimeout` options (Pro.DataExplorer).
-- The filter of a grid column now tells you when it lists only some of the values, which it does when the response of the list service has `More` with its distinct values (Pro.Extensions).
-- `SafeCriteriaValidator` now has an `IsValidFieldName` method to override, and the new `ColumnCriteriaJsonConverter` reads criteria on columns whose names have spaces. Use it only when you look up each name in the columns you know (Serenity.Net.Services).
-- The new `[ValidatePermissionExpression]` attribute checks a permission that users type, e.g. `Sales:View|Reports:View`, in the form and in the save handler. `PermissionExpressionParser.IsValid` does the same check in code (Pro.Extensions, Serenity.Net.Core).
-- The new `SqlTypeNames.ToText` gives the SQL that reads a column as text if its type can't be read or compared as it is, e.g. `geography` or `jsonb` (Serenity.Net.Services).
-
-- You can now set `EnvironmentSettings:RequireSiteUrl` to `true`, so a production site doesn't start until you set `SiteExternalUrl` or `AllowedHosts`, instead of only logging a warning. It is `true` in the `appsettings.json` of new projects (Serenity.Extensions, Serene, StartSharp).
-- You can now use a permission key that has spaces in a permission expression if you put it in double quotes, e.g. `"Sales Reports"|Sales:View`. The new `PermissionExpressionParser.ToOperand` does this for you in code (Serenity.Net.Core, Corelib).
-- If you wrote a data source for datasets that looks up the names of a criteria in its own columns, implement the new `IDataSourceColumnCriteria`, so it also gets the criteria on columns whose names have spaces. For other data sources, such a filter is applied to the rows they return (Pro.Dashboards).
-- The new `Throttler.IsLimitReached` tells whether a limit is reached without counting a try (Serenity.Net.Core).
-- The new `IgnoreReadPermission` option of `[Origin]` shows a joined field without the read permission of its source (Serenity.Net.Services).
-- The new `SetTemporaryOwner`, `CanUseTemporaryFile` and `ValidateTemporaryFile` methods of the upload storage tell whose a temporary file is. Call the last one if your service reads a temporary file whose name comes from the request (Serenity.Net.Services).
+- Data Explorer now opens large tables much more readily: binary values show only their size, column filters list up to 1,000 values, and slow row counts are skipped after 10 seconds. Tune it with `MaxDistinctValues`, `CountTimeout` and `CommandTimeout` (Pro.DataExplorer).
+- New `[ValidatePermissionExpression]` attribute catches a mistyped permission like `Sales:View|` in your forms and save handlers. In code, call `PermissionExpressionParser.IsValid` (Pro.Extensions, Serenity.Net.Core).
+- Permission keys with spaces now work in permission expressions when you put them in double quotes, e.g. `"Sales Reports"|Sales:View`. `PermissionExpressionParser.ToOperand` quotes them for you (Serenity.Net.Core, Corelib).
+- New `EnvironmentSettings:RequireSiteUrl` setting stops a production site from starting until you set `SiteExternalUrl` or `AllowedHosts`, instead of only logging a warning. New projects set it to `true` (Serenity.Extensions, Serene, StartSharp).
+- New `IgnoreReadPermission` option of `[Origin]` lets you show a joined field without the read permission of its source (Serenity.Net.Services).
+- New temporary upload methods, `SetTemporaryOwner`, `CanUseTemporaryFile` and `ValidateTemporaryFile`, tie a file to its user. Call the last one if your service reads a file named by the request, and use `ITemporaryUploadLimiter` to count files you write yourself (Serenity.Net.Services).
+- Your own dataset data sources can now implement `IDataSourceColumnCriteria` to filter columns with spaces in their names themselves. Otherwise such filters apply to the returned rows (Pro.Dashboards).
+- Column names with spaces and unusual column types are easier to handle: override `SafeCriteriaValidator.IsValidFieldName`, read criteria with `ColumnCriteriaJsonConverter` for columns you look up yourself, and read types like `geography` or `jsonb` as text with `SqlTypeNames.ToText` (Serenity.Net.Services).
+- Upload fields now take file extensions in `accept`, e.g. `.pdf,.docx` (Corelib).
+- You can now open and close form categories with the keyboard, close and open tree rows with the arrow keys in grids with `enableCellNavigation`, and reach filter links by keyboard (Corelib).
+- `min` and `max` now work on date and time inputs, `Validator.rules(element, "add")` rules stay in their own form, and `parseCriteria` understands `!=`, `<>`, line breaks and negative numbers in lists (Corelib).
+- **Reset All Settings** of a grid now also clears the quick search and returns to the first page. The filter of a column also tells you when it lists only some values (Corelib, Pro.Extensions).
+- `EntityGridDialog` now loads the translations of the record you select and saves changed ones automatically (Pro.Extensions).
+- New `Throttler.IsLimitReached` checks a limit without counting a try (Serenity.Net.Core).
+- Several old compat helpers are now marked as deprecated, each naming what to use instead (Corelib).
 
 ### Bugfixes
-- **[Breaking Change]** Fix security: a joined field with `[Origin]` now also needs the `[FieldReadPermission]` of its source row, besides the `[ReadPermission]` of the source property. If some users no longer see such a column and they should, set `IgnoreReadPermission = true` in its `[Origin]`, or a `[ReadPermission]` on it. Lookups also leave out such a `[LookupInclude]` field for all users, administrators too, and the log now tells which ones. Set `IgnoreReadPermission = true` in its `[LookupInclude]` to have it back (Serenity.Net.Services, Serenity.Net.Web).
-- Fix security: a joined field now needs both the permission of its row and the one of its source in all cases, also when one of them has a space in its name (Serenity.Net.Services).
-- Fix columns with a combined permission, e.g. `(A)&(B)`, being hidden from the users who have both. `Authorization.hasPermission` now understands parentheses and `!` like the server does (Corelib).
-- Fix security: in Serene, only a super admin can now change or delete the account of a super admin. In your own project, copy the changes of `UserSaveHandler.cs` and `UserDeleteHandler.cs` (Serene template).
+- **[Breaking Change]** Fix security: a joined field with `[Origin]` now also needs the `[FieldReadPermission]` of its source row. If users lose a column they should see, set `IgnoreReadPermission = true` in its `[Origin]`, or give it a `[ReadPermission]` (Serenity.Net.Services, Serenity.Net.Web).
+- **[Breaking Change]** Fix security: lookups now leave out such a protected `[LookupInclude]` field for everyone, administrators too, and log which ones. Set `IgnoreReadPermission = true` in its `[LookupInclude]` to get it back (Serenity.Net.Services, Serenity.Net.Web).
+- Fix security: a joined field now always needs the permissions of both its row and its source, also when one of them has a space in its name (Serenity.Net.Services).
 - **[Breaking Change]** Fix security: a temporary upload can now only be used by the signed-in user who uploaded it (Serenity.Net.Services, Serenity.Net.Web, Pro.Extensions, Pro.EmailClient).
-- Only the last 1,000 temporary uploads of a user, up to 2 GB, are now kept until they are saved, so one user can't push out the files of others. Change this with `MaxTemporaryFilesPerUser` and `MaxTemporaryMegabytesPerUser` in `UploadSettings` (Serenity.Net.Services).
-- One user can now cause up to 50 emails with mentions in an hour, and up to 50 other notification emails to the same person. The rest is only shown in the application. Change this with `Notifications:MaxPerSenderInHour` (Pro.Extensions).
-- A user can now send up to 20 emails about meetings to the same person in an hour. Change this with the *Emails per Attendee in an Hour* setting of meetings (Pro.Apps).
-- A user can now request up to 10 codes in a day to set up two-factor authentication by email or SMS. Change this with `2FA:MaxSetupCodesPerDay` (Pro.Extensions).
-- Fix security: when a user ends a session, the apps that were connected in it with the OpenID server can't renew their tokens anymore. A normal sign-out doesn't stop them. After a password change, users also have to connect their apps again. This works for the apps connected after the upgrade (Pro.OpenIddict).
-- Users no longer see the IP address and browser of an administrator who changes or impersonates their account, in their activity, sessions and emails (Serenity.Extensions, Pro.Extensions).
-- **[Breaking Change]** Fix security: Data Explorer now hides the columns whose names tell that they may have secrets, e.g. `PasswordHash` or `ApiKey`, in all tables, as datasets already do. Set `UseDefaultExcludeColumns` to `false` for a connection to show them (Pro.DataExplorer).
-- **[Breaking Change]** The `List` and `ExportCsv` methods of `DataExplorerEndpoint` are now asynchronous. Add `await` if you call them in your own code (Pro.DataExplorer).
-- **[Breaking Change]** A CSV export of Data Explorer is now written to a temporary file instead of memory, has only the size of binary values, and ends with an error above 250 MB. Change the limit with `ExportSizeLimit` (Pro.DataExplorer).
-- Fix security: datasets now check all authorization attributes of a list service, and columns that are hidden from the viewer more strictly in queries (Pro.Dashboards).
-- **[Breaking Change]** Dashboards and datasets are now only for users who signed in, as the widgets never showed data to others. The permission lists don't offer `*` anymore, and if you already chose it, it means every signed-in user (Pro.Dashboards).
-- Fix a mistyped permission of a dashboard, e.g. `Sales:View|`, giving errors in the menu and the home page for all users. You now can't save one for dashboards, datasets, catalog widgets and meeting types, and if you already have one, only the managers can view that dashboard or dataset (Pro.Dashboards, Pro.Apps).
-- Fix the **All Dashboards** link not appearing in the menu when users get their first dashboard, and for users whose permission has a space, e.g. `Role:Sales Managers` (Pro.Dashboards).
-- Fix the `admin` user getting the default dashboard of any role as the home page (Pro.Dashboards).
-- Fix the lists of datasets and work logs giving an error on PostgreSQL (Pro.Dashboards, Pro.Apps).
-- Fix the roles list and the two-factor field of users giving an error on MySQL. If you use MySQL, also replace `t0.` with `T0.` in the expressions of `RoleRow.cs` and `UserRow.cs` in your project (StartSharp template).
-- Fix many lists giving an error on Oracle, such as roles, meetings and other lists with translated names, invoices, work logs and the exception log. New migrations correct the names of three columns (Pro.Extensions, Pro.Apps).
-- Decisions of meetings are now sorted by their number by default, instead of their description (Pro.Apps).
-- Fix the Northwind samples **Sales by Category** and **Customer Gross Sales** giving an error on databases other than SQL Server, and the first one being empty on SQLite (Demo.Northwind, Demo.AdvancedSamples).
-- Fix the sample meetings giving an error on Firebird, and the sample work logs on Oracle (Pro.Apps).
-- An address under `/upload` that can't be a file now gets a 404 answer, instead of an error in your exception log. Use the new `UploadPathHelper.IsSecureFileName` for this in your own pages (Serenity.Net.Web, Serenity.Net.Services, Pro.Extensions).
-- Fix the sample dashboards giving an error on Oracle, the Translations page not listing the title keys of catalog widgets, and a few dashboard texts that were always in English (Pro.Dashboards).
-- **[Breaking Change]** Fix averages of integer columns losing their decimals on SQL Server, and sums above 2,147,483,647 giving an error, in datasets and in the server totals of grids. An average that was 2 can now be 2.75 (Pro.Dashboards, Pro.Extensions).
-- Fix column filters on dates, booleans, times and GUIDs giving wrong rows or errors in Data Explorer (Pro.DataExplorer).
-- Fix filters on columns with a space or a dash in their name, e.g. `Unit Price`, in Data Explorer and datasets (Pro.DataExplorer, Pro.Dashboards).
-- Fix tables with columns of types like `geography`, `hierarchyid`, `xml`, `jsonb` or `inet` not opening in Data Explorer and datasets (Pro.DataExplorer, Pro.Dashboards).
-- Fix the quick search of Data Explorer and datasets being case-sensitive on PostgreSQL, Oracle and Firebird. In Data Explorer it now finds nothing in a table without text columns, instead of all rows (Pro.DataExplorer, Pro.Dashboards).
-- Fix the focus getting lost in the tree and the tabs of Data Explorer, and a link to a row not showing it when its tab still has a search or column filters (Pro.DataExplorer).
-- Fix the dataset dialog refusing valid JSON for a JSON dataset, and for the request properties of a list service (Pro.Dashboards).
-- Fix the dataset dialog filling in empty lookup columns when you only open a dataset, so it asked to save changes, and Ctrl+Z emptying the query (Pro.Dashboards).
-- Fix dataset queries that group by an expression with a fixed value, such as `COALESCE(Region, 'None')`, and fixed values in the `SELECT` on Firebird (Pro.Dashboards).
-- Fix `TOP 0` and `FETCH NEXT 0 ROWS` in a dataset query returning all rows. They are now an error (Pro.Dashboards).
-- Fix dates and numbers written as text not being converted next to `MAX`, `CASE` or a subquery in a dataset query, and dates with `Z` or an offset being read in the time zone of the server (Pro.Dashboards).
-- Fix groups missing in grouped lists when the database ignores case or accents, or when times differ by less than a second (Pro.Extensions, Pro.Dashboards).
-- Fix sorting, filters and totals of datasets on a list service when a value is empty, and date filters on JSON and list service datasets leaving out the last day (Pro.Dashboards, Pro.Extensions).
-- **[Breaking Change]** A dataset on a list service now gives an error instead of wrong totals when the service returns only a part of its rows, e.g. by `MaxPageSize`. A JSON dataset with more than 10,000 rows is now refused when you save it. `JsonDataSource` has no constructor without parameters anymore (Pro.Dashboards, Pro.Extensions).
-- Fix dataset parameters of the type *Date and Time with Offset* not using the time zone of the viewer (Pro.Dashboards).
-- Fix days starting an hour late where the clocks go back at midnight, e.g. in Cuba, in dataset parameters, work log reports and the AI assistant (Pro.Dashboards, Pro.Apps, Pro.BusinessExtensions).
-- Fix very large numbers in a dashboard filter giving a server error, and `LIKE` and `BETWEEN` using only the first of several values. Both now give a clear message (Pro.Dashboards).
-- Fix the values in the filter of a grid column not being sorted. The ones that your own `getFilterValues` gives keep their order (Pro.Extensions).
-- **[Breaking Change]** Fix the filter of a grid column showing wrong rows when more than 20 values are checked and one of them is the empty value, or when it lists only some of the values (Pro.Extensions).
-- **[Breaking Change]** A cell of an editable grid now shows a message for a number outside the limits of its editor, or a text that isn't a date, and doesn't take it (Pro.Extensions).
-- `EntityGridDialog` now loads the translations of the record that you select, saves changed ones automatically, and encodes the ID in its address (Pro.Extensions).
-- Fix the open email of the email queue page closing when an automatic refresh can't reach the server (Pro.Extensions).
-- Fix an error when you close a grid while the values of a column filter are loading (Pro.Extensions).
-- Fix `ORDER BY` with a column number in a dataset query sorting by another column for a user who can't see all columns. These users now get a message instead, so use the name of the column (Pro.Dashboards).
-- Fix a dashboard filter with a date and time giving wrong rows on SQL Server and MySQL, and an error on PostgreSQL, Firebird and JSON datasets (Pro.Dashboards).
-- Dates with `Z` or an offset in a JSON dataset are now dates, not texts, and are compared in the time zone of the viewer (Pro.Dashboards).
-- Fix the filters of table datasets, and row filters, giving errors for columns like `jsonb` or `xml`, and wrong rows for UTC dates (Pro.Dashboards).
-- Fix the download of a widget on a list service being in the audit log twice. Now only the event with the name of the dataset is written (Pro.Dashboards).
-- Fix the type column of the connections and datasets lists staying empty after a failed request (Pro.Dashboards).
-- Fix one entity with an error in its list handler hiding all entities from datasets. It is now left out, and the log tells why (Pro.Dashboards).
-- A dataset query now reads the list of tables only once, knows primary keys on all databases, and stops at the database when its result is too large (Pro.Dashboards).
-- A `BaseCriteria` property is now `any[]` in the generated TypeScript types, like the one of `ListRequest` (sergen, Pro.Coder).
-- **[Breaking Change]** A service call now shows a message, calls `onError` and ends its wait overlay also when the server can't be reached or its answer can't be read. The same is true for an error that isn't from a Serenity service, e.g. of a proxy. Before, users saw nothing. In your own `onError`, the response can be `null` then (Corelib).
-- **[Breaking Change]** An input without a name is now validated also when it isn't the first one in the form, and shows its own message (Corelib).
-- **[Breaking Change]** Fix numbers having another last digit or other groups than on the server, e.g. `1.005` is now `1.01` with `#,##0.00`, and `1234567.5` is `1,234,567.50` with `#,0.00` (Corelib).
-- **[Breaking Change]** Fix `parseDate` and the date editors turning a date that doesn't exist into another one, e.g. `31/02/2024` into March 2. It is now invalid, and so is a single number (Corelib).
-- **[Breaking Change]** A validation rule that returns a promise now gives an error, as a form can't wait for it. Before, the value always passed. Check such a value on the server, or before you save (Corelib).
-- **[Breaking Change]** `Fluent.off(element, ".name")` now removes only the handlers with exactly that name, not the ones of a longer name that starts with it, e.g. `.name2` (Corelib).
-- **[Breaking Change]** The result of a dialog that is closed without a button is now empty instead of the text `"null"`. A second click on a button is ignored while its result is awaited, for up to half a second (Corelib).
-- Fix the headers of one service call being sent with others that share the same options, and the wait overlay of a call ending the one of another (Corelib).
-- Fix a dialog that is closed while it opens staying open, dialogs in a dialog closing or resizing the outer one, and the page not scrolling after a dialog is removed (Corelib).
-- Fix the texts of dialog buttons showing `&amp;` and similar codes (Corelib).
-- Fix a return address being accepted in a few more forms than it should, a local one with `#`, `:` or `+` being refused, and values with `=` in the address being cut off (Corelib).
-- Fix lookup editors listing their items several times after `reloadLookup`, and an older answer replacing the new one when a lookup is reloaded while it loads (Corelib).
-- Fix links to records whose IDs have a space, `@` or other special characters, and the Back button skipping a page after a link to a deleted record (Corelib).
-- Fix grids that wait to be visible being kept in memory after they are removed (Corelib).
-- Fix the upload of several files stopping at the first one that is refused, files missing when you drop folders, pasted pictures giving an error, and a field for one file uploading all the dropped ones. The progress is now shown while the file is sent (Corelib).
-- `accept` of an upload field can now have file extensions, e.g. `.pdf,.docx` (Corelib).
-- `min` and `max` now work on date and time inputs, an empty number input counts as empty, and rules that you add with `Validator.rules(element, "add")` apply only to that form (Corelib).
-- `parseCriteria` now understands `!=`, `<>`, line breaks and negative numbers in a list (Corelib).
-- Fix `debounce(...).flush()` calling the function twice, and `PubSub` skipping a handler when another one unsubscribes itself (Corelib).
-- **[Breaking Change]** Fix numbers that couldn't be typed in an editor with a minimum above 0, e.g. `12` became `2` with 2 to 24. A number outside the limits now stays in the input with a message, instead of being removed (Corelib).
-- **[Breaking Change]** Fix `DecimalEditor` rounding 12.5 to 13 if its limits are whole numbers, e.g. 0 and 100. It now has the decimals of the field, or two. Set `Decimals = 0` if you only want whole numbers (Corelib, Serenity.Net.Services).
-- **[Breaking Change]** `DateTimeEditor` now checks its `MinValue` and `MaxValue` also with flatpickr, and a text that isn't a date gets a message in all date editors. A limit without a time counts for the whole day (Corelib).
-- **[Breaking Change]** A required `RadioButtonEditor` can't be left empty anymore, and its value is `null` instead of `undefined` when nothing is selected (Corelib).
-- **[Breaking Change]** Clearing a dropdown in code now raises one change event instead of two, and none if it is already empty (Corelib).
-- Fix a date with a short year, e.g. `05/06/24 10:30`, getting the current year and no time in the date editors when Enter is pressed or the input is left (Corelib).
-- Fix the calendar not opening on the date of the record, and `DateTimeEditor` losing the seconds of a value that isn't changed. `[DefaultValue("today")]` now works in it (Corelib).
-- Fix `TimeEditor` and `TimeSpanEditor` saving a time that isn't in their list, e.g. 16:33, as empty, and `DateYearEditor` a year that isn't in its range (Corelib).
-- Fix images that are pasted into the Tiptap editor getting lost when the text is edited later, and Undo bringing back the text of the record before. Typing in very large texts is also faster (Corelib).
-- Fix `CheckLookupEditor` losing its selection when its lookup is reloaded. **Select All** now raises a change event, does nothing if the editor is read-only, and selects only the items that are found (Corelib).
-- Fix a multiple dropdown losing its values if you select and remove another item before their names are loaded, and an `EnumEditor` with flags before its enum is loaded (Corelib).
-- Fix a service lookup selecting another record if the list service doesn't use the criteria, showing "Searching..." after an error, and offering an item it already found as a new one (Corelib).
-- Fix multiple dropdowns being very slow when many values are set, e.g. 10 seconds for 2,000 (Corelib).
-- Fix number editors raising change events that don't fit their value, showing very large and small numbers wrong, and a dot on a phone being ignored where the decimal separator is a comma (Corelib).
-- Fix `cssClassField` and `typeDelay` having no effect in lookup editors, `SelectEditor` items that are numbers being blank, and `setItems` clearing a multiple editor (Corelib).
-- Fix an editor that gets another `cascadeFrom` in code still following the old one, and one with several own values changing their order (Corelib).
-- Fix `EmailEditor` with a fixed domain doubling an address with another domain, `URLEditor` adding `http://` too late, and `MaskedEditor` showing `undefined` (Corelib).
-- Fix radio buttons that are loaded later being enabled in a read-only field, and `readOnly`, `required` and `initialValue` being ignored by some editors when they are given in code (Corelib).
-- Fix the small picture of an upload being loaded without the `urlPrefix`, and an empty value of a field for several files showing a file (Corelib).
-- Fix a form showing no message when the script of reCAPTCHA is blocked (Corelib).
-- The background jobs, email queue and exception log pages show no message when an automatic refresh can't reach the server (Pro.Extensions).
-- Fix a work log with a wrong end time or duration being saved with the old one (Pro.Apps).
-- **[Breaking Change]** Fix filters with parentheses in the filter dialog of a grid. A condition after a closed parenthesis was joined with the wrong and/or, so `(A or B) or C` found the rows of `(A or B) and C`. Saved filters like this now find the right rows (Corelib).
-- Fix the filter dialog closing without a message, and without applying anything, when one of its lines has no value (Corelib).
-- The filter dialog and the quick filter of a date now refuse a text that isn't a date with a message, and `DateTimeEditor.value` is `null` for it (Corelib).
-- Fix the *Now* button of `DateTimeEditor` setting a time above its maximum without a message (Corelib).
-- Fix scrolling in a dropdown while a new search loads mixing up its results, and an error when a form with radio buttons is closed while they load (Corelib).
-- Fix group totals with `aggregateChildGroups` on the last level giving an error, and `sortedAddItem` putting a row in the wrong place in a descending sort. `setItems` now keeps such a sort, too (Corelib).
-- **[Breaking Change]** Filters on dates with a time now use the time that you enter, e.g. *greater than 25/12/2026 14:30*. A time of `00:00` is for the whole day. The quick filter of such a column now includes the last day, and the dialog converts the dates of UTC fields (Corelib).
-- **[Breaking Change]** The check box in the header of a grid now selects and clears only the rows of the page that you see. Before, it also selected rows that a filter in the browser hides. Rows that are deleted are not selected anymore after a refresh (Corelib).
-- Fix a grid staying empty when you delete the only row of the last page. It now shows the page before (Corelib).
-- Fix a grid never loading when its saved settings can't be read, and a saved filter with a field that is gone giving an error at each visit (Corelib).
-- **[Breaking Change]** Fix the order of groups, and of rows that are sorted in the browser, when some values are empty. Empty values now come first, texts are compared by the rules of the culture, and groups follow the sort of their column (Corelib).
-- Fix all rows being in one group when the column that they are grouped by is hidden and comes from another table (Corelib).
-- Fix the next record button of a dialog opening a wrong record while the list is loading (Corelib).
-- Fix trees opening all their rows after each refresh, and rows getting lost if they are parents of each other. The left and right arrow keys now close and open a row in a grid with `enableCellNavigation` (Corelib).
-- Fix enum texts with an apostrophe or `&` showing codes like `&#39;` in grids. Use the new `EnumFormatter.toText` if you need the plain text in code (Corelib, Pro.Extensions, Pro.Apps, Pro.BusinessExtensions).
-- Fix the filter dialog offering no items for a lookup that depends on another field, and applying the deletion of the last line before you press OK (Corelib).
-- **[Breaking Change]** *Contains* and *starts with* now need a value in the filter dialog (Corelib).
-- Fix a column with a formatter that is loaded on demand losing its edit link or tree button (Corelib).
-- Fix rows that are selected in code, e.g. with `setSelectedKeys`, not looking selected, and radio buttons of two grids in a page clearing each other (Corelib).
-- Fix a new quick filter losing its initial value for users who have saved settings, and one that is loaded on demand not being used in the first request (Corelib).
-- Fix the list being asked for twice when **Include Deleted** is saved, and a grid with `populateWhenVisible` not loading when it starts hidden (Corelib).
-- **Reset All Settings** of a grid now also clears the quick search, and goes to the first page (Corelib).
-- Fix the marks of the quick search while you keep typing, the pager not telling that it is loading, and its page size being blank if it isn't in the list (Corelib).
-- **[Breaking Change]** `onDataLoaded` of `RemoteView` is no longer raised for a request that a newer one took the place of (Corelib).
-- **[Breaking Change]** A grid column without a field isn't sortable by default anymore. Set `sortable` to `true` if you sort it yourself (Corelib).
-- Fix totals of booleans, dates and very large integers, `WeightedAvg` showing nothing when it is the `summaryType` of a column, negative values in `MinuteFormatter`, and the format of numbers above 9,007,199,254,740,991 (Corelib).
-- Fix `GridUtils.addQuickSearchInput` never searching, and the column picker with a column ID that has a quote (Corelib).
-- Fix a record losing its translations when it is saved after they couldn't be loaded, e.g. as the connection was lost for a moment (Corelib).
-- Fix the Enter key pressing the hidden *Translate* button in forms with translated fields, which called your translation service each time (Corelib).
-- The unsaved changes warning now also knows about changed translations, and they are not lost when the list behind the dialog is refreshed while you edit them (Corelib).
-- Fix a list not showing a change when its dialog is closed before the save or delete is answered (Corelib).
-- Fix a dropdown that depends on another one, e.g. a city on a country, not working when it is before that one in the form (Corelib).
-- Users now see a message when a form or an editor can't be loaded as the connection is lost. Before, a click on a record did nothing (Corelib).
-- Fix the copy of a record with a concurrency version giving an error when you save it, and clearing the dropdown whose dialog you made it in (Corelib).
-- Fix a pattern that only .NET knows, e.g. `[ValidatePattern("(?i)abc")]`, blocking the form. Such a pattern is now only checked on the server (Corelib).
-- **OK** in a `PropertyDialog` now also takes the grid cell that is still being edited, like **Save** in an entity dialog (Corelib).
-- The `load` method of an entity dialog now calls its `fail` callback when the record can't be loaded. A dialog that a list or a dropdown opens is removed from the page then (Corelib).
-- An error in a handler of `onAfterInit` no longer keeps a dialog from opening, and the tabs of dialog addons are asked for again after a failed request (Corelib).
-- A `PropertyPanel` now uses the `[LabelPlacement]` of its form, and is ready once its editors are (Corelib).
-- You can now open and close the categories of a form with the keyboard (Corelib).
-- If you copied `LoginPage.tsx`, its `onError` should now return `true` for the errors that it shows itself, and allow an empty response (Serene and StartSharp templates).
+- Fix one user being able to push out the temporary files of others: each user now keeps the last 1,000, up to 2 GB. Change it with `MaxTemporaryFilesPerUser` and `MaxTemporaryMegabytesPerUser` in `UploadSettings` (Serenity.Net.Services).
+- Fix security: in Serene, only a super admin can now change or delete a super admin account. In your own project, copy the changes of `UserSaveHandler.cs` and `UserDeleteHandler.cs` (Serene template).
+- **[Breaking Change]** Fix security: Data Explorer now hides columns whose names suggest secrets, e.g. `PasswordHash` or `ApiKey`, as datasets already do. Set `UseDefaultExcludeColumns` to `false` for a connection to show them (Pro.DataExplorer).
+- **[Breaking Change]** Fix security: dashboards and datasets are now only for signed-in users, and `*` in their permissions means every signed-in user. Datasets also check all authorization attributes of list services and hidden columns more strictly (Pro.Dashboards).
+- Fix security: when a user ends a session in the session list, apps connected in it through the OpenID server can't renew their tokens anymore. A normal sign-out doesn't stop them. After a password change users must reconnect their apps. Ending a session works for apps connected after the upgrade (Pro.OpenIddict).
+- Fix users seeing the IP address and browser of an administrator who changed or impersonated their account, in activity, sessions and emails (Serenity.Extensions, Pro.Extensions).
+- Fix unlimited emails from one user: mention emails are capped at 50 an hour, other notification emails at 50 an hour per recipient (`Notifications:MaxPerSenderInHour`), and meeting emails at 20 an hour per attendee, set in meeting settings (Pro.Extensions, Pro.Apps).
+- Fix unlimited two-factor setup codes by email or SMS; a user can now request 10 a day. Change it with `2FA:MaxSetupCodesPerDay` (Pro.Extensions).
+- Fix users who have both permissions not seeing columns with a combined one, e.g. `(A)&(B)`. `Authorization.hasPermission` now handles parentheses and `!` like the server (Corelib).
+- Fix a mistyped dashboard permission breaking the menu and home page for everyone. Dashboards, datasets, catalog widgets and meeting types now refuse to save one, and ones already stored are limited to managers (Pro.Dashboards, Pro.Apps).
+- **[Breaking Change]** Service calls now show a message, call `onError` and end the wait overlay also when the server is unreachable or its answer unreadable, e.g. from a proxy. In your own `onError`, allow for a `null` response (Corelib).
+- **[Breaking Change]** Fix numbers formatting and rounding differently from the server, e.g. `1.005` is now `1.01` with `#,##0.00` and `1234567.5` is `1,234,567.50` with `#,0.00` (Corelib).
+- **[Breaking Change]** Fix date parsing turning a non-existent date like `31/02/2024` into March 2. `parseDate` and date editors now treat it, and a lone number, as invalid (Corelib).
+- **[Breaking Change]** Fix date editors accepting bad input: `DateTimeEditor` now enforces `MinValue` and `MaxValue` with flatpickr too, and all date editors show a message for text that isn't a date (Corelib).
+- **[Breaking Change]** Fix number editors dropping what you typed, e.g. `12` becoming `2` with limits 2 to 24. Out-of-range values now stay with a message, also in editable grid cells, which refuse bad dates too (Corelib, Pro.Extensions).
+- **[Breaking Change]** Fix `DecimalEditor` rounding 12.5 to 13 when its limits are whole numbers. It now uses the decimals of the field, or two; set `Decimals = 0` for whole numbers only (Corelib, Serenity.Net.Services).
+- **[Breaking Change]** Fix a required `RadioButtonEditor` accepting no selection; its empty value is now `null` instead of `undefined`. Clearing a dropdown in code now raises one change event, or none if it was empty (Corelib).
+- **[Breaking Change]** Fix validation gaps: every unnamed input is now validated, rules returning a promise give an error, and the `number`, `date`, `dateISO`, `digits` and `creditcard` CSS classes no longer add rules (Corelib).
+- **[Breaking Change]** Fix filter dialog conditions after a closing parenthesis using the wrong and/or, so `(A or B) or C` acted like `(A or B) and C`. Saved filters may now find other rows, and *contains* and *starts with* require a value (Corelib).
+- **[Breaking Change]** Fix date-time filters ignoring the time you enter; `00:00` still means the whole day. Quick filters on such columns now include the last day, and UTC fields are converted (Corelib).
+- **[Breaking Change]** Fix column filters showing wrong rows with more than 20 checked values including the empty one, or with a cut off value list (Pro.Extensions).
+- **[Breaking Change]** Fix the grid header check box selecting rows hidden by a browser filter. It now affects only the rows on the current page, and deleted rows are unselected after a refresh (Corelib).
+- **[Breaking Change]** Fix sorting and grouping with empty values, which now come first. Texts are compared by the culture's rules, and groups follow the sort of their column. A column without a field is no longer sortable unless you set `sortable: true` (Corelib).
+- **[Breaking Change]** Fix late responses and double clicks in dialogs and grids: a repeated button click is briefly ignored, a dialog closed without a button returns an empty result instead of `"null"`, and `RemoteView` no longer raises `onDataLoaded` for outdated requests (Corelib).
+- **[Breaking Change]** Fix `Fluent.off(element, ".name")` also removing handlers of longer names like `.name2`; only exact matches are removed now (Corelib).
+- **[Breaking Change]** Fix integer averages losing decimals on SQL Server, and sums above 2,147,483,647 failing, in datasets and grid totals. An average of 2 can now be 2.75 (Pro.Dashboards, Pro.Extensions).
+- **[Breaking Change]** Fix wrong totals from datasets on list services that return only some rows, e.g. due to `MaxPageSize`; they now give an error. JSON datasets over 10,000 rows can't be saved, and `JsonDataSource` lost its parameterless constructor (Pro.Dashboards, Pro.Extensions).
+- **[Breaking Change]** Fix Data Explorer holding large results in memory: `DataExplorerEndpoint.List` and `ExportCsv` are now async, so `await` your own calls. CSV exports show only the size of binary values and fail above 250 MB, set by `ExportSizeLimit` (Pro.DataExplorer).
+- Fix lost translations: they survive a failed load, count as unsaved changes and survive a list refresh. Pressing Enter no longer triggers the hidden *Translate* button (Corelib).
+- Fix dialog problems: closing while opening, inner dialogs affecting outer ones, a stuck page scroll, lists missing a change after an early close, and copies of records with a concurrency version failing to save (Corelib).
+- Fix forms and dialogs staying silent when something can't load. You now get a message, `load` calls its `fail` callback, `onAfterInit` errors don't block opening, and a blocked reCAPTCHA script is reported (Corelib).
+- Fix multiple file uploads stopping at the first refused file, dropped folders missing files, pasted pictures failing and single-file fields taking all dropped files. Progress now shows during upload, and thumbnails respect `urlPrefix` (Corelib).
+- Fix lookups and dropdowns losing or duplicating items on slow or repeated loads, and cascading ones placed before their parent. Setting thousands of values in a multiple dropdown is now much faster (Corelib).
+- Fix a service lookup selecting another record when its list service ignores the criteria (Corelib).
+- Fix a dot typed on a phone being ignored in number editors where the decimal separator is a comma (Corelib).
+- Fix editors losing or changing values they can't show, such as `TimeEditor` times outside its list, `DateTimeEditor` seconds or `CheckLookupEditor` selections on reload (Corelib).
+- Fix editor options and input handling, including `cssClassField`, `typeDelay`, `readOnly`, `initialValue`, `EmailEditor` domains, `URLEditor`, `MaskedEditor`, .NET-only `[ValidatePattern]` expressions and `[DefaultValue("today")]` in `DateTimeEditor` (Corelib).
+- Fix the Tiptap editor losing pasted images on later edits and Undo restoring the previous record's text. Typing in very large texts is faster too (Corelib).
+- Fix grids staying empty or never loading after deleting the last row of a page, or with unreadable saved settings or removed filter fields. Quick filter initial values and `populateWhenVisible` now work reliably (Corelib).
+- Fix grid glitches with group totals, descending `sortedAddItem`, hidden grouping columns, tree refreshes, code-selected rows, lazy formatter links, record navigation, quick search and pager, totals formats and the column picker (Corelib).
+- Fix links to records with special characters in their IDs, the Back button skipping a page, return URLs wrongly accepted or refused, and query string values cut at `=` (Corelib).
+- Fix smaller issues like `&amp;` in dialog button texts, `&#39;` in enum texts (use `EnumFormatter.toText` for plain text), shared service call headers and wait overlays, `debounce().flush()` and `PubSub` unsubscribes (Corelib, Pro.Extensions, Pro.Apps, Pro.BusinessExtensions).
+- Fix lists failing on PostgreSQL, MySQL and Oracle, such as roles, meetings, datasets and work logs; migrations correct three Oracle column names. On MySQL, also replace `t0.` with `T0.` in your `RoleRow.cs` and `UserRow.cs` (Pro.Extensions, Pro.Apps, Pro.Dashboards, StartSharp).
+- Fix sample reports, dashboards, meetings and work logs failing on databases other than SQL Server, such as **Sales by Category** and **Customer Gross Sales** (Demo.Northwind, Demo.AdvancedSamples, Pro.Apps, Pro.Dashboards).
+- Fix filtering, sorting and searching in Data Explorer and datasets: column names like `Unit Price`, types like `jsonb` or `geography`, date, boolean and GUID filters, and case-sensitive quick search on PostgreSQL, Oracle and Firebird (Pro.DataExplorer, Pro.Dashboards).
+- Fix dates in datasets and dashboard filters: wrong rows or errors with a date and time, time zones and UTC offsets, date text in JSON datasets, last days missing, and days starting an hour late where clocks change at midnight (Pro.Dashboards, Pro.Apps, Pro.BusinessExtensions).
+- Fix dataset queries: `GROUP BY` with fixed values, text compared with `MAX` or `CASE`, `TOP 0` returning all rows (now an error) and large results. `ORDER BY` a column number is refused for users with hidden columns (Pro.Dashboards).
+- Fix dataset sources and filters: empty values, ignored case or accents in groups, huge numbers, multi-value `LIKE`, and one broken entity hiding all others (Pro.Dashboards, Pro.Extensions).
+- Fix the dataset dialog refusing valid JSON, asking to save after only opening a dataset, and Ctrl+Z emptying the query (Pro.Dashboards).
+- Fix a missing **All Dashboards** menu link, `admin` getting a role's default dashboard, untranslated dashboard texts and catalog widget keys, list widget downloads audited twice and an empty type column (Pro.Dashboards).
+- Fix lost focus and hidden linked rows in Data Explorer, and its search returning all rows of a table without text columns (Pro.DataExplorer).
+- Fix automatic refreshes interrupting you on the background jobs, email queue and exception log pages when the server is unreachable, and an error when closing a grid while filter values load (Pro.Extensions).
+- Fix a work log with a wrong end time or duration being saved with the old one, and meeting decisions now sort by number (Pro.Apps).
+- Fix unsafe `/upload` addresses filling your exception log; they now get a 404. Use `UploadPathHelper.IsSecureFileName` in your own pages (Serenity.Net.Web, Serenity.Net.Services, Pro.Extensions).
+- Fix `BaseCriteria` properties getting the wrong TypeScript type; they are now `any[]` like in `ListRequest` (sergen, Pro.Coder).
+- If you copied `LoginPage.tsx`, return `true` from its `onError` for the errors it shows itself, and allow an empty response (Serene and StartSharp templates).
 
 ## 10.22.0 (2026-12-24)
 
