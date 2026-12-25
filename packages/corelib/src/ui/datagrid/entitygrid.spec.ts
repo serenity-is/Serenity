@@ -787,7 +787,7 @@ describe("EntityGrid dialog flow", () => {
         const dialog = { load: vi.fn((id: any, cb: any) => cb()), dialogOpen: vi.fn() };
         grid["createEntityDialog"] = vi.fn((itemType: any, cb: any) => cb(dialog));
         grid["editItem"]({ ID: 1 });
-        expect(dialog.load).toHaveBeenCalledWith({ ID: 1 }, expect.any(Function));
+        expect(dialog.load).toHaveBeenCalledWith({ ID: 1 }, expect.any(Function), expect.any(Function));
         expect(dialog.dialogOpen).toHaveBeenCalled();
         grid.destroy();
         safeCastSpy.mockRestore();

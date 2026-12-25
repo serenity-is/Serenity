@@ -4,6 +4,25 @@ import { findElementWithRelativeId } from "../../compat";
 import { Widget } from "../widgets/widget";
 import { tryGetWidget } from "../widgets/widgetutils";
 
+/** The links whose parents don't exist yet, while the editors of a form are created. */
+let waitingLinks: CascadedWidgetLink<any>[];
+
+/**
+ * Creates the editors of a form, where an editor may depend on one that is after it, so it is bound to its parent once all of
+ * them are created.
+ */
+export function bindCascadesAfter(createEditors: () => void): void {
+    const outer = waitingLinks;
+    const links: CascadedWidgetLink<any>[] = waitingLinks = [];
+    try {
+        createEditors();
+    }
+    finally {
+        waitingLinks = outer;
+        links.forEach(x => x.bindLate());
+    }
+}
+
 /**
  * Links a widget to a parent widget so that it reacts to the parent's changes,
  * typically used for cascading select editors.
@@ -51,10 +70,20 @@ export class CascadedWidgetLink<TParent extends Widget<any>> {
             });
             return parent;
         }
+        else if (waitingLinks) {
+            waitingLinks.push(this);
+            return null;
+        }
         else {
             notifyError("Can't find cascaded parent element with ID: " + this._parentID + '!', '', null);
             return null;
         }
+    }
+
+    /** Binds to a parent that was created after the widget, whose value the widget doesn't know yet. */
+    bindLate(): void {
+        const parent = this.widget?.domNode && !this._parentNode ? this.bind() : null;
+        parent && this.parentChange(parent);
     }
 
     /**

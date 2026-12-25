@@ -1,12 +1,16 @@
 import { Authorization, Fluent, PropertyGridTexts, Validator, addClass, appendToNode, commonIcons, getType, isBS3, isPromiseLike, nsSerenity, tryGetText, type PropertyCondition, type PropertyItem } from "../../base";
 import { EditorType } from "../../types/editortype";
 import { EditorTypeRegistry } from "../../types/editortyperegistry";
+import { bindCascadesAfter } from "../editors/cascadedwidgetlink";
 import { EditorUtils } from "../editors/editorutils";
 import { checkValidationRules, loadValidationRules } from "../helpers/validationrules";
 import { isPropertyConditionMet } from "./propertyconditions";
 import { ReflectionOptionsSetter } from "./reflectionoptionssetter";
 import { Widget } from "./widget";
 import { Attributes } from "../../types/attributes";
+
+/** The fields of the forms that are destroyed, whose editors may still be loading. */
+const destroyedFields = new WeakSet<PropertyFieldElement>();
 
 /**
  * A field element rendered by the property grid, augmented with the editor
@@ -147,7 +151,11 @@ export function PropertyFieldEditor(props: {
     if (isPromiseLike(editorType)) {
         loadingPoint = document.createComment("Loading editor type...");
         fieldElement.append(loadingPoint);
-        fieldElement.editorPromise = editorType.then(then);
+        fieldElement.editorPromise = editorType.then(type => {
+            // the form may be destroyed while the type is loading
+            if (!destroyedFields.has(fieldElement))
+                then(type);
+        });
     }
     else {
         then(editorType);
@@ -266,8 +274,19 @@ export function PropertyCategory(props: { category?: string, children?: any, col
 
             const icon = title.appendChild(<i class={collapsed ? commonIcons.expand : commonIcons.collapse} />) as HTMLElement;
 
+            title.setAttribute("role", "button");
+            title.setAttribute("aria-expanded", collapsed ? "false" : "true");
+            title.tabIndex = 0;
             title.addEventListener("click", function () {
-                icon.className = categoryDiv.classList.toggle('collapsed') ? commonIcons.expand : commonIcons.collapse;
+                const isCollapsed = categoryDiv.classList.toggle('collapsed');
+                icon.className = isCollapsed ? commonIcons.expand : commonIcons.collapse;
+                title.setAttribute("aria-expanded", isCollapsed ? "false" : "true");
+            });
+            title.addEventListener("keydown", e => {
+                if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    title.click();
+                }
             });
         }
     }
@@ -519,12 +538,14 @@ export class PropertyGrid<P extends PropertyGridOptions = PropertyGridOptions> e
             deferInit: this.options.deferInit
         }
 
-        if (items.some(x => !!x.tab)) {
-            PropertyTabs({ ...commonProps, paneIdPrefix: this.uniqueName + '_' });
-        }
-        else {
-            PropertyCategories(commonProps);
-        }
+        bindCascadesAfter(() => {
+            if (items.some(x => !!x.tab)) {
+                PropertyTabs({ ...commonProps, paneIdPrefix: this.uniqueName + '_' });
+            }
+            else {
+                PropertyCategories(commonProps);
+            }
+        });
 
         for (const fieldElement of this.fieldElements)
             if (fieldElement.propertyItem?.validationRules?.length)
@@ -748,6 +769,7 @@ export class PropertyGrid<P extends PropertyGridOptions = PropertyGridOptions> e
         if (this.fieldElements) {
             for (const fieldElement of this.fieldElements) {
                 if (fieldElement) {
+                    destroyedFields.add(fieldElement);
                     fieldElement.editorWidget?.destroy();
                     delete fieldElement.editorWidget;
                     delete fieldElement.editorPromise;
@@ -864,12 +886,36 @@ export class PropertyGrid<P extends PropertyGridOptions = PropertyGridOptions> e
     }
 
     /**
+     * The fields in the order they get their values: a field that others depend on, see `cascadeFrom`, comes before them, as a
+     * change of its value clears theirs.
+     */
+    private getLoadOrder(): PropertyFieldElement[] {
+        const parentOf = (x: PropertyFieldElement) => (x.editorWidget as any)?.cascadeFrom ?? x.propertyItem?.editorParams?.cascadeFrom;
+        if (!this.fieldElements.some(parentOf))
+            return this.fieldElements;
+
+        const order = new Set<PropertyFieldElement>();
+        const visiting = new Set<PropertyFieldElement>();
+        const visit = (element: PropertyFieldElement) => {
+            if (order.has(element) || visiting.has(element))
+                return;
+            visiting.add(element);
+            const parent = parentOf(element);
+            const parentElement = parent && this.fieldElements.find(x => x.propertyItem?.name === parent);
+            parentElement && visit(parentElement);
+            order.add(element);
+        };
+        this.fieldElements.forEach(visit);
+        return Array.from(order);
+    }
+
+    /**
      * Loads values from a source object into all field editors.
      * @param source - The source object to read values from.
      */
     load(source: any): void {
         const mode = this.get_mode();
-        for (const fieldElement of this.fieldElements) {
+        for (const fieldElement of this.getLoadOrder()) {
             PropertyGrid.loadFieldValue(source, fieldElement, mode);
         }
 

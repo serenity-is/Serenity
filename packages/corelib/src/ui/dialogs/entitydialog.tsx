@@ -1,4 +1,4 @@
-import { Authorization, ButtonTexts, commonIcons, DeleteRequest, DeleteResponse, EntityDialogTexts, Fluent, LanguageList, RetrieveColumnSelection, RetrieveRequest, RetrieveResponse, SaveRequest, SaveResponse, ServiceOptions, TranslationConfig, UndeleteRequest, UndeleteResponse, confirmDialog, getCustomAttribute, getInstanceType, getTypeFullName, localText, notifySuccess, nsSerenity, serviceCall, stringFormat, type PropertyItem, type PropertyItemsData, nowOrThen, type RenderableContent } from "../../base";
+import { Authorization, ButtonTexts, commonIcons, DeleteRequest, DeleteResponse, DialogOptions, EntityDialogTexts, Fluent, LanguageList, RetrieveColumnSelection, RetrieveRequest, RetrieveResponse, SaveRequest, SaveResponse, ServiceOptions, TranslationConfig, UndeleteRequest, UndeleteResponse, confirmDialog, getCustomAttribute, getInstanceType, getTypeFullName, localText, notifySuccess, nsSerenity, serviceCall, stringFormat, type PropertyItem, type PropertyItemsData, nowOrThen, type RenderableContent } from "../../base";
 import { PubSub } from "../../base/pubsub";
 import { Router, ValidationHelper, canLoadScriptData, getFormData, getFormDataAsync, validatorAbortHandler } from "../../compat";
 import { IEditDialog, IReadOnly } from "../../interfaces";
@@ -14,6 +14,7 @@ import { PropertyGrid, PropertyGridMode, PropertyGridOptions } from "../widgets/
 import { CommonActionKeys, hotkeyNamesOf, ToolButton, toolButtonHotkeyText } from "../widgets/toolbar";
 import { Widget, WidgetProps } from "../widgets/widget";
 import { BaseDialog } from "./basedialog";
+import { discardUnopenedDialog } from "./basedialog-internal";
 import { EntityLocalizer, EntityLocalizerOptions } from "./entitylocalizer";
 import { SaveInitiator, applyChangesToolButton, cloneToolButton, deleteToolButton, editToolButton, cancelToolButton, localizationToolButton, saveAndCloseToolButton, saveAndNewToolButton, saveAndNextToolButton, saveSplitToolButton, undeleteToolButton } from "./entitytoolbuttons";
 
@@ -24,9 +25,35 @@ import { SaveInitiator, applyChangesToolButton, cloneToolButton, deleteToolButto
  */
 function afterLoad(dialog: Widget<any>, callback: () => void) {
     if (dialog["initialized"])
-        callback();
+        dialog.domNode && callback();
     else
         dialog.initAsync().then(() => dialog.domNode && callback(), () => { });
+}
+
+/** What a dialog waits for before it is destroyed, see keepWhile. */
+interface ChangingDialog {
+    changesInProgress?: number;
+    destroyAfterChanges?: () => void;
+}
+
+/**
+ * Keeps a dialog that is closed until its save or delete is answered, so that the ones that listen to it, e.g. its grid, are
+ * told about the change.
+ */
+function keepWhile<T>(dialog: Widget<any>, promise: PromiseLike<T>): PromiseLike<T> {
+    if (typeof promise?.then !== "function")
+        return promise;
+    const changing = dialog as unknown as ChangingDialog;
+    changing.changesInProgress = (changing.changesInProgress ?? 0) + 1;
+    const done = () => {
+        if (--changing.changesInProgress <= 0) {
+            const destroy = changing.destroyAfterChanges;
+            changing.destroyAfterChanges = null;
+            destroy?.();
+        }
+    };
+    promise.then(done, done);
+    return promise;
 }
 
 /** The arguments of the handler of `EntityDialog.enableUnsavedChangesGuard`. */
@@ -168,8 +195,16 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         this.navSource = value;
         this.navLastIndex = null;
         if (value?.subscribeRecordsChanged)
-            this.navUnsubscribe = value.subscribeRecordsChanged(() => this.domNode && this.toolbar?.updateInterface());
-        this.domNode && this.toolbar?.updateInterface();
+            this.navUnsubscribe = value.subscribeRecordsChanged(() => this.updateToolbar());
+        this.updateToolbar();
+    }
+
+    private updateToolbar(): void {
+        if (!this.domNode)
+            return;
+        this.toolbar?.updateInterface();
+        // it hides the buttons again while the translations are edited
+        this.localizer?.updateInterface();
     }
 
     /**
@@ -219,7 +254,12 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
             if (this.navBusy || !this.domNode)
                 return;
             this.navBusy = true;
+            let finished = false;
             const done = () => {
+                // a record that can't be loaded is told by both its callback and its promise
+                if (finished)
+                    return;
+                finished = true;
                 this.navBusy = false;
                 this.domNode && stayed?.();
             };
@@ -294,6 +334,8 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
 
     /** The number of the save calls that did not end yet, which is set only after the first one. */
     declare private savesInProgress: number;
+    declare private changesInProgress: number;
+    declare private destroyAfterChanges: () => void;
     declare protected saveAndCloseButton: Fluent;
     declare protected applyChangesButton: Fluent;
     declare protected saveAndNewButton: Fluent;
@@ -627,7 +669,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
      */
     protected doDelete(callback: (response: DeleteResponse) => void): PromiseLike<DeleteResponse> {
         const options = this.getDeleteOptions(callback);
-        return this.deleteHandler(options, callback);
+        return keepWhile(this, this.deleteHandler(options, callback));
     }
 
     /**
@@ -808,6 +850,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
             if (entityOrId == null) {
                 this.loadResponse({});
                 done && afterLoad(this, done);
+                fail && this.initAsync().then(null, fail);
                 return Promise.resolve<RetrieveResponse<TItem>>(null);
             }
 
@@ -815,11 +858,12 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
             if (scriptType === 'string' || scriptType === 'number') {
                 return this.loadById(entityOrId, () => {
                     done?.();
-                }, null);
+                }, (fail ?? null) as () => void);
             }
 
             this.loadResponse({ Entity: entityOrId || new Object() });
             done && afterLoad(this, done);
+            fail && this.initAsync().then(null, fail);
             return Promise.resolve<RetrieveResponse<TItem>>(null);
         };
 
@@ -860,9 +904,13 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
      * @param data - The retrieve response data.
      */
     protected loadResponse(data: any): void {
+        // it was closed while the record was loading
+        if (!this.domNode || this.destroyAfterChanges)
+            return;
+
         // a dialog that defers its initialization and is not initialized yet loads it once it is
         if (!this.initNow()) {
-            this.initAsync().then(() => this.domNode && this.loadResponse(data), () => { });
+            this.initAsync().then(() => this.domNode && this.loadResponse(data), () => discardUnopenedDialog(this));
             return;
         }
 
@@ -928,7 +976,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         if (!this.domNode || this.unsavedGuardLeaving)
             return false;
         if (this.unsavedGuardState != null && !this.readOnly && !this.isViewMode() &&
-            this.getUnsavedChangesState() !== this.unsavedGuardState)
+            (this.getUnsavedChangesState() !== this.unsavedGuardState || this.localizer?.hasPendingChanges()))
             return true;
         return this.hasOtherUnsavedChanges();
     }
@@ -1026,6 +1074,26 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
             ".tool-button[data-action='" + CommonActionKeys.KeepEditing + "']")?.focus();
     }
 
+    /** @inheritdoc */
+    protected override getDialogOptions(): DialogOptions {
+        // its window is disposed after the answer of a save or delete that it is closed before, see initDialog
+        return { ...super.getDialogOptions(), autoDispose: false };
+    }
+
+    /** @inheritdoc */
+    protected override onDialogClose(result?: string): void {
+        if (this.changesInProgress > 0)
+            this.destroyAfterChanges = () => super.onDialogClose(result);
+        else
+            super.onDialogClose(result);
+    }
+
+    /** @inheritdoc */
+    public override dialogClose(result?: string): void {
+        // it is closed already, and only waits for the answer of its save or delete
+        !this.destroyAfterChanges && super.dialogClose(result);
+    }
+
     /** Hides the guard of the unsaved changes, as "Keep editing" does. */
     protected hideUnsavedChangesGuard(): void {
         delete this.unsavedGuardLeave;
@@ -1039,6 +1107,16 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
 
     protected override initDialog(): void {
         super.initDialog();
+
+        const frame = this.dialog;
+        this.onClose(() => {
+            const dispose = () => frame?.dispose();
+            const destroy = this.destroyAfterChanges;
+            if (destroy)
+                this.destroyAfterChanges = () => { destroy(); setTimeout(dispose, 0); };
+            else
+                setTimeout(dispose, 0);
+        });
 
         if (!this.useUnsavedChangesGuard?.())
             return;
@@ -1110,9 +1188,8 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
                 callback?.(response);
             },
             () => {
-                if (!Fluent.isVisibleLike(this.domNode)) {
-                    this.domNode.remove();
-                }
+                if (this.domNode && !Fluent.isVisibleLike(this.domNode))
+                    discardUnopenedDialog(this);
                 fail?.();
             });
     }
@@ -1224,9 +1301,10 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
             getEntity: () => this.entity,
             getLanguages: () => this.getLanguages(),
             getPropertyGrid: () => this.byId("PropertyGrid"),
-            // with the ones in the footer
+            // with the ones in the footer, but not the ones of the unsaved changes guard, as it asks about translations too
             getToolButtons: () => this.toolbar.element.findAll(".tool-button").concat(
-                Array.from(this.footerTools?.querySelectorAll<HTMLElement>(".tool-button") ?? [])),
+                Array.from(this.footerTools?.querySelectorAll<HTMLElement>(".tool-button") ?? [])
+                    .filter(x => x.dataset.action !== CommonActionKeys.KeepEditing && x.dataset.action !== CommonActionKeys.DiscardChanges)),
             isNew: () => this.isNew(),
             mapSourceItem: item => this.mapSourceItem(item),
             pgOptions: this.getPropertyGridOptions(),
@@ -1417,7 +1495,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         // the concurrency version field is read only so it has no form field,
         // send it back from the loaded entity for optimistic concurrency checks
         const concurrencyVersionProperty = this.getConcurrencyVersionProperty();
-        if (concurrencyVersionProperty != null &&
+        if (concurrencyVersionProperty != null && this.isEditMode() &&
             (entity as any)[concurrencyVersionProperty] == null &&
             this.entity != null &&
             (this.entity as any)[concurrencyVersionProperty] != null) {
@@ -1488,7 +1566,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
      * @returns A promise resolving to the save response.
      */
     protected saveHandler(options: ServiceOptions<SaveResponse>, callback: (response: SaveResponse) => void, initiator: SaveInitiator): PromiseLike<SaveResponse> {
-        const promise = serviceCall(options);
+        const promise = keepWhile(this, serviceCall(options));
         const button = saveButtonOf(this as any, initiator);
         const saving = (count: number) => {
             this.savesInProgress = (this.savesInProgress ?? 0) + count;
@@ -1718,7 +1796,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
                 onClick: async () => {
                     if (!(await this.commitEdits()) || this.savesInProgress)
                         return;
-                    this.save(response => this.loadById(this.isEditMode() ? (response?.EntityId ?? this.entityId) : response?.EntityId), "apply-changes")
+                    this.save(response => !this.destroyAfterChanges && this.loadById(this.isEditMode() ? (response?.EntityId ?? this.entityId) : response?.EntityId), "apply-changes")
                 },
                 visible: () => !this.isDeleted() && !this.isViewMode(),
                 disabled: () => !this.hasSavePermission() || this.readOnly,
@@ -1795,6 +1873,11 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         const isDeletedField = this.getIsDeletedProperty();
         if (isDeletedField)
             delete clone[isDeletedField];
+
+        // the version of the original, which a new record can't have
+        const versionField = this.getConcurrencyVersionProperty?.();
+        if (versionField)
+            delete clone[versionField];
 
         this.propertyGrid?.enumerateItems?.((item, editor) => {
             if (!(editor instanceof FileUploadEditor || editor instanceof MultipleFileUploadEditor))
@@ -1876,7 +1959,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
      */
     protected undelete(callback?: (response: UndeleteResponse) => void): void | PromiseLike<UndeleteResponse> {
         const options = this.getUndeleteOptions(callback);
-        return this.undeleteHandler(options, callback);
+        return keepWhile(this, this.undeleteHandler(options, callback));
     }
 
     declare private _readonly: boolean;

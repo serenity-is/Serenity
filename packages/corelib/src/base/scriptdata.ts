@@ -1,5 +1,7 @@
 ﻿import { blockUI, blockUndo } from "./blockui";
+import { ErrorHandling } from "./errorhandling";
 import { htmlEncode } from "./html";
+import { shouldTellConnectionError, watchLeaving } from "./leaving";
 import { Lookup } from "./lookup";
 import { notifyError } from "./notify";
 import { PropertyItemsData } from "./propertyitem";
@@ -112,14 +114,22 @@ export function fetchScriptData<TData>(name: string): Promise<TData> {
                     (getScriptDataHash(name) ?? new Date().getTime());
 
                 requestStarting();
+                const { isLeaving, stop: stopWatching } = watchLeaving();
                 try {
-                    const response = await fetch(url, {
-                        method: 'GET',
-                        cache: "force-cache",
-                        headers: {
-                            "Accept": "application/json"
-                        }
-                    });
+                    let response: Response;
+                    try {
+                        response = await fetch(url, {
+                            method: 'GET',
+                            cache: "force-cache",
+                            headers: {
+                                "Accept": "application/json"
+                            }
+                        });
+                    }
+                    catch (ex) {
+                        shouldTellConnectionError(isLeaving) && ErrorHandling.showServiceError(null, { status: 0, statusText: "" }, "notification");
+                        throw ex;
+                    }
 
                     if (!response.ok)
                         handleScriptDataError(name, response.status, response.statusText ?? '');
@@ -130,6 +140,7 @@ export function fetchScriptData<TData>(name: string): Promise<TData> {
                     return data;
                 }
                 finally {
+                    stopWatching();
                     requestFinished();
                 }
             }

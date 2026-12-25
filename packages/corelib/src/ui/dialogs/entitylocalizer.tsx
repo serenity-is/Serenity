@@ -48,6 +48,8 @@ export class EntityLocalizer {
     declare protected targetLanguage: HTMLSelectElement;
 
     private options: EntityLocalizerOptions;
+    /** The request for the translations that is not answered yet, for the record that is loaded. */
+    declare private loadRequest: object;
 
     /**
      * Creates a localizer and builds the localization grid.
@@ -120,7 +122,7 @@ export class EntityLocalizer {
                 input.classList.add("form-control");
                 div.append(input);
                 div.append(
-                    <button class="btn btn-primary btn-sm" title={localText("Site.Translation.TranslateText")} onClick={() => {
+                    <button type="button" class="btn btn-primary btn-sm" title={localText("Site.Translation.TranslateText")} onClick={() => {
                         TranslationConfig.translateTexts({
                             Inputs: [{
                                 SourceText: this.grid.element.findFirst("[name=" + cssEscape(input.name.split('$')[1]) + "]").val() || input.placeholder,
@@ -129,6 +131,7 @@ export class EntityLocalizer {
                         }).then(result => {
                             if (result.Translations && result.Translations.length > 0) {
                                 input.value = result.Translations[0].TranslatedText;
+                                Fluent.trigger(input, "change");
                             }
                         });
                     }}>
@@ -165,6 +168,7 @@ export class EntityLocalizer {
     public clearValue(): void {
         this.pendingValue = null;
         this.lastValue = null;
+        this.loadRequest = null;
     }
 
     /**
@@ -210,12 +214,27 @@ export class EntityLocalizer {
      * @returns True when changed.
      */
     protected isLocalizationModeAndChanged(): boolean {
-        if (!this.isLocalizationMode()) {
+        // without the translations of the record, what is in the grid is not what the user changed
+        if (!this.isLocalizationMode() || this.lastValue == null) {
             return false;
         }
 
         const newValue = this.getLocalizationGridValue();
         return JSON.stringify(this.lastValue) != JSON.stringify(newValue);
+    }
+
+    /** Takes what is edited in the localization grid, so that it is a part of the save request. */
+    private takeChanges(): void {
+        if (this.isLocalizationModeAndChanged())
+            this.lastValue = this.pendingValue = this.getLocalizationGridValue();
+    }
+
+    /**
+     * Whether there are translations that the user changed, and that are not saved yet.
+     * @returns True if there are any.
+     */
+    public hasPendingChanges(): boolean {
+        return this.pendingValue != null || this.isLocalizationModeAndChanged();
     }
 
     /**
@@ -226,11 +245,7 @@ export class EntityLocalizer {
             return;
         }
 
-        if (this.isLocalizationModeAndChanged()) {
-            const newValue = this.getLocalizationGridValue();
-            this.lastValue = newValue;
-            this.pendingValue = newValue;
-        }
+        this.takeChanges();
 
         this.options.getButton()?.toggleClass('pressed');
         this.updateInterface();
@@ -256,7 +271,13 @@ export class EntityLocalizer {
             return;
         }
 
+        const request = this.loadRequest = {};
         this.options.retrieveLocalizations().then(localizations => {
+            // another record is loaded meanwhile
+            if (this.loadRequest !== request || !this.grid)
+                return;
+            this.loadRequest = null;
+
             const copy = Object.assign(Object.create(null), this.options.getEntity());
             Object.entries(localizations ?? {}).forEach(([language, entity]) =>
                 Object.entries(entity ?? {}).forEach(([field, value]) =>
@@ -266,6 +287,17 @@ export class EntityLocalizer {
             this.setLocalizationGridCurrentValues();
             this.pendingValue = null;
             this.lastValue = this.getLocalizationGridValue();
+        }, () => {
+            // the service call shows the error. The form is shown again, as the translations can't be edited without knowing them
+            if (this.loadRequest !== request || !this.grid)
+                return;
+            this.loadRequest = null;
+            if (this.isLocalizationMode()) {
+                const button = this.options.getButton();
+                button.toggleClass('pressed');
+                this.updateInterface();
+                Fluent.trigger(button.getNode(), "updateInterface", { bubbles: false });
+            }
         });
     }
 
@@ -315,6 +347,7 @@ export class EntityLocalizer {
      * @param req - The save request to modify.
      */
     public editSaveRequest(req: SaveRequest<any>) {
+        this.takeChanges();
         if (this.pendingValue != null) {
             req.Localizations = this.getPendingLocalizations();
         }

@@ -35,9 +35,14 @@ describe("findHtmlTags", () => {
     });
 
     it("takes linear time on tags and comments that are not closed", () => {
-        const started = Date.now();
-        for (const part of ["<a", "<!--", "\"<a\"", "'<a'", "<a \"", "<a '", "<a b=", "</a", "<style>"])
-            findHtmlTags(part.repeat(200000));
-        expect(Date.now() - started).toBeLessThan(2000);
+        // compared with a smaller size, as a busy computer is slow with both. The best of three is not of a moment it was busy in
+        const time = (count: number) => Math.min(...[1, 2, 3].map(() => {
+            const started = performance.now();
+            for (const part of ["<a", "<!--", "\"<a\"", "'<a'", "<a \"", "<a '", "<a b=", "</a", "<style>"])
+                findHtmlTags(part.repeat(count));
+            return performance.now() - started;
+        }));
+        // 8 times the size takes 64 times as long if it isn't linear
+        expect(time(80000)).toBeLessThan(30 * Math.max(time(10000), 1));
     });
 });

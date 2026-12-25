@@ -1,4 +1,4 @@
-﻿import { PropertyItem, getFormScript, getInstanceType, getTypeFullName, nsSerenity, nowOrThen, peekScriptData } from "../../base";
+﻿import { PropertyItem, type PropertyItemsData, getFormScript, getInstanceType, getTypeFullName, nsSerenity, nowOrThen, peekScriptData } from "../../base";
 import { canLoadScriptData, getForm } from "../../compat";
 import { BasePanel } from "./basepanel";
 import { PropertyGrid, PropertyGridMode, PropertyGridOptions } from "./propertygrid";
@@ -58,8 +58,14 @@ export class PropertyPanel<TItem, P> extends BasePanel<P> {
      * grid and the initial entity. It is private, so that a subclass can't override it, which would run in the constructor of this class,
      * before the subclass's own fields are initialized.
      */
-    #sharedInit(): void {
+    #sharedInit(): void | PromiseLike<void> {
         this.initPropertyGrid();
+
+        // the editors of a panel that defers its initialization may load, e.g. their lookups, before they get their values
+        const editorsLoading = this.usesDeferredInit ? this.propertyGrid?.getEditorsLoading() : null;
+        if (editorsLoading)
+            return editorsLoading.then(() => { this.domNode && this.loadInitialEntity(); });
+
         this.loadInitialEntity();
     }
 
@@ -122,11 +128,17 @@ export class PropertyPanel<TItem, P> extends BasePanel<P> {
      * @returns The property grid options.
      */
     protected getPropertyGridOptions(): PropertyGridOptions {
+        const items = this.getPropertyItems();
+        const formKey = this.getFormKey();
         return {
             idPrefix: this.idPrefix,
-            items: this.getPropertyItems(),
+            items,
             mode: PropertyGridMode.insert,
-            localTextPrefix: 'Forms.' + this.getFormKey() + '.'
+            localTextPrefix: 'Forms.' + formKey + '.',
+            // the editors of a panel that defers its initialization may defer their initialization too, e.g. load their lookups
+            deferInit: this.usesDeferredInit,
+            // the one of the form class, if it has a LabelPlacementAttribute
+            labelPlacement: formKey ? (peekScriptData("Form." + formKey) as PropertyItemsData)?.labelPlacement : undefined
         };
     }
 

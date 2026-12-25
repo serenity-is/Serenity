@@ -7,7 +7,7 @@ import { CloseButtonAttribute, MaximizableAttribute, PanelAttribute, ResizableAt
 import { TabsExtensions } from "../helpers/tabsextensions";
 import { CommonActionKeys, ToolButton, Toolbar } from "../widgets/toolbar";
 import { Widget, WidgetProps } from "../widgets/widget";
-import { applyCssSizes, handleUIDialogResponsive } from "./basedialog-internal";
+import { applyCssSizes, discardUnopenedDialog, handleUIDialogResponsive } from "./basedialog-internal";
 import { DialogExtensions } from "./dialogextensions";
 import { Attributes } from "../../types/attributes";
 
@@ -220,7 +220,7 @@ export class BaseDialog<P> extends Widget<P> {
     public dialogOpen(asPanel?: boolean): void {
         // a dialog that defers its initialization and is not initialized yet opens once it is
         if (!this.initNow()) {
-            this.initAsync().then(() => this.domNode && this.dialogOpen(asPanel), () => { });
+            this.initAsync().then(() => this.domNode && this.dialogOpen(asPanel), () => discardUnopenedDialog(this));
             return;
         }
 
@@ -251,8 +251,15 @@ export class BaseDialog<P> extends Widget<P> {
         if (this.afterInitRaised || !this.domNode)
             return;
         this.afterInitRaised = true;
-        BaseDialog.onAfterInit.notify({ dialog: this });
-        this.onAfterInit.notify({ dialog: this });
+        for (const event of [BaseDialog.onAfterInit, this.onAfterInit]) {
+            // an error in what is added to a dialog, e.g. a tab, doesn't keep the dialog from opening
+            try {
+                event.notify({ dialog: this });
+            }
+            catch (error) {
+                console.error(error);
+            }
+        }
     }
 
     /**

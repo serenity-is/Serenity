@@ -169,10 +169,14 @@ function entityTypeOf(dialog: EntityDialog<any, any>): string {
 function addonsOf(entityType: string): Promise<DialogAddon[]> {
     let request = requests.get(entityType);
     if (!request) {
+        let failed = false;
         request = Promise.all(sources.map(source => Promise.resolve()
             .then(() => source(entityType))
-            .then(list => list ?? [], () => [] as DialogAddon[])))
+            .then(list => list ?? [], () => { failed = true; return [] as DialogAddon[]; })))
             .then(lists => {
+                // the next dialog asks again
+                if (failed && requests.get(entityType) === request)
+                    requests.delete(entityType);
                 const keys = new Set<string>();
                 return lists.flat()
                     .filter(addon => addon?.Key && !keys.has(addon.Key) && !!keys.add(addon.Key))

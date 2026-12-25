@@ -403,7 +403,7 @@ export class Widget<P = {}> {
             };
             const result = this.domNode ? this.deferredInit() : undefined;
             if (typeof (result as any)?.then === "function") {
-                (result as PromiseLike<void>).then(() => { done(); resolve(this); }, error => {
+                (result as PromiseLike<void>).then(() => { done(); resolve(this); }).then(null, error => {
                     console.error(error);
                     reject(error);
                 });

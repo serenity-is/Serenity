@@ -127,6 +127,19 @@
 - **[Breaking Change]** A grid column without a field isn't sortable by default anymore. Set `sortable` to `true` if you sort it yourself (Corelib).
 - Fix totals of booleans, dates and very large integers, `WeightedAvg` showing nothing when it is the `summaryType` of a column, negative values in `MinuteFormatter`, and the format of numbers above 9,007,199,254,740,991 (Corelib).
 - Fix `GridUtils.addQuickSearchInput` never searching, and the column picker with a column ID that has a quote (Corelib).
+- Fix a record losing its translations when it is saved after they couldn't be loaded, e.g. as the connection was lost for a moment (Corelib).
+- Fix the Enter key pressing the hidden *Translate* button in forms with translated fields, which called your translation service each time (Corelib).
+- The unsaved changes warning now also knows about changed translations, and they are not lost when the list behind the dialog is refreshed while you edit them (Corelib).
+- Fix a list not showing a change when its dialog is closed before the save or delete is answered (Corelib).
+- Fix a dropdown that depends on another one, e.g. a city on a country, not working when it is before that one in the form (Corelib).
+- Users now see a message when a form or an editor can't be loaded as the connection is lost. Before, a click on a record did nothing (Corelib).
+- Fix the copy of a record with a concurrency version giving an error when you save it, and clearing the dropdown whose dialog you made it in (Corelib).
+- Fix a pattern that only .NET knows, e.g. `[ValidatePattern("(?i)abc")]`, blocking the form. Such a pattern is now only checked on the server (Corelib).
+- **OK** in a `PropertyDialog` now also takes the grid cell that is still being edited, like **Save** in an entity dialog (Corelib).
+- The `load` method of an entity dialog now calls its `fail` callback when the record can't be loaded. A dialog that a list or a dropdown opens is removed from the page then (Corelib).
+- An error in a handler of `onAfterInit` no longer keeps a dialog from opening, and the tabs of dialog addons are asked for again after a failed request (Corelib).
+- A `PropertyPanel` now uses the `[LabelPlacement]` of its form, and is ready once its editors are (Corelib).
+- You can now open and close the categories of a form with the keyboard (Corelib).
 - If you copied `LoginPage.tsx`, its `onError` should now return `true` for the errors that it shows itself, and allow an empty response (Serene and StartSharp templates).
 
 ## 10.22.0 (2026-12-24)

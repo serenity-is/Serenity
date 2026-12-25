@@ -1,4 +1,5 @@
 ﻿import { blockUI, blockUndo } from "./blockui";
+import { watchLeaving } from "./leaving";
 import { Config } from "./config";
 import { getjQuery } from "./environment";
 import { ErrorHandling } from "./errorhandling";
@@ -241,15 +242,9 @@ function serviceFetch<TResponse extends ServiceResponse>(options: ServiceOptions
         let recovery: PromiseLike<boolean> | undefined;
         let failed: { response: TResponse, fetchResponse: Response };
 
-        // some browsers cancel the requests when the user leaves the page, which is not an error to show. If the user stayed
-        // after all, the ones that fail later are.
-        let leavingTime: number;
-        const leaving = () => { leavingTime = Date.now(); };
-        const isLeaving = () => leavingTime != null && Date.now() - leavingTime < 5000;
-        const leavingEvents = typeof window !== "undefined" && window.addEventListener ? ["beforeunload", "pagehide"] : [];
+        const { isLeaving, stop: stopWatching } = watchLeaving();
 
         requestStarting();
-        leavingEvents.forEach(x => window.addEventListener(x, leaving));
         try {
             options.blockUI && blockUI();
 
@@ -345,7 +340,7 @@ function serviceFetch<TResponse extends ServiceResponse>(options: ServiceOptions
             }
         }
         finally {
-            leavingEvents.forEach(x => window.removeEventListener(x, leaving));
+            stopWatching();
             requestFinished();
         }
 

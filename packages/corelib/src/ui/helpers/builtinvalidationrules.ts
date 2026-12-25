@@ -72,9 +72,18 @@ export class PatternValidationRule extends ValidationRule {
             return true;
 
         let regex = patterns.get(params);
-        if (!regex)
-            patterns.set(params, regex = new RegExp("^(?:" + params + ")$"));
-        return regex.test(String(value));
+        if (regex === undefined) {
+            try {
+                regex = new RegExp("^(?:" + params + ")$");
+            }
+            catch {
+                // e.g. (?i), which only the regular expressions of .NET have
+                regex = null;
+                console.warn(`The pattern "${params}" can't be used in the browser, so it is only checked on the server.`);
+            }
+            patterns.set(params, regex);
+        }
+        return !regex || regex.test(String(value));
     }
 
     override getMessageArgs(): any[] {

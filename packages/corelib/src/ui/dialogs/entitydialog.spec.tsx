@@ -969,6 +969,7 @@ describe("EntityDialog.getSaveEntity", () => {
             getRowDefinition() { return TestRow; }
         }
         const dialog = await new RowDialog({}).initAsync();
+        (dialog as any).entityId = 1;
         (dialog as any).entity = { Version: 7 };
         dialog["propertyGrid"] = { save: vi.fn(), destroy: vi.fn() } as any;
         const entity = getSaveEntity(dialog);

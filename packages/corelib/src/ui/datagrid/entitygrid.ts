@@ -12,6 +12,7 @@ import { SubDialogHelper } from "../helpers/subdialoghelper";
 import { ToolButton, CommonActionKeys } from "../widgets/toolbar";
 import { Widget, WidgetProps } from "../widgets/widget";
 import { ColumnPickerDialog } from "./columnpickerdialog";
+import { discardUnopenedDialog } from "../dialogs/basedialog-internal";
 import { DataGrid } from "./datagrid";
 import type { DataGridOptions } from "./datagridoptions";
 import { FilterDisplayBar } from "../filtering/filterdisplaybar";
@@ -311,7 +312,7 @@ export class EntityGrid<TItem, P = DataGridOptions> extends DataGrid<TItem, P> {
             if (dialog != null) {
                 dialog.load(entityOrId, () => {
                     dialog.dialogOpen(this.openDialogsAsPanel ?? DataGrid.defaultOptions.openDialogsAsPanel);
-                });
+                }, () => discardUnopenedDialog(dlg));
 
                 return;
             }
@@ -370,7 +371,7 @@ export class EntityGrid<TItem, P = DataGridOptions> extends DataGrid<TItem, P> {
             if (dialog != null) {
                 dialog.load(entityOrId, () => {
                     dialog.dialogOpen(this.openDialogsAsPanel ?? DataGrid.defaultOptions.openDialogsAsPanel);
-                });
+                }, () => discardUnopenedDialog(dlg));
                 return;
             }
 

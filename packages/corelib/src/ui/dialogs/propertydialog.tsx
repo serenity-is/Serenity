@@ -18,6 +18,7 @@ export class PropertyDialog<TItem, P> extends BaseDialog<P> {
     declare private _entityId: any;
 
     declare protected propertyItemsData: PropertyItemsData;
+    declare private committingEdits: boolean;
     /**
      * Whether the dialog can be closed; false for static panels.
      * @returns True when the dialog is closable.
@@ -139,11 +140,30 @@ export class PropertyDialog<TItem, P> extends BaseDialog<P> {
             okDialogButton({
                 click: (e) => {
                     e.preventDefault();
-                    this.okClick();
+                    this.commitEditsThen(() => this.okClick());
                 }
             }),
             cancelDialogButton()
         ];
+    }
+
+    /** Calls back at once, or once what is being edited in the editors, e.g. a cell of a grid, is a part of their values. */
+    private commitEditsThen(callback: () => void): void {
+        if (!this.propertyGrid?.get_editors().some(x => typeof (x as any)?.commitEdits === "function")) {
+            callback();
+            return;
+        }
+
+        if (this.committingEdits)
+            return;
+        this.committingEdits = true;
+        this.propertyGrid.commitEdits().then(committed => {
+            this.committingEdits = false;
+            committed !== false && this.domNode && callback();
+        }, error => {
+            this.committingEdits = false;
+            throw error;
+        });
     }
 
     /**

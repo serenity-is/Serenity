@@ -1,4 +1,4 @@
-import { addClass, getjQuery } from "../../base";
+import { addClass, Fluent, getjQuery } from "../../base";
 import { isMobileView, layoutFillHeight } from "../../compat";
 
 function getCssSize(element: HTMLElement, name: string): number {
@@ -92,4 +92,16 @@ export function handleUIDialogResponsive(domNode: HTMLElement) {
             $(domNode).removeData('responsiveData');
         }
     }
+}
+
+/**
+ * Destroys a dialog that was never opened, and won't be, e.g. as its record or form can't be loaded, with its hidden element.
+ * One that is in an element of a page is left as it is.
+ */
+export function discardUnopenedDialog(dialog: any): void {
+    const node: HTMLElement = dialog?.domNode;
+    if (!node || dialog.dialog || !node.hidden || node.parentNode !== document.body)
+        return;
+    dialog.destroy?.();
+    Fluent.remove(node);
 }

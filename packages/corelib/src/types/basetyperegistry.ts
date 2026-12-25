@@ -1,4 +1,5 @@
-﻿import { Config, getGlobalTypeRegistry, getType, isPromiseLike } from "../base";
+﻿import { Config, ErrorHandling, getGlobalTypeRegistry, getType, isPromiseLike } from "../base";
+import { shouldTellConnectionError } from "../base/leaving";
 
 /**
  * Base class for type registries that manage registration and lookup of user-defined types.
@@ -134,6 +135,11 @@ export abstract class BaseTypeRegistry<TType> {
                     if (!t)
                         this.loadError(key);
                     return t;
+                }, error => {
+                    // the script of the type can't be loaded, e.g. as the connection is lost
+                    console.error(error);
+                    shouldTellConnectionError() && ErrorHandling.showServiceError(null, { status: 0, statusText: "" }, "notification");
+                    throw error;
                 });
             }
 

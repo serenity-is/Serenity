@@ -4,6 +4,7 @@ import { ValidationHelper } from "../../compat";
 import { IEditDialog, IGetEditValue, IReadOnly, ISetEditValue, IStringValue } from "../../interfaces";
 import { DialogType } from "../../types/dialogtype";
 import { DialogTypeRegistry } from "../../types/dialogtyperegistry";
+import { discardUnopenedDialog } from "../dialogs/basedialog-internal";
 import { SubDialogHelper } from "../helpers/subdialoghelper";
 import { Widget } from "../widgets/widget";
 import { CascadedWidgetLink } from "./cascadedwidgetlink";
@@ -1530,7 +1531,7 @@ export class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
 
                     this.set_values(values1.slice());
                 }
-                else if (!this.isMultiple()) {
+                else if (!this.isMultiple() && dci.operationType === 'delete') {
                     this.set_value(null);
                 }
             }, true);
@@ -1539,7 +1540,7 @@ export class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
             if (editItem != null) {
                 dialog.load(editItem, () => {
                     (dialog as any).dialogOpen(this.openDialogAsPanel);
-                });
+                }, () => discardUnopenedDialog(dialog));
             }
             else if (this.isMultiple() || !this.get_value()) {
                 const entity: TItem = {} as any;
@@ -1547,12 +1548,12 @@ export class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
                 this.initNewEntity(entity);
                 dialog.load(entity, () => {
                     (dialog as any).dialogOpen(this.openDialogAsPanel);
-                });
+                }, () => discardUnopenedDialog(dialog));
             }
             else {
                 dialog.load(this.get_value(), () => {
                     (dialog as any).dialogOpen(this.openDialogAsPanel);
-                });
+                }, () => discardUnopenedDialog(dialog));
             }
         });
     }

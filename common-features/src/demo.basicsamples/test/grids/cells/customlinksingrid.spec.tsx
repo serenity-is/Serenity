@@ -127,7 +127,7 @@ describe("CustomLinksInGrid", () => {
         const grid = await createGrid();
         const load = vi.spyOn(OrderDialog.prototype, "load").mockImplementation((() => { }) as any);
         grid["editItem"](order);
-        expect(load).toHaveBeenCalledWith(order, expect.any(Function));
+        expect(load).toHaveBeenCalledWith(order, expect.any(Function), expect.any(Function));
         grid.destroy();
     });
 
