@@ -1,7 +1,6 @@
 ## Unreleased
 
 ### Bugfixes
-- Fix Visual Studio showing *Activating language client* errors and no TypeScript help in projects that use pnpm. New projects have the setting. In yours, add `publicHoistPattern` with `"@typescript/typescript-*"` to `pnpm-workspace.yaml`, and run `pnpm install` (Serene and StartSharp templates).
 - Fix date editors taking a text that starts with a T, e.g. `Tomorrow`, as empty instead of showing a message (Corelib).
 - Fix a service lookup sorting by the wrong field if its name ends with `Desc` or `Asc`, e.g. `ItemDesc`, when it sorts the items in the browser (Corelib).
 - Fix the browser getting slow when a very long number, date or sort text is read (Corelib).

@@ -3,5 +3,7 @@
     <!-- built by its own tooling, not as part of the dotnet build -->
     <RunTSBuild>false</RunTSBuild>
     <Description>NuGet version of @serenity-is/dtsbundler NPM package</Description>
+    <!-- with this, Visual Studio uses its own TypeScript server, as it can't find the one of the npm package where pnpm puts it -->
+    <TypeScriptNuGetToolsVersion>7.0</TypeScriptNuGetToolsVersion>
   </PropertyGroup>
 </Project>
