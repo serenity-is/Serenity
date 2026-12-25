@@ -606,7 +606,7 @@ export function parseInteger(s: string): number {
  * Parses a string as a decimal number using {@link Culture} group and decimal separators.
  * @param s - String to parse; `null` or whitespace yields `null`. Group separators are stripped and the locale decimal separator is normalized to `"."` before `parseFloat`.
  * @returns The parsed number, `null` for empty/null input, or `NaN` when the string is not a valid decimal.
- * @remarks Only patterns matching `^\s*[+-]?(\d*)[decimalSep]?(\d*)\s*$` are accepted.
+ * @remarks Only patterns matching `^\s*[+-]?\d*([decimalSep]\d*)?\s*$` are accepted.
  */
 export function parseDecimal(s: string): number {
     if (s == null)
@@ -622,7 +622,7 @@ export function parseDecimal(s: string): number {
         s = s.replace(new RegExp("(\\b\\d{1,3})\\" + ts + "(?=\\d{3}(\\D|$))", "g"), '$1');
     }
 
-    if (!(new RegExp("^\\s*([-\\+])?(\\d*)\\" + Culture.decimalSeparator + "?(\\d*)\\s*$").test(s)))
+    if (!(new RegExp("^[-\\+]?\\d*(?:\\" + Culture.decimalSeparator + "\\d*)?$").test(s)))
         return NaN;
 
     return parseFloat(s.toString().replace(Culture.decimalSeparator, '.'));
