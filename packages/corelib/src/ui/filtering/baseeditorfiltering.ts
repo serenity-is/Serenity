@@ -84,6 +84,8 @@ export abstract class BaseEditorFiltering<TEditor extends Widget<any>> extends B
     getEditorOptions() {
         const opt = deepClone(this.get_field().editorParams || {});
         delete opt['cascadeFrom'];
+        delete opt['cascadeField'];
+        delete opt['cascadeValue'];
         // currently can't support cascadeFrom in filtering
         return Object.assign(opt, this.get_field().filteringParams);
     }
@@ -142,6 +144,10 @@ export abstract class BaseEditorFiltering<TEditor extends Widget<any>> extends B
         super.initQuickFilter(filter);
 
         filter.type = this.editorTypeRef;
-        filter.options = Object.assign(Object.create(null), deepClone(this.getEditorOptions()), deepClone(this.get_field().quickFilterParams));
+        const params = deepClone(this.get_field().quickFilterParams);
+        filter.options = Object.assign(Object.create(null), deepClone(this.getEditorOptions()), params);
+        // a quick filter can depend on another one, by the field that the editor of the form uses
+        if (params?.cascadeFrom && params.cascadeField == null && this.get_field().editorParams?.cascadeField != null)
+            filter.options.cascadeField = this.get_field().editorParams.cascadeField;
     }
 }

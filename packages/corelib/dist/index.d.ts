@@ -29,7 +29,7 @@ export interface UserDefinition {
  *
  * Aggregates synchronous and asynchronous helpers that are intended for UI gating only;
  * server-side authorization must still be enforced. Permission expressions may combine
- * keys with `&` (AND) and `|` (OR), e.g. `"Admin&Sales|Manager"`.
+ * keys with `&` (AND), `|` (OR), `!` (NOT) and parentheses, e.g. `"Admin&(Sales|Manager)"`.
  *
  * @remarks
  * Defined as a namespace (rather than plain functions) for backward compatibility and
@@ -87,10 +87,11 @@ export declare namespace Authorization {
      *
      * @remarks
      * Handles logical operators: `"A&B"` requires all listed permissions, `"A|B"`
-     * requires at least one. `&` binds tighter than `|`, so `"A&B|C"` is
-     * `(A AND B) OR C`. An exact key match is checked first before parsing operators.
+     * requires at least one, and `"!A"` that there isn't one. `&` binds tighter than `|`, so `"A&B|C"` is
+     * `(A AND B) OR C`. Parentheses can group them, and a key that contains spaces or one of these
+     * characters can be in double quotes. An exact key match is checked first before parsing operators.
      * @param permissionSet - Dictionary of granted permissions (key → `true`). `null`/`undefined` yields `false`.
-     * @param permission - Permission key or expression with `&`/`|` operators. `null` returns `false`.
+     * @param permission - Permission key or expression with `&`, `|`, `!` and parentheses. `null` returns `false`.
      * @returns `true` if the permission is implied by the set, otherwise `false`.
      * @example
      * Authorization.isPermissionInSet({ "A": true, "B": true }, "A&B"); // true
@@ -899,7 +900,7 @@ export declare function setElementReadOnly(elements: Element | ArrayLike<Element
 export declare function parseQueryString(s?: string): Record<string, string>;
 /**
  * Checks whether a return URL is safe for redirects.
- * A safe URL must be a relative path starting with exactly one `/`, contain no protocol (`:`), backslashes, control characters, or `//` after the leading slash, and use only `\w`, `-`, `.`, `/`, `?`, `&`, `=`, `%` characters.
+ * A safe URL is an address of this site that starts with exactly one `/`. It can't have backslashes, spaces, control characters, quotes, `<`, `>`, or `//` after the leading slash.
  * @param url - Candidate return URL to validate.
  * @returns `true` if the URL is safe to use as a redirect target, `false` otherwise.
  */
@@ -1284,6 +1285,8 @@ export interface DialogOptions {
 export declare class Dialog {
     private el;
     private dialogResult;
+    /** When the buttons whose promises are not settled yet were clicked. */
+    private pendingClicks;
     /**
      * Creates a new dialog.
      * @param opt - Configuration for the dialog; merged over {@link Dialog.defaults}.
@@ -5065,6 +5068,8 @@ export interface UploaderErrorData {
 export declare class Uploader {
     private opt;
     private batch;
+    /** The first error of a batch handler that the error handler wasn't called for. */
+    private batchError;
     /**
      * Creates a new uploader and wires up the configured input and drop zones.
      * @param opt - Uploader configuration; defaults from {@link Uploader.defaults} are applied.
@@ -5125,13 +5130,14 @@ export type ValidationValue = string | string[] | number | boolean;
  * Validation rule implementation.
  * - `boolean` return: `true` passes, `false` fails using the default message.
  * - `string` return: non-empty string fails and is used as the error message.
- * - `Promise` return: async variant with the same semantics.
+ *
+ * It can't return a promise, as a form is saved without waiting for its rules. Check such a value while it is saved instead.
  * @param value - Current field value.
  * @param element - Element being validated.
  * @param params - Optional rule parameter (e.g. min value, regex).
- * @returns Validation result or promise thereof.
+ * @returns Validation result.
  */
-export type ValidationProvider = (value: ValidationValue, element: ValidatableElement, params?: any) => boolean | string | Promise<boolean | string>;
+export type ValidationProvider = (value: ValidationValue, element: ValidatableElement, params?: any) => boolean | string;
 /** Map of field name to the current error message or flag for fields failing validation. */
 export interface ValidationErrorMap {
     /** Error entry for a field key: `string` message or `true`/`false` flag. */
@@ -6026,6 +6032,7 @@ export declare function parseHourAndMin(value: string): number;
 export declare function parseDayHourAndMin(s: string): number;
 /**
  * Appends an empty (placeholder) option to a `<select>` element.
+ * @deprecated Use {@link addOption} with an empty key.
  * @param select - Target `<select>` or array-like/jQuery-like wrapper containing it.
  * @remarks Uses {@link SelectEditorTexts.EmptyItemText} as the display text and `""` as the value; delegates to {@link addOption}. Compat helper from `addEmptyOption`.
  */
@@ -6046,6 +6053,7 @@ export declare function addOption(select: ArrayLike<HTMLElement> | HTMLSelectEle
 export declare const attrEncode: typeof htmlEncode;
 /**
  * Removes all child options/content from a `<select>` element.
+ * @deprecated Use `select.replaceChildren()`.
  * @param select - Target element or array-like/jQuery-like wrapper containing it.
  * @remarks Resolves array-like wrappers via `isArrayLike` and clears with `innerHTML = ''`. No-op if the resolved element is falsy. Compat helper from `clearOptions`.
  */
@@ -6063,6 +6071,7 @@ export declare function clearOptions(select: HTMLElement | ArrayLike<HTMLElement
 export declare function findElementWithRelativeId(element: HTMLElement | ArrayLike<HTMLElement>, relativeId: string, context?: HTMLElement): HTMLElement;
 /**
  * Creates a new `<div>` and appends it to `document.body`.
+ * @deprecated Use `document.body.appendChild(document.createElement("div"))`.
  * @returns The newly created and appended `HTMLDivElement`.
  * @remarks Compat helper from `newBodyDiv`; prefer `document.createElement` + explicit append in new code.
  */
@@ -6563,6 +6572,7 @@ export declare function layoutFillHeight(element: HTMLElement | ArrayLike<HTMLEl
 export declare function isMobileView(): boolean;
 /**
  * Triggers a `layout` event each time the element becomes visible.
+ * @deprecated Use a CSS layout, or a `ResizeObserver`.
  * Compat shim for `triggerLayoutOnShow`. Uses {@link executeEverytimeWhenVisible} to fire `Fluent.trigger(element, 'layout')` on visibility transitions.
  * @param element - Target element or array-like collection (first element is used). No-op if the element is missing.
  */
@@ -6819,6 +6829,8 @@ export declare class ClassicRouter implements IClassicRouter {
     private pendingDialogElement;
     private pendingDialogOwner;
     private pendingDialogPreHash;
+    /** Whether an element is, or has, the dialog that `dialog` was called for last. */
+    private isPendingDialog;
     private onDialogOpen;
     /** @inheritdoc */
     dialog(owner: HTMLElement | ArrayLike<HTMLElement>, element: HTMLElement | ArrayLike<HTMLElement>, dialogHash: () => string): void;
@@ -6917,6 +6929,7 @@ export declare function reloadLookup<TItem = any>(key: string): Lookup<TItem>;
 export declare function getColumns(key: string): PropertyItem[];
 /**
  * Asynchronously retrieves column metadata for a row/form key.
+ * @deprecated Use {@link getColumnsScript}, whose `items` are the same.
  * Compat shim for `getColumnsAsync`; delegates to `getColumnsScript(key)`.
  * @param key - Columns key.
  * @returns A promise resolving to the array of {@link PropertyItem} column definitions.
@@ -7186,6 +7199,7 @@ export declare function getTypeMembers(type: any, memberKinds?: TypeMemberKind):
 export declare function addTypeMember(type: any, member: TypeMember): TypeMember;
 /**
  * Gets all registered types.
+ * @deprecated Use the registry of what you look for, e.g. `EditorTypeRegistry` or `DialogTypeRegistry`.
  * @returns All registered types.
  */
 export declare function getTypes(): any[];
@@ -7483,6 +7497,8 @@ export declare namespace Aggregators {
         readonly field: string;
         /** Current minimum value. */
         min: any;
+        /** What the current value is compared by. */
+        private key;
         /**
          * Creates a new minimum aggregator.
          * @param field - The field to aggregate.
@@ -7506,6 +7522,8 @@ export declare namespace Aggregators {
         readonly field: string;
         /** Current maximum value. */
         max: any;
+        /** What the current value is compared by. */
+        private key;
         /**
          * Creates a new maximum aggregator.
          * @param field - The field to aggregate.
@@ -8272,6 +8290,7 @@ export declare class RemoteView<TItem = any> implements IRemoteView<TItem> {
     getGroups(): Group<TItem>[];
     private getOrCreateGroup;
     private extractGroups;
+    private isSortedDescending;
     private calculateTotals;
     private addGroupTotals;
     private addTotals;
@@ -8348,7 +8367,7 @@ export declare class RemoteView<TItem = any> implements IRemoteView<TItem> {
     /** Locks population to prevent automatic data loading. */
     populateLock(): void;
     /** Unlocks population; executes pending populate calls if any. */
-    populateUnlock(): void;
+    populateUnlock(skipPending?: boolean): void;
     /**
      * Gets the group item metadata provider.
      * @returns The metadata provider.
@@ -8642,8 +8661,9 @@ export interface IRemoteView<TItem = any> extends IDataView<TItem> {
     populateLock(): void;
     /**
      * Unlocks population. If there were pending populate calls while locked, executes them.
+     * @param skipPending - Whether the pending calls are dropped, e.g. as the caller populates the view itself later.
      */
-    populateUnlock(): void;
+    populateUnlock(skipPending?: boolean): void;
     /**
      * Refresh the view by recalculating the rows and notifying changes.
      * Note that this does not re-fetch the data from the server, use populate
@@ -10140,6 +10160,11 @@ export declare class QuickSearchInput<P extends QuickSearchInputOptions = QuickS
      * Updates the field selector link text with the active field title.
      */
     protected updateInputPlaceHolder(): void;
+    private setFiltered;
+    /** Stops the search that waits for a pause in typing. */
+    private stopTimer;
+    /** @inheritdoc */
+    destroy(): void;
     /**
      * Restores a previously persisted search state (text and field).
      * @param value - The search text to restore.
@@ -10201,6 +10226,7 @@ export declare class ColumnPickerDialog<P extends ColumnPickerDialogOptions = Co
     private toggleColumnsHandler;
     private toggleAllCheckbox;
     private searchInput;
+    private sortable;
     private onChangeHandler;
     /**
      * Creates a column picker dialog.
@@ -10293,6 +10319,7 @@ export declare class ColumnPickerDialog<P extends ColumnPickerDialogOptions = Co
     private isMovable;
     private getPinInfo;
     private createColumnItem;
+    private findItem;
     private handleSortableEnd;
     /**
      * Creates the list items for all columns.
@@ -10369,6 +10396,7 @@ export declare class DateEditor<P extends DateEditorOptions = DateEditorOptions>
     static createDefaultElement(): HTMLInputElement;
     /** The text input element that backs the editor. */
     readonly domNode: HTMLInputElement;
+    private flatpickrInput;
     /**
      * Creates a date editor.
      * @param props - Widget props.
@@ -11004,6 +11032,8 @@ export declare abstract class AbstractSelect2 {
     protected clearTouchMoved(): void;
     protected countSelectableResults(): number;
     protected highlightUnderEvent(event: Event): void;
+    /** The page that is loading, and the number of the search it belongs to. */
+    private loadingPage;
     protected loadMoreIfNeeded(): void;
     /**
      * Default tokenizer function which does nothing
@@ -11111,6 +11141,13 @@ export declare class MultiSelect2 extends AbstractSelect2 {
     focus(): void;
     isFocused(): boolean;
     protected updateSelection(data: Select2Item[]): void;
+    /** The IDs of the choices {@link updateSelection} adds. */
+    private addedIds;
+    /**
+     * Shows the items whose names are loaded, after the user selected or removed others while they were loading.
+     * @param loaded - The items that are loaded.
+     */
+    mergeSelection(loaded: Select2Item[]): void;
     /** Renders the selection in one element, as {@link Select2Options.selectionSummary} does, instead of choices. */
     private renderSelectionSummary;
     protected tokenize(): string;
@@ -11251,7 +11288,7 @@ export interface ComboboxOptions<TSource = any> {
     /** Whether the selection can be cleared. */
     allowClear?: boolean;
     /** Callback that creates a search choice for arbitrary values. */
-    createSearchChoice?: (s: string) => ComboboxItem<TSource>;
+    createSearchChoice?: (s: string, results?: ComboboxItem<TSource>[]) => ComboboxItem<TSource>;
     /** The element to attach the combobox to. */
     element?: HTMLInputElement | HTMLSelectElement | Element[];
     /** Allow arbitrary values for items. */
@@ -11294,6 +11331,14 @@ export interface ComboboxOptions<TSource = any> {
     formatResultCssClass?: (item: ComboboxItem<TSource>) => string;
 }
 /**
+ * Finds an item by its ID, whose case can differ, as it doesn't matter for some databases.
+ * @param items - The items.
+ * @param id - The ID.
+ */
+export declare function findComboboxItem<TItem extends {
+    id?: any;
+}>(items: TItem[], id: string): TItem;
+/**
  * A combobox widget that provides searchable selection over a set of items.
  * @typeParam TItem - The item type.
  */
@@ -11333,6 +11378,7 @@ export declare class Combobox<TItem = any> {
      * Aborts any pending initial selection query.
      */
     abortInitSelection(): void;
+    private handleSelected;
     private discardInitSelection;
     /**
      * Disposes the combobox and cleans up its resources.
@@ -11385,6 +11431,10 @@ export declare class Combobox<TItem = any> {
      * @param triggerChange - When true, triggers a change event.
      */
     setValues(value: string[], triggerChange?: boolean): void;
+    /**
+     * Shows the current selection again, e.g. after the texts of the items are changed. It raises no change event.
+     */
+    refreshSelection(): void;
     /**
      * Closes the dropdown.
      */
@@ -11715,6 +11765,10 @@ export declare class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
      * @returns Combobox options.
      */
     protected getComboboxOptions(): ComboboxOptions;
+    /** The items of the IDs of a value, in its order. An editor with own values makes items for the ones it doesn't find. */
+    private itemsOfValue;
+    /** Shows the selection again after the texts of the items are changed. */
+    protected refreshSelection(): void;
     /** The options of the editor that the comboboxes share, see {@link ComboboxCommonOptions}. */
     protected get comboboxOptions(): ComboboxCommonOptions;
     /** Whether the editor shows a multiple selection as a checklist, see {@link ComboboxCommonOptions.checkList}. */
@@ -11826,7 +11880,7 @@ export declare class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
      * @param getName - Optional callback to get the name of an item.
      * @returns The search choice callback.
      */
-    getCreateSearchChoice(getName: (z: any) => string): (s: string) => {
+    getCreateSearchChoice(getName: (z: any) => string): (s: string, results?: ComboboxItem<TItem>[]) => {
         id: string;
         text: string;
     };
@@ -12405,6 +12459,18 @@ export declare class GridRowSelectionMixin {
      * @param keys - The keys of the items to select.
      */
     setSelectedKeys(keys: string[]): void;
+    /** The rows of the last answer of the server and what was asked for, see {@link handleDataChanged}. */
+    private loaded;
+    /**
+     * The ids of the rows of the page that can be selected and pass the filters in the browser, with the ones in
+     * collapsed groups and under collapsed rows of a tree, as they are part of what the user sees.
+     */
+    private getListedIds;
+    /**
+     * Unchecks the rows that are gone after a refresh of the same page, e.g. as they were deleted. The ones of other
+     * pages stay checked, as do the ones that another filter hides.
+     */
+    private handleDataChanged;
     private isSelectable;
     /**
      * Whether a column is the column of the checkboxes that select the rows of this mixin, which is a
@@ -12771,6 +12837,7 @@ export declare class DateTimeEditor<P extends DateTimeEditorOptions = DateTimeEd
     static createDefaultElement(): HTMLInputElement;
     /** The text input element that backs the editor. */
     readonly domNode: HTMLInputElement;
+    private flatpickrInput;
     private time;
     private lastSetValue;
     private lastSetValueGet;
@@ -12813,6 +12880,8 @@ export declare class DateTimeEditor<P extends DateTimeEditorOptions = DateTimeEd
      * @param value - The value to set.
      */
     set_value(value: string): void;
+    /** Returns the message for a value before the minimum or after the maximum. One without a time counts for the whole day. */
+    private validateMinMax;
     private getInplaceNowText;
     private getDisplayFormat;
     /** Sets the date-time value.
@@ -12912,6 +12981,8 @@ export interface DateTimeEditorOptions {
     startHour?: any;
     /** Ending hour for the time select (0-23). */
     endHour?: any;
+    /** The hour the calendar starts with when there is no value, e.g. 0. Default is 12. */
+    defaultHour?: number;
     /** Interval in minutes between time options. */
     intervalMinutes?: any;
     /** Minimum allowed date-time as an ISO string. */
@@ -13209,11 +13280,18 @@ export declare class DataGrid<TItem, P = DataGridOptions> extends Widget<P> impl
     private _grid;
     private _initialSettings;
     private _layoutTimer;
+    private _populateTimer;
     private _gridStyleApplied;
     /** Whether the layout turned on the auto height of the grid, for a narrow screen, see {@link layout}. */
     private _layoutAutoHeight;
     private persistingColumnResize;
     private automaticFlags;
+    /** Whether the list was asked for, or is after the grid is shown, see initialPopulate. */
+    private populatedInitially;
+    /** Whether the filters are asked without the collapsed rows of a tree, see matchesFilters. */
+    private ignoringCollapsed;
+    /** Whether the saved settings couldn't be read, when they are not replaced by the ones of this grid. */
+    private settingsUnreadable;
     /** The title element. */
     protected titleDiv: Fluent;
     /** The subtitle under the title, see {@link setSubtitle}. */
@@ -13665,6 +13743,13 @@ export declare class DataGrid<TItem, P = DataGridOptions> extends Widget<P> impl
      * @returns True when the item matches.
      */
     protected handleViewFilter(item: TItem): boolean;
+    /**
+     * Whether an item passes the filters of the grid in the browser. A row that is only hidden under a collapsed row,
+     * e.g. of a tree, passes, unlike in the rows of the view.
+     * @param item - The item to check.
+     * @returns True if the item passes.
+     */
+    matchesFilters(item: TItem): boolean;
     /**
      * Processes a list response, notifying the onProcessData subscribers.
      * @param response - The list response.
@@ -14224,6 +14309,8 @@ export interface DataGridFilteringEvent<TItem = any> extends DataGridEvent {
     item: TItem;
     /** Whether the item matches the filter; subscribers may change this. */
     isMatch: boolean;
+    /** Whether an item that is only hidden under a collapsed row, e.g. of a tree, is a match. */
+    ignoreCollapsed?: boolean;
 }
 /**
  * Event raised when the view processes a list response.
@@ -14556,6 +14643,8 @@ export declare class TreeGridMixin<TItem> {
      * @param options - Hierarchy configuration including grid reference and parent id accessor.
      */
     constructor(options: TreeGridMixinOptions<TItem>);
+    /** Collapses the active row with the left arrow key, and expands it with the right one, if it has children. */
+    private handleKeyDown;
     /**
      * Toggles all rows between collapsed and expanded.
      * If every row is collapsed, all rows are expanded and vice versa.
@@ -14572,7 +14661,7 @@ export declare class TreeGridMixin<TItem> {
      * @param getId a delegate to get ID of a record (must return same ID with grid identity field)
      * @param getParentId a delegate to get parent ID of a record
      */
-    static applyTreeOrdering<TItem>(items: TItem[], getId: (item: TItem) => any, getParentId: (item: TItem) => any): TItem[];
+    static applyTreeOrdering<TItem>(items: TItem[], getId: (item: TItem) => any, getParentId: (item: TItem) => any, cutOff?: Set<any>): TItem[];
 }
 /**
  * Options for {@link TreeGridMixin}.
@@ -16510,6 +16599,17 @@ export declare class AutoNumeric {
      */
     static setValue(input: HTMLInputElement, valueIn: number | string): string;
     /**
+     * Clears an input.
+     * @param input - The input element.
+     */
+    static clear(input: HTMLInputElement): void;
+    /**
+     * Whether the number in an input is between the minimum and maximum of its settings. An empty one is, and also a number that
+     * is set by {@link setValue} until it is changed, so that a record can be saved whose value the user didn't touch.
+     * @param input - The input element.
+     */
+    static isInRange(input: HTMLInputElement): boolean;
+    /**
      * Returns the unformatted numeric value of an input.
      * @param input - The input element.
      * @returns The numeric value as a string.
@@ -16624,6 +16724,8 @@ export declare class CheckTreeEditor<TItem extends CheckTreeItem<TItem>, P = {}>
      * @returns The div element. */
     static createDefaultElement(): HTMLDivElement;
     private itemById;
+    /** The IDs of the value that have no item, as the items may come later. */
+    private missingIds;
     /**
      * Creates a check tree editor.
      * @param props - Widget props.
@@ -16670,6 +16772,11 @@ export declare class CheckTreeEditor<TItem extends CheckTreeItem<TItem>, P = {}>
      * @param item - The item.
      */
     protected itemSelectedChanged(item: TItem): void;
+    /**
+     * Whether an item has the text that is searched, so that Select All selects it.
+     * @param item - The item.
+     */
+    protected matchesSearch(item: TItem): boolean;
     /**
      * Returns the text for the select-all button.
      * @returns The select-all text.
@@ -16863,6 +16970,7 @@ export declare class CheckLookupEditor<TItem extends CheckTreeItem<TItem> = any,
         source: TItem;
     }[];
     protected onViewFilter(item: CheckTreeItem<TItem>): boolean;
+    protected matchesSearch(item: CheckTreeItem<TItem>): boolean;
     protected moveSelectedUp(): boolean;
     protected get_cascadeFrom(): string;
     /** Returns the id of the parent editor to cascade from.
@@ -16934,6 +17042,11 @@ export declare class DateYearEditor<P extends DateYearEditorOptions = DateYearEd
      * @returns The list of year strings.
      */
     getItems(): any[];
+    /** The years of the value that are not in the list, which the record would lose otherwise. */
+    private extraYears;
+    private addYearsOf;
+    set_value(value: string): void;
+    protected set_values(value: string[]): void;
 }
 /**
  * Options for the {@link DateYearEditor}.
@@ -16977,6 +17090,10 @@ export declare class DecimalEditor<P extends DecimalEditorOptions = DecimalEdito
      * @param props - Widget props.
      */
     constructor(props: EditorProps<P>);
+    /**
+     * Adds a validation rule for the minimum and maximum, which shows a message and keeps the number in the input.
+     */
+    protected addRangeRule(): void;
     /**
      * Cleans up the AutoNumeric instance.
      */
@@ -17358,6 +17475,13 @@ export declare class HtmlContentEditor<P extends HtmlContentEditorOptions = Html
      * HTML, e.g. CKEditor adds a line break to its end. The content is not set until the editor has loaded the value.
      */
     private loadedHtml;
+    private tiptapSyncTimeout;
+    /** How long the last {@link syncTiptap} took, in milliseconds. */
+    private tiptapSyncTime;
+    /** The HTML of the last document of tiptap that it was asked for. */
+    private tiptapHtml;
+    /** The last HTML that was sanitized for the value. */
+    private sanitizedHtml;
     static createDefaultElement(): HTMLTextAreaElement;
     /** Default editor provider. */
     static defaultEditorProvider: HtmlContentEditorProvider;
@@ -17439,6 +17563,10 @@ export declare class HtmlContentEditor<P extends HtmlContentEditorOptions = Html
      * Cleans up the editor instance.
      */
     destroy(): void;
+    /** Writes the text of tiptap into the textarea, and raises the change event. */
+    private syncTiptap;
+    /** Does now what waits for a pause while typing. */
+    private flushTiptap;
     /** Returns the HTML that is in the rich text editor now, or in the textarea until the editor is ready. */
     private getCurrentHtml;
     /**
@@ -17588,6 +17716,10 @@ export declare class IntegerEditor<P extends IntegerEditorOptions = IntegerEdito
      * @param props - Widget props.
      */
     constructor(props: EditorProps<P>);
+    /**
+     * Adds a validation rule for the minimum and maximum, which shows a message and keeps the number in the input.
+     */
+    protected addRangeRule(): void;
     /**
      * Cleans up the AutoNumeric instance.
      */
@@ -17852,9 +17984,10 @@ export interface RadioButtonEditorOptions {
  * An editor that renders a set of radio buttons for enum or lookup values.
  * @typeParam P - Widget props type.
  */
-export declare class RadioButtonEditor<P extends RadioButtonEditorOptions = RadioButtonEditorOptions> extends EditorWidget<P> implements IReadOnly {
+export declare class RadioButtonEditor<P extends RadioButtonEditorOptions = RadioButtonEditorOptions> extends EditorWidget<P> implements IReadOnly, IValidateRequired {
     static [Symbol.typeInfo]: EditorTypeInfo<"Serenity.">;
     private _pendingValue;
+    private _required;
     /**
      * Creates a radio button editor.
      * @param props - Widget props.
@@ -17872,6 +18005,8 @@ export declare class RadioButtonEditor<P extends RadioButtonEditorOptions = Radi
      * @param text - The display text.
      */
     protected addRadio(value: string, text: string): void;
+    /** Applies the value that was set before the radios were ready. */
+    private applyPendingValue;
     /**
      * Returns the currently selected radio value.
      * @returns The selected value.
@@ -17899,6 +18034,16 @@ export declare class RadioButtonEditor<P extends RadioButtonEditorOptions = Radi
      * @param value - True to enable read-only mode.
      */
     set_readOnly(value: boolean): void;
+    /**
+     * Gets whether one of the radios must be selected.
+     * @returns True if it is required.
+     */
+    get_required(): boolean;
+    /**
+     * Sets whether one of the radios must be selected.
+     * @param value - True if it is required.
+     */
+    set_required(value: boolean): void;
 }
 /**
  * Options for the {@link Recaptcha} editor.
@@ -18132,6 +18277,8 @@ export declare class TimeEditorBase<P extends TimeEditorBaseOptions> extends Edi
     /** The hour select element that backs the editor. */
     readonly domNode: HTMLSelectElement;
     protected minutes: Fluent;
+    /** The value that is set, and what is selected for it, while they can't tell all of it, e.g. its seconds. */
+    private shown;
     /**
      * Creates a time editor base.
      * @param props - Widget props.
@@ -18163,6 +18310,19 @@ export declare class TimeEditorBase<P extends TimeEditorBaseOptions> extends Edi
     /** Sets the combined time value in HH:mm format.
      * @param value - The time string to set. */
     set hourAndMin(value: string);
+    /** Selects the empty option, or the first hour if there is none. */
+    protected clearTime(): void;
+    /**
+     * Selects an hour and minute, and adds the ones that are not in the lists, e.g. 16:33 for an interval of 5 minutes, as the
+     * record would lose its value otherwise.
+     */
+    protected showTime(hour: number, minute: number): void;
+    /** Remembers a value the hour and minute can't tell, which {@link getShownValue} returns until another time is selected. */
+    protected setShownValue(value: any): void;
+    /** Returns the value of {@link setShownValue}, or undefined if there is none or another time is selected. */
+    protected getShownValue(): any;
+    private removeExtraOptions;
+    private selectOrAdd;
 }
 /**
  * Options for the {@link TimeEditor}.
@@ -19139,6 +19299,8 @@ export declare class DateTimeFiltering extends BaseEditorFiltering<DateEditor> {
      * Creates a date-time filtering handler.
      */
     constructor();
+    /** The calendar starts with 00:00, which is the whole day, instead of 12:00. */
+    getEditorOptions(): any;
     /**
      * Returns the operators supported by this filtering handler.
      * @returns The operators.
@@ -19838,7 +20000,8 @@ export declare class DateFormatter implements Formatter {
      * @param format - Format string (defaults to culture format).
      * @returns HTML-encoded formatted string.
      */
-    static format(value: any, format?: string): any;
+    static format(value: any, format?: string): string;
+    private static toText;
     /** Gets the date display format. @returns The display format string. */
     get displayFormat(): string;
     /**
@@ -19899,6 +20062,14 @@ export declare class EnumFormatter implements Formatter {
      * @returns Localized display text.
      */
     static format(enumType: any, value: any): string;
+    /**
+     * Returns the localized text of an enum value as plain text, e.g. for the content of an element, unlike
+     * {@link format}, which encodes it to be a part of HTML.
+     * @param enumType - The enum type.
+     * @param value - The enum value.
+     * @returns The localized text, or an empty string when the value is null.
+     */
+    static toText(enumType: any, value: any): string;
     /**
      * Gets localized text for an enum name.
      * @param enumKey - Enum key (e.g. `"MyEnum"`).
@@ -20272,6 +20443,8 @@ export declare class GridRadioSelectionMixin {
     private include;
     private grid;
     private options;
+    /** The name of the radio buttons, as the browser unchecks the other ones with the same name in the page. */
+    private readonly groupName;
     /**
      * Creates a new GridRadioSelectionMixin for the given grid.
      * @param grid - The data grid to attach the mixin to.
@@ -20340,9 +20513,10 @@ export declare namespace GridSelectAllButtonHelper {
      * @param setSelected - A function that sets the selected state of an item.
      * @param text - Optional button title text. Defaults to the "Select All" text.
      * @param onClick - Optional callback invoked after the selection is updated.
+     * @param canSelect - Optional function that tells whether an item can be selected, e.g. only the ones that are shown.
      * @returns The toolbar button definition.
      */
-    function define(getGrid: () => IDataGrid, getId: (p1: any) => any, getSelected: (p1: any) => boolean, setSelected: (p1: any, p2: boolean) => void, text?: string, onClick?: () => void): ToolButton;
+    function define(getGrid: () => IDataGrid, getId: (p1: any) => any, getSelected: (p1: any) => boolean, setSelected: (p1: any, p2: boolean) => void, text?: string, onClick?: () => void, canSelect?: (p1: any) => boolean): ToolButton;
 }
 /**
  * Utility functions for working with data grids.

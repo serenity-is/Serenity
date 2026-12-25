@@ -248,7 +248,8 @@ export function getCurrentSettings(this: void, opt: {
 
             const qfData = QuickFilterBar.getItemData(filterItem);
             const state = typeof qfData?.saveState === "function" ? qfData.saveState(widget) : EditorUtils.getValue(widget);
-            settings.quickFilters[field] = state;
+            // an undefined value would not be in the saved text
+            settings.quickFilters[field] = state ?? null;
             if (flags.quickFilterText && filterItem.classList.contains('quick-filter-active')) {
 
                 const filterLabel = filterItem.querySelector('.quick-filter-label')?.textContent ?? '';
@@ -281,6 +282,8 @@ export function getCurrentSettings(this: void, opt: {
  * @param opt - Context containing the grid, view, stores and the settings to restore.
  */
 export function restoreSettingsFrom(this: void, opt: {
+    /** Whether the settings are the saved ones of the user, which may be older than some of the quick filters. */
+    automatic?: boolean,
     canShowColumn?: (column: Column) => boolean,
     columnsRevision?: number,
     filterStore: FilterStore,
@@ -388,7 +391,7 @@ export function restoreSettingsFrom(this: void, opt: {
                 }
             }
             opt.view.sortBy = list.map(function (x5) {
-                return x5.columnId + ((x5.sortAsc === false) ? ' DESC' : '');
+                return (colById[x5.columnId].field || x5.columnId) + ((x5.sortAsc === false) ? ' DESC' : '');
             });
             opt.sleekGrid.setSortColumns(list);
         }
@@ -461,7 +464,11 @@ export function restoreSettingsFrom(this: void, opt: {
         opt.filterStore) {
         const items = opt.filterStore.get_items();
         items.length = 0;
-        items.push.apply(items, settings.filterItems);
+        // without one of its lines, e.g. of a field that was removed, or that the user can't read anymore, the rest of a
+        // filter would mean something else, and the server doesn't accept such a line
+        const fields = opt.filterStore.get_fieldByName?.();
+        if (!fields || settings.filterItems.every(x => fields[x?.field]))
+            items.push.apply(items, settings.filterItems);
         opt.filterStore.raiseChanged();
     }
 
@@ -496,6 +503,10 @@ export function restoreSettingsFrom(this: void, opt: {
                 return;
             }
 
+            // a filter that was added after the settings were saved keeps its initial value
+            if (opt.automatic && !(field in settings.quickFilters))
+                return;
+
             const state = settings.quickFilters[field];
             const loadState = QuickFilterBar.getItemData(e)?.loadState;
             if (typeof loadState === "function") {
@@ -509,7 +520,7 @@ export function restoreSettingsFrom(this: void, opt: {
 
     if (flags.quickSearch && (settings.flags?.quickSearch ??
          ((settings.quickSearchField !== undefined || settings.quickSearchText !== undefined)))) {
-        const qsInput = opt.toolbarNode.querySelector('.s-QuickSearchInput');
+        const qsInput = opt.toolbarNode?.querySelector('.s-QuickSearchInput');
         if (qsInput) {
             const qsWidget = tryGetWidget(qsInput, QuickSearchInput);
             qsWidget && qsWidget.restoreState(settings.quickSearchText, settings.quickSearchField);

@@ -31,7 +31,7 @@ import { IDataGrid } from "./idatagrid";
 import { IRowDefinition } from "./irowdefinition";
 import { QuickFilter } from "./quickfilter";
 import { QuickFilterBar } from "./quickfilterbar";
-import { QuickSearchField } from "./quicksearchinput";
+import { QuickSearchField, QuickSearchInput } from "./quicksearchinput";
 import { SlickPager } from "./slickpager";
 import { Attributes } from "../../types/attributes";
 
@@ -70,6 +70,12 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
     declare private _layoutAutoHeight: boolean;
     private persistingColumnResize = false;
     private automaticFlags: GridPersistenceFlags | null = null;
+    /** Whether the list was asked for, or is after the grid is shown, see initialPopulate. */
+    declare private populatedInitially: boolean;
+    /** Whether the filters are asked without the collapsed rows of a tree, see matchesFilters. */
+    declare private ignoringCollapsed: boolean;
+    /** Whether the saved settings couldn't be read, when they are not replaced by the ones of this grid. */
+    declare private settingsUnreadable: boolean;
 
     /** The title element. */
     declare protected titleDiv: Fluent;
@@ -598,6 +604,9 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
         }
 
         if (this.toolbar) {
+            // it may be waiting for a pause in typing to search
+            const search = this.toolbar.domNode?.querySelector<HTMLElement>(".s-QuickSearchInput");
+            search && tryGetWidget(search, QuickSearchInput)?.destroy();
             this.toolbar.destroy();
             this.toolbar = null;
         }
@@ -701,6 +710,7 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
      * Performs the initial data population, optionally waiting until visible.
      */
     protected initialPopulate(): void {
+        this.populatedInitially = true;
         const self = this;
         if (this.populateWhenVisible()) {
             this._populateTimer != null && LayoutTimer.off(this._populateTimer);
@@ -709,6 +719,10 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
             }, false);
             if (Fluent.isVisibleLike(this.domNode) && this.view) {
                 this.view.populate();
+            }
+            else {
+                // it loads once it is shown
+                this.slickContainer?.data("needsRefresh", "true");
             }
         }
         else if (this.view) {
@@ -800,15 +814,17 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
             this.view.sortBy = Array.prototype.slice.call(sortBy);
         }
 
+        const columns = this._grid.getColumns();
+        const columnOf = (field: string) => columns.find(x => x.field === field)?.id ?? field;
         const mapped = sortBy.map(function (s): ColumnSort {
             if (s && s.toLowerCase().endsWith(' desc')) {
                 return {
-                    columnId: s.substr(0, s.length - 5).trimEnd(),
+                    columnId: columnOf(s.substr(0, s.length - 5).trimEnd()),
                     sortAsc: false
                 }
             }
             else return {
-                columnId: s,
+                columnId: columnOf(s),
                 sortAsc: true
             }
         });
@@ -1017,16 +1033,23 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
             return null;
 
         const view = this.view;
+        const page = paging.page + (target < 0 ? -1 : 1);
         return new Promise<any>(resolve => {
             const done = () => {
                 view.onDataLoaded.unsubscribe(done);
                 if (!this.view)
                     return resolve(null);
+                const shown = view.getPagingInfo().page;
+                if (shown !== page) {
+                    // it couldn't be loaded, so a refresh stays in the page that is shown
+                    view.seekToPage = shown;
+                    return resolve(null);
+                }
                 const loaded = this.getRecordIds();
                 resolve(loaded.length ? (direction > 0 ? loaded[0] : loaded[loaded.length - 1]) : null);
             };
             view.onDataLoaded.subscribe(done);
-            view.setPagingOptions({ page: paging.page + (target < 0 ? -1 : 1) });
+            view.setPagingOptions({ page });
             // nothing is loading when the view could not ask for the page
             !view.getPagingInfo().loading && done();
         });
@@ -1126,8 +1149,27 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
             return false;
 
         const e: DataGridFilteringEvent<TItem> = { dataGrid: this, item: item, isMatch: true };
+        if (this.ignoringCollapsed)
+            e.ignoreCollapsed = true;
         this.onFiltering.notify(e, { isCancelled: x => !x.isMatch });
         return e.isMatch;
+    }
+
+    /**
+     * Whether an item passes the filters of the grid in the browser. A row that is only hidden under a collapsed row,
+     * e.g. of a tree, passes, unlike in the rows of the view.
+     * @param item - The item to check.
+     * @returns True if the item passes.
+     */
+    public matchesFilters(item: TItem): boolean {
+        const previous = this.ignoringCollapsed;
+        this.ignoringCollapsed = true;
+        try {
+            return this.handleViewFilter(item);
+        }
+        finally {
+            this.ignoringCollapsed = previous;
+        }
     }
 
     /**
@@ -1189,6 +1231,12 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
                     include[x] = true;
                 }
             }
+        }
+
+        // the rows are grouped by these also when their columns are hidden
+        for (const group of this.view?.getGrouping?.() ?? []) {
+            if (typeof group?.getter === "string" && group.getter)
+                include[group.getter] = true;
         }
     }
 
@@ -2120,8 +2168,14 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
 
         function fromJson(json: string) {
             json = json?.trim();
-            if (json?.startsWith('{') && json.endsWith('}'))
-                return JSON.parse(json);
+            if (json?.startsWith('{') && json.endsWith('}')) {
+                try {
+                    return JSON.parse(json);
+                }
+                catch (e) {
+                    console.warn("The saved settings of the grid are not valid, so they are not used.", e);
+                }
+            }
             return null;
         }
 
@@ -2162,9 +2216,21 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
                 this.automaticFlags = null;
             }
         };
-        const settingsOrPromise = this.getPersistedSettings();
+        // the grid works without its saved settings, e.g. when their service can't be reached, and doesn't replace them then
+        const failed = (e: any) => {
+            this.settingsUnreadable = true;
+            console.warn("The saved settings of the grid could not be read.", e);
+        };
+        let settingsOrPromise: PersistedGridSettings | Promise<PersistedGridSettings>;
+        try {
+            settingsOrPromise = this.getPersistedSettings();
+        }
+        catch (e) {
+            failed(e);
+            return;
+        }
         if ((settingsOrPromise as any)?.then)
-            return (settingsOrPromise as Promise<PersistedGridSettings>).then(restoreAutomatic);
+            return (settingsOrPromise as Promise<PersistedGridSettings>).then(restoreAutomatic, failed);
 
         restoreAutomatic(settingsOrPromise as PersistedGridSettings);
     }
@@ -2198,7 +2264,11 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
         if (!this._grid || !settings)
             return;
 
-        this.view.beginUpdate();
+        const view = this.view;
+        // the list is asked for after the first restore anyway
+        const skipPopulate = automatic && !this.populatedInitially;
+        view.beginUpdate();
+        view.populateLock?.();
         this.restoringSettings++;
         try {
 
@@ -2236,6 +2306,7 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
             event.flagsToUse = flagsToUse;
 
             const restoreResult = restoreSettingsFrom({
+                automatic,
                 columnsRevision: this.getColumnsRevision(),
                 filterStore: this.filterBar?.get_store(),
                 flags: flagsToUse,
@@ -2256,7 +2327,8 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
         }
         finally {
             this.restoringSettings--;
-            this.view.endUpdate();
+            view.endUpdate();
+            view.populateUnlock?.(skipPopulate);
         }
     }
 
@@ -2282,7 +2354,7 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
      * @returns Void or a promise that resolves when the write completes.
      */
     public persistSettings(flags?: GridPersistenceFlags): void | Promise<void> {
-        if (this._persistenceLock > 0)
+        if (this._persistenceLock > 0 || this.settingsUnreadable)
             return;
 
         const storage = this.getPersistenceStorage();
@@ -2302,8 +2374,12 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
      */
     public resetSettings(): void | Promise<void> {
         const initial = this.initialSettings;
+        this.settingsUnreadable = false;
         if (initial) {
-            this.restoreSettingsFrom(initial, {
+            // the quick search is empty in the beginning, and it is not in the initial settings
+            this.restoreSettingsFrom({
+                ...initial, quickSearchText: "", quickSearchField: null, flags: { ...initial.flags, quickSearch: true }
+            }, {
                 columnPinning: true,
                 columnWidths: true,
                 columnVisibility: true,
@@ -2321,6 +2397,7 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
         const storage = this.getPersistenceStorage();
         const key = this.getPersistenceKey();
         const deleted = typeof storage?.removeItem === "function" ? storage.removeItem(key) : storage?.setItem(key, null);
+        this.view && (this.view.seekToPage = 1);
         this.refresh();
         return deleted;
     }
@@ -2467,6 +2544,8 @@ export interface DataGridFilteringEvent<TItem = any> extends DataGridEvent {
     item: TItem;
     /** Whether the item matches the filter; subscribers may change this. */
     isMatch: boolean;
+    /** Whether an item that is only hidden under a collapsed row, e.g. of a tree, is a match. */
+    ignoreCollapsed?: boolean;
 }
 
 /**

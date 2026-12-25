@@ -1,4 +1,4 @@
-import { Criteria, formatDate, nsSerenity, parseISODateTime } from "../../base";
+import { Criteria, Culture, formatDate, formatISODateTimeUTC, nsSerenity, parseISODateTime } from "../../base";
 import { DateEditor } from "../editors/dateeditor";
 import { DateTimeEditor } from "../editors/datetimeeditor";
 import { BaseEditorFiltering } from "./baseeditorfiltering";
@@ -16,6 +16,11 @@ export class DateTimeFiltering extends BaseEditorFiltering<DateEditor> {
      */
     constructor() {
         super(DateTimeEditor)
+    }
+
+    /** The calendar starts with 00:00, which is the whole day, instead of 12:00. */
+    override getEditorOptions() {
+        return { defaultHour: 0, ...super.getEditorOptions() };
     }
 
     /**
@@ -42,14 +47,26 @@ export class DateTimeFiltering extends BaseEditorFiltering<DateEditor> {
             case 'gt':
             case 'ge': {
                 {
-                    const text = this.getEditorText();
+                    // a time of 00:00 is for the whole day, and any other one for its minute, or second
+                    const date = parseISODateTime(this.getEditorValue());
+                    const wholeDay = !date.getHours() && !date.getMinutes() && !date.getSeconds();
+                    const next = new Date(date.valueOf());
+                    if (wholeDay)
+                        next.setDate(next.getDate() + 1);
+                    else if (date.getSeconds())
+                        next.setSeconds(next.getSeconds() + 1);
+                    else
+                        next.setMinutes(next.getMinutes() + 1);
+
+                    const text = formatDate(date, wholeDay ? null :
+                        date.getSeconds() ? Culture.dateTimeFormat : Culture.dateTimeFormat.replace(':ss', ''));
                     result.displayText = this.displayText(this.get_operator(), [text]);
-                    let date = parseISODateTime(this.getEditorValue());
-                    date = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-                    const next = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+
                     const criteria = Criteria(this.getCriteriaField());
-                    const dateValue = formatDate(date, 'yyyy-MM-dd');
-                    const nextValue = formatDate(next, 'yyyy-MM-dd');
+                    const toValue = (d: Date) => this.get_field().editorParams?.useUtc ? formatISODateTimeUTC(d) :
+                        formatDate(d, wholeDay ? 'yyyy-MM-dd' : 'yyyy-MM-ddTHH:mm:ss');
+                    const dateValue = toValue(date);
+                    const nextValue = toValue(next);
                     switch (this.get_operator().key) {
                         case 'eq': {
                             result.criteria = Criteria.and(criteria.ge(dateValue), criteria.lt(nextValue));

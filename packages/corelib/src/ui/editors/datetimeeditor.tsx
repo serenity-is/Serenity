@@ -185,6 +185,7 @@ export class DateTimeEditor<P extends DateTimeEditorOptions = DateTimeEditorOpti
             time_24hr: true,
             enableSeconds: !!this.options.seconds,
             minuteIncrement: this.options.intervalMinutes ?? 5,
+            ...(this.options.defaultHour != null ? { defaultHour: this.options.defaultHour } : null),
             dateFormat: Culture.dateOrder.split('').join(Culture.dateSeparator).replace('y', 'Y') + " H:i" + (this.options.seconds ? ":S" : ""),
             onChange: () => {
                 this.lastSetValue = null;
@@ -539,6 +540,8 @@ export interface DateTimeEditorOptions {
     startHour?: any;
     /** Ending hour for the time select (0-23). */
     endHour?: any;
+    /** The hour the calendar starts with when there is no value, e.g. 0. Default is 12. */
+    defaultHour?: number;
     /** Interval in minutes between time options. */
     intervalMinutes?: any;
     /** Minimum allowed date-time as an ISO string. */

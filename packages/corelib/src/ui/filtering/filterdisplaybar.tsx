@@ -29,15 +29,15 @@ export class FilterDisplayBar<P = {}> extends FilterWidgetBase<P> {
 
         return (
             <div>
-                <a class="reset" title={FilterPanelTexts.ResetFilterHint} onClick={(e) => {
+                <a class="reset" href="#" title={FilterPanelTexts.ResetFilterHint} onClick={(e) => {
                     e.preventDefault();
                     this.get_store().get_items().length = 0;
                     this.get_store().raiseChanged();
                 }}></a>
-                <a class="edit" onClick={openFilterDialog}>{FilterPanelTexts.EditFilter}</a>
+                <a class="edit" href="#" onClick={openFilterDialog}>{FilterPanelTexts.EditFilter}</a>
                 <div class="current">
                     <span class="cap">{FilterPanelTexts.EffectiveFilter}</span>
-                    <a class="txt" onClick={openFilterDialog}></a>
+                    <a class="txt" href="#" onClick={openFilterDialog}></a>
                 </div>
             </div>
         );

@@ -65,6 +65,7 @@ describe("DataGrid as a record navigation source", () => {
     it("loads the next page for the record after the last one of a page", async () => {
         const grid = await createGrid([1, 2], { page: 1, rowsPerPage: 2, totalCount: 4 });
         const setPaging = vi.spyOn(grid.view, "setPagingOptions").mockImplementation(() => {
+            vi.spyOn(grid.view, "getPagingInfo").mockReturnValue({ page: 2 } as any);
             grid.view.setItems([{ ID: 3 }, { ID: 4 }], true);
         });
         const result = grid.getAdjacentRecordId(2, 1);
@@ -75,6 +76,7 @@ describe("DataGrid as a record navigation source", () => {
     it("loads the previous page for the record before the first one of a page", async () => {
         const grid = await createGrid([3, 4], { page: 2, rowsPerPage: 2, totalCount: 4 });
         const setPaging = vi.spyOn(grid.view, "setPagingOptions").mockImplementation(() => {
+            vi.spyOn(grid.view, "getPagingInfo").mockReturnValue({ page: 1 } as any);
             grid.view.setItems([{ ID: 1 }, { ID: 2 }], true);
         });
         const result = grid.getAdjacentRecordId(3, -1);

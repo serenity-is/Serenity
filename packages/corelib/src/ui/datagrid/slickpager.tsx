@@ -324,7 +324,14 @@ export class SlickPager<P extends PagerOptions = PagerOptions> extends Widget<P>
         }
 
         this.stat.textContent = stat;
-        this.pageSize && (this.pageSize.value = (info.rowsPerPage || 0).toString());
+        if (this.pageSize) {
+            const size = info.rowsPerPage || 0;
+            const options = Array.from(this.pageSize.options);
+            // the view may have a page size that is not one of the options
+            if (size > 0 && !options.some(x => x.value === size.toString()))
+                this.pageSize.insertBefore(<option value={size}>{size}</option>, options.find(x => +x.value > size) ?? null);
+            this.pageSize.value = size.toString();
+        }
         this.updateExtra(info);
     }
 }

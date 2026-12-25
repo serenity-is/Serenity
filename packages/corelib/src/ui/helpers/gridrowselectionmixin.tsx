@@ -111,7 +111,8 @@ export class GridRowSelectionMixin {
         this.include = Object.create(null);
         this.grid = grid;
         this.idField = grid.getView().getIdPropertyName();
-        this.options = options || {};
+        // a copy, as the same options may be used for another grid
+        this.options = { ...options };
 
         // the grid makes a mixin for the select column of its columns, and a page may make one of its own
         // as well, e.g. in its constructor, so the later one replaces the earlier one, as leaving the
@@ -132,6 +133,7 @@ export class GridRowSelectionMixin {
         (grid.getView() as IRemoteView).onRowsChanged?.subscribe(boundThis.updateSelectAll);
         // a view that becomes empty may tell only that its row count changed
         (grid.getView() as IRemoteView).onRowCountChanged?.subscribe(boundThis.updateSelectAll);
+        (grid.getView() as IRemoteView).onDataChanged?.subscribe(boundThis.handleDataChanged);
 
         // the class is checked-row, and not the selected one, which the selection models of the grid add to
         // the cells of a range, so a row that is checked with its checkbox is told apart from a selection
@@ -175,11 +177,12 @@ export class GridRowSelectionMixin {
         // it may be destroyed twice, e.g. when a page destroys the mixin that a newer one replaced
         (this.grid?.getView() as IRemoteView)?.onRowsChanged?.unsubscribe(this.updateSelectAll);
         (this.grid?.getView() as IRemoteView)?.onRowCountChanged?.unsubscribe(this.updateSelectAll);
+        (this.grid?.getView() as IRemoteView)?.onDataChanged?.unsubscribe(this.handleDataChanged);
         (this.grid?.getView() as IRemoteView)?.setItemMetadataCallback?.(this.itemMetadata);
         instances.delete(this.grid?.getGrid());
         delete this.itemMetadata;
         delete this.grid;
-        delete this.options?.selectable;
+        this.loaded = null;
         this.options = null;
     }
 
@@ -366,15 +369,13 @@ export class GridRowSelectionMixin {
         if (!grid)
             return;
 
-        if (Object.keys(this.include).length > 0) {
-            clearKeys(this.include);
-        }
-        else {
-            const items = grid.getView().getItems();
-            for (const x of items.filter(bindThis(this).isSelectable)) {
-                const id1 = x[this.idField];
-                this.include[id1] = true;
-            }
+        const ids = this.getListedIds();
+        const select = !ids.some(id => this.include[id]);
+        for (const id of ids) {
+            if (select)
+                this.include[id] = true;
+            else
+                delete this.include[id];
         }
         this.updateSelectAll();
         grid.getView().setItems(grid.getView().getItems(), true);
@@ -459,11 +460,10 @@ export class GridRowSelectionMixin {
             ?.querySelector('.select-all-header .slick-column-name .select-all-items');
 
         if (selectAllButton) {
-            const keys = Object.keys(this.include);
-            const selectable = this.grid.getView().getItems().filter(bindThis(this).isSelectable).length;
-            selectAllButton.classList.toggle('checked', keys.length > 0 && selectable <= keys.length);
+            const ids = this.getListedIds();
+            selectAllButton.classList.toggle('checked', ids.length > 0 && ids.every(id => this.include[id]));
             // a grid without rows that can be checked has nothing to select all of
-            (selectAllButton as HTMLElement).style.visibility = selectable > 0 ? "" : "hidden";
+            (selectAllButton as HTMLElement).style.visibility = ids.length > 0 ? "" : "hidden";
         }
 
         this.onSelectionChanged.notify(this.getSelectionState());
@@ -505,7 +505,7 @@ export class GridRowSelectionMixin {
             this.include[k] = true;
         }
 
-        this.updateSelectAll();
+        this.grid && this.refreshSelection();
     }
 
     /**
@@ -541,12 +541,55 @@ export class GridRowSelectionMixin {
      * @param keys - The keys of the items to select.
      */
     setSelectedKeys(keys: string[]): void {
-        this.clear();
-        for (const k of keys) {
-            this.include[k] = true;
-        }
+        clearKeys(this.include);
+        this.selectKeys(keys);
+    }
 
-        this.updateSelectAll();
+    /** The rows of the last answer of the server and what was asked for, see {@link handleDataChanged}. */
+    declare private loaded: { request: string, ids: Set<string> };
+
+    /**
+     * The ids of the rows of the page that can be selected and pass the filters in the browser, with the ones in
+     * collapsed groups and under collapsed rows of a tree, as they are part of what the user sees.
+     */
+    private getListedIds(): string[] {
+        const view = this.grid.getView() as IRemoteView;
+        let items: any[] = view.getItems() ?? [];
+        const filtered = view.getFilteredItems?.();
+        if (filtered && filtered.length !== items.length) {
+            const listed = new Set(filtered);
+            const grid = this.grid as IDataGrid & { matchesFilters?(item: any): boolean };
+            items = items.filter(x => listed.has(x) || grid.matchesFilters?.(x));
+        }
+        return items.filter(x => this.isSelectable(x) && x[this.idField] != null).map(x => String(x[this.idField]));
+    }
+
+    /**
+     * Unchecks the rows that are gone after a refresh of the same page, e.g. as they were deleted. The ones of other
+     * pages stay checked, as do the ones that another filter hides.
+     */
+    private handleDataChanged(): void {
+        const view = this.grid?.getView() as IRemoteView;
+        const info = view?.getPagingInfo?.();
+        // the rows of other views, or the ones that are loaded as they are scrolled, may be set or dropped at any time
+        if (!view?.url || !info || info.rowRange !== undefined)
+            return;
+
+        const ids = new Set<string>((view.getItems() ?? []).map((x: any) => String(x?.[this.idField])));
+        const request = JSON.stringify([info.page, info.rowsPerPage, view.sortBy, view.params]);
+        const previous = this.loaded;
+        this.loaded = { request, ids };
+        if (previous?.request !== request)
+            return;
+
+        let changed = false;
+        for (const id of previous.ids) {
+            if (!ids.has(id) && this.include[id]) {
+                delete this.include[id];
+                changed = true;
+            }
+        }
+        changed && this.updateSelectAll();
     }
 
     private isSelectable(item: any) {

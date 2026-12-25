@@ -1,5 +1,5 @@
 import { FormatterContext } from "@serenity-is/sleekgrid";
-import { Culture, formatterTypeInfo, htmlEncode, nsSerenity, parseDecimal, registerType } from "../../base";
+import { Culture, formatNumber, formatterTypeInfo, htmlEncode, nsSerenity, parseDecimal, registerType } from "../../base";
 import { Formatter } from "../../slick";
 import { NumberFormatter } from "./numberformatter";
 
@@ -124,10 +124,11 @@ export class BigIntFormatter implements Formatter {
 
         let group: boolean;
         let pad = 0;
+        // what is around the digits, e.g. a currency sign or decimals
+        let before = negative ? neg : "", after = "";
+        let digits = abs;
 
-        if (fs === "n" || fs === "N")
-            group = true;
-        else if (fs === "d" || fs === "D") {
+        if (fs === "d" || fs === "D") {
             group = false;
             pad = precision > 0 ? precision : 0;
         }
@@ -139,10 +140,21 @@ export class BigIntFormatter implements Formatter {
             group = intPart.indexOf(",") >= 0;
             const firstZero = intPart.indexOf("0");
             if (firstZero >= 0)
-                pad = intPart.length - firstZero;
+                pad = intPart.substring(firstZero).replace(/[^0#]/g, "").length;
+
+            // the parts of the format are applied by formatting a small number, whose digits are replaced
+            const percent = /%|^p\d*$/i.test(format);
+            const sample = formatNumber((percent ? 0.01 : 1) * (negative ? -1 : 1), format).match(/^(\D*)0*1(\D.*|)$/);
+            if (sample) {
+                before = sample[1];
+                after = sample[2];
+                group = formatNumber(percent ? 10 : 1000, format).includes("1" + (Culture?.groupSeparator ?? ",") + "000");
+                if (percent)
+                    digits = abs * 100n;
+            }
         }
 
-        let s = abs.toString();
+        let s = digits.toString();
         if (pad > s.length)
             s = s.padStart(pad, "0");
 
@@ -157,7 +169,7 @@ export class BigIntFormatter implements Formatter {
             s = s.substring(0, i) + grouped;
         }
 
-        return (negative ? neg : "") + s;
+        return before + s + after;
     }
 
     /** Gets the number display format. @returns The display format string. */

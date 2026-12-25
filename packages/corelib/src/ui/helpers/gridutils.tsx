@@ -134,7 +134,11 @@ export namespace GridUtils {
                 lastDoneEvent = args.done;
                 if (view) {
                     view.seekToPage = 1;
-                    view.populate();
+                    // nothing is loaded, e.g. as the grid waits for a value
+                    if ((view.populate() as any) === false) {
+                        lastDoneEvent?.(true);
+                        lastDoneEvent = null;
+                    }
                 }
             })
         });
@@ -203,9 +207,7 @@ export namespace GridUtils {
             container: toolDiv,
             fields: fields,
             view,
-            beforeSearch: onChange,
-            search: () => {
-            }
+            beforeSearch: onChange
         });
     }
 

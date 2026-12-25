@@ -1,4 +1,4 @@
-﻿import { Column, FormatterContext } from "@serenity-is/sleekgrid";
+﻿import { Column, FormatterContext, type CellKeyboardEvent } from "@serenity-is/sleekgrid";
 import { Fluent } from "../../base";
 import { toGrouping } from "../../compat";
 import { SlickFormatting } from "../helpers/slickformatting";
@@ -38,15 +38,30 @@ export class TreeGridMixin<TItem> {
             });
         }
 
+        // the rows that are shown at the top although they have a parent, as it is also one of their children
+        const cutOff = new Set<any>();
+        const getParentId = (item: TItem) => cutOff.has(getId(item)) ? null : options.getParentId(item);
+
         dg.onFiltering.subscribe((e) => {
-            e.isMatch = SlickTreeHelper.filterById(e.item, dg.view, options.getParentId);
+            if (!e.ignoreCollapsed)
+                e.isMatch = SlickTreeHelper.filterById(e.item, dg.view, getParentId);
         });
 
         dg.onProcessData.subscribe((e) => {
-            e.response.Entities = TreeGridMixin.applyTreeOrdering(e.response.Entities, getId, options.getParentId);
-            SlickTreeHelper.setIndents(e.response.Entities, getId, options.getParentId,
+            // the rows that are still there stay as the user left them
+            const collapsed = new Map<any, boolean>((dg.view?.getItems?.() ?? []).map(x => [getId(x), !!(x as any)._collapsed]));
+            cutOff.clear();
+            e.response.Entities = TreeGridMixin.applyTreeOrdering(e.response.Entities, getId, options.getParentId, cutOff);
+            SlickTreeHelper.setIndents(e.response.Entities, getId, getParentId,
                 (options.initialCollapse && options.initialCollapse()) || false);
+            for (const item of e.response.Entities ?? []) {
+                const state = collapsed.get(getId(item));
+                if (state != null)
+                    (item as any)._collapsed = state;
+            }
         });
+
+        dg.sleekGrid?.onKeyDown?.subscribe(e => this.handleKeyDown(e, getId));
 
         if (options.toggleField) {
             const col = dg.allColumns?.find(x => x.field == options.toggleField || x.id == options.toggleField) as Column<TItem>;
@@ -55,6 +70,35 @@ export class TreeGridMixin<TItem> {
                     col.format || ((ctx: FormatterContext<TItem>) => ctx.escape()));
             }
         }
+    }
+
+    /** Collapses the active row with the left arrow key, and expands it with the right one, if it has children. */
+    private handleKeyDown(e: CellKeyboardEvent, getId: (item: TItem) => any): void {
+        if ((e.key !== "ArrowLeft" && e.key !== "ArrowRight") || e.ctrlKey || e.altKey || e.shiftKey || e.metaKey)
+            return;
+
+        const grid = this.dataGrid.sleekGrid;
+        const view = this.dataGrid.view;
+        const active = grid?.getActiveCell?.();
+        const item: any = active && view?.getItem(active.row);
+        if (!item || item.__nonDataRow)
+            return;
+
+        // in the other cells the keys go to the next cell
+        const column = grid.getColumns()[active.cell];
+        if (grid.getOptions().enableCellNavigation !== "row" &&
+            column?.field !== this.options.toggleField && column?.id !== this.options.toggleField)
+            return;
+
+        const next: any = view.getItemByIdx(view.getIdxById(getId(item)) + 1);
+        const collapse = e.key === (grid.getOptions().rtl ? "ArrowRight" : "ArrowLeft");
+        if (!((next?._indent ?? 0) > (item._indent ?? 0)) || !!item._collapsed === collapse)
+            return;
+
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        item._collapsed = collapse;
+        view.updateItem(getId(item), item);
     }
 
     /**
@@ -87,12 +131,14 @@ export class TreeGridMixin<TItem> {
      * @param getId a delegate to get ID of a record (must return same ID with grid identity field)
      * @param getParentId a delegate to get parent ID of a record
      */
-    static applyTreeOrdering<TItem>(items: TItem[], getId: (item: TItem) => any, getParentId: (item: TItem) => any): TItem[] {
+    static applyTreeOrdering<TItem>(items: TItem[], getId: (item: TItem) => any, getParentId: (item: TItem) => any,
+        cutOff?: Set<any>): TItem[] {
         const result: TItem[] = [];
 
         const byId = toGrouping(items, getId);
         const byParentId = toGrouping(items, getParentId);
         const visited: Record<string, boolean> = {};
+        const added = new Set<TItem>();
 
         function takeChildren(theParentId: any) {
             if (visited[theParentId])
@@ -100,6 +146,9 @@ export class TreeGridMixin<TItem> {
 
             visited[theParentId] = true;
             for (const child of (byParentId[theParentId] || [])) {
+                if (added.has(child))
+                    continue;
+                added.add(child);
                 result.push(child);
                 takeChildren(getId(child));
             }
@@ -109,9 +158,20 @@ export class TreeGridMixin<TItem> {
             const parentId = getParentId(item);
             if (parentId == null ||
                 !((byId[parentId] || []).length)) {
+                added.add(item);
                 result.push(item);
                 takeChildren(getId(item));
             }
+        }
+
+        // the ones that are left are in a loop, e.g. two rows that are the parents of each other
+        for (const item of items) {
+            if (added.has(item))
+                continue;
+            cutOff?.add(getId(item));
+            added.add(item);
+            result.push(item);
+            takeChildren(getId(item));
         }
 
         return result;

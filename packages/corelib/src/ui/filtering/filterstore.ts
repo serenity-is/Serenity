@@ -55,51 +55,37 @@ export class FilterStore {
         if (items == null)
             return [''];
 
-        let inParens = false;
-        let currentBlock = [''];
-        let isBlockOr = false;
         let criteria = [''];
+        // the lines between parentheses, or null outside of them
+        let block: any[] = null;
+        let isBlockOr = false;
 
-        for (let i = 0; i < items.length; i++) {
-            const line = items[i];
+        const join = (left: any[], right: any[], isOr: boolean) => isOr ? Criteria.or(left, right) : Criteria.and(left, right);
+        const closeBlock = () => {
+            if (block)
+                criteria = join(criteria, Criteria.paren(block), isBlockOr);
+            block = null;
+        };
 
-            if (line.leftParen || inParens && line.rightParen) {
-
-                if (!Criteria.isEmpty(currentBlock)) {
-
-                    if (inParens)
-                        currentBlock = Criteria.paren(currentBlock);
-
-                    if (isBlockOr)
-                        criteria = Criteria.or(criteria, currentBlock);
-                    else
-                        criteria = Criteria.and(criteria, currentBlock);
-
-                    currentBlock = [''];
-                }
-
-                inParens = false;
-            }
+        // the and/or of a line joins it to what is before it, so the one of the first line is not used
+        for (const line of items) {
+            if (line.leftParen || line.rightParen)
+                closeBlock();
 
             if (line.leftParen) {
+                block = line.criteria;
                 isBlockOr = line.isOr;
-                inParens = true;
             }
-
-            if (line.isOr)
-                currentBlock = Criteria.or(currentBlock, line.criteria);
+            else if (block)
+                block = join(block, line.criteria, line.isOr);
             else
-                currentBlock = Criteria.and(currentBlock, line.criteria);
+                criteria = join(criteria, line.criteria, line.isOr);
         }
 
-        if (!Criteria.isEmpty(currentBlock)) {
-            if (isBlockOr)
-                criteria = Criteria.or(criteria, Criteria.paren(currentBlock));
-            else
-                criteria = Criteria.and(criteria, Criteria.paren(currentBlock));
-        }
+        closeBlock();
 
-        return criteria;
+        // a filter without parentheses is in a single pair of them, as it may be joined with other criteria
+        return Criteria.isEmpty(criteria) || items.some(x => x.leftParen) ? criteria : Criteria.paren(criteria);
     }
 
     /**

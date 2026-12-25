@@ -26,12 +26,13 @@ export class EnumFormatter implements Formatter {
         if (isPromiseLike(enumType)) {
             const node = document.createElement("span");
             enumType.then(resolved => {
-                const text = new Text(EnumFormatter.format(resolved, ctx.value));
+                const text = new Text(EnumFormatter.toText(resolved, ctx.value));
                 node.parentElement && node.replaceWith(text);
             });
             return node;
         }
-        return EnumFormatter.format(enumType, ctx.value);
+        const text = EnumFormatter.toText(enumType, ctx.value);
+        return ctx.escape ? ctx.escape(text) : htmlEncode(text);
     }
 
     /** Gets the enum key used to resolve the enum type. @returns The enum key. */
@@ -49,15 +50,27 @@ export class EnumFormatter implements Formatter {
      * @returns Localized display text.
      */
     static format(enumType: any, value: any) {
+        return htmlEncode(EnumFormatter.toText(enumType, value));
+    }
 
-        if (value == null) {
+    /**
+     * Returns the localized text of an enum value as plain text, e.g. for the content of an element, unlike
+     * {@link format}, which encodes it to be a part of HTML.
+     * @param enumType - The enum type.
+     * @param value - The enum value.
+     * @returns The localized text, or an empty string when the value is null.
+     */
+    static toText(enumType: any, value: any): string {
+        if (value == null)
             return '';
-        }
 
         const name = Enum.toString(enumType, value);
+        if (!name)
+            return '';
+
         const enumKey = getCustomAttribute(enumType, EnumKeyAttribute, false)?.value ??
             getTypeFullName(enumType);
-        return EnumFormatter.getText(enumKey, name);
+        return localText("Enums." + enumKey + '.' + name, name);
     }
 
     /**

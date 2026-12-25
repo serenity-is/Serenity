@@ -30,11 +30,10 @@ export namespace AggregateFormatting {
         const formatter = column?.format ?? ((column as any)?.formatter ?
             convertCompatFormatter((column as any).formatter) : null);
 
-        const escape = ctx?.escape ?? htmlEncode;
         const defaultFormatValue = (): FormatterResult => {
-            if (typeof value === "number")
-                return escape(formatNumber(value, column?.sourceItem?.displayFormat ?? "#,##0.##"));
-            return escape(value);
+            const text = typeof value === "number" ? formatNumber(value, column?.sourceItem?.displayFormat ?? "#,##0.##") : value;
+            // escape is called on the context, which knows whether the result is shown as text or HTML
+            return ctx?.escape ? ctx.escape(text) : htmlEncode(text);
         };
 
         if (formatter == null)
@@ -47,7 +46,8 @@ export namespace AggregateFormatting {
         try {
             return formatter(formatterContext({
                 grid: ctx?.grid,
-                escape,
+                escape: ctx?.escape ?? htmlEncode,
+                enableHtmlRendering: ctx?.enableHtmlRendering,
                 sanitizer: ctx?.sanitizer,
                 column,
                 item: cellItem,
@@ -72,12 +72,13 @@ export namespace AggregateFormatting {
     export function createAggregateValueNode(column: Column, value: any,
         ctx?: Partial<FormatterContext>): HTMLElement {
         const span = document.createElement("span");
-        applyFormatterResultToCellNode({
+        const htmlContext = {
             ...(ctx as FormatterContext),
             escape: ctx?.escape ?? htmlEncode,
             sanitizer: ctx?.sanitizer ?? gridDefaults?.sanitizer,
             enableHtmlRendering: true
-        } as FormatterContext, formatAggregateValue(column, value, ctx), span, contentOnly);
+        } as FormatterContext;
+        applyFormatterResultToCellNode(htmlContext, formatAggregateValue(column, value, htmlContext), span, contentOnly);
         return span;
     }
 
@@ -109,8 +110,10 @@ export namespace AggregateFormatting {
         }
         else {
             // first try to find an aggregate key that has a value, then fallback to first null value
-            aggKey = (Object.keys(totals).find(aggKey => totals[aggKey]?.[field] != null) ??
-                Object.keys(totals).find(aggKey => totals[aggKey]?.[field] === null));
+            // the group is not a total, but it has properties like count, which may also be the name of a field
+            const keys = Object.keys(totals).filter(x => x !== "group");
+            aggKey = (keys.find(aggKey => totals[aggKey]?.[field] != null) ??
+                keys.find(aggKey => totals[aggKey]?.[field] === null));
             if (aggKey)
                 aggType = AggregatorTypeRegistry.tryGet(aggKey);
         }

@@ -23,6 +23,10 @@ export class DateFormatter implements Formatter {
      * @returns HTML-encoded formatted string.
      */
     static format(value: any, format?: string) {
+        return htmlEncode(DateFormatter.toText(value, format));
+    }
+
+    private static toText(value: any, format?: string): string {
         if (value == null) {
             return '';
         }
@@ -36,14 +40,14 @@ export class DateFormatter implements Formatter {
             date = parseISODateTime(value);
 
             if (date == null || isNaN(date.valueOf())) {
-                return htmlEncode(value);
+                return value;
             }
         }
         else {
             return value.toString();
         }
 
-        return htmlEncode(formatDate(date, format));
+        return formatDate(date, format);
     }
 
     /** Gets the date display format. @returns The display format string. */
@@ -60,6 +64,7 @@ export class DateFormatter implements Formatter {
      * @returns HTML-encoded formatted date string.
      */
     format(ctx: FormatterContext): string {
-        return DateFormatter.format(ctx.value, this.displayFormat);
+        const text = DateFormatter.toText(ctx.value, this.displayFormat);
+        return ctx.escape ? ctx.escape(text) : htmlEncode(text);
     }
 }

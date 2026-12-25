@@ -24,8 +24,9 @@ export class MinuteFormatter implements Formatter {
         if (value == null || (value as any) === '' || !isFinite(value))
             return '';
 
-        const hour = Math.floor(value / 60);
-        const minute = value - hour * 60;
+        const abs = Math.abs(value);
+        const hour = Math.floor(abs / 60);
+        const minute = abs - hour * 60;
         let hourStr, minuteStr;
 
         if (hour < 10)
@@ -38,6 +39,6 @@ export class MinuteFormatter implements Formatter {
         else
             minuteStr = minute.toString();
 
-        return stringFormat('{0}:{1}', hourStr, minuteStr);
+        return (value < 0 ? '-' : '') + stringFormat('{0}:{1}', hourStr, minuteStr);
     }
 }

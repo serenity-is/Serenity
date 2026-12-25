@@ -1,4 +1,4 @@
-import { bindThis } from "@serenity-is/domwise";
+import { addDisposingListener, bindThis } from "@serenity-is/domwise";
 import { Fluent, nsSerenity, QuickSearchTexts } from "../../base";
 import { Widget, WidgetProps } from "../widgets/widget";
 import { Attributes } from "../../types/attributes";
@@ -77,6 +77,7 @@ export class QuickSearchInput<P extends QuickSearchInputOptions = QuickSearchInp
         this.domNode.placeholder = QuickSearchTexts.Placeholder;
         this.lastValue = (this.domNode.value ?? "").trim();
 
+        addDisposingListener(this.domNode, () => this.stopTimer());
         const boundThis = bindThis(this);
         Fluent.on(this.domNode, "keyup." + this.uniqueName, boundThis.checkIfValueChanged);
         Fluent.on(this.domNode, "change." + this.uniqueName, boundThis.checkIfValueChanged);
@@ -87,7 +88,7 @@ export class QuickSearchInput<P extends QuickSearchInputOptions = QuickSearchInp
         if (this.options.fields?.length) {
             this.domNode.before(
                 <div class="dropdown quick-search-field">
-                    <a class="quick-search-field-toggle" title={QuickSearchTexts.FieldSelection} data-bs-toggle="dropdown" ref={el => this.fieldLink = el} />
+                    <a class="quick-search-field-toggle" href="#" title={QuickSearchTexts.FieldSelection} data-bs-toggle="dropdown" ref={el => this.fieldLink = el} />
                     <ul class="dropdown-menu">
                         {this.options.fields.map(item => <a class="dropdown-item" href="#" onClick={e => {
                             e.preventDefault();
@@ -174,6 +175,23 @@ export class QuickSearchInput<P extends QuickSearchInputOptions = QuickSearchInp
         this.fieldLink && (this.fieldLink.textContent = this.field?.title ?? "");
     }
 
+    private setFiltered(value: string) {
+        this.domNode.parentElement?.classList.toggle(
+            (this.options.filteredParentClass ?? 's-QuickSearchFiltered'), value.length > 0);
+    }
+
+    /** Stops the search that waits for a pause in typing. */
+    private stopTimer() {
+        this.timer && clearTimeout(this.timer);
+        this.timer = null;
+    }
+
+    /** @inheritdoc */
+    override destroy(): void {
+        this.stopTimer();
+        super.destroy();
+    }
+
     /**
      * Restores a previously persisted search state (text and field).
      * @param value - The search text to restore.
@@ -181,9 +199,12 @@ export class QuickSearchInput<P extends QuickSearchInputOptions = QuickSearchInp
      */
     public restoreState(value: string, field: QuickSearchField) {
         this.fieldChanged = false;
-        this.field = field;
+        // the saved field may not exist anymore
+        const fields = this.options.fields ?? [];
+        this.field = fields.find(x => x.name === field?.name) ?? fields[0];
         value = (value ?? '').trim();
         this.domNode.value = value;
+        this.setFiltered(value);
         this.lastValue = value;
         if (this.timer) {
             clearTimeout(this.timer);
@@ -198,8 +219,7 @@ export class QuickSearchInput<P extends QuickSearchInputOptions = QuickSearchInp
      * @param value - The search query text.
      */
     protected searchNow(value: string) {
-        this.domNode.parentElement?.classList.toggle(
-            (this.options.filteredParentClass ?? 's-QuickSearchFiltered'), value.length > 0);
+        this.setFiltered(value);
 
         const klass = this.options.loadingParentClass ?? 's-QuickSearchLoading';
         this.domNode.classList.add(klass);

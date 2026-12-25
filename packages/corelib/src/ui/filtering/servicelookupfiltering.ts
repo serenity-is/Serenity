@@ -48,7 +48,8 @@ export class ServiceLookupFiltering extends BaseEditorFiltering<ServiceLookupEdi
      */
     override getEditorText(): string {
         if (this.useEditor()) {
-            return this.editor.text;
+            // the item may still be loading
+            return this.editor.text || (this.editor.value ?? "").toString();
         }
 
         return super.getEditorText();

@@ -1,5 +1,6 @@
-import { Column } from "@serenity-is/sleekgrid";
+import { Column, type FormatterContext } from "@serenity-is/sleekgrid";
 import { Authorization, commonIcons, iconWithColor, isPromiseLike, tryGetText, type PropertyItem } from "../../base";
+import type { Format } from "../../slick";
 import { FormatterType } from "../../types/formattertype";
 import { FormatterTypeRegistry } from "../../types/formattertyperegistry";
 import { IInitializeColumn } from "../formatters/iinitializecolumn";
@@ -154,11 +155,26 @@ export namespace PropertyItemColumnConverter {
 
             (formatter as unknown as IInitializeColumn)?.initializeColumn?.(result);
 
-            result.format = (ctx) => formatter.format(ctx);
+            return (ctx: FormatterContext) => formatter.format(ctx);
         }
         if (isPromiseLike(formatterType)) {
 
+            // the format stays the same after the formatter is loaded, as it may be wrapped meanwhile, e.g. with an edit link
+            let loaded: Format;
+            // the fields that the formatter needs, which the rows that were asked for before it was loaded don't have
+            let addedFields: string[] = [];
             result.format = (ctx) => {
+                if (loaded) {
+                    const item = ctx.item as any;
+                    if (addedFields.length && item && !item.__nonDataRow) {
+                        const missing = addedFields.some(x => !(x in item));
+                        addedFields = [];
+                        const view = ctx.grid?.getData?.() as any;
+                        missing && setTimeout(() => view?.populate?.(), 0);
+                    }
+                    return loaded(ctx);
+                }
+
                 if (loadError != null) {
                     return formatLoadError(loadError);
                 }
@@ -176,14 +192,17 @@ export namespace PropertyItemColumnConverter {
                 return "";
             }
 
-            formatterType.then(then, (err) => {
+            formatterType.then(type => {
+                const before = new Set([result.field, ...(result.referencedFields ?? [])]);
+                loaded = then(type);
+                addedFields = (result.referencedFields ?? []).filter(x => !before.has(x));
+            }, (err) => {
                 loadError = "Failed to load formatter type: " + String(item.formatterType);
-                result.format = formatLoadError.bind(null, loadError);
                 console.error(loadError, err);
             });
         }
         else {
-            then(formatterType);
+            result.format = then(formatterType);
         }
 
         return result;

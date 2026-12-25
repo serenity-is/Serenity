@@ -50,7 +50,7 @@ describe("QuickSearchInput", () => {
         const field = { name: "A", title: "Title A" };
         input.restoreState("  hi  ", field);
         expect(input.domNode.value).toBe("hi");
-        expect(input.get_field()).toBe(field);
+        expect(input.get_field()).toEqual(field);
         input.destroy();
     });
 

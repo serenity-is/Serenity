@@ -139,6 +139,8 @@ describe("DateTimeFiltering", () => {
         filtering.set_field({ name: "DateField" });
         filtering.set_operator({ key: "contains" });
         filtering.set_container(document.createElement("div"));
+        filtering.createEditor();
+        filtering.get_container().querySelector("input").value = "2024";
         const result = filtering.getCriteria();
         expect(result.criteria).toBeTruthy();
         expect(result.displayText).toBeTruthy();

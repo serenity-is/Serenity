@@ -104,6 +104,29 @@
 - Fix a form showing no message when the script of reCAPTCHA is blocked (Corelib).
 - The background jobs, email queue and exception log pages show no message when an automatic refresh can't reach the server (Pro.Extensions).
 - Fix a work log with a wrong end time or duration being saved with the old one (Pro.Apps).
+- **[Breaking Change]** Fix filters with parentheses in the filter dialog of a grid. A condition after a closed parenthesis was joined with the wrong and/or, so `(A or B) or C` found the rows of `(A or B) and C`. Saved filters like this now find the right rows (Corelib).
+- Fix the filter dialog closing without a message, and without applying anything, when one of its lines has no value (Corelib).
+- **[Breaking Change]** Filters on dates with a time now use the time that you enter, e.g. *greater than 25/12/2026 14:30*. A time of `00:00` is for the whole day. The quick filter of such a column now includes the last day, and the dialog converts the dates of UTC fields (Corelib).
+- **[Breaking Change]** The check box in the header of a grid now selects and clears only the rows of the page that you see. Before, it also selected rows that a filter in the browser hides. Rows that are deleted are not selected anymore after a refresh (Corelib).
+- Fix a grid staying empty when you delete the only row of the last page. It now shows the page before (Corelib).
+- Fix a grid never loading when its saved settings can't be read, and a saved filter with a field that is gone giving an error at each visit (Corelib).
+- **[Breaking Change]** Fix the order of groups, and of rows that are sorted in the browser, when some values are empty. Empty values now come first, texts are compared by the rules of the culture, and groups follow the sort of their column (Corelib).
+- Fix all rows being in one group when the column that they are grouped by is hidden and comes from another table (Corelib).
+- Fix the next record button of a dialog opening a wrong record while the list is loading (Corelib).
+- Fix trees opening all their rows after each refresh, and rows getting lost if they are parents of each other. The left and right arrow keys now close and open a row in a grid with `enableCellNavigation` (Corelib).
+- Fix enum texts with an apostrophe or `&` showing codes like `&#39;` in grids. Use the new `EnumFormatter.toText` if you need the plain text in code (Corelib, Pro.Extensions, Pro.Apps, Pro.BusinessExtensions).
+- Fix the filter dialog offering no items for a lookup that depends on another field, and applying the deletion of the last line before you press OK (Corelib).
+- **[Breaking Change]** *Contains* and *starts with* now need a value in the filter dialog (Corelib).
+- Fix a column with a formatter that is loaded on demand losing its edit link or tree button (Corelib).
+- Fix rows that are selected in code, e.g. with `setSelectedKeys`, not looking selected, and radio buttons of two grids in a page clearing each other (Corelib).
+- Fix a new quick filter losing its initial value for users who have saved settings, and one that is loaded on demand not being used in the first request (Corelib).
+- Fix the list being asked for twice when **Include Deleted** is saved, and a grid with `populateWhenVisible` not loading when it starts hidden (Corelib).
+- **Reset All Settings** of a grid now also clears the quick search, and goes to the first page (Corelib).
+- Fix the marks of the quick search while you keep typing, the pager not telling that it is loading, and its page size being blank if it isn't in the list (Corelib).
+- **[Breaking Change]** `onDataLoaded` of `RemoteView` is no longer raised for a request that a newer one took the place of (Corelib).
+- **[Breaking Change]** A grid column without a field isn't sortable by default anymore. Set `sortable` to `true` if you sort it yourself (Corelib).
+- Fix totals of booleans, dates and very large integers, `WeightedAvg` showing nothing when it is the `summaryType` of a column, negative values in `MinuteFormatter`, and the format of numbers above 9,007,199,254,740,991 (Corelib).
+- Fix `GridUtils.addQuickSearchInput` never searching, and the column picker with a column ID that has a quote (Corelib).
 - If you copied `LoginPage.tsx`, its `onError` should now return `true` for the errors that it shows itself, and allow an empty response (Serene and StartSharp templates).
 
 ## 10.22.0 (2026-12-24)

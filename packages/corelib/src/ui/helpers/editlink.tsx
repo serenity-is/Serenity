@@ -41,7 +41,7 @@ export function EditLink(props: {
     }
 
     return <a class={cssClass}
-        href={"#" + (props.itemType ?? "").replaceAll('.', '-') + '/' + (props.itemId ?? "")}
+        href={"#" + encodeURIComponent((props.itemType ?? "").replaceAll('.', '-')) + '/' + encodeURIComponent((props.itemId ?? "").toString())}
         data-item-type={props.itemType}
         data-item-id={props.itemId}
         tabindex={props.tabindex ?? (props as any).tabIndex}>

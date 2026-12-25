@@ -198,8 +198,9 @@ export interface IRemoteView<TItem = any> extends IDataView<TItem> {
     populateLock(): void;
     /**
      * Unlocks population. If there were pending populate calls while locked, executes them.
+     * @param skipPending - Whether the pending calls are dropped, e.g. as the caller populates the view itself later.
      */
-    populateUnlock(): void;
+    populateUnlock(skipPending?: boolean): void;
     /**
      * Refresh the view by recalculating the rows and notifying changes.
      * Note that this does not re-fetch the data from the server, use populate

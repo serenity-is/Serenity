@@ -57,7 +57,7 @@ describe("Dialog with Bootstrap", () => {
         const onClose = vi.fn();
         const dialog = informationDialog("Saved", null, { onClose });
         dialog.close("mine");
-        await wait(250);
+        await vi.waitFor(() => expect(document.querySelector(".modal")).toBeNull(), 3000);
         expect(onClose).toHaveBeenCalledOnce();
         expect(onClose.mock.calls[0][0]).toBe("mine");
         expect(document.querySelector(".modal")).toBeNull();
@@ -68,7 +68,7 @@ describe("Dialog with Bootstrap", () => {
         confirmDialog("Delete?", onYes);
         button().click();
         button().click();
-        await wait(250);
+        await vi.waitFor(() => expect(document.querySelector(".modal")).toBeNull(), 3000);
         expect(onYes).toHaveBeenCalledOnce();
         expect(document.querySelector(".modal")).toBeNull();
     });

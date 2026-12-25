@@ -178,7 +178,12 @@ export class FilterPanel<P = {}> extends FilterWidgetBase<P> {
         Fluent(this.rowsDiv).empty();
 
         const items = this.get_store().get_items();
+        const fields = this.get_store().get_fieldByName();
         for (const item of items) {
+            // e.g. a field that was removed after the filter was saved
+            if (!fields[item.field])
+                continue;
+
             this.addEmptyRow(false);
 
             const rowDiv = this.rowsDiv.lastElementChild as HTMLElement;
@@ -204,6 +209,7 @@ export class FilterPanel<P = {}> extends FilterWidgetBase<P> {
             if (filtering != null) {
                 filtering.set_operator({ key: item.operator });
                 filtering.loadState(item.state);
+                (rowDiv as any).__StoredLine = item;
             }
         }
 
@@ -271,7 +277,7 @@ export class FilterPanel<P = {}> extends FilterWidgetBase<P> {
      * @returns True when errors exist.
      */
     get hasErrors(): boolean {
-        return !!this.rowsDiv.querySelector(":scope > div.v > span.error");
+        return !!this.rowsDiv.querySelector("div.v > span.error");
     }
 
     // for compat
@@ -287,7 +293,7 @@ export class FilterPanel<P = {}> extends FilterWidgetBase<P> {
      * Builds filter lines from the current rows and updates the store.
      */
     search() {
-        this.rowsDiv.querySelectorAll(":scope > div.v > span.error").forEach(x => x.remove());
+        this.rowsDiv.querySelectorAll("div.v > span.error").forEach(x => x.remove());
 
         const filterLines = [];
         let errorText = null;
@@ -326,6 +332,12 @@ export class FilterPanel<P = {}> extends FilterWidgetBase<P> {
             line.criteria = criteria.criteria;
             line.state = filtering.saveState();
             line.displayText = criteria.displayText;
+            // a lookup that is still loading has no text for its value yet, which is known if the line is not changed
+            const editor = (filtering as any).editor;
+            const stored = (row as any).__StoredLine as FilterLine;
+            if (editor && "text" in editor && !editor.text && stored?.displayText && stored.field === line.field &&
+                stored.operator === line.operator && JSON.stringify(stored.state) === JSON.stringify(line.state))
+                line.displayText = stored.displayText;
             filterLines.push(line);
         }
 
@@ -413,7 +425,7 @@ export class FilterPanel<P = {}> extends FilterWidgetBase<P> {
         const fieldSelect = <input class="field-select" type="hidden" /> as HTMLInputElement;
         const row = this.rowsDiv.appendChild(
             <div class="filter-line">
-                <a class="delete" title={FilterPanelTexts.RemoveField}
+                <a class="delete" href="#" title={FilterPanelTexts.RemoveField}
                     onClick={boundThis.deleteRowClick}><span></span></a>
                 <div class="l" hidden>
                     <a class="rightparen" href="#" onClick={boundThis.leftRightParenClick}>)</a>
@@ -588,10 +600,14 @@ export class FilterPanel<P = {}> extends FilterWidgetBase<P> {
     protected deleteRowClick(e: Event): void {
         e.preventDefault();
         const row = (e.target as HTMLElement).closest('div.filter-line');
-        row.remove();
+        Fluent(row).remove();
 
         if (!this.rowsDiv.childElementCount) {
-            this.search();
+            // a panel that waits for a button, e.g. the OK button of the filter dialog, applies it then
+            if (this.updateStoreOnReset !== false)
+                this.search();
+            else if (this.showInitialLine)
+                this.addEmptyRow(false);
         }
 
         this.updateParens();

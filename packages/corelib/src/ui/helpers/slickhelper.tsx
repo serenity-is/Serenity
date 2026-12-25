@@ -14,7 +14,8 @@ export namespace SlickHelper {
      */
     export function setDefaults(columns: Column[], localTextPrefix?: string): any {
         for (const col of columns) {
-            col.sortable = (col.sortable != null ? col.sortable : true);
+            // a column without a field, e.g. one with buttons, has nothing to sort by
+            col.sortable = (col.sortable != null ? col.sortable : !!col.field);
             let id = col.id;
             if (id == null) {
                 id = col.field;

@@ -221,6 +221,8 @@ export abstract class BaseFiltering implements IFiltering, IQuickFiltering {
 
             case 'contains': {
                 text = this.getEditorText();
+                if (!text)
+                    throw this.argumentNull();
                 result.displayText = this.displayText(this.get_operator(), [text]);
                 result.criteria = field.contains(text);
                 return result;
@@ -228,6 +230,8 @@ export abstract class BaseFiltering implements IFiltering, IQuickFiltering {
 
             case 'startswith': {
                 text = this.getEditorText();
+                if (!text)
+                    throw this.argumentNull();
                 result.displayText = this.displayText(this.get_operator(), [text]);
                 result.criteria = field.startsWith(text);
                 return result;
@@ -241,7 +245,17 @@ export abstract class BaseFiltering implements IFiltering, IQuickFiltering {
             case 'ge': {
                 text = this.getEditorText();
                 result.displayText = this.displayText(this.get_operator(), [text]);
-                result.criteria = field[op](this.getEditorValue());
+                const value: any = this.getEditorValue();
+                if (Array.isArray(value)) {
+                    // an editor with multiple values
+                    if (!value.length)
+                        throw this.argumentNull();
+                    if (op === 'eq' || op === 'ne') {
+                        result.criteria = op === 'eq' ? field.in(value) : field.notIn(value);
+                        return result;
+                    }
+                }
+                result.criteria = field[op](value);
                 return result;
             }
         }
@@ -256,7 +270,7 @@ export abstract class BaseFiltering implements IFiltering, IQuickFiltering {
      */
     loadState(state: any) {
         const input = this.get_container().querySelector<HTMLInputElement>(Fluent.inputLikeSelector);
-        input && (input.value = state);
+        input && (input.value = state ?? '');
     }
 
     /**
@@ -340,6 +354,13 @@ export abstract class BaseFiltering implements IFiltering, IQuickFiltering {
         const combobox = Combobox.getInstance(input);
         if (combobox) {
             value = combobox.getSelectedItems()?.map(x => x.text).join(", ");
+        }
+        else if (input.type === "radio") {
+            const checked = this.get_container().querySelector<HTMLInputElement>("input[type=radio]:checked");
+            value = (checked?.labels?.[0] ?? checked?.closest("label"))?.textContent?.trim() ?? "";
+        }
+        else if (input.type === "checkbox") {
+            value = (FilterPanelTexts.OperatorNames.asTry() as any)[input.checked ? "true" : "false"] ?? String(input.checked);
         }
         else {
             value = input.value;

@@ -1,5 +1,5 @@
 import { convertCompatFormatter, EventEmitter, Group, GroupItemMetadataProvider, GroupTotals, IGroupTotals, ISleekGrid, ItemMetadata, type FormatterContext, type NonDataRow } from "@serenity-is/sleekgrid";
-import { AggregateBy, AggregateGroup, AggregateType, GroupBy, ListRequest, ListResponse, PagerTexts, serviceCall, ServiceOptions, ServiceResponse } from "../base";
+import { AggregateBy, AggregateGroup, AggregateType, Culture, GroupBy, ListRequest, ListResponse, PagerTexts, serviceCall, ServiceOptions, ServiceResponse } from "../base";
 import { AggregateFormatting } from "./aggregateformatting";
 import { IAggregator } from "./aggregators";
 import { CancellableViewCallback, IRemoteView, PagingInfo, RemoteViewAjaxCallback, RemoteViewFilter, RemoteViewProcessCallback } from "./iremoteview";
@@ -125,6 +125,21 @@ export interface ICustomViewRow {
 /** Whether a row of a view is a custom row, see {@link ICustomViewRow}. */
 export function isCustomViewRow(row: any): row is ICustomViewRow {
     return row != null && (row as ICustomViewRow).__customViewRow === true;
+}
+
+/** Compares two values for sorting: the empty ones come first, and texts are compared by the rules of the culture. */
+function compareValues(a: any, b: any): number {
+    const aEmpty = a == null || a === "", bEmpty = b == null || b === "";
+    if (aEmpty || bEmpty)
+        return aEmpty === bEmpty ? 0 : aEmpty ? -1 : 1;
+    if (typeof a === "string" && typeof b === "string" && Culture.stringCompare)
+        return Math.sign(Culture.stringCompare(a, b));
+    return a > b ? 1 : a < b ? -1 : 0;
+}
+
+/** The default order of groups, which RemoteView reverses for a field that is sorted descending. */
+function compareGroups(this: void, a: any, b: any): number {
+    return compareValues(a.value, b.value);
 }
 
 /**
@@ -282,11 +297,7 @@ export class RemoteView<TItem = any> implements IRemoteView<TItem> {
 
     /** Default configuration for grouping information */
     static readonly groupingInfoDefaults: GroupInfo<any> = {
-        comparer: function (this: void, a: any, b: any) {
-            return (a.value === b.value ? 0 :
-                (a.value > b.value ? 1 : -1)
-            );
-        },
+        comparer: compareGroups,
         aggregateEmpty: false,
         aggregateCollapsed: false,
         aggregateChildGroups: false,
@@ -466,8 +477,7 @@ export class RemoteView<TItem = any> implements IRemoteView<TItem> {
             for (let i = 0, l = cols.length; i < l; i++) {
                 const field = cols[i];
                 const sign = asc[i] ? 1 : -1;
-                const value1 = a[field], value2 = b[field];
-                const result = (value1 == value2 ? 0 : (value1 > value2 ? 1 : -1)) * sign;
+                const result = compareValues(a[field], b[field]) * sign;
                 if (result != 0) {
                     return result;
                 }
@@ -1072,7 +1082,7 @@ export class RemoteView<TItem = any> implements IRemoteView<TItem> {
         const comparer = this.getSortComparer();
         while (low < high) {
             const mid = low + high >>> 1;
-            if (comparer(this.items[mid], searchItem) === -1) {
+            if (comparer(this.items[mid], searchItem) < 0) {
                 low = mid + 1;
             }
             else {
@@ -1318,9 +1328,16 @@ export class RemoteView<TItem = any> implements IRemoteView<TItem> {
             this.addTotals(groups, level);
         }
 
-        groups.sort(this.groupingInfos[level].comparer);
+        const comparer = groupingInfo.comparer;
+        const descending = comparer === compareGroups && !groupingInfo.getterIsAFn && this.isSortedDescending(groupingInfo.getter as string);
+        groups.sort(descending ? (a, b) => comparer(b, a) : comparer);
 
         return groups;
+    }
+
+    private isSortedDescending(field: string): boolean {
+        const search = String(field).toLowerCase() + " desc";
+        return (this.sortBy ?? []).some(x => x?.toLowerCase() === search);
     }
 
     private calculateTotals(totals: IGroupTotals<TItem>) {
@@ -1786,6 +1803,19 @@ export class RemoteView<TItem = any> implements IRemoteView<TItem> {
         else
             paged.Page = Math.ceil(data.Skip / (data.Take || this.rowsPerPage)) + 1;
 
+        // a page after the last one, e.g. when its only row was deleted, or the pages got longer
+        if (!this.indeterminatePaging && !data.Entities.length && paged.Page > 1) {
+            const lastPage = Math.max(1, Math.ceil(data.TotalCount / (data.Take || this.rowsPerPage)));
+            if (lastPage < paged.Page) {
+                this.seekToPage = lastPage;
+                if (data.TotalCount > 0) {
+                    this.populate();
+                    return false;
+                }
+                paged.Page = lastPage;
+            }
+        }
+
         this.page = paged.Page;
         this.totalCount = data.TotalCount;
 
@@ -1903,6 +1933,7 @@ export class RemoteView<TItem = any> implements IRemoteView<TItem> {
         const controller = new AbortController();
 
         const self = this;
+        let answered = false;
         const serviceOptions: ServiceOptions<ListResponse<TItem>> = {
             allowRedirect: false,
             cache: "no-store",
@@ -1916,10 +1947,13 @@ export class RemoteView<TItem = any> implements IRemoteView<TItem> {
             signal: controller.signal,
             errorMode: 'notification',
             onSuccess: function (this: void, response: ServiceResponse) {
-                self.addData(response);
+                answered = self.addData(response) !== false;
             },
             onCleanup: function (this: void) {
                 if (self.destroyed)
+                    return;
+                // a request that a newer one took the place of has loaded nothing, and the newer one tells when it is done
+                if (!answered && self.loading && self.loading !== true && self.loading !== controller)
                     return;
                 // not the one of a request that was made while this one was processed
                 if (self.loading === controller || self.loading === true)
@@ -1938,9 +1972,9 @@ export class RemoteView<TItem = any> implements IRemoteView<TItem> {
             }
         }
 
+        this.loading = controller;
         serviceCall(serviceOptions);
         this.onPagingInfoChanged.notify({ pagingInfo: this.getPagingInfo(), dataView: this });
-        this.loading = controller;
     }
 
     /**
@@ -1961,10 +1995,10 @@ export class RemoteView<TItem = any> implements IRemoteView<TItem> {
     }
 
     /** Unlocks population; executes pending populate calls if any. */
-    public populateUnlock() {
+    public populateUnlock(skipPending?: boolean) {
         if (this.populateLocks > 0) {
             this.populateLocks--;
-            if (this.populateLocks == 0 && this.populateCalls > 0)
+            if (this.populateLocks == 0 && this.populateCalls > 0 && !skipPending)
                 this.populate();
         }
     }

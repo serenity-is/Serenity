@@ -361,6 +361,8 @@ describe("GridUtils", () => {
             };
             const input = (GridUtils as any).addQuickSearchInput(toolDiv, view as any);
             expect(input).toBeTruthy();
+            input.searchNow("term");
+            expect(view.populate).toHaveBeenCalledTimes(1);
         });
 
         it("passes fields and onChange", () => {

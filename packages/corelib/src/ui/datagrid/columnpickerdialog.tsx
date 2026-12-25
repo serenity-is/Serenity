@@ -64,6 +64,7 @@ export class ColumnPickerDialog<P extends ColumnPickerDialogOptions = ColumnPick
     declare private toggleColumnsHandler: (columnIds: string[], show?: boolean) => Column[];
     declare private toggleAllCheckbox: HTMLInputElement;
     declare private searchInput: HTMLInputElement;
+    declare private sortable: { destroy?: () => void };
     declare private onChangeHandler: (args: ColumnPickerChangeArgs) => PromiseLike<any>;
 
     /**
@@ -154,6 +155,8 @@ export class ColumnPickerDialog<P extends ColumnPickerDialogOptions = ColumnPick
      * Cleans up handlers and delegates to the base destroy.
      */
     public override destroy() {
+        this.sortable?.destroy?.();
+        delete this.sortable;
         delete this.toggleColumnsHandler;
         delete this.colById;
         delete this.columns;
@@ -205,7 +208,7 @@ export class ColumnPickerDialog<P extends ColumnPickerDialogOptions = ColumnPick
             // and restores them on destroy of any sortable instance, so we need to reapply checked states
             const column = this.colById[columnId];
             if (column) {
-                const input = this.list?.querySelector<HTMLInputElement>(`li[data-key='${columnId}'] input`);
+                const input = this.findItem(columnId)?.querySelector<HTMLInputElement>("input");
                 input && (input.checked = column.visible !== false);
             }
 
@@ -332,7 +335,7 @@ export class ColumnPickerDialog<P extends ColumnPickerDialogOptions = ColumnPick
         if (this.defaultVisible) {
             this.list.querySelectorAll<HTMLInputElement>("input.toggle-visibility").forEach(input => input.checked = false);
             for (const id of this.defaultVisible) {
-                const li = this.list.querySelector<HTMLElement>(`li[data-key='${id}']`);
+                const li = this.findItem(id);
                 if (li) {
                     const input = li.querySelector<HTMLInputElement>("input.toggle-visibility");
                     if (input) {
@@ -371,7 +374,7 @@ export class ColumnPickerDialog<P extends ColumnPickerDialogOptions = ColumnPick
      */
     protected updateToggleAllValue(): boolean {
         const inputs = this.list.querySelectorAll<HTMLInputElement>("li:not([hidden]) input.toggle-visibility:not([disabled])");
-        return this.toggleAllCheckbox.checked = Array.from(inputs).every(x => x.checked);
+        return this.toggleAllCheckbox.checked = inputs.length > 0 && Array.from(inputs).every(x => x.checked);
     }
 
     /**
@@ -498,7 +501,15 @@ export class ColumnPickerDialog<P extends ColumnPickerDialogOptions = ColumnPick
             </li> as HTMLElement);
     }
 
-    private handleSortableEnd() {
+    private findItem(columnId: string): HTMLElement {
+        return Array.from(this.list?.children ?? []).find(li => (li as HTMLElement).dataset.key === columnId) as HTMLElement;
+    }
+
+    private handleSortableEnd(e?: { oldIndex?: number, newIndex?: number }) {
+        // it was dropped where it was
+        if (e?.oldIndex != null && e.oldIndex === e.newIndex)
+            return;
+
         const newOrder: string[] = Array.from(this.list.children)
             .map(li => (li as HTMLElement).dataset?.key)
             .filter(id => id != null);
@@ -520,7 +531,8 @@ export class ColumnPickerDialog<P extends ColumnPickerDialogOptions = ColumnPick
 
         if (typeof (globalThis as any).Sortable !== "undefined" && typeof (globalThis as any).Sortable.create !== "undefined") {
 
-            (globalThis as any).Sortable.create(this.list, {
+            this.sortable?.destroy?.();
+            this.sortable = (globalThis as any).Sortable.create(this.list, {
                 handle: '.drag-handle, .form-check-label',
                 filter: '.not-movable, input',
                 group: this.uniqueName + "_group",

@@ -78,6 +78,7 @@ export namespace SlickFormatting {
                     else {
                         toggle.classList.add("s-TreeCollapse");
                     }
+                    ctx.addAttrs = { ...ctx.addAttrs, "aria-expanded": (ctx.item as any)._collapsed ? "false" : "true" };
                 }
             }
 

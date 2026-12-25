@@ -129,7 +129,7 @@ export function sleekGridOnSort(this: void, view: IRemoteView<any>, p: ArgsSort)
                 if (col == null) {
                     col = {};
                 }
-                sortBy.push(col.field + (!!x.sortAsc ? '' : ' DESC'));
+                sortBy.push((col.field ?? col.id) + (!!x.sortAsc ? '' : ' DESC'));
             }
         }
         else {
@@ -137,7 +137,7 @@ export function sleekGridOnSort(this: void, view: IRemoteView<any>, p: ArgsSort)
             if (col == null) {
                 col = {};
             }
-            sortBy.push(col.field + (!!p.sortAsc ? '' : ' DESC'));
+            sortBy.push((col.field ?? col.id) + (!!p.sortAsc ? '' : ' DESC'));
         }
 
         view.seekToPage = 1;

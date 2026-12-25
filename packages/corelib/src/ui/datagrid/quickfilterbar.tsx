@@ -1,5 +1,5 @@
 ﻿import { addDisposingListener } from "@serenity-is/domwise";
-import { Criteria, FilterPanelTexts, Fluent, FormValidationTexts, ListRequest, QuickFilterBarTexts, formatDate, isPromiseLike, notifyWarning, nsSerenity, parseDate, toId, tryGetText } from "../../base";
+import { Criteria, FilterPanelTexts, Fluent, FormValidationTexts, ListRequest, QuickFilterBarTexts, formatDate, formatISODateTimeUTC, isPromiseLike, notifyWarning, nsSerenity, parseDate, parseISODateTime, toId, tryGetText } from "../../base";
 import { ComboboxEditor } from "../editors/comboboxeditor";
 import { DateEditor, DateEditorOptions } from "../editors/dateeditor";
 import { DateTimeEditor, DateTimeEditorOptions } from "../editors/datetimeeditor";
@@ -427,6 +427,10 @@ export class QuickFilterBar<P extends QuickFilterBarOptions = QuickFilterBarOpti
 
         let widget: TWidget;
 
+        // the value that was sent while the editor was not ready yet
+        let sentEarly: string = null;
+        let isReady = false;
+
         const removeHandlerOnDisposing = (w: Widget<any>) => addDisposingListener(w.domNode, () => {
             // a placeholder is disposed when it is replaced, but the handler continues with the actual widget
             if (w === (widget as Widget<any>))
@@ -448,6 +452,11 @@ export class QuickFilterBar<P extends QuickFilterBarOptions = QuickFilterBarOpti
                     // are cleared, their changes are told once, see clear
                     window.setTimeout(() => !this.clearing && this.onChange && this.onChange(e1), 0);
                 });
+
+                isReady = true;
+                // e.g. the rows were loaded without the initial value of the editor
+                if (sentEarly !== null && sentEarly !== (EditorUtils.getValue(w) ?? "").toString())
+                    this.onChange?.(new Event("change"));
             };
 
             // an editor that defers its initialization, e.g. loading its lookup, gets its value once it has its items
@@ -465,6 +474,8 @@ export class QuickFilterBar<P extends QuickFilterBarOptions = QuickFilterBarOpti
 
             request.EqualityFilter = request.EqualityFilter || {};
             const value = EditorUtils.getValue(widget);
+            if (!isReady)
+                sentEarly = (value ?? "").toString();
             const active = !!value?.toString();
             if (opt.handler != null) {
                 const args = {
@@ -684,6 +695,7 @@ export class QuickFilterBar<P extends QuickFilterBarOptions = QuickFilterBarOpti
                 end = new DateTimeEditor({
                     element: el2 => Fluent(el2).insertAfter(el),
                     useUtc: useUtc == null ? undefined : useUtc,
+                    defaultHour: 0
                 });
                 Fluent.on(end.domNode, "change." + end.uniqueName, () => el.trigger("change"));
                 el.after(<span class="range-separator">-</span>);
@@ -713,8 +725,16 @@ export class QuickFilterBar<P extends QuickFilterBarOptions = QuickFilterBarOpti
                         date2 = null;
                     }
                     else {
-                        args.request.Criteria = Criteria.and(args.request.Criteria,
-                            Criteria(args.field).le(end.value));
+                        // an end of 00:00 is for the whole day, and any other one for its minute, or second
+                        const next = parseISODateTime(end.value);
+                        if (!next.getHours() && !next.getMinutes() && !next.getSeconds())
+                            next.setDate(next.getDate() + 1);
+                        else if (next.getSeconds())
+                            next.setSeconds(next.getSeconds() + 1);
+                        else
+                            next.setMinutes(next.getMinutes() + 1);
+                        args.request.Criteria = Criteria.and(args.request.Criteria, Criteria(args.field)
+                            .lt(useUtc ? formatISODateTimeUTC(next) : formatDate(next, "yyyy-MM-ddTHH:mm:ss.fff")));
                     }
                 }
 
@@ -748,7 +768,7 @@ export class QuickFilterBar<P extends QuickFilterBarOptions = QuickFilterBarOpti
                 EditorUtils.setValue(w2, state[0]);
                 EditorUtils.setValue(end, state[1]);
             },
-            options: useUtc == null ? null : { useUtc }
+            options: useUtc == null ? { defaultHour: 0 } : { useUtc, defaultHour: 0 }
         };
     }
 

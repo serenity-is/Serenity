@@ -622,6 +622,7 @@ describe("FilterPanel", () => {
     it("updateRowsFromStore calls addEmptyRow for each store item", async () => {
         const panel = await new FilterPanel({}).initAsync();
         const store = panel.get_store();
+        store.get_fieldByName()["TestField"] = { name: "TestField" };
 
         // Add items to store
         store.get_items().push({

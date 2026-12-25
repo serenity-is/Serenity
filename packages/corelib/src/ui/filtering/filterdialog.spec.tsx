@@ -106,14 +106,14 @@ describe("FilterDialog", () => {
         dialog.destroy();
     });
 
-    it("hasErrors returns true when error span exists as direct child of rowsDiv with class v", async () => {
+    it("hasErrors returns true when there is an error span in an element with class v", async () => {
         const dialog = await new FilterDialog({}).initAsync();
         const panel = dialog.get_filterPanel();
 
         // Initially no errors
         expect(panel.hasErrors).toBe(false);
 
-        // Add a div.v with span.error as direct child of rowsDiv (matching :scope > div.v > span.error)
+        // Add a div.v with span.error
         const divV = document.createElement("div");
         divV.className = "v";
         const err = document.createElement("span");
@@ -125,11 +125,11 @@ describe("FilterDialog", () => {
         dialog.destroy();
     });
 
-    it("hasErrors returns false when error is inside a non-v child", async () => {
+    it("hasErrors returns true when the error is in a filter line", async () => {
         const dialog = await new FilterDialog({}).initAsync();
         const panel = dialog.get_filterPanel();
 
-        // Add error inside a filter-line structure (not matching :scope > div.v)
+        // Add error inside a filter-line structure
         const row = document.createElement("div");
         row.className = "filter-line";
         const divV = document.createElement("div");
@@ -140,8 +140,7 @@ describe("FilterDialog", () => {
         row.appendChild(divV);
         (panel as any).rowsDiv.appendChild(row);
 
-        // This returns false because :scope > div.v doesn't match nested div.v
-        expect(panel.hasErrors).toBe(false);
+        expect(panel.hasErrors).toBe(true);
         dialog.destroy();
     });
 });

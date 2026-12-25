@@ -401,12 +401,12 @@ describe("QuickFilterBar", () => {
         const qf = QuickFilterBar.dateTimeRange("Date", "Date", true);
         const w = { domNode: document.createElement("input") };
         expect(() => qf.init!(w as any)).not.toThrow();
-        expect(qf.options).toEqual({ useUtc: true });
+        expect(qf.options).toEqual({ useUtc: true, defaultHour: 0 });
     });
 
-    it("dateTimeRange options is null when useUtc undefined", () => {
+    it("dateTimeRange options have no useUtc when it is undefined", () => {
         const qf = QuickFilterBar.dateTimeRange("Date", "Date");
-        expect(qf.options).toBeNull();
+        expect(qf.options).toEqual({ defaultHour: 0 });
     });
 
     it("handler that does not set handled writes equality filter", () => {

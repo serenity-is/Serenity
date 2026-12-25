@@ -17,6 +17,7 @@ export interface GridRadioSelectionMixinOptions {
 
 /** The mixin of each grid, so that its column and the widgets that act on its checked rows can find it. */
 const instances = new WeakMap<ISleekGrid, GridRadioSelectionMixin>();
+let groupCount = 0;
 
 /**
  * A mixin that adds single (radio) row selection behavior to a data grid.
@@ -41,7 +42,7 @@ export class GridRadioSelectionMixin {
             return '';
 
         const isChecked = mixin.include[ctx.item[mixin.idField]];
-        return <input type="radio" name="radio-selection-group" class="rad-select-item no-float"
+        return <input type="radio" name={mixin.groupName} class="rad-select-item no-float"
             style={{ cursor: "pointer" }} checked={isChecked} />;
     }
 
@@ -59,6 +60,8 @@ export class GridRadioSelectionMixin {
     declare private include: { [key: string]: boolean };
     declare private grid: IDataGrid;
     declare private options: GridRadioSelectionMixinOptions;
+    /** The name of the radio buttons, as the browser unchecks the other ones with the same name in the page. */
+    private readonly groupName = "radio-selection-group-" + (++groupCount);
 
     /**
      * Creates a new GridRadioSelectionMixin for the given grid.
@@ -70,7 +73,8 @@ export class GridRadioSelectionMixin {
         this.include = Object.create(null);
         this.grid = grid;
         this.idField = grid.getView().getIdPropertyName();
-        this.options = options || {};
+        // a copy, as the same options may be used for another grid
+        this.options = { ...options };
         instances.set(grid.getGrid(), this);
 
         this.clickHandler = (e: Event, p: Partial<ArgsCell>) => {
@@ -113,7 +117,6 @@ export class GridRadioSelectionMixin {
 
         instances.delete(this.grid?.getGrid());
         delete this.grid;
-        delete this.options?.selectable;
         this.options = null;
     }
 
@@ -129,6 +132,7 @@ export class GridRadioSelectionMixin {
      */
     clear(): void {
         clearKeys(this.include);
+        this.grid?.getGrid()?.invalidate?.();
     }
 
     /**
@@ -136,7 +140,7 @@ export class GridRadioSelectionMixin {
      */
     resetCheckedAndRefresh(): void {
         this.include = Object.create(null);
-        this.grid.getView().populate();
+        this.grid?.getView().populate();
     }
 
     /**
@@ -189,8 +193,9 @@ export class GridRadioSelectionMixin {
      * @param key - The key of the item to select.
      */
     setSelectedKey(key: string): void {
-        this.clear();
+        clearKeys(this.include);
         this.include[key] = true;
+        this.grid?.getGrid()?.invalidate?.();
     }
 
     /**
@@ -216,7 +221,8 @@ export class GridRadioSelectionMixin {
             sortable: false,
             // the column picker lists it, but does not let it be hidden
             togglable: false,
-            format: GridRadioSelectionMixin.formatRadioItem
+            format: GridRadioSelectionMixin.formatRadioItem,
+            ...columnOptions
         };
     }
 }

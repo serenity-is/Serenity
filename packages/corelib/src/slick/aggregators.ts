@@ -11,6 +11,32 @@ export interface IAggregator {
     storeResult(totals: IGroupTotals): void;
 }
 
+/** The number of a value for a sum, or null for the ones that are not a number, e.g. a boolean, a date or a blank text. */
+function toNumber(val: any): number | null {
+    const num = typeof val === "number" ? val :
+        typeof val === "bigint" ? Number(val) :
+            typeof val === "string" && val.trim() && !isNaN(val as any) ? parseFloat(val) : NaN;
+    return isNaN(num) ? null : num;
+}
+
+/** What a value is compared by for the minimum and maximum, or null for the ones that are not compared. */
+function toComparable(val: any): number | bigint | string | null {
+    if (typeof val === "bigint")
+        return val;
+    if (typeof val === "boolean" || val instanceof Date)
+        return isNaN(+val) ? null : +val;
+    if (typeof val === "string") {
+        const text = val.trim();
+        // e.g. a 64 bit integer that a number can't hold
+        if (/^-?\d{16,}$/.test(text))
+            return BigInt(text);
+        // the dates of the server, which are in the order of their texts
+        if (/^\d{4}-\d\d-\d\d(T|$)/.test(text))
+            return text;
+    }
+    return toNumber(val);
+}
+
 /** Built-in aggregator implementations. */
 export namespace Aggregators {
     /** Average of a numeric field (ignores non-numeric / empty values). */
@@ -40,9 +66,10 @@ export namespace Aggregators {
         accumulate(item: any) {
             const val = item[this.field];
             this.count++;
-            if (val != null && val !== "" && !isNaN(val)) {
+            const num = toNumber(val);
+            if (num != null) {
                 this.nonNullCount++;
-                this.sum += typeof val === "number" ? val : parseFloat(val);
+                this.sum += num;
             }
         }
 
@@ -88,22 +115,21 @@ export namespace Aggregators {
 
         /** Accumulates a single row item into the weighted average state using the value and weight fields. @param item - Row item to accumulate; both value and weight fields must contain valid numeric values. @inheritdoc */
         accumulate(item: any) {
-            const val = item[this.field];
-            let valWeighted = item[this.weightedField];
-            if (WeightedAvg.isValid(val) && WeightedAvg.isValid(valWeighted)) {
-                valWeighted = typeof valWeighted === "number" ? valWeighted : parseFloat(valWeighted);
-                this.weightedSum += valWeighted;
-                this.sum += valWeighted * (typeof val === "number" ? val : parseFloat(val));
+            const val = toNumber(item[this.field]);
+            const weight = toNumber(item[this.weightedField]);
+            if (val != null && weight != null) {
+                this.weightedSum += weight;
+                this.sum += weight * val;
             }
         }
 
         /** Stores the computed weighted average into the group totals container for the configured field. @param groupTotals - Totals container to write the computed weighted average into, keyed by field name. @inheritdoc */
         storeResult(groupTotals: any) {
-            if (!groupTotals.avg) {
-                groupTotals.avg = {};
-            }
-            if (this.sum && this.weightedSum) {
-                groupTotals.avg[this.field] = this.sum / this.weightedSum;
+            // it is also stored as the average, which it was only stored as before
+            const weightedAvg = groupTotals.weightedAvg ??= {};
+            const avg = groupTotals.avg ??= {};
+            if (this.weightedSum) {
+                weightedAvg[this.field] = avg[this.field] = this.sum / this.weightedSum;
             }
         }
 
@@ -130,6 +156,8 @@ export namespace Aggregators {
         public readonly field: string;
         /** Current minimum value. */
         public min: any;
+        /** What the current value is compared by. */
+        private key: number | bigint | string;
 
         /**
          * Creates a new minimum aggregator.
@@ -142,15 +170,16 @@ export namespace Aggregators {
         /** Initializes the minimum aggregator state for a new group by resetting the tracked minimum value to null so the next group can determine its own minimum. @inheritdoc */
         init() {
             this.min = null;
+            this.key = null;
         }
 
         /** Accumulates a single row item by updating the tracked minimum when the field value is smaller. @param item - Row item to accumulate; numeric field values are compared against the current minimum. @inheritdoc */
         accumulate(item: any) {
             const val = item[this.field];
-            if (val != null && val !== "" && !isNaN(val)) {
-                if (this.min == null || val < this.min) {
-                    this.min = val;
-                }
+            const key = toComparable(val);
+            if (key != null && (this.key == null || key < this.key)) {
+                this.key = key;
+                this.min = val;
             }
         }
 
@@ -176,6 +205,8 @@ export namespace Aggregators {
     export class Max implements IAggregator {
         /** Current maximum value. */
         public max: any;
+        /** What the current value is compared by. */
+        private key: number | bigint | string;
 
         /**
          * Creates a new maximum aggregator.
@@ -187,15 +218,16 @@ export namespace Aggregators {
         /** Initializes the maximum aggregator state for a new group by resetting the tracked maximum value to null so the next group can determine its own maximum. @inheritdoc */
         init() {
             this.max = null;
+            this.key = null;
         }
 
         /** Accumulates a single row item by updating the tracked maximum when the field value is larger. @param item - Row item to accumulate; numeric field values are compared against the current maximum. @inheritdoc */
         accumulate(item: any) {
             const val = item[this.field];
-            if (val != null && val !== "" && !isNaN(val)) {
-                if (this.max == null || val > this.max) {
-                    this.max = val;
-                }
+            const key = toComparable(val);
+            if (key != null && (this.key == null || key > this.key)) {
+                this.key = key;
+                this.max = val;
             }
         }
 
@@ -239,9 +271,9 @@ export namespace Aggregators {
 
         /** Accumulates a single row item into the running sum for the configured field. @param item - Row item to accumulate; the configured field value is parsed as a number when valid. @inheritdoc */
         accumulate(item: any) {
-            const val = item[this.field];
-            if (val != null && val !== "" && !isNaN(val)) {
-                this.sum += typeof val === "number" ? val : parseFloat(val);
+            const num = toNumber(item[this.field]);
+            if (num != null) {
+                this.sum += num;
             }
         }
 
