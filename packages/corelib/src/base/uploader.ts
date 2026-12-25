@@ -108,6 +108,14 @@ export interface UploaderErrorData {
 
 function alwaysTrue() { return true; }
 
+/** The file or folder of an item, or null, e.g. for a picture that is pasted, which only the list of files has. */
+function getAsEntry(item: DataTransferItem): FileSystemEntry | null {
+    return item?.webkitGetAsEntry?.() ?? (item as any)?.getAsEntry?.() ?? null;
+}
+
+// the errors of the uploads that the error handler was called for
+const handledErrors = new WeakSet<object>();
+
 /**
  * File uploader that handles `input` change, drag-and-drop, paste, and directory
  * traversal, batching files and uploading each batch via `XMLHttpRequest`.
@@ -117,6 +125,8 @@ export class Uploader {
 
     declare private opt: UploaderOptions;
     declare private batch: UploaderBatch;
+    /** The first error of a batch handler that the error handler wasn't called for. */
+    declare private batchError: { error: any } | null;
 
     /**
      * Creates a new uploader and wires up the configured input and drop zones.
@@ -159,7 +169,7 @@ export class Uploader {
 
     private async addToBatch(file: File, filePath: string): Promise<void> {
         this.batch.filePaths.push(filePath);
-        this.batch.formData.set(this.opt.name, file, filePath);
+        this.batch.formData.append(this.opt.name, file, filePath);
         if (!this.isMultiple() ||
             (this.opt.batchSize && this.batch.filePaths.length >= this.opt.batchSize)) {
             await this.endBatch(false);
@@ -169,12 +179,24 @@ export class Uploader {
     private async endBatch(final: boolean) {
         if (this.batch?.filePaths?.length) {
             const batch = this.batch;
-            await this.opt.batchHandler?.(batch, this);
+            // before it is uploaded, so that the next files don't get into this one when it fails
             this.newBatch(batch.event, false);
+            try {
+                await this.opt.batchHandler?.(batch, this);
+            }
+            catch (error) {
+                // the other files are uploaded still
+                if (!(error && typeof error === "object" && handledErrors.has(error)))
+                    this.batchError ??= { error };
+            }
         }
         if (final) {
             this.opt.allStop?.();
             Fluent.trigger(this.opt.input, "allStop");
+            const failed = this.batchError;
+            this.batchError = null;
+            if (failed)
+                throw failed.error;
         }
     }
 
@@ -198,7 +220,7 @@ export class Uploader {
         return !!(this.opt.multiple ?? (this.opt?.input as HTMLInputElement)?.multiple);
     }
 
-    private getTypePredicate(): ((type: string) => boolean) {
+    private getTypePredicate(): ((type: string, name?: string) => boolean) {
         if (this.opt.ignoreType)
             return alwaysTrue;
 
@@ -206,11 +228,17 @@ export class Uploader {
         if (!acceptVal)
             return alwaysTrue;
 
-        const accepts = acceptVal.toLowerCase().split(',').map((accept) => {
+        const acceptItems = acceptVal.toLowerCase().split(',').map(x => x.trim());
+        const extensions = acceptItems.filter(x => x.startsWith('.') && x.length > 1);
+        const accepts = acceptItems.map((accept) => {
             return accept.split('/').map(part => part.trim());
         }).filter(acceptParts => acceptParts.length === 2);
 
-        return (type: string) => {
+        return (type: string, name?: string) => {
+            // the name is not known yet while a file is dragged over
+            if (extensions.length && (name == null || extensions.some(x => name.toLowerCase().endsWith(x))))
+                return true;
+
             const [typeMain, typeSub] = (type ?? "").toLowerCase().split('/').map(s => s.trim());
 
             for (const [acceptMain, acceptSub] of accepts) {
@@ -299,7 +327,7 @@ export class Uploader {
             this.resetDropZone(node);
             if (this.isDisabled())
                 return;
-            if (e.dataTransfer.items?.[0]?.webkitGetAsEntry() || (e.dataTransfer.items?.[0] as any)?.getAsEntry()) {
+            if (getAsEntry(e.dataTransfer.items?.[0])) {
                 this.entriesApi(e, e.dataTransfer.items);
             } else if (e.dataTransfer.files) {
                 this.arrayApi(e, e.dataTransfer.files);
@@ -311,9 +339,9 @@ export class Uploader {
         node.addEventListener("paste", (e) => {
             if (this.isDisabled())
                 return;
-            if (e.clipboardData.items?.[0]?.webkitGetAsEntry() || (e.clipboardData.items?.[0] as any)?.getAsEntry()) {
+            if (getAsEntry(e.clipboardData.items?.[0])) {
                 this.entriesApi(e, e.clipboardData.items);
-            } else if (e.clipboardData.files) {
+            } else if (e.clipboardData.files?.length) {
                 this.arrayApi(e, e.clipboardData.files);
             } else {
                 this.opt.changeCallback?.(e);
@@ -323,8 +351,8 @@ export class Uploader {
 
     private async arrayApi(e: Event, fileList: FileList): Promise<void> {
         this.newBatch(e, true);
-        let predicate = this.getTypePredicate();
-        let filteredFiles = Array.from(fileList).filter(x => predicate(x.type));
+        const accepts = this.getTypePredicate();
+        let filteredFiles = Array.from(fileList).filter(x => accepts(x.type, x.name));
         if (!this.isMultiple() && filteredFiles.length > 0)
             filteredFiles = [filteredFiles[0]];
         for (const file of filteredFiles) {
@@ -335,78 +363,48 @@ export class Uploader {
 
     private async entriesApi(e: Event, items: DataTransferItemList): Promise<void> {
         this.newBatch(e, true);
-        let predicate = this.getTypePredicate();
-        let multiple = this.isMultiple();
-        const skipRest = () => !multiple && this.batch?.filePaths?.length > 0;
+        const accepts = this.getTypePredicate();
+        const multiple = this.isMultiple();
+        let added = 0;
+        const skipRest = () => !multiple && added > 0;
 
-        let readDirectory = async (entry: FileSystemDirectoryEntry, path: string) => {
-            if (!path)
-                path = entry.name;
-            await readEntries(entry, null, null, async entries => {
-                for (const entry of entries) {
-                    if (skipRest())
-                        break;
-                    if (entry.isFile) {
-                        await new Promise((resolve) => {
-                            (entry as FileSystemFileEntry).file(async file => {
-                                if (predicate(file.type))
-                                    await this.addToBatch(file, `${path}/${file.name}`);
-                                resolve(void 0);
-                            }, resolve.bind(void 0));
-                        });
-                    } else if (entry.isDirectory) {
-                        await readDirectory(entry as FileSystemDirectoryEntry, `${path}/${entry.name}`);
-                    }
-                }
-            });
-        }
-
-        let readEntries = async (
-            entry: FileSystemDirectoryEntry,
-            reader: FileSystemDirectoryReader,
-            oldEntries: FileSystemEntry[],
-            cb: (entries: FileSystemEntry[]) => void
-        ) => {
-            const dirReader = reader || entry.createReader();
-            let allEntries: FileSystemEntry[] = oldEntries ? oldEntries.slice() : [];
-
-            while (true) {
-                const entries: FileSystemEntry[] = await new Promise((resolve) => {
-                    dirReader.readEntries(resolve, () => resolve([]));
-                });
-                if (skipRest()) {
-                    break;
-                }
-                if (entries.length) {
-                    allEntries = allEntries.concat(entries);
-                } else {
-                    break;
-                }
-            }
-            cb(allEntries);
-        }
-
-        const entries = Array.from(items).map(x => x.webkitGetAsEntry?.() ?? (x as any).getAsEntry?.()).filter(x => !!x);
-
-        for (let i = 0; i < entries.length; i++) {
-            if (skipRest())
+        // each one waits for the one before it, as they share the batch
+        const readFile = async (entry: FileSystemFileEntry, folder: string) => {
+            const file = await new Promise<File>(resolve => entry.file(resolve, () => resolve(null)));
+            if (!file || skipRest() || !accepts(file.type, file.name))
                 return;
+            added++;
+            await this.addToBatch(file, folder ? `${folder}/${file.name}` : file.name);
+        };
 
-            let entry = entries[i];
-            await new Promise(async (resolve) => {
-                if (entry.isFile) {
-                    (entry as FileSystemFileEntry).file(async (file) => {
-                        if (!skipRest() && predicate(file.type))
-                            await this.addToBatch(file, file.name);
-                        resolve(void 0);
-                    }, resolve.bind(void 0));
-                } else if (entry.isDirectory) {
-                    await readDirectory(entry as FileSystemDirectoryEntry, null);
-                }
-            });
-        }
+        const readDirectory = async (entry: FileSystemDirectoryEntry, folder: string) => {
+            const reader = entry.createReader();
+            const path = folder ? `${folder}/${entry.name}` : entry.name;
+            let children: FileSystemEntry[] = [];
+            // it returns only some of them for each call
+            while (!skipRest()) {
+                const some = await new Promise<FileSystemEntry[]>(resolve => reader.readEntries(resolve, () => resolve([])));
+                if (!some.length)
+                    break;
+                children = children.concat(some);
+            }
+            await readEntries(children, path);
+        };
 
-        this.endBatch(true);
+        const readEntries = async (entries: FileSystemEntry[], folder: string) => {
+            for (const entry of entries) {
+                if (skipRest())
+                    break;
+                if (entry.isFile)
+                    await readFile(entry as FileSystemFileEntry, folder);
+                else if (entry.isDirectory)
+                    await readDirectory(entry as FileSystemDirectoryEntry, folder);
+            }
+        };
+
+        // all at once, as the browser clears the items after the event
+        await readEntries(Array.from(items).map(getAsEntry).filter(x => !!x), null);
+        await this.endBatch(true);
     }
 
     /**
@@ -454,6 +452,7 @@ export class Uploader {
                             response: json ? tryGetJson(xhr) : xhr.responseText,
                             xhr
                         }, data);
+                        handledErrors.add(data);
                         try {
                             try {
                                 this.opt.errorHandler?.(data);
@@ -492,7 +491,8 @@ export class Uploader {
 
                     xhr.onerror = event => onerror({ event });
 
-                    xhr.onprogress = (event) => {
+                    // the progress of the request itself is the one of the response
+                    (xhr.upload ?? xhr).onprogress = (event) => {
                         try {
                             if (event.lengthComputable) {
                                 const data = {
@@ -516,6 +516,7 @@ export class Uploader {
                         batch,
                         request
                     }
+                    handledErrors.add(data);
                     try {
                         this.opt.errorHandler?.(data);
                     }

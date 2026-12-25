@@ -2335,6 +2335,7 @@ describe("number type input with bad input", () => {
         Object.defineProperty(input, "valueAsNumber", {
             get: () => 42
         });
+        input.value = "42";
         const val = Validator.elementValue(input);
         expect(val).toBe(42);
     });
@@ -2544,4 +2545,3 @@ describe("defaultMessage with function messages", () => {
         }
     });
 });
-

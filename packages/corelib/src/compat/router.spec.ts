@@ -45,6 +45,87 @@ describe("ClassicRouter basic properties", () => {
     });
 });
 
+describe("ClassicRouter with a route whose dialog never opens", () => {
+    it("adds a history entry for the next dialog that the user opens", () => {
+        const router = createRouter() as any;
+        const owner = document.body.appendChild(document.createElement("div"));
+        const lost = document.createElement("div");
+        const panel = document.body.appendChild(document.createElement("div"));
+        panel.className = "s-Panel";
+        const body = panel.appendChild(document.createElement("div"));
+        body.className = "panel-body";
+        const pushState = vi.spyOn(getWindowHistory(), "pushState").mockImplementation(() => { });
+        const replaceState = vi.spyOn(getWindowHistory(), "replaceState").mockImplementation(() => { });
+        try {
+            // as for a link to a record that is deleted
+            router.resolvingPreRoute = "";
+            router.dialog(owner, lost, () => "edit/9");
+            router.resolvingPreRoute = null;
+            router.onDocumentDialogOpen({ target: body });
+            expect(pushState).toHaveBeenCalledOnce();
+            expect(replaceState).not.toHaveBeenCalled();
+
+            // while the one that the link opens replaces the entry of the link
+            delete body.dataset.qroute;
+            router.resolvingPreRoute = "";
+            router.dialog(owner, body, () => "edit/8");
+            router.resolvingPreRoute = null;
+            router.onDocumentDialogOpen({ target: body });
+            expect(replaceState).toHaveBeenCalledOnce();
+        }
+        finally {
+            vi.restoreAllMocks();
+            owner.remove();
+            panel.remove();
+        }
+    });
+});
+
+describe("ClassicRouter routes with special characters", () => {
+    let element: HTMLElement;
+    let routes: string[];
+
+    beforeEach(() => {
+        element = document.body.appendChild(document.createElement("div"));
+        element.classList.add("route-handler");
+        routes = [];
+        Fluent.on(element, "handleroute", (e: any) => routes.push(Fluent.eventProp(e, "route")));
+    });
+
+    afterEach(() => element.remove());
+
+    it("passes an ID with @ to the route handler", () => {
+        const router = createRouter();
+        for (const route of ["edit/a@b.com", "edit/1,2@new", "edit/%C5%9F@x"])
+            expect(router.resolve("#" + route)).toBe("calledhandler");
+        expect(routes).toEqual(["edit/a@b.com", "edit/1,2@new", "edit/%C5%9F@x"]);
+    });
+
+    it("doesn't fail for an ID of an element that is not one", () => {
+        const router = createRouter();
+        for (const route of ["1abc@new", "x=1@y", "[@new"])
+            expect(router.resolve("#" + route)).toBe("missinghandler");
+        expect(routes).toEqual([]);
+    });
+
+    it("keeps a dialog whose route the browser returns encoded", () => {
+        const panel = document.body.appendChild(document.createElement("div"));
+        const body = panel.appendChild(document.createElement("div"));
+        panel.className = "s-Panel";
+        body.className = "panel-body";
+        body.dataset.qroute = "edit/ANNE K";
+        const router = createRouter() as any;
+        router.isVisibleOrHiddenBy = () => true;
+        router.resolve("#edit/ANNE%20K");
+        expect(panel.hidden).toBe(false);
+        expect(routes).toEqual([]);
+        router.resolve("#edit/OTHER%20K");
+        expect(panel.hidden).toBe(true);
+        expect(routes).toEqual(["edit/OTHER%20K"]);
+        panel.remove();
+    });
+});
+
 describe("ClassicRouter.navigate", () => {
     let oldLocation: string;
 

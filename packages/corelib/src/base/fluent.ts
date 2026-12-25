@@ -980,7 +980,7 @@ Fluent.prototype.insertBefore = function (this: FluentThis, referenceNode: HTMLE
     if (!this.el)
         return this;
     referenceNode = extractElement(referenceNode);
-    let parent = referenceNode?.parentElement;
+    let parent = referenceNode?.parentNode;
     if (!parent)
         this.el.remove();
     else

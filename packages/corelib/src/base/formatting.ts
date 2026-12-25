@@ -324,10 +324,24 @@ export let round = (num: number, d?: number) => {
     if (d === 0)
         return Math.round(num) * s;
 
-    const ep = d >= 0 ? ("e+" + d) : ("e" + d);
-    const em = d >= 0 ? ("e-" + d) : ("e+" + -d);
-    return +(Math.round(num + ep as any) + em) * s;
+    return shiftDecimals(Math.round(shiftDecimals(num, d)), -d) * s;
 };
+
+/** Moves the decimal separator, by the text of the number, as e.g. 1.005 * 100 is a bit less than 100.5. */
+function shiftDecimals(num: number, digits: number): number {
+    if (!isFinite(num))
+        return num;
+    // a text like "1e-7" has an exponent already
+    const [value, exponent] = num.toString().split("e");
+    return +(value + "e" + (Number(exponent ?? 0) + digits));
+}
+
+/** Like `toFixed`, but rounds half away from zero like the server does. */
+function toFixed(num: number, digits: number): string {
+    const rounded = isFinite(num) ? round(num, digits) : num;
+    // no "-0.00"
+    return (rounded === 0 ? 0 : rounded).toFixed(digits);
+}
 
 /**
  * Truncates a number toward zero to an integer.
@@ -368,7 +382,7 @@ export function formatNumber(num: number, format?: string, decOrLoc?: string | N
     }
 
     if (isNaN(num)) {
-        return fmt.nanSymbol ?? Culture.nanSymbol;
+        return fmt.nanSymbol ?? Culture.nanSymbol ?? "NaN";
     }
 
     if (format === 'i') {
@@ -432,7 +446,7 @@ export function formatNumber(num: number, format?: string, decOrLoc?: string | N
             if (precision == -1) {
                 precision = fmt.decimalDigits ?? Culture.decimalDigits;
             }
-            s = num.toFixed(precision).toString();
+            s = toFixed(num, precision);
             if (precision && (dec != '.')) {
                 const index = s.indexOf('.');
                 s = s.substring(0, index) + dec + s.substring(index + 1);
@@ -448,13 +462,13 @@ export function formatNumber(num: number, format?: string, decOrLoc?: string | N
             }
             let symbol: string;
             if (fs === 'p' || fs == 'P') {
-                num *= 100;
+                num = shiftDecimals(num, 2);
                 symbol = fmt.percentSymbol ?? Culture.percentSymbol;
             }
             else {
                 symbol = fmt.currencySymbol ?? Culture.currencySymbol;
             }
-            s = num.toFixed(precision).toString();
+            s = toFixed(num, precision);
             if (precision && (dec != '.')) {
                 const index = s.indexOf('.');
                 s = s.substring(0, index) + dec + s.substring(index + 1);
@@ -494,7 +508,7 @@ export function formatNumber(num: number, format?: string, decOrLoc?: string | N
             if (format.indexOf(".") > -1) {
                 let dp = dec;
                 let df = format.substring(format.lastIndexOf(".") + 1);
-                num = roundNumber(num, df.length);
+                num = round(num, df.length);
                 let dv = num % 1;
                 let ds = new String(dv.toFixed(df.length));
                 ds = ds.substring(ds.lastIndexOf(".") + 1);
@@ -520,7 +534,7 @@ export function formatNumber(num: number, format?: string, decOrLoc?: string | N
                 r += dp;
             }
             else
-                num = Math.round(num);
+                num = round(num, 0);
 
             let ones = Math.floor(num);
             if (num < 0)
@@ -533,38 +547,17 @@ export function formatNumber(num: number, format?: string, decOrLoc?: string | N
 
             let op = "";
             if (!(ones == 0 && of.substring(of.length - 1) == '#')) {
-                // find how many digits are in the group
-                let oneText = new String(Math.abs(ones));
-                let gl = 9999;
-                if (of.lastIndexOf(",") != -1)
-                    gl = of.length - of.lastIndexOf(",") - 1;
-                let gc = 0;
-                for (let i = oneText.length - 1; i > -1; i--) {
-                    op = oneText.charAt(i) + op;
-                    gc++;
-                    if (gc == gl && i != 0) {
-                        op = grp + op;
-                        gc = 0;
-                    }
-                }
+                op = Math.abs(ones).toString();
 
-                // account for any pre-data padding
-                if (of.length > op.length) {
-                    let padStart = of.indexOf('0');
-                    if (padStart != -1) {
-                        let padLen = of.length - padStart;
-                        // pad to left with 0's or group char
-                        let pos = of.length - op.length - 1;
-                        while (op.length < padLen) {
-                            let pc = of.charAt(pos);
-                            // replace with real group char if needed
-                            if (pc == ',')
-                                pc = grp;
-                            op = pc + op;
-                            pos--;
-                        }
-                    }
-                }
+                // the digits from the first 0 on are always there
+                const firstZero = of.indexOf('0');
+                if (firstZero !== -1)
+                    op = op.padStart(of.substring(firstZero).replace(/,/g, '').length, '0');
+
+                // a separator between the digits is for groups of three, wherever it is
+                const lastComma = of.lastIndexOf(",");
+                if (lastComma !== -1 && lastComma < of.length - 1)
+                    op = op.replace(/\B(?=(\d{3})+$)/g, () => grp);
             }
 
             if (!op && of.indexOf('0', of.length - 1) !== -1)
@@ -633,33 +626,6 @@ export function parseDecimal(s: string): number {
 }
 
 /**
- * Internal helper that rounds `n` to `dec` decimal places and ensures trailing zeros are preserved before parsing back to a number.
- * @param n - Value to round.
- * @param dec - Number of fractional digits. When falsy, integer rounding is applied.
- * @returns The rounded numeric value.
- */
-function roundNumber(n: number, dec?: number): number {
-    let power = Math.pow(10, dec || 0);
-    let value = (Math.round(n * power) / power).toString();
-    // ensure the decimal places are there
-    if (dec > 0) {
-        let dp = value.indexOf(".");
-        if (dp == -1) {
-            value += '.';
-            dp = 0;
-        }
-        else {
-            dp = value.length - (dp + 1);
-        }
-        while (dp < dec) {
-            value += '0';
-            dp++;
-        }
-    }
-    return parseFloat(value);
-}
-
-/**
  * Normalizes a value to an ID suitable for entity keys.
  * @param id - Candidate ID: a number is returned as-is; a string is trimmed and, when it is a plain integer with fewer than 15 characters, parsed to a number; otherwise the trimmed string is returned. `null`, `undefined`, or whitespace yields `null`.
  * @returns The normalized ID (`number` or `string`) or `null` for empty input.
@@ -685,6 +651,18 @@ export function toId(id: any): any {
 }
 
 const _dateFormatRE = /'.*?[^\\]'|dddd|ddd|dd|d|MMMM|MMM|MM|M|yyyy|yy|y|hh|h|HH|H|mm|m|ss|s|tt|t|fff|ff|f|zzz|zz|z|\//g;
+
+/**
+ * Gets a date whose parts are the ones in UTC. It isn't another local date with these parts, as there is none for the hour
+ * that the clocks skip in spring.
+ */
+function asUtc(date: Date): Date {
+    const utc = new Date(date);
+    for (const part of ["Day", "Date", "Month", "FullYear", "Hours", "Minutes", "Seconds", "Milliseconds"])
+        (utc as any)["get" + part] = () => (date as any)["getUTC" + part]();
+    utc.getTimezoneOffset = () => 0;
+    return utc;
+}
 
 /**
  * Formats a `Date` (or date string) using .NET-style format tokens and locale settings.
@@ -743,8 +721,7 @@ export function formatDate(d: Date | string, format?: string, locale?: Locale) {
             case 'u':
             case 'U':
                 format = format == 'u' ? 'yyyy-MM-ddTHH:mm:ss.fffZ' : locale.dateTimeFormat ?? Culture.dateTimeFormat;
-                date = new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(),
-                    date.getUTCHours(), date.getUTCMinutes(), date.getUTCSeconds(), date.getUTCMilliseconds());
+                date = asUtc(date);
                 break;
         }
     }
@@ -864,12 +841,12 @@ export function formatDate(d: Date | string, format?: string, locale?: Locale) {
                 break;
             case 'z':
                 n = date.getTimezoneOffset() / 60;
-                part = ((n >= 0) ? '-' : '+') + Math.floor(Math.abs(n));
+                part = ((n > 0) ? '-' : '+') + Math.floor(Math.abs(n));
                 break;
             case 'zz':
             case 'zzz':
                 n = date.getTimezoneOffset() / 60;
-                part = ((n >= 0) ? '-' : '+') +
+                part = ((n > 0) ? '-' : '+') +
                     Math.floor(Math.abs(n)).toString().padStart(2, '0');
                 if (fs == 'zzz') {
                     part += (locale.timeSeparator ?? Culture.timeSeparator) +
@@ -911,6 +888,13 @@ export function formatISODateTimeUTC(d: Date): string {
 
 let isoRegexp = /(\d{4,})(?:-(\d{1,2})(?:-(\d{1,2})(?:[T ](\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.(\d+))?)?(?:(Z)|([+-])(\d{1,2})(?::(\d{1,2}))?)?)?)?)?/;
 
+/** Whether a month, which starts from 0, has a day in a year. */
+function isExistingDate(year: number, month: number, day: number): boolean {
+    const date = new Date(2000, month, day);
+    date.setFullYear(year, month, day);
+    return date.getMonth() === month && date.getDate() === day;
+}
+
 /**
  * Parses a string that is expected to be in ISO 8601 UTC date/time format.
  * @param s - String to parse; `null` yields `null`, empty string yields `null`, and non-ISO strings yield an invalid `Date` (`NaN`). Bare dates (`yyyy-MM-dd`, length 10) are normalized to midnight UTC.
@@ -927,6 +911,11 @@ export function parseISODateTime(s: string): Date {
         return null;
 
     if (!isoRegexp.test(s))
+        return new Date(NaN);
+
+    // the browser returns another date for some that don't exist, e.g. March 1 for February 30
+    const parts = /^(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/.exec(s);
+    if (parts && !isExistingDate(+parts[1], +parts[2] - 1, +parts[3]))
         return new Date(NaN);
 
     return new Date(s + (s.length == 10 ? "T00:00:00" : ""));
@@ -952,7 +941,7 @@ export function parseDate(s: string, dateOrder?: string): Date {
     }
 
     if (s.indexOf(' ') > 0 && s.indexOf(':') > s.indexOf(' ') + 1) {
-        const datePart = parseDate(s.substring(0, s.indexOf(' ')));
+        const datePart = parseDate(s.substring(0, s.indexOf(' ')), dateOrder);
         if (!datePart || isNaN(datePart.valueOf()))
             return new Date(NaN);
         return parseISODateTime(formatDate(datePart, 'yyyy-MM-dd') + 'T' + s.substring(s.indexOf(' ') + 1).trim());
@@ -993,15 +982,19 @@ export function parseDate(s: string, dateOrder?: string): Date {
             y += fullYear - fullYear % 100 + (y <= shortYearCutoff ? 0 : -100);
         }
 
+        if (!isExistingDate(y, m, d))
+            return new Date(NaN);
+
         return new Date(y, m, d);
     }
-    else if (dArray.length == 1) {
-        try {
-            return new Date(dArray[0]);
-        }
-        catch (e) {
-            return new Date(NaN);
-        }
+
+    // one with the name of the month and the year, e.g. "Tue May 02 2023" of Date.toDateString, as the browser makes a date
+    // also of texts like "5" or "Item 3"
+    const written = /^(?:[a-z]{3,9},? )?(?:[a-z]{3,9} (\d{1,2}),?|(\d{1,2}) [a-z]{3,9}) \d{4}$/i.exec(s);
+    if (written) {
+        const date = new Date(s);
+        if (date.getDate() === +(written[1] ?? written[2]))
+            return date;
     }
 
     return new Date(NaN);

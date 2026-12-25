@@ -1,4 +1,5 @@
 ﻿import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { Fluent } from "../base";
 import { LayoutTimer, executeEverytimeWhenVisible, executeOnceWhenVisible } from "./layouttimer";
 
 let mockElement: HTMLElement;
@@ -338,6 +339,29 @@ describe("executeEverytimeWhenVisible", () => {
         const callback = vi.fn();
         executeEverytimeWhenVisible(null as any, callback, false);
 
+        expect(callback).not.toHaveBeenCalled();
+    });
+});
+
+describe("the visibility helpers when their element is gone", () => {
+    it("don't measure it anymore", () => {
+        const measured = vi.fn(() => 0);
+        const elements = [1, 2].map(() => {
+            const element = document.body.appendChild(document.createElement("div"));
+            Object.defineProperty(element, "offsetWidth", { get: measured });
+            return element;
+        });
+        const callback = vi.fn();
+        executeOnceWhenVisible(elements[0], callback);
+        executeEverytimeWhenVisible(elements[1], callback, false);
+        measured.mockClear();
+        vi.advanceTimersByTime(300);
+        expect(measured).toHaveBeenCalled();
+
+        elements.forEach(x => Fluent.remove(x));
+        measured.mockClear();
+        vi.advanceTimersByTime(1000);
+        expect(measured).not.toHaveBeenCalled();
         expect(callback).not.toHaveBeenCalled();
     });
 });

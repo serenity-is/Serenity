@@ -1,4 +1,4 @@
-import { ErrorHandling, getReturnUrl, getWindowLocation, notifyError, parseQueryString, PropertyPanel, resolveUrl, serviceCall } from "@serenity-is/corelib";
+import { getReturnUrl, getWindowLocation, notifyError, parseQueryString, PropertyPanel, resolveUrl, serviceCall } from "@serenity-is/corelib";
 import { LoginForm, LoginRequest } from "../../../ServerTypes/Membership";
 import { SignUpFormTexts } from "../../../ServerTypes/Texts/SignUpFormTexts";
 import { AccountPanelTitle } from "../AccountPanelTitle";
@@ -37,17 +37,15 @@ class LoginPanel extends PropertyPanel<LoginRequest, { activationToken?: string 
 
                 if (response?.Error?.Code === "RedirectUserTo") {
                     getWindowLocation().href = response.Error.Arguments;
-                    return;
+                    return true;
                 }
 
                 if (response?.Error?.Message?.length) {
                     notifyError(response.Error.Message);
                     this.form.Password.element.getNode().focus();
 
-                    return;
+                    return true;
                 }
-
-                ErrorHandling.showServiceError(response.Error);
             }
         });
 

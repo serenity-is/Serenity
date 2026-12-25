@@ -102,11 +102,14 @@ export function debounce<T extends (...args: any) => any>(func: T, wait?: number
 
     (debounced as any).flush = function () {
         if (timeout) {
-            result = func.apply(context, args);
-            context = args = null;
-
             clearTimeout(timeout);
             timeout = null;
+
+            const lastContext = context, lastArgs = args;
+            context = args = null;
+            // it is called already when it is immediate
+            if (!immediate)
+                result = func.apply(lastContext, lastArgs);
         }
 
         return result;

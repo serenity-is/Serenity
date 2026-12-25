@@ -74,7 +74,10 @@ export function validateOptions(options?: ValidatorOptions): ValidatorOptions {
                     $ ? $(selector).click() : document.querySelector<HTMLAnchorElement>(selector)?.click();
                 }
 
-                new Tooltip(Validator.getHighlightTarget(el) ?? el, { title: validator.errorList[0].message })
+                const target = Validator.getHighlightTarget(el) ?? el;
+                // the one of the last try, as changing its text would leave the message as the title of the input
+                Tooltip.getInstance(target)?.dispose();
+                new Tooltip(target, { title: validator.errorList[0].message })
                     .show().delayedDispose();
             }
         },

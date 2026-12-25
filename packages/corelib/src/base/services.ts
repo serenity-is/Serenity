@@ -176,7 +176,8 @@ export function getServiceOptions<TResponse extends ServiceResponse>(options: Se
 
     const url = options.url = options.service ? resolveServiceUrl(options.service) : resolveUrl(options.url);
     delete options.service;
-    options.headers ??= {};
+    // a copy, so that the token below doesn't get into an object that the caller also uses for other sites
+    options.headers = { ...options.headers };
     options.headers["Accept"] ??= "application/json";
     options.headers["Content-Type"] ??= "application/json";
     if (isSameOrigin(url)) {
@@ -240,7 +241,15 @@ function serviceFetch<TResponse extends ServiceResponse>(options: ServiceOptions
         let recovery: PromiseLike<boolean> | undefined;
         let failed: { response: TResponse, fetchResponse: Response };
 
+        // some browsers cancel the requests when the user leaves the page, which is not an error to show. If the user stayed
+        // after all, the ones that fail later are.
+        let leavingTime: number;
+        const leaving = () => { leavingTime = Date.now(); };
+        const isLeaving = () => leavingTime != null && Date.now() - leavingTime < 5000;
+        const leavingEvents = typeof window !== "undefined" && window.addEventListener ? ["beforeunload", "pagehide"] : [];
+
         requestStarting();
+        leavingEvents.forEach(x => window.addEventListener(x, leaving));
         try {
             options.blockUI && blockUI();
 
@@ -268,7 +277,8 @@ function serviceFetch<TResponse extends ServiceResponse>(options: ServiceOptions
                     if (ex.name === "AbortError")
                         return Promise.reject(aborted(url, ex));
 
-                    throw ex;
+                    !isLeaving() && handleError(null, { status: 0, statusText: "" }, options);
+                    return Promise.reject(reason(`Service fetch to '${url}' failed: ${ex?.message ?? ex}`, "network-error", { cause: ex, url }));
                 }
 
                 if (!fetchResponse.ok) {
@@ -283,7 +293,22 @@ function serviceFetch<TResponse extends ServiceResponse>(options: ServiceOptions
                     failed = { response: errorResponse as TResponse, fetchResponse };
                 }
 
-                let response = recovery ? null : await fetchResponse.json() as TResponse;
+                let response: TResponse = null;
+                if (!recovery) {
+                    try {
+                        response = await fetchResponse.json() as TResponse;
+                    }
+                    catch (ex) {
+                        if (ex?.name === "AbortError")
+                            throw ex;
+
+                        // e.g. the login page of a proxy, or the connection is lost while it is read
+                        const invalid = ex?.name === "SyntaxError";
+                        !isLeaving() && handleError(null, { status: invalid ? fetchResponse.status : 0, statusText: fetchResponse.statusText }, options);
+                        return Promise.reject(reason(`The response of the service fetch to '${url}' can't be read: ${ex?.message ?? ex}`,
+                            invalid ? "invalid-response" : "network-error", { cause: ex, fetchResponse, url }));
+                    }
+                }
                 if (!response && !recovery)
                     return Promise.reject(reason(`Received empty response from service fetch to '${url}'!`,
                         "empty-response", { fetchResponse, url }));
@@ -320,6 +345,7 @@ function serviceFetch<TResponse extends ServiceResponse>(options: ServiceOptions
             }
         }
         finally {
+            leavingEvents.forEach(x => window.removeEventListener(x, leaving));
             requestFinished();
         }
 
@@ -404,15 +430,31 @@ export function serviceCall<TResponse extends ServiceResponse>(options: ServiceO
                     }, { once: true });
                 }
 
-                xhr.send(JSON.stringify(options.request));
+                options.blockUI && blockUI();
                 try {
+                    try {
+                        xhr.send(JSON.stringify(options.request));
+                    }
+                    catch (exception) {
+                        handleError(null, { status: 0, statusText: options.signal?.aborted ? "abort" : "" }, options);
+                        throw exception;
+                    }
+
                     if (xhr.status !== 200) {
                         handleXHRError(xhr, options);
                         return reject(reason(`Service call to '${url}' resulted in HTTP ${xhr.status} error: ${xhr.statusText}!`,
                             "http-error", { status: xhr.status, statusText: xhr.statusText, url }));
                     }
 
-                    let response = JSON.parse(xhr.responseText) as TResponse;
+                    let response: TResponse;
+                    try {
+                        response = JSON.parse(xhr.responseText) as TResponse;
+                    }
+                    catch (exception) {
+                        handleError(null, { status: xhr.status, statusText: xhr.statusText }, options);
+                        throw exception;
+                    }
+
                     if (!response)
                         return reject(reason(`Empty response received on service call to '${url}'!`,
                             "empty-response", { url }));

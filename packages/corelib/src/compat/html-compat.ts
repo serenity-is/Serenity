@@ -2,6 +2,7 @@ import { htmlEncode, isArrayLike, SelectEditorTexts } from "../base";
 
 /**
  * Appends an empty (placeholder) option to a `<select>` element.
+ * @deprecated Use {@link addOption} with an empty key.
  * @param select - Target `<select>` or array-like/jQuery-like wrapper containing it.
  * @remarks Uses {@link SelectEditorTexts.EmptyItemText} as the display text and `""` as the value; delegates to {@link addOption}. Compat helper from `addEmptyOption`.
  */
@@ -32,6 +33,7 @@ export const attrEncode = htmlEncode;
 
 /**
  * Removes all child options/content from a `<select>` element.
+ * @deprecated Use `select.replaceChildren()`.
  * @param select - Target element or array-like/jQuery-like wrapper containing it.
  * @remarks Resolves array-like wrappers via `isArrayLike` and clears with `innerHTML = ''`. No-op if the resolved element is falsy. Compat helper from `clearOptions`.
  */
@@ -91,6 +93,7 @@ export function findElementWithRelativeId(element: HTMLElement | ArrayLike<HTMLE
 
 /**
  * Creates a new `<div>` and appends it to `document.body`.
+ * @deprecated Use `document.body.appendChild(document.createElement("div"))`.
  * @returns The newly created and appended `HTMLDivElement`.
  * @remarks Compat helper from `newBodyDiv`; prefer `document.createElement` + explicit append in new code.
  */

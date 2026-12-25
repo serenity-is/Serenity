@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as base from "../base";
+import { scriptDataSymbol } from "../base/symbols";
 import * as scriptDataCompatDeprecations from "./scriptdata-compat";
 
 vi.mock(import("../base"), async () => {
@@ -25,10 +26,17 @@ afterEach(() => {
 });
 
 describe("ScriptData.reload", () => {
-    it("calls getScriptDataHash, setScriptData, ensureScriptDataSync with expected arguments", () => {
-        (scriptDataCompatDeprecations as any).ScriptData.reload("Test.ScriptKey", true);
+    it("clears the script data without telling the change, and loads it with expected arguments", () => {
+        const store = (globalThis as any)[scriptDataSymbol] = { "Test.ScriptKey": 1, "Test.Other": 2 };
+        try {
+            (scriptDataCompatDeprecations as any).ScriptData.reload("Test.ScriptKey", true);
+            expect(store).toEqual({ "Test.Other": 2 });
+        }
+        finally {
+            delete (globalThis as any)[scriptDataSymbol];
+        }
         expect(base.getScriptDataHash).toHaveBeenCalledExactlyOnceWith("Test.ScriptKey", true);
-        expect(base.setScriptData).toHaveBeenCalledExactlyOnceWith("Test.ScriptKey", null);
+        expect(base.setScriptData).not.toHaveBeenCalled();
         expect(base.ensureScriptDataSync).toHaveBeenCalledExactlyOnceWith("Test.ScriptKey", true);
     });
 });
@@ -127,7 +135,6 @@ describe("reloadLookup", () => {
         const result = (scriptDataCompatDeprecations as any).reloadLookup("TestKey");
 
         expect(base.getScriptDataHash).toHaveBeenCalledExactlyOnceWith("Lookup.TestKey", true);
-        expect(base.setScriptData).toHaveBeenCalledExactlyOnceWith("Lookup.TestKey", null);
         expect(base.ensureScriptDataSync).toHaveBeenCalledExactlyOnceWith("Lookup.TestKey", undefined);
         expect(result).toBe(mockLookup);
     });

@@ -97,6 +97,19 @@ const prevHashKey = "qrouterPrevHash";
 /** A hash without its leading `#`. */
 const normalizeHash = (hash: string) => (hash ?? "").replace(/^#/, "");
 
+/** Decodes a part of a hash, if it is encoded correctly. */
+function decodeHash(hash: string): string {
+    try {
+        return decodeURIComponent(hash);
+    }
+    catch {
+        return hash;
+    }
+}
+
+/** Whether two hashes are the same, as the browser encodes some characters of the ones that are set, e.g. a space. */
+const isSameHash = (a: string, b: string) => a === b || (a != null && b != null && decodeHash(a) === decodeHash(b));
+
 const ignoredSelector = '.s-MessageDialog, .s-MessageModal, .s-PromptDialog, .route-ignore';
 
 /**
@@ -162,12 +175,12 @@ export class ClassicRouter implements IClassicRouter {
             return;
 
         newHash = normalizeHash(newHash);
-        if (newHash === normalizeHash(getWindowLocation().hash))
+        if (isSameHash(newHash, normalizeHash(getWindowLocation().hash)))
             return;
 
         const state = getWindowHistory().state;
         const prevHash = state && typeof state === "object" ? state[prevHashKey] : null;
-        if (prevHash === newHash ||
+        if (isSameHash(prevHash, newHash) ||
             (tryBack && this.oldURL != null && this.isEquivalentUrl(this.oldURL, this.urlOf(newHash)))) {
             this.oldURL = null;
             this.pageRoute = this.pageRouteOf(newHash);
@@ -190,7 +203,7 @@ export class ClassicRouter implements IClassicRouter {
 
         newHash = normalizeHash(newHash);
         const current = normalizeHash(getWindowLocation().hash);
-        if (newHash === current)
+        if (isSameHash(newHash, current))
             return;
 
         this.pageRoute = this.pageRouteOf(newHash);
@@ -290,15 +303,18 @@ export class ClassicRouter implements IClassicRouter {
     private pendingDialogOwner: HTMLElement;
     private pendingDialogPreHash: string;
 
+    /** Whether an element is, or has, the dialog that `dialog` was called for last. */
+    private isPendingDialog(element: HTMLElement): boolean {
+        return !!element && !!this.pendingDialogElement && element.contains(this.pendingDialogElement);
+    }
+
     private onDialogOpen(ownerEl: HTMLElement | ArrayLike<HTMLElement>, element: HTMLElement | ArrayLike<HTMLElement>, dialogHash: () => string,
         byRoute?: boolean) {
         // the route of the page, e.g. "view/12", stays before the ones of the dialogs
         const pageRoute = this.pageRouteOf(getWindowLocation().hash);
         const route = pageRoute ? [pageRoute] : [];
         element = isArrayLike(element) ? element[0] : element;
-        if (element &&
-            this.pendingDialogElement &&
-            ((element === this.pendingDialogElement) || (element.contains(this.pendingDialogElement)))) {
+        if (this.isPendingDialog(element)) {
             dialogHash = this.pendingDialogHash ?? dialogHash;
             ownerEl = this.pendingDialogOwner;
         }
@@ -412,7 +428,7 @@ export class ClassicRouter implements IClassicRouter {
             let same = 0;
             while (same < dialogs.length &&
                 same < newParts.length &&
-                oldParts[same] == newParts[same]) {
+                isSameHash(oldParts[same], newParts[same])) {
                 same++;
             }
 
@@ -445,7 +461,7 @@ export class ClassicRouter implements IClassicRouter {
                     if (dialog) {
                         const idPrefix = Dialog.getInstance(dialog)?.getContentNode().getAttribute("id") ?? dialog.getAttribute("id");
                         if (idPrefix) {
-                            handler = document.querySelector('#' + idPrefix + "_" + routeParts[0]);
+                            handler = document.getElementById(idPrefix + "_" + routeParts[0]);
                             if (handler) {
                                 route = routeParts[1];
                             }
@@ -453,13 +469,14 @@ export class ClassicRouter implements IClassicRouter {
                     }
 
                     if (!handler) {
-                        handler = document.querySelector('#' + routeParts[0]);
+                        handler = document.getElementById(routeParts[0]);
                         if (handler) {
                             route = routeParts[1];
                         }
                     }
 
-                    if (!handler)
+                    // the ID of a record can have the character too, e.g. "edit/name@example.com"
+                    if (!handler && !routeParts[0].includes("/"))
                         return "missinghandler";
                 }
 
@@ -495,7 +512,7 @@ export class ClassicRouter implements IClassicRouter {
         if (this.expectedHash != null) {
             const expected = this.expectedHash;
             this.expectedHash = null;
-            if (normalizeHash(getWindowLocation().hash) === expected)
+            if (isSameHash(normalizeHash(getWindowLocation().hash), expected))
                 return;
         }
 
@@ -533,8 +550,10 @@ export class ClassicRouter implements IClassicRouter {
         if (dlg.dataset.qroute)
             return;
 
-        const byRoute = this.resolvingPreRoute != null || this.pendingDialogPreHash != null;
-        dlg.dataset.qprhash = this.resolvingPreRoute ?? this.pendingDialogPreHash ?? getWindowLocation().hash;
+        // the pending one may never open, e.g. for a link to a record that is deleted, and this is another one then
+        const preRoute = this.resolvingPreRoute ?? (this.isPendingDialog(dlg) ? this.pendingDialogPreHash : null);
+        const byRoute = preRoute != null;
+        dlg.dataset.qprhash = preRoute ?? getWindowLocation().hash;
         let owner = this.getVisibleOrHiddenByDialogs().filter(x => x !== dlg).pop();
         if (!owner)
             owner = document.documentElement;

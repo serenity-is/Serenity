@@ -307,3 +307,29 @@ describe("debounce", function () {
     }));
 
 });
+
+describe("debounce flush", () => {
+    it("doesn't call an immediate function again", () => {
+        vi.useFakeTimers();
+        const func = vi.fn(() => "x");
+        const debounced = debounce(func, 100, true);
+        debounced();
+        expect(debounced.flush()).toBe("x");
+        vi.advanceTimersByTime(500);
+        expect(func).toHaveBeenCalledOnce();
+        debounced();
+        expect(func).toHaveBeenCalledTimes(2);
+        vi.useRealTimers();
+    });
+
+    it("doesn't call the function again after it failed", () => {
+        vi.useFakeTimers();
+        const func = vi.fn(() => { throw new Error("failed"); });
+        const debounced = debounce(func, 100);
+        debounced();
+        expect(() => debounced.flush()).toThrow("failed");
+        vi.advanceTimersByTime(500);
+        expect(func).toHaveBeenCalledOnce();
+        vi.useRealTimers();
+    });
+});

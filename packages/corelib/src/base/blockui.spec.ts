@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it, vi } from "vitest";
 import { blockUI, blockUndo } from "./blockui";
 
 describe("blockUI", () => {
@@ -91,6 +91,31 @@ describe("blockUI", () => {
         blockUndo();
         div = document.querySelector("div.blockUI.blockOverlay");
         expect(div).toBe(null);
+    });
+
+    it("keeps the overlay of another call when one with useTimeout is undone before it starts", () => {
+        vi.useFakeTimers();
+        const overlay = () => document.querySelector("div.blockUI.blockOverlay");
+        try {
+            blockUI();
+            blockUI({ useTimeout: true });
+            blockUndo();
+            expect(overlay()).not.toBeNull();
+            blockUndo();
+            expect(overlay()).toBeNull();
+
+            // two that share a timer need two calls to undo
+            blockUI({ useTimeout: true });
+            blockUI({ useTimeout: true });
+            vi.runAllTimers();
+            blockUndo();
+            expect(overlay()).not.toBeNull();
+            blockUndo();
+            expect(overlay()).toBeNull();
+        }
+        finally {
+            vi.useRealTimers();
+        }
     });
 
     it("does not create an orphan overlay when undone before the timeout fires", () => {

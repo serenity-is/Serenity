@@ -58,10 +58,33 @@
 - Fix days starting an hour late where the clocks go back at midnight, e.g. in Cuba, in dataset parameters, work log reports and the AI assistant (Pro.Dashboards, Pro.Apps, Pro.BusinessExtensions).
 - Fix very large numbers in a dashboard filter giving a server error, and `LIKE` and `BETWEEN` using only the first of several values. Both now give a clear message (Pro.Dashboards).
 - Fix the values in the filter of a grid column not being sorted (Pro.Extensions).
+- Fix the download of a widget on a list service being in the audit log twice. Now only the event with the name of the dataset is written (Pro.Dashboards).
 - Fix the type column of the connections and datasets lists staying empty after a failed request (Pro.Dashboards).
 - Fix one entity with an error in its list handler hiding all entities from datasets. It is now left out, and the log tells why (Pro.Dashboards).
 - A dataset query now reads the list of tables only once, knows primary keys on all databases, and stops at the database when its result is too large (Pro.Dashboards).
 - A `BaseCriteria` property is now `any[]` in the generated TypeScript types, like the one of `ListRequest` (sergen, Pro.Coder).
+- **[Breaking Change]** A service call now shows a message, calls `onError` and ends its wait overlay also when the server can't be reached or its answer can't be read. Before, users saw nothing. In your own `onError`, the response can be `null` then (Corelib).
+- **[Breaking Change]** An input without a name is now validated also when it isn't the first one in the form, and shows its own message (Corelib).
+- **[Breaking Change]** Fix numbers having another last digit or other groups than on the server, e.g. `1.005` is now `1.01` with `#,##0.00`, and `1234567.5` is `1,234,567.50` with `#,0.00` (Corelib).
+- **[Breaking Change]** Fix `parseDate` and the date editors turning a date that doesn't exist into another one, e.g. `31/02/2024` into March 2. It is now invalid, and so is a single number (Corelib).
+- **[Breaking Change]** A validation rule that returns a promise now gives an error, as a form can't wait for it. Before, the value always passed. Check such a value on the server, or before you save (Corelib).
+- **[Breaking Change]** `Fluent.off(element, ".name")` now removes only the handlers with exactly that name, not the ones of a longer name that starts with it, e.g. `.name2` (Corelib).
+- **[Breaking Change]** The result of a dialog that is closed without a button is now empty instead of the text `"null"`. A second click on a button is ignored while its result is awaited, for up to half a second (Corelib).
+- Fix the headers of one service call being sent with others that share the same options, and the wait overlay of a call ending the one of another (Corelib).
+- Fix a dialog that is closed while it opens staying open, dialogs in a dialog closing or resizing the outer one, and the page not scrolling after a dialog is removed (Corelib).
+- Fix the texts of dialog buttons showing `&amp;` and similar codes (Corelib).
+- Fix a return address being accepted in a few more forms than it should, and values with `=` in the address being cut off (Corelib).
+- Fix lookup editors listing their items several times after `reloadLookup`, and an older answer replacing the new one when a lookup is reloaded while it loads (Corelib).
+- Fix links to records whose IDs have a space, `@` or other special characters, and the Back button skipping a page after a link to a deleted record (Corelib).
+- Fix grids that wait to be visible being kept in memory after they are removed (Corelib).
+- Fix the upload of several files stopping at the first one that is refused, files missing when you drop folders, pasted pictures giving an error, and a field for one file uploading all the dropped ones. The progress is now shown while the file is sent (Corelib).
+- `accept` of an upload field can now have file extensions, e.g. `.pdf,.docx` (Corelib).
+- `min` and `max` now work on date and time inputs, an empty number input counts as empty, and rules that you add with `Validator.rules(element, "add")` apply only to that form (Corelib).
+- `parseCriteria` now understands `!=`, `<>`, line breaks and negative numbers in a list (Corelib).
+- Fix `debounce(...).flush()` calling the function twice, and `PubSub` skipping a handler when another one unsubscribes itself (Corelib).
+- The background jobs, email queue and exception log pages show no message when an automatic refresh can't reach the server (Pro.Extensions).
+- Fix a work log with a wrong end time or duration being saved with the old one (Pro.Apps).
+- If you copied `LoginPage.tsx`, its `onError` should now return `true` for the errors that it shows itself, and allow an empty response (Serene and StartSharp templates).
 
 ## 10.22.0 (2026-12-24)
 

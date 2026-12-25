@@ -154,12 +154,18 @@ export async function getScriptData<TData = any>(name: string, reload?: boolean)
     let data: any;
     if (reload) {
         getScriptDataHash(name, true);
-        setScriptData(name, undefined);
+        // not with setScriptData, which would tell the change now, and what uses it, e.g. an editor, would load it at once
+        delete getGlobalObject()[scriptDataSymbol]?.[name];
     }
     else if ((data = peekScriptData(name)) != null)
         return data;
 
+    const hash = getScriptDataHash(name) ?? null;
     data = await fetchScriptData<TData>(name);
+    // it was reloaded while this one was loading, so the newer one counts, which may still be on its way
+    if ((getScriptDataHash(name) ?? null) !== hash)
+        return await getScriptData<TData>(name);
+
     setScriptData(name, data);
     return data;
 }

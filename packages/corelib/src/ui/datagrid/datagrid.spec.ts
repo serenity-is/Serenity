@@ -1500,6 +1500,24 @@ describe("DataGrid initial populate and refresh", () => {
         isVisibleSpy.mockRestore();
     });
 
+    it("isn't measured anymore after it is destroyed, when it waits to be visible", async () => {
+        class VisibleGrid extends DataGrid<any, any> {
+            populateWhenVisible() { return true; }
+        }
+        const grid = await new VisibleGrid({}).initAsync();
+        const element = grid.domNode;
+        grid["initialPopulate"]();
+        const measured = vi.fn(() => 0);
+        Object.defineProperty(element, "offsetWidth", { get: measured, configurable: true });
+        const wait = () => new Promise(resolve => setTimeout(resolve, 250));
+        await wait();
+        expect(measured).toHaveBeenCalled();
+        grid.destroy();
+        measured.mockClear();
+        await wait();
+        expect(measured).not.toHaveBeenCalled();
+    });
+
     it("refresh refreshes when visible with populateWhenVisible", async () => {
         class VisibleGrid extends DataGrid<any, any> {
             populateWhenVisible() { return true; }

@@ -306,6 +306,11 @@ class ParseError extends Error {
     }
 }
 
+/** Whether a character is a white space, or a line break, e.g. in an expression that is written on several lines. */
+const isSpace = (ch: string) => ch === ' ' || ch === '\t' || ch === '\r' || ch === '\n';
+
+const isDigit = (ch: string) => ch >= '0' && ch <= '9';
+
 function tokenize(expression: string): Token[] {
     let end: number, v: any;
     const tokens: Token[] = [];
@@ -320,7 +325,7 @@ function tokenize(expression: string): Token[] {
         while (index < l) {
             ch = expression.charAt(index);
 
-            if (ch === ' ' || ch === '\t') {
+            if (isSpace(ch)) {
                 index++;
                 continue;
             }
@@ -442,7 +447,7 @@ function tokenize(expression: string): Token[] {
                 continue;
             }
 
-            if (ch >= '0' && ch <= '9') {
+            if (isDigit(ch) || ((ch === '-' || ch === '+') && isDigit(expression.charAt(index + 1)))) {
                 readNumber();
 
                 values.push(v);
@@ -468,7 +473,7 @@ function tokenize(expression: string): Token[] {
 
     for (index = 0; index < l; index++) {
         ch = expression.charAt(index);
-        if (ch === ' ' || ch === '\t')
+        if (isSpace(ch))
             continue;
 
         if (ch == '_' ||
@@ -622,7 +627,7 @@ function tokenize(expression: string): Token[] {
             }
             else {
                 let next = end + 1;
-                while (next < l && (expression.charAt(next) === ' ' || expression.charAt(next) === '\t'))
+                while (next < l && isSpace(expression.charAt(next)))
                     next++;
 
                 tokens.push({
@@ -713,6 +718,16 @@ function tokenize(expression: string): Token[] {
                 t: TOKEN_OPERATOR,
                 v: ch
             });
+            continue;
+        }
+
+        if ((ch === '!' && expression.charAt(index + 1) === '=') ||
+            (ch === '<' && expression.charAt(index + 1) === '>')) {
+            tokens.push({
+                t: TOKEN_OPERATOR,
+                v: '!='
+            });
+            index++;
             continue;
         }
 

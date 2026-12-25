@@ -120,6 +120,28 @@ describe("PubSub", () => {
         });
     });
 
+    describe("unsubscribing while it notifies", () => {
+        it("doesn't skip the handler after one that unsubscribes itself", () => {
+            const pubsub = new PubSub<number>();
+            const calls: string[] = [];
+            const once = () => { calls.push("once"); pubsub.unsubscribe(once); };
+            pubsub.subscribe(once);
+            pubsub.subscribe(() => calls.push("second"));
+            pubsub.notify(1);
+            pubsub.notify(2);
+            expect(calls).toEqual(["once", "second", "second"]);
+        });
+
+        it("doesn't call a handler that another one removed", () => {
+            const pubsub = new PubSub<number>();
+            const removed = vi.fn();
+            pubsub.subscribe(() => pubsub.unsubscribe(removed));
+            pubsub.subscribe(removed);
+            pubsub.notify(1);
+            expect(removed).not.toHaveBeenCalled();
+        });
+    });
+
     describe("clear", () => {
         it("should remove all handlers", () => {
             const pubsub = new PubSub<number>();

@@ -275,9 +275,10 @@ export abstract class LookupEditorBase<P extends LookupEditorOptions, TItem> ext
         if (this.hasAsyncSource())
             return;
 
-        this.clearItems();
+        // before the items are cleared, as loading it tells the editors, including this one, that it changed
         this.lookup = this.getLookup();
         const items = this.getItems(this.lookup);
+        this.clearItems();
         for (const item of items)
             this.addItem(this.mapItem(item));
     }

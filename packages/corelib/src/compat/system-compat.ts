@@ -188,6 +188,7 @@ export function addTypeMember(type: any, member: TypeMember): TypeMember {
 
 /**
  * Gets all registered types.
+ * @deprecated Use the registry of what you look for, e.g. `EditorTypeRegistry` or `DialogTypeRegistry`.
  * @returns All registered types.
  */
 export function getTypes(): any[] {

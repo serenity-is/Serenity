@@ -42,6 +42,9 @@ export namespace ErrorHandling {
                 if (errorInfo.statusText != "abort")
                     showMessage(localText("Services.UnknownConnectionError", "An error occured while connecting to the server.") + seeBrowserConsole);
             }
+            else if (errorInfo.status >= 200 && errorInfo.status < 300)
+                // the request succeeded, but its response can't be read
+                showMessage(localText("Services.GenericErrorMessage", "An error occurred while processing your request.") + seeBrowserConsole);
             else if (errorInfo.status == 500)
                 showMessage(localText("Services.InternalServerError", "Internal Server Error (500).") + seeBrowserConsole);
             else

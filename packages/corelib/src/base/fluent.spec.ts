@@ -1308,6 +1308,13 @@ describe('Fluent static methods', () => {
         });
     });
 
+    it('insertBefore works for an element in a fragment', () => {
+        const fragment = document.createDocumentFragment();
+        const reference = fragment.appendChild(document.createElement("a"));
+        Fluent(element).insertBefore(reference);
+        expect(fragment.firstChild).toBe(element);
+    });
+
     describe('Fluent.findEach null callback', () => {
         it('should do nothing if callback is null', () => {
             Fluent.findEach('.item', null);

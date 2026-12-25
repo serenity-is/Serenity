@@ -676,6 +676,8 @@ describe("EntityGrid dialog flow", () => {
         grid["routeDialog"]("OtherType", dialog as any);
         const getHash = routerSpy.mock.calls[0][2];
         expect(getHash()).toBe("OtherType/edit/5");
+        dialog.entityId = "a@b/ş K" as any;
+        expect(getHash()).toBe("OtherType/edit/a%40b%2F%C5%9F%20K");
         grid.destroy();
         routerSpy.mockRestore();
     });
@@ -828,6 +830,16 @@ describe("EntityGrid dialog flow", () => {
 });
 
 describe("EntityGrid.handleRoute", () => {
+    it("decodes the ID, and takes one that is not encoded as it is", () => {
+        class G extends EntityGrid<any, any> { }
+        const grid = new G({});
+        const editSpy = vi.spyOn(grid as any, "editItem").mockImplementation(() => { });
+        for (const route of ["edit/a%40b%2F%C5%9F%20K", "edit/100%", "edit/a@b"])
+            Fluent.trigger(grid.domNode, "handleroute", { route });
+        expect(editSpy.mock.calls.map(x => x[0])).toEqual(["a@b/ş K", "100%", "a@b"]);
+        grid.destroy();
+    });
+
     it("routes to new record", () => {
         class G extends EntityGrid<any, any> { }
         const grid = new G({});

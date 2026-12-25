@@ -1,4 +1,5 @@
-﻿import { isArrayLike } from "../base";
+﻿import { addDisposingListener, removeDisposingListener } from "@serenity-is/domwise";
+import { isArrayLike } from "../base";
 
 export { };
 
@@ -252,10 +253,16 @@ export function executeOnceWhenVisible(el: HTMLElement | ArrayLike<HTMLElement>,
         return null;
     }
 
-    const timer = LayoutTimer.onShown(() => el as HTMLElement, () => {
+    const off = () => {
         LayoutTimer.off(timer);
+        removeDisposingListener(el as HTMLElement, off);
+    };
+    const timer = LayoutTimer.onShown(() => el as HTMLElement, () => {
+        off();
         callback();
     });
+    // it may never be visible, and would be kept in memory and measured until the page is left
+    addDisposingListener(el, off);
     return timer;
 }
 
@@ -280,5 +287,6 @@ export function executeEverytimeWhenVisible(el: HTMLElement | ArrayLike<HTMLElem
     const timer = LayoutTimer.onShown(() => el as HTMLElement, () => {
         callback();
     });
+    addDisposingListener(el, () => LayoutTimer.off(timer));
     return timer;
 }

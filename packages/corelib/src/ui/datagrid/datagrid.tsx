@@ -64,6 +64,7 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
     declare private _grid: ISleekGrid<TItem>;
     declare private _initialSettings: PersistedGridSettings;
     declare private _layoutTimer: number;
+    declare private _populateTimer: number;
     declare private _gridStyleApplied: number;
     /** Whether the layout turned on the auto height of the grid, for a narrow screen, see {@link layout}. */
     declare private _layoutAutoHeight: boolean;
@@ -587,6 +588,10 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
         if (this._layoutTimer) {
             this._layoutTimer = LayoutTimer.off(this._layoutTimer);
         }
+        if (this._populateTimer != null) {
+            LayoutTimer.off(this._populateTimer);
+            this._populateTimer = null;
+        }
         if (this.quickFiltersBar) {
             this.quickFiltersBar.destroy();
             this.quickFiltersBar = null;
@@ -698,7 +703,8 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
     protected initialPopulate(): void {
         const self = this;
         if (this.populateWhenVisible()) {
-            LazyLoadHelper.executeEverytimeWhenShown(this.domNode, function () {
+            this._populateTimer != null && LayoutTimer.off(this._populateTimer);
+            this._populateTimer = LazyLoadHelper.executeEverytimeWhenShown(this.domNode, function () {
                 self.refreshIfNeeded();
             }, false);
             if (Fluent.isVisibleLike(this.domNode) && this.view) {

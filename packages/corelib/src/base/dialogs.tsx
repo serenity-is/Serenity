@@ -144,6 +144,8 @@ export class Dialog {
 
     declare private el: HTMLElement;
     declare private dialogResult: string;
+    /** When the buttons whose promises are not settled yet were clicked. */
+    declare private pendingClicks: WeakMap<DialogButton, number>;
 
     /**
      * Creates a new dialog.
@@ -266,20 +268,32 @@ export class Dialog {
      */
     close(result: string): this;
     close(result?: string): this {
-        this.el && (this.el.dataset.dialogResult = result ?? null);
+        const el = this.el;
+        setDialogResult(el, result);
         this.dialogResult = result ?? null;
 
-        const target = getDialogEventsNode(this.el);
+        const target = getDialogEventsNode(el);
         if (!target)
             return;
 
-        if (target.classList.contains("panel-body"))
-            closePanel(this.el);
-        else if (target.classList.contains("ui-dialog-content"))
-            getjQuery()?.(this.el).dialog?.("close");
+        // it stays open, so the result is not for the next one that closes it, e.g. its close button
+        const refused = () => {
+            setDialogResult(el, null);
+            this.dialogResult = null;
+        };
+
+        if (target.classList.contains("panel-body")) {
+            closePanel(el);
+            getDialogNode(el)?.hidden === false && refused();
+        }
+        else if (target.classList.contains("ui-dialog-content")) {
+            const $ = getjQuery();
+            $?.(el).dialog?.("close");
+            target.classList.contains("ui-dialog-content") && $?.(el).dialog?.("isOpen") === true && refused();
+        }
         else if (target.classList.contains("modal")) {
             if (isBS5Plus()) {
-                bootstrap?.Modal?.getInstance?.(target)?.hide?.();
+                hideBSModal(target, refused);
             } else {
                 let $ = getjQuery();
                 if ($?.fn?.modal)
@@ -304,13 +318,13 @@ export class Dialog {
         if (!target)
             return;
         const before = opt?.before ?? false;
-        const onOrOne = (opt?.oneOff ?? !opt?.before) ? Fluent.one : Fluent.on;
+        const oneOff = opt?.oneOff ?? !opt?.before;
         if (target.classList.contains("panel-body"))
-            onOrOne(target, before ? "panelbeforeclose" : "panelclose", e => handler(this.result, e));
+            listenToOwn(target, before ? "panelbeforeclose" : "panelclose", oneOff, e => handler(this.result, e));
         else if (target.classList.contains("ui-dialog-content"))
-            onOrOne(target, before ? "dialogbeforeclose" : "dialogclose", e => handler(this.result, e));
+            listenToOwn(target, before ? "dialogbeforeclose" : "dialogclose", oneOff, e => handler(this.result, e));
         else if (target.classList.contains("modal"))
-            onOrOne(target, before ? "hide.bs.modal" : "hidden.bs.modal", e => handler(this.result, e));
+            listenToOwn(target, before ? "hide.bs.modal" : "hidden.bs.modal", oneOff, e => handler(this.result, e));
 
         return this;
     }
@@ -335,6 +349,8 @@ export class Dialog {
             const before = opt?.before ?? false;
             const events = [before ? "panelbeforeclose" : "panelclose", before ? "dialogbeforeclose" : "dialogclose", before ? "modalbeforeclose" : "modalclose"];
             const wrapper = (e: Event) => {
+                if (isOfInnerDialog(e, target))
+                    return;
                 handler(Dialog.getInstance(el)?.result, e);
                 if (opt?.oneOff ?? !before) {
                     events.forEach(type => Fluent.off(target, type, wrapper));
@@ -358,13 +374,13 @@ export class Dialog {
         if (!target)
             return;
         const before = opt?.before ?? false;
-        const onOrOne = (opt?.oneOff ?? !opt?.before) ? Fluent.one : Fluent.on;
+        const oneOff = opt?.oneOff ?? !opt?.before;
         if (target.classList.contains("panel-body"))
-            onOrOne(target, before ? "panelbeforeopen" : "panelopen", handler);
+            listenToOwn(target, before ? "panelbeforeopen" : "panelopen", oneOff, handler);
         else if (target.classList.contains("ui-dialog-content"))
-            onOrOne(target, before ? "dialogbeforeopen" : "dialogopen", handler);
+            listenToOwn(target, before ? "dialogbeforeopen" : "dialogopen", oneOff, handler);
         else if (target.classList.contains("modal"))
-            onOrOne(target, before ? "show.bs.modal" : "shown.bs.modal", handler);
+            listenToOwn(target, before ? "show.bs.modal" : "shown.bs.modal", oneOff, handler);
         return this;
     }
 
@@ -388,6 +404,8 @@ export class Dialog {
             const before = opt?.before ?? false;
             const events = [before ? "panelbeforeopen" : "panelopen", before ? "dialogbeforeopen" : "dialogopen", before ? "modalbeforeopen" : "modalopen"];
             const wrapper = (e: Event) => {
+                if (isOfInnerDialog(e, target))
+                    return;
                 handler(e);
                 if (opt?.oneOff ?? !before) {
                     events.forEach(type => Fluent.off(target, type, wrapper));
@@ -407,6 +425,9 @@ export class Dialog {
         const target = getDialogEventsNode(this.el);
         if (!target)
             return;
+        // the one of the last time
+        setDialogResult(this.el, null);
+        this.dialogResult = null;
         if (target.classList.contains("panel-body"))
             openPanel(this.el);
         else if (target.classList.contains("ui-dialog-content"))
@@ -532,6 +553,12 @@ export class Dialog {
     }
 
     private onButtonClick(e: MouseEvent, btn: DialogButton) {
+        // the buttons of a modal still work while it fades out, e.g. for a double click or a second Enter, and the first one
+        // already did what it does
+        const target = getDialogEventsNode(this.el);
+        if (target && (closeOnceShown.has(target) || isBSModalClosing(target)))
+            return;
+
         e ??= new Event("click") as MouseEvent;
         if (!btn.click) {
             if (btn.result)
@@ -539,12 +566,24 @@ export class Dialog {
             return;
         }
 
+        // the same while its result is waited for, but only shortly, as a promise may never end
+        if (Date.now() - (this.pendingClicks?.get(btn) ?? 0) < 500)
+            return;
+
         const value = btn.click(e);
         if (!btn.result)
             return;
 
-        if (isPromiseLike(value))
-            value.then(value => value !== false && !Fluent.isDefaultPrevented(e) && this.close(btn.result));
+        if (isPromiseLike(value)) {
+            (this.pendingClicks ??= new WeakMap()).set(btn, Date.now());
+            value.then(value => {
+                this.pendingClicks.delete(btn);
+                value !== false && !Fluent.isDefaultPrevented(e) && this.close(btn.result);
+            }, error => {
+                this.pendingClicks.delete(btn);
+                throw error;
+            });
+        }
         else if (value !== false && !Fluent.isDefaultPrevented(e))
             this.close(btn.result);
     }
@@ -611,7 +650,7 @@ export class Dialog {
 
         if (bs5 && bootstrap.Modal) {
             // the modal would close also when an open calendar uses the key, so it is closed by the handler the panels have
-            closeDialogOnEscape(modal as HTMLElement, modalOpt.keyboard ?? false, () => bootstrap.Modal.getInstance(modal)?.hide());
+            closeDialogOnEscape(modal as HTMLElement, modalOpt.keyboard ?? false, () => hideBSModal(modal as HTMLElement));
             modal.addEventListener("hidePrevented.bs.modal", e => modalOpt.keyboard && isEscapePressed() && e.preventDefault());
             const modalObj = new bootstrap.Modal(modal, { ...modalOpt, keyboard: false });
             if (modalObj && modalObj._focustrap && modalObj._focustrap._handleFocusin) {
@@ -705,9 +744,12 @@ export class Dialog {
                     target = target.closest(".ui-dialog") ?? target;
                 }
                 else if (target.classList.contains("modal")) {
-                    if (!getjQuery() && isBS5Plus()) {
-                        if (typeof bootstrap !== "undefined")
-                            bootstrap.Modal?.getInstance(target)?.dispose?.();
+                    const modal = getBSModal(target);
+                    if (modal?.dispose) {
+                        disposeBSModal(target, modal);
+                    }
+                    else if (!getjQuery() && isBS5Plus()) {
+                        // it has no instance, or is disposed already
                     }
                     else {
                         getjQuery()?.(target)?.modal?.(isBS3() ? "destroy" : "dispose");
@@ -948,13 +990,96 @@ export namespace DialogTexts {
     };
 
     function get(this: string) {
-        return htmlEncode(localText("Dialogs." + this, defaultTxt[this]));
+        return localText("Dialogs." + this, defaultTxt[this]);
     }
 
     for (let k of Object.keys(defaultTxt)) {
         Object.defineProperty(DialogTexts, k, {
             get: get.bind(k)
         });
+    }
+}
+
+function setDialogResult(el: HTMLElement, result: string | null) {
+    if (!el)
+        return;
+    if (result == null)
+        delete el.dataset.dialogResult;
+    else
+        el.dataset.dialogResult = result;
+}
+
+/** Whether an event came up from a dialog that is inside the one of the target, e.g. a panel in a panel. */
+function isOfInnerDialog(e: Event, target: HTMLElement): boolean {
+    const source = e?.target as HTMLElement;
+    return !!source && source !== target && typeof source.closest === "function" && target.contains(source) &&
+        !!getDialogNode(target) && getDialogNode(source) !== getDialogNode(target);
+}
+
+/** Listens to an event of a dialog, but not to the ones of the dialogs inside it. */
+function listenToOwn(target: HTMLElement, type: string, oneOff: boolean, handler: (e?: Event) => void) {
+    const listener = function (this: any, e: Event) {
+        if (isOfInnerDialog(e, target))
+            return;
+        if (oneOff)
+            Fluent.off(target, type, listener);
+        handler.call(this, e);
+    };
+    Fluent.on(target, type, listener);
+}
+
+/** Gets the Bootstrap 5+ modal of an element, or undefined. */
+function getBSModal(target: HTMLElement): any {
+    return isBS5Plus() ? bootstrap.Modal.getInstance?.(target) ?? undefined : undefined;
+}
+
+function isBSModalClosing(target: HTMLElement): boolean {
+    const modal = getBSModal(target);
+    return !!modal && modal._isShown === false && modal._isTransitioning === true;
+}
+
+// the modals to close once they are shown, see hideBSModal
+const closeOnceShown = new WeakSet<Element>();
+
+/**
+ * Hides a Bootstrap 5+ modal. Bootstrap ignores it while the modal fades in, so then it is hidden right after.
+ * @param target - The modal element.
+ * @param refused - Called when the modal stays open, as a handler prevented it.
+ */
+function hideBSModal(target: HTMLElement, refused?: () => void) {
+    const modal = getBSModal(target);
+    if (!modal)
+        return;
+
+    if (modal._isShown && modal._isTransitioning) {
+        if (!closeOnceShown.has(target)) {
+            closeOnceShown.add(target);
+            target.addEventListener("shown.bs.modal", () => {
+                closeOnceShown.delete(target);
+                hideBSModal(target, refused);
+            }, { once: true });
+        }
+        return;
+    }
+
+    modal.hide?.();
+    modal._isShown && refused?.();
+}
+
+/** Disposes a Bootstrap 5+ modal. Bootstrap leaves the page unable to scroll when it is still open. */
+function disposeBSModal(target: HTMLElement, modal: any) {
+    const animated = modal._isTransitioning;
+    const wasOpen = modal._isShown || animated;
+    const scrollBar = modal._scrollBar;
+    modal.dispose();
+    // an animation that still runs calls these when it ends, where Bootstrap would use the element that is gone
+    if (animated)
+        Object.assign(modal, { _config: {}, _showElement: () => { }, _hideModal: () => { } });
+    if (wasOpen) {
+        // back to what it was before this one opened, which is also not to scroll if there is another one below it
+        scrollBar?.reset?.();
+        if (!Array.from(document.querySelectorAll(".modal.show")).some(x => x !== target))
+            document.body.classList.remove("modal-open");
     }
 }
 
@@ -1482,6 +1607,8 @@ export function iframeDialog(options: IFrameDialogOptions): Partial<Dialog> {
 const modalShow = (e: Event) => {
     const body = Dialog.getInstance(e.target as HTMLElement)?.getContentNode();
     if (body) {
+        // the one of the last time
+        setDialogResult(body, null);
         const evt = Fluent.trigger(body, "modalbeforeopen");
         if (Fluent.isDefaultPrevented(evt))
             e.preventDefault();

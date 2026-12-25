@@ -1089,3 +1089,96 @@ describe("formatDate long date, month day and year month formats", () => {
         expect(formatting.formatDate(date, "y")).toBe("26");
     });
 });
+
+describe("formatNumber compared with the server", () => {
+    // the results of decimal.ToString(format, CultureInfo.InvariantCulture)
+    const values = [1.005, 2.675, -0.125, 1234567.5, -1234567.555, 0.004, -0.004, -2.5, 12, 0.0000001, 999.995];
+    it.each([
+        ["n2", ["1.01", "2.68", "-0.13", "1,234,567.50", "-1,234,567.56", "0.00", "0.00", "-2.50", "12.00", "0.00", "1,000.00"]],
+        ["#,##0.00", ["1.01", "2.68", "-0.13", "1,234,567.50", "-1,234,567.56", "0.00", "0.00", "-2.50", "12.00", "0.00", "1,000.00"]],
+        ["#,0.00", ["1.01", "2.68", "-0.13", "1,234,567.50", "-1,234,567.56", "0.00", "0.00", "-2.50", "12.00", "0.00", "1,000.00"]],
+        ["0.##", ["1.01", "2.68", "-0.13", "1234567.5", "-1234567.56", "0", "0", "-2.5", "12", "0", "1000"]],
+        ["0,000", ["0,001", "0,003", "0,000", "1,234,568", "-1,234,568", "0,000", "0,000", "-0,003", "0,012", "0,000", "1,000"]],
+        ["0,0", ["01", "03", "00", "1,234,568", "-1,234,568", "00", "00", "-03", "12", "00", "1,000"]],
+        ["000", ["001", "003", "000", "1234568", "-1234568", "000", "000", "-003", "012", "000", "1000"]],
+        ["#,###", ["1", "3", "", "1,234,568", "-1,234,568", "", "", "-3", "12", "", "1,000"]]
+    ])("gives the same text for %s", (format, expected) => {
+        expect(values.map(x => formatting.formatNumber(x, format, formatting.Invariant))).toEqual(expected);
+    });
+
+    it("uses the separators of the locale", () => {
+        const tr = { decimalSeparator: ",", groupSeparator: "." };
+        expect(formatting.formatNumber(-1234567.555, "#,##0.00", tr)).toBe("-1.234.567,56");
+        expect(formatting.formatNumber(-1234567.555, "n2", tr)).toBe("-1.234.567,56");
+    });
+
+    it("rounds percents and currencies in the same way", () => {
+        expect(formatting.formatNumber(0.01005, "p2", formatting.Invariant)).toBe("1.01%");
+        expect(formatting.formatNumber(1.005, "c2", formatting.Invariant)).toBe("1.01$");
+    });
+
+    it("has a text for a value that is not a number", () => {
+        expect(formatting.formatNumber(NaN)).toBe("NaN");
+        expect(formatting.formatNumber(NaN, "n2", { decimalSeparator: ".", nanSymbol: "-" })).toBe("-");
+    });
+
+    it("rounds numbers whose text has an exponent", () => {
+        expect(formatting.round(1e-7, 2)).toBe(0);
+        expect(formatting.round(1.5e-7, 7)).toBe(2e-7);
+        expect(formatting.round(1e21, 2)).toBe(1e21);
+    });
+});
+
+describe("parseDate with a date that doesn't exist", () => {
+    it.each(["31/02/2024", "29/02/2023", "31/04/2024", "31.04.2024 10:00", "2024-02-31", "2023-02-29T10:00:00", "2023-02-29 10:00"])("refuses %s", text => {
+        expect(formatting.parseDate(text, "dmy").valueOf()).toBeNaN();
+    });
+
+    it("accepts the last days of the months", () => {
+        expect(formatting.parseDate("29/02/2024", "dmy")).toEqual(new Date(2024, 1, 29));
+        expect(formatting.parseDate("2024-02-29")).toEqual(new Date(2024, 1, 29));
+        expect(formatting.parseDate("29/02/2000", "dmy")).toEqual(new Date(2000, 1, 29));
+        expect(formatting.parseDate("31/12/24", "dmy")).toEqual(new Date(2024, 11, 31));
+    });
+
+    it("uses the given order also with a time", () => {
+        expect(formatting.parseDate("31/12/2024 10:30", "dmy")).toEqual(new Date(2024, 11, 31, 10, 30));
+        expect(formatting.parseDate("12/31/2024 10:30", "mdy")).toEqual(new Date(2024, 11, 31, 10, 30));
+    });
+
+    it("refuses a text that is not a date, which the browser finds one in", () => {
+        for (const text of ["5", "2024", "Item 3", "Invoice 5 2024 7"])
+            expect(formatting.parseDate(text).valueOf()).toBeNaN();
+        expect(formatting.formatDate("Item 3")).toBe("Item 3");
+    });
+
+    it("accepts dates with the name of the month", () => {
+        for (const text of ["Jan 5 2024", "January 5, 2024", "5 Jan 2024", "Fri Jan 05 2024"])
+            expect(formatting.parseDate(text)).toEqual(new Date(2024, 0, 5));
+        expect(formatting.parseDate("Feb 31 2024").valueOf()).toBeNaN();
+    });
+});
+
+describe("formatDate and time zones", () => {
+    it("uses the parts in UTC for u, also in the hour that the clocks skip", () => {
+        const date = new Date(Date.UTC(2024, 2, 31, 2, 30, 5, 7));
+        // as in a time zone that skips this hour
+        const parts = Date.prototype.getHours;
+        const hours = vi.spyOn(Date.prototype, "getHours").mockImplementation(function (this: Date) {
+            const hour = parts.call(this);
+            return hour === 2 ? 3 : hour;
+        });
+        try {
+            expect(formatting.formatDate(date, "u")).toBe("2024-03-31T02:30:05.007Z");
+        }
+        finally {
+            hours.mockRestore();
+        }
+    });
+
+    it.each([[0, "+0", "+00", "+00:00"], [-180, "+3", "+03", "+03:00"], [210, "-3", "-03", "-03:30"]])("writes an offset of %i minutes", (offset, z, zz, zzz) => {
+        const date = new Date(2024, 0, 5);
+        date.getTimezoneOffset = () => offset;
+        expect(["%z", "zz", "zzz"].map(x => formatting.formatDate(date, x))).toEqual([z, zz, zzz]);
+    });
+});

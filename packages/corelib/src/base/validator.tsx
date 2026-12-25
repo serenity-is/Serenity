@@ -11,7 +11,7 @@ import { Fluent } from "./fluent";
 import { parseDate, parseDecimal, parseInteger, stringFormat } from "./formatting";
 import { cssEscape } from "./html";
 import { localText } from "./localtext";
-import { isArrayLike } from "./system";
+import { isArrayLike, isPromiseLike } from "./system";
 
 /**
  * An `HTMLElement` that can be validated (`input`, `select`, `textarea`, or `[contenteditable]`).
@@ -35,13 +35,14 @@ export type ValidationValue = string | string[] | number | boolean;
  * Validation rule implementation.
  * - `boolean` return: `true` passes, `false` fails using the default message.
  * - `string` return: non-empty string fails and is used as the error message.
- * - `Promise` return: async variant with the same semantics.
+ *
+ * It can't return a promise, as a form is saved without waiting for its rules. Check such a value while it is saved instead.
  * @param value - Current field value.
  * @param element - Element being validated.
  * @param params - Optional rule parameter (e.g. min value, regex).
- * @returns Validation result or promise thereof.
+ * @returns Validation result.
  */
-export type ValidationProvider = (value: ValidationValue, element: ValidatableElement, params?: any) => boolean | string | Promise<boolean | string>;
+export type ValidationProvider = (value: ValidationValue, element: ValidatableElement, params?: any) => boolean | string;
 
 /** Map of field name to the current error message or flag for fields failing validation. */
 export interface ValidationErrorMap {
@@ -78,6 +79,28 @@ export interface ValidationRulesMap {
  * @param validator - Owning validator instance.
  */
 export type ValidateEventDelegate = (element: ValidatableElement, event: Event, validator: Validator) => void;
+
+/** Copies a map and the objects in it. */
+function copyEntries<T>(map: Record<string, T>): Record<string, T> {
+    const copy: Record<string, T> = {};
+    for (const key of Object.keys(map ?? {})) {
+        const value = map[key];
+        copy[key] = value && typeof value === "object" ? { ...value } : value;
+    }
+    return copy;
+}
+
+/** The types of the inputs whose values are texts that sort by their date or time. */
+const dateTimeInputTypes = ["date", "datetime-local", "month", "time", "week"];
+
+/** Compares the value of an element with a bound, by their texts for a date or time input, see Validator.compareBound. */
+function compareValue(element: HTMLElement, value: any, bound: any): number {
+    if (typeof value === "string" && typeof bound === "string" && dateTimeInputTypes.includes((element as HTMLInputElement)?.type))
+        return value < bound ? -1 : (value > bound ? 1 : 0);
+    return Validator.compareBound(value, bound);
+}
+
+let nextElementId = 0;
 
 function messageKey(method: string) {
     return "msg" + method.charAt(0).toUpperCase() + method.substring(1).toLowerCase()
@@ -407,7 +430,7 @@ export class Validator {
         },
         highlight: function (this: Validator, element, errorClass, validClass) {
             if (element.type === "radio") {
-                this.findByName(element.name).forEach(x => { x.classList.add(errorClass); x.classList.remove(validClass); });
+                this.findByName(element.name).forEach(x => { errorClass && x.classList.add(errorClass); validClass && x.classList.remove(validClass); });
             } else {
                 if (errorClass != null && errorClass.length)
                     element.classList.add(errorClass);
@@ -424,7 +447,7 @@ export class Validator {
         },
         unhighlight: function (this: Validator, element, errorClass, validClass) {
             if (element.type === "radio") {
-                this.findByName(element.name).forEach(x => { x.classList.remove(errorClass); x.classList.add(validClass); });
+                this.findByName(element.name).forEach(x => { errorClass && x.classList.remove(errorClass); validClass && x.classList.add(validClass); });
             } else {
                 if (errorClass != null && errorClass.length)
                     element.classList.remove(errorClass);
@@ -497,7 +520,7 @@ export class Validator {
                 for (let handler of handlers) {
                     if (typeof handler === "function") {
                         let message = handler(element);
-                        if (message != null) {
+                        if (message != null && message !== "") {
                             return message;
                         }
                     }
@@ -618,17 +641,17 @@ export class Validator {
         },
 
         min: function (value, element, param) {
-            return Validator.optional(element, value) || Validator.compareBound(value, param) >= 0;
+            return Validator.optional(element, value) || compareValue(element, value, param) >= 0;
         },
 
         max: function (value, element, param) {
-            return Validator.optional(element, value) || Validator.compareBound(value, param) <= 0;
+            return Validator.optional(element, value) || compareValue(element, value, param) <= 0;
         },
 
         range: function (value, element, param) {
             return Validator.optional(element, value) ||
-                (Validator.compareBound(value, param[0]) >= 0 &&
-                 Validator.compareBound(value, param[1]) <= 0);
+                (compareValue(element, value, param[0]) >= 0 &&
+                 compareValue(element, value, param[1]) <= 0);
         },
 
         url: function (value, element) {
@@ -667,7 +690,10 @@ export class Validator {
         validatorMap.set(form, this);
         form.setAttribute("novalidate", "novalidate");
 
-        this.settings = Object.assign(true, {}, Validator.defaults, options);
+        this.settings = Object.assign({}, Validator.defaults, options);
+        // its own ones, as rules that are added for this form, or removed, would change the ones of other forms otherwise
+        this.settings.rules = copyEntries(this.settings.rules);
+        this.settings.messages = copyEntries(this.settings.messages);
         this.currentForm = form;
 
         if (this.settings.onsubmit) {
@@ -781,7 +807,8 @@ export class Validator {
     private init() {
         this.submitted = {};
         this.pendingRequest = 0;
-        this.pending = {};
+        // without the members of an object, as a field can have the name of one of them
+        this.pending = Object.create(null);
         this.invalid = {};
         this.reset();
 
@@ -878,10 +905,10 @@ export class Validator {
             }
 
             if (element.type === "number") {
-                if (typeof element.validity !== "undefined")
-                    return element.validity.badInput ? NaN : element.valueAsNumber;
-                else
-                    return element.valueAsNumber;
+                if (element.validity?.badInput)
+                    return NaN;
+                // the number of an empty one is NaN too, which would count as a value
+                return element.value === "" ? "" : element.valueAsNumber;
             }
 
             if (element.type === "file") {
@@ -981,7 +1008,7 @@ export class Validator {
                         delete existingRules.messages;
                         staticRules[element.name] = existingRules;
                         if (argument.messages && !isPollutingKey(element.name)) {
-                            settings.messages[element.name] = Object.assign(settings.messages[element.name], argument.messages);
+                            settings.messages[element.name] = Object.assign({}, settings.messages[element.name], argument.messages);
                         }
                         break;
                     case "remove":
@@ -1138,7 +1165,7 @@ export class Validator {
 
         if (this.settings.unhighlight) {
             for (i = 0; elements[i]; i++) {
-                this.settings.unhighlight(elements[i], this.settings.errorClass, "", this);
+                this.settings.unhighlight.call(this, elements[i], this.settings.errorClass, "", this);
                 this.findByName(elements[i].name).forEach(x => x.classList.remove(this.settings.validClass));
             }
         } else {
@@ -1274,11 +1301,13 @@ export class Validator {
                 }
 
                 // Select only the first element for each name, and only those with rules specified
-                if (name in rulesCache || !Validator.objectLength(Validator.rules(x))) {
+                if ((name && Object.prototype.hasOwnProperty.call(rulesCache, name)) || !Validator.objectLength(Validator.rules(x))) {
                     return false;
                 }
 
-                rulesCache[name] = true;
+                // the ones without a name are not a group, so each of them is validated
+                if (name)
+                    rulesCache[name] = true;
                 return true;
             });
     }
@@ -1366,6 +1395,9 @@ export class Validator {
             rule = { method: method, parameters: rules[method] };
             try {
                 result = Validator.methods[method].call(this, val, element, rule.parameters);
+
+                if (isPromiseLike(result))
+                    throw new Error(`The validation rule "${method}" returned a promise, which the form can't wait for!`);
 
                 // If a method indicates that the field is optional and therefore valid,
                 // don't mark it as valid when there are no other rules
@@ -1550,7 +1582,8 @@ export class Validator {
      */
     showLabel(element: ValidatableElement, message?: string) {
         let errors = this.errorsFor(element),
-            elementID = this.idOrName(element),
+            // one without a name and an ID gets an ID, to know which label is its own
+            elementID = this.idOrName(element) || (element.id = "validated_input_" + (++nextElementId)),
             describedBy = element.getAttribute("aria-describedby"),
             error: HTMLElement;
 
@@ -1652,7 +1685,7 @@ export class Validator {
      * @returns The identifier string.
      */
     idOrName(element: ValidatableElement) {
-        return Validator.isCheckOrRadio(element) ? element.name : element.id || element.name;
+        return Validator.isCheckOrRadio(element) ? element.name || element.id : element.id || element.name;
     }
 
     /**
@@ -1664,7 +1697,7 @@ export class Validator {
 
         let elements = [element];
         // If radio/checkbox, validate first element in group instead
-        if (Validator.isCheckOrRadio(element)) {
+        if (element.name && Validator.isCheckOrRadio(element)) {
             elements = this.findByName(element.name);
         }
 
@@ -1796,11 +1829,6 @@ export class Validator {
         required: { required: true },
         email: { email: true },
         url: { url: true },
-        date: { date: true },
-        dateISO: { dateISO: true },
-        number: { number: true },
-        digits: { digits: true },
-        creditcard: { creditcard: true },
         customValidate: { customValidate: true }
     }
 

@@ -275,6 +275,7 @@ export function isMobileView() {
 
 /**
  * Triggers a `layout` event each time the element becomes visible.
+ * @deprecated Use a CSS layout, or a `ResizeObserver`.
  * Compat shim for `triggerLayoutOnShow`. Uses {@link executeEverytimeWhenVisible} to fire `Fluent.trigger(element, 'layout')` on visibility transitions.
  * @param element - Target element or array-like collection (first element is used). No-op if the element is missing.
  */

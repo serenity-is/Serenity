@@ -7,10 +7,10 @@ vi.mock("../base", () => ({
     Fluent: {
         trigger: vi.fn()
     },
-    Tooltip: vi.fn().mockImplementation(function () {
+    Tooltip: Object.assign(vi.fn().mockImplementation(function () {
         this.show = vi.fn().mockReturnThis();
         this.delayedDispose = vi.fn().mockReturnThis();
-    }),
+    }), { getInstance: vi.fn().mockReturnValue(null) }),
     Validator: {
         getInstance: vi.fn(),
         getHighlightTarget: vi.fn()

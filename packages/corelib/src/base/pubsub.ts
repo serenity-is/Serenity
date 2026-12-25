@@ -17,7 +17,10 @@ export class PubSub<TEvent = {}> {
     }
 
     notify(e: TEvent, opt?: { isCancelled: (e: TEvent) => boolean }): void {
-        for (let handler of this.#handlers) {
+        // a copy, as a handler may unsubscribe itself, or another one, which isn't called anymore then
+        for (let handler of [...this.#handlers]) {
+            if (!this.#handlers.includes(handler))
+                continue;
             handler(e);
             if (opt?.isCancelled(e)) {
                 break;

@@ -492,3 +492,23 @@ describe("Criteria.parse", () => {
             [[["xyz"], "=", "5"], "and", [["abc"], "like", "test%"]]);
     });
 });
+
+describe("Criteria.parse with other forms of an expression", () => {
+    it("knows != and <>", () => {
+        expect(Criteria.parse("a != 5")).toEqual([["a"], "!=", 5]);
+        expect(Criteria.parse("a<>'x'")).toEqual([["a"], "!=", "x"]);
+        expect(Criteria.parse("a <= 1 and b != 2")).toEqual([[["a"], "<=", 1], "and", [["b"], "!=", 2]]);
+        expect(() => Criteria.parse("a ! 5")).toThrow();
+    });
+
+    it("can have line breaks", () => {
+        expect(Criteria.parse("a = 1\r\n  and b is\n not null\n and c in (\n1,\n2)"))
+            .toEqual(Criteria.parse("a = 1 and b is not null and c in (1, 2)"));
+        expect(Criteria.parse("upper\n(a) = 'X\nY'")).toEqual([["function", ["upper", ["a"]]], "=", "X\nY"]);
+    });
+
+    it("can have signed numbers in a list", () => {
+        expect(Criteria.parse("a in (-1, +2, 3.5, -4.25)")).toEqual([["a"], "in", [[-1, 2, 3.5, -4.25]]]);
+        expect(() => Criteria.parse("a in (-)")).toThrow();
+    });
+});

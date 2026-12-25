@@ -112,7 +112,7 @@ export function appendToNode(parent: ParentNode, child: any) {
         child.then(result => {
             const fragment = document.createDocumentFragment();
             appendToNode(fragment, result);
-            placeholder.parentElement?.replaceChild(fragment, placeholder);
+            placeholder.parentNode?.replaceChild(fragment, placeholder);
         }, error => {
             placeholder.textContent = "Error loading content: " + error;
             throw error;
@@ -212,10 +212,11 @@ export function parseQueryString(s?: string): Record<string, string> {
         let part = parts[i];
         if (!part.length)
             continue;
-        let pair = parts[i].split('=');
+        // a value may have the character too, e.g. "returnUrl=/Page?id=5"
+        const index = part.indexOf('=');
         try {
-            let name = decodeURIComponent(pair[0]);
-            result[name] = pair.length >= 2 ? decodeURIComponent(pair[1]) : name;
+            let name = decodeURIComponent(index < 0 ? part : part.substring(0, index));
+            result[name] = index >= 0 ? decodeURIComponent(part.substring(index + 1)) : name;
         }
         catch {
             // ignore malformed percent-encoding
@@ -226,7 +227,7 @@ export function parseQueryString(s?: string): Record<string, string> {
 
 /**
  * Checks whether a return URL is safe for redirects.
- * A safe URL must be a relative path starting with exactly one `/`, contain no protocol (`:`), backslashes, control characters, or `//` after the leading slash, and use only `\w`, `-`, `.`, `/`, `?`, `&`, `=`, `%` characters.
+ * A safe URL is an address of this site that starts with exactly one `/`. It can't have backslashes, spaces, control characters, quotes, `<`, `>`, or `//` after the leading slash.
  * @param url - Candidate return URL to validate.
  * @returns `true` if the URL is safe to use as a redirect target, `false` otherwise.
  */
@@ -236,18 +237,18 @@ export function isSafeReturnUrl(url: string): boolean {
     // Must start with exactly one /, e.g. reject protocol-relative URLs like //host
     if (!/^\/(?!\/)/.test(url))
         return false;
-    // Reject any : to prevent protocol-relative and absolute URLs
-    if (url.includes(':'))
-        return false;
-    // No backslash, control chars, or double slashes after initial /
-    if (url.includes('\\') ||
-        /[\0-\x1F\x7F]/.test(url) ||
+    // No backslash, spaces, control chars, characters to end an attribute or a tag, or double slashes after initial /
+    if (/[\\\s\0-\x1F\x7F-\x9F"'`<>]/.test(url) ||
         /\/\//.test(url.substring(1)))
         return false;
-    // Only allow URLs of reasonable length and valid characters (path/query)
-    if (!/^\/[\w\-./?&=%]*$/.test(url))
+    // The browser must also see it as an address of the same site, whichever it is
+    try {
+        const site = "http://same.site";
+        return new URL(url, site).origin === site;
+    }
+    catch {
         return false;
-    return true;
+    }
 }
 
 /**

@@ -205,12 +205,15 @@ describe("Uploader.uploadBatch", () => {
         xhrMock.send = vi.fn().mockImplementation(function () {
             this.status = 200;
             this.responseText = JSON.stringify({ success: true });
-            this.onprogress({ lengthComputable: true, loaded: 50, total: 100 });
+            // the one of the response
+            this.onprogress?.({ lengthComputable: true, loaded: 1, total: 1 });
+            this.upload.onprogress({ lengthComputable: true, loaded: 50, total: 100 });
             this.onload();
         });
 
+        (xhrMock as any).upload = {};
         await uploader.uploadBatch(batch, {});
-        expect(batchProgress).toHaveBeenCalledWith(expect.objectContaining({
+        expect(batchProgress).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
             batch,
             loaded: 50,
             total: 100
@@ -461,7 +464,7 @@ describe("Uploader.watchDropZone", () => {
         expect(dropZone.classList.contains("drop-valid")).toBe(true);
         dropZone.dispatchEvent(dropEvent);
 
-        expect(uploadBatchSpy).toHaveBeenCalled();
+        await vi.waitFor(() => expect(uploadBatchSpy).toHaveBeenCalled());
         // no dragleave comes after a drop, so the drop itself ends the dragging state
         expect(dropZone.classList.contains("drop-valid")).toBe(false);
     });
@@ -604,9 +607,8 @@ describe("Uploader.arrayApi", () => {
 
 describe("Uploader.entriesApi", () => {
     it("handles directories with files and subdirectories", async () => {
-        vi.useFakeTimers();
         const dropZone = document.createElement("div");
-        const uploader = new Uploader({ dropZone });
+        const uploader = new Uploader({ dropZone, multiple: true });
 
         const mockFile1 = new File(["content"], "file1.txt", { type: "text/plain" });
         const mockFile2 = new File(["content"], "file2.txt", { type: "text/plain" });
@@ -677,10 +679,7 @@ describe("Uploader.entriesApi", () => {
         const addToBatchSpy = vi.spyOn(uploader as any, "addToBatch").mockResolvedValue(Promise.resolve());
 
         dropZone.dispatchEvent(dropEvent);
-        await vi.runAllTimersAsync();
-        await Promise.resolve();
-
-        expect(addToBatchSpy).toHaveBeenCalledTimes(2);
+        await vi.waitFor(() => expect(addToBatchSpy).toHaveBeenCalledTimes(2));
         expect(addToBatchSpy).toHaveBeenCalledWith(mockFile1, "rootdir/file1.txt");
         expect(addToBatchSpy).toHaveBeenCalledWith(mockFile2, "rootdir/subdir/file2.txt");
     });
@@ -852,5 +851,128 @@ describe("Uploader.watchDropZone paste event", () => {
         dropZone.dispatchEvent(pasteEvent);
 
         expect(arrayApiSpy).toHaveBeenCalledWith(pasteEvent, pasteEvent.clipboardData.files);
+    });
+});
+
+describe("Uploader with several files", () => {
+    const file = (name: string, type = "text/plain") => new File(["x"], name, { type });
+    const fileEntry = (name: string, type?: string) => ({ isFile: true, name, file: (done: (x: File) => void) => setTimeout(() => done(file(name, type)), 1) });
+    const folder = (name: string, ...children: any[]) => ({
+        isDirectory: true, name, createReader: () => {
+            // two for each call, as browsers also return them in parts
+            const rest = children.slice();
+            return { readEntries: (done: (x: any[]) => void) => setTimeout(() => done(rest.splice(0, 2)), 1) };
+        }
+    });
+
+    /** Drops or pastes, and gets the paths of each batch, with "stop" when all are done. */
+    async function send(type: "drop" | "paste", data: { entries?: any[], files?: File[] }, opt: any = {}, input: any = { multiple: true }) {
+        const dropZone = document.createElement("div");
+        const log: string[] = [];
+        const errors: any[] = [];
+        let active = 0;
+        const uploader = new Uploader({
+            dropZone,
+            input: <input type="file" {...input} /> as HTMLInputElement,
+            batchHandler: async batch => {
+                expect(++active).toBe(1);
+                await new Promise(resolve => setTimeout(resolve, 2));
+                active--;
+                const sent = (batch.formData.getAll("files[]") as File[]).map(x => x.name).join("+");
+                expect(sent).toBe(batch.filePaths.join("+"));
+                log.push(sent);
+            },
+            allStop: () => log.push("stop"),
+            ...opt
+        });
+        const event = new Event(type);
+        const transfer = {
+            items: data.entries ? data.entries.map(x => ({ kind: "file", webkitGetAsEntry: () => x })) : [],
+            files: data.files ?? []
+        };
+        Object.defineProperty(event, type === "drop" ? "dataTransfer" : "clipboardData", { value: transfer });
+        // the last call, as another test may have left a spy on the prototype
+        const api = vi.spyOn(uploader as any, data.entries?.[0] ? "entriesApi" : "arrayApi");
+        dropZone.dispatchEvent(event);
+        await Promise.resolve(api.mock.results.at(-1)?.value).catch(x => errors.push(x));
+        return { log, errors };
+    }
+
+    it("sends the files after a folder, and the ones in folders with their own names", async () => {
+        const { log } = await send("drop", { entries: [
+            folder("dir", folder("sub", fileEntry("s1"), fileEntry("s2"), fileEntry("s3")), fileEntry("b"), fileEntry("c")), fileEntry("after")] });
+        expect(log).toEqual(["dir/sub/s1", "dir/sub/s2", "dir/sub/s3", "dir/b", "dir/c", "after", "stop"]);
+    });
+
+    it("sends all files of a batch", async () => {
+        const { log } = await send("drop", { files: ["1", "2", "3", "4", "5"].map(x => file(x)) }, { batchSize: 3 });
+        expect(log).toEqual(["1+2+3", "4+5", "stop"]);
+    });
+
+    it("sends only the first one when it is for one file", async () => {
+        expect((await send("drop", { entries: [fileEntry("1"), fileEntry("2")] }, {}, {})).log).toEqual(["1", "stop"]);
+        expect((await send("drop", { entries: [folder("dir", fileEntry("1"), fileEntry("2")), fileEntry("3")] }, {}, {})).log).toEqual(["dir/1", "stop"]);
+    });
+
+    it("sends a picture that is pasted, which has no entry", async () => {
+        const { log } = await send("paste", { entries: [null], files: [file("image.png", "image/png")] });
+        expect(log).toEqual(["image.png", "stop"]);
+    });
+
+    it("ignores a text that is pasted", async () => {
+        const changeCallback = vi.fn();
+        const { log } = await send("paste", { entries: [null] }, { changeCallback });
+        expect(log).toEqual([]);
+        expect(changeCallback).toHaveBeenCalledOnce();
+    });
+
+    it("compares the extensions in accept with the names of the files", async () => {
+        const files = [file("a.PDF", "application/pdf"), file("b.exe", "application/octet-stream"), file("c.png", "image/png"), file("d.docx", "")];
+        expect((await send("drop", { files }, { accept: ".pdf, .docx" })).log).toEqual(["a.PDF", "d.docx", "stop"]);
+        const mixed = await send("drop", { files }, { accept: "image/*,.pdf" });
+        expect(mixed.errors).toEqual([]);
+        expect(mixed.log).toEqual(["a.PDF", "c.png", "stop"]);
+        expect((await send("drop", { files }, { accept: "image/*" })).log).toEqual(["c.png", "stop"]);
+        const typeOnly = (new Uploader({ accept: ".pdf" }) as any).getTypePredicate();
+        expect(typeOnly("application/pdf")).toBe(true);
+    });
+
+    it("sends the rest after one that the server refuses", async () => {
+        const names: string[] = [];
+        vi.stubGlobal("XMLHttpRequest", class {
+            upload = {}; status = 0; responseText = ""; onload: () => void;
+            open() { } setRequestHeader() { }
+            send(data: FormData) {
+                const name = (data.get("files[]") as File).name;
+                names.push(name);
+                this.status = name === "2.exe" ? 400 : 200;
+                this.responseText = JSON.stringify(this.status === 200 ? {} : { Error: { Message: "refused" } });
+                setTimeout(() => this.onload(), 1);
+            }
+        });
+        try {
+            for (const data of [{ files: [file("1"), file("2.exe"), file("3")] }, { entries: [fileEntry("1"), fileEntry("2.exe"), fileEntry("3")] }]) {
+                names.length = 0;
+                vi.mocked(notify.notifyError).mockClear();
+                const { log, errors } = await send("drop", data, { batchHandler: undefined });
+                expect(names).toEqual(["1", "2.exe", "3"]);
+                expect(log).toEqual(["stop"]);
+                expect(errors).toEqual([]);
+                expect(notify.notifyError).toHaveBeenCalledExactlyOnceWith("refused");
+            }
+        }
+        finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
+    it("doesn't hide an error of an own batch handler", async () => {
+        const sent: string[] = [];
+        const { log, errors } = await send("drop", { files: [file("1"), file("2")] }, {
+            batchHandler: (batch: UploaderBatch) => { sent.push(batch.filePaths[0]); throw new Error("own " + batch.filePaths[0]); }
+        });
+        expect(sent).toEqual(["1", "2"]);
+        expect(log).toEqual(["stop"]);
+        expect(errors.map(x => x.message)).toEqual(["own 1"]);
     });
 });

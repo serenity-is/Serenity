@@ -17,6 +17,16 @@ import type { DataGridOptions } from "./datagridoptions";
 import { FilterDisplayBar } from "../filtering/filterdisplaybar";
 import { FilterDialog } from "../filtering/filterdialog";
 
+/** Decodes the ID in a route, or returns it as it is when it is not encoded correctly, e.g. in a link that is typed. */
+function tryDecode(id: string): string {
+    try {
+        return decodeURIComponent(id);
+    }
+    catch {
+        return id;
+    }
+}
+
 /**
  * Base grid for entity-bound data; integrates routing, permissions, dialogs,
  * toolbar buttons, filtering and service integration on top of {@link DataGrid}.
@@ -66,7 +76,7 @@ export class EntityGrid<TItem, P = DataGridOptions> extends DataGrid<TItem, P> {
         const parts = route.split('/');
         if (parts.length === 2 && parts[0] === 'edit') {
             e.preventDefault();
-            this.editItem(decodeURIComponent(parts[1]));
+            this.editItem(tryDecode(parts[1]));
         }
         else if (parts.length === 2 && parts[1] === 'new') {
             e.preventDefault();
@@ -74,7 +84,7 @@ export class EntityGrid<TItem, P = DataGridOptions> extends DataGrid<TItem, P> {
         }
         else if (parts.length === 3 && parts[1] === 'edit') {
             e.preventDefault();
-            this.editItemOfType(parts[0], decodeURIComponent(parts[2]));
+            this.editItemOfType(parts[0], tryDecode(parts[2]));
         }
         else
             return;
@@ -430,7 +440,7 @@ export class EntityGrid<TItem, P = DataGridOptions> extends DataGrid<TItem, P> {
                 hash = itemType + '/';
 
             if (dialog != null && (dialog as any).entityId != null)
-                hash += 'edit/' + (dialog as any).entityId.toString();
+                hash += 'edit/' + encodeURIComponent((dialog as any).entityId.toString());
             else
                 hash += 'new';
 

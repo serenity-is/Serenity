@@ -2,6 +2,7 @@ import {
     Lookup, ensureScriptDataSync, getColumnsScript, getFormScript, getGlobalObject, getLookupAsync, getRemoteData, getRemoteDataAsync, getScriptData, getScriptDataHash,
     peekScriptData, reloadLookupAsync, setScriptData, type PropertyItem, type PropertyItemsData
 } from "../base";
+import { scriptDataSymbol } from "../base/symbols";
 
 /**
  * Legacy `ScriptData` namespace compat shim.
@@ -43,7 +44,8 @@ export namespace ScriptData {
      */
     export function reload<TData = any>(name: string, dynJS?: boolean): TData {
         getScriptDataHash(name, true);
-        setScriptData(name, null);
+        // not with setScriptData, which would tell the change now, and what uses it, e.g. an editor, would load it at once
+        delete getGlobalObject()[scriptDataSymbol]?.[name];
         return ensure(name, dynJS);
     }
 
@@ -104,6 +106,7 @@ export function getColumns(key: string): PropertyItem[] {
 
 /**
  * Asynchronously retrieves column metadata for a row/form key.
+ * @deprecated Use {@link getColumnsScript}, whose `items` are the same.
  * Compat shim for `getColumnsAsync`; delegates to `getColumnsScript(key)`.
  * @param key - Columns key.
  * @returns A promise resolving to the array of {@link PropertyItem} column definitions.

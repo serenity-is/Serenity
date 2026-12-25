@@ -245,7 +245,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
             return;
 
         // the route of an edit dialog, which may come after the ID of its grid, or an item type, e.g. "Grid@edit/5"
-        const updated = route.replace(/(^|[@\/])edit\/[^@]*$/, (_, before) => before + "edit/" + this.entityId);
+        const updated = route.replace(/(^|[@\/])edit\/[^@]*$/, (_, before) => before + "edit/" + encodeURIComponent(String(this.entityId)));
         if (updated === route)
             return;
 

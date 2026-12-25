@@ -1,5 +1,7 @@
 ﻿let blockUICount: number = 0;
 let pendingBlockTimer: any = null;
+// the calls with useTimeout whose timer didn't start yet, which share one timer
+let pendingBlockCount = 0;
 
 /**
  * Blocks user interaction by overlaying the page with a transparent, wait-cursor layer.
@@ -22,10 +24,10 @@ let pendingBlockTimer: any = null;
  */
 export function blockUI(options?: { zIndex?: number, useTimeout?: boolean }) {
 
-    function block() {
-        pendingBlockTimer = null;
-        if (blockUICount++ > 0 ||
-            typeof document === "undefined")
+    function block(count: number) {
+        const blocked = blockUICount > 0;
+        blockUICount += count;
+        if (blocked || typeof document === "undefined")
             return;
 
         const div = document.createElement("div");
@@ -47,12 +49,21 @@ export function blockUI(options?: { zIndex?: number, useTimeout?: boolean }) {
     }
 
     if (options?.useTimeout) {
+        pendingBlockCount++;
         if (pendingBlockTimer != null)
             clearTimeout(pendingBlockTimer);
-        pendingBlockTimer = window.setTimeout(block, 0);
+        pendingBlockTimer = window.setTimeout(() => {
+            const count = pendingBlockCount;
+            pendingBlockTimer = null;
+            pendingBlockCount = 0;
+            block(count);
+        }, 0);
+        // it already ran, e.g. with a timer of a test
+        if (!pendingBlockCount)
+            pendingBlockTimer = null;
     }
     else {
-        block();
+        block(1);
     }
 }
 
@@ -67,9 +78,13 @@ export function blockUI(options?: { zIndex?: number, useTimeout?: boolean }) {
  * blockUndo(); // paired with a prior blockUI()
  */
 export function blockUndo() {
-    if (pendingBlockTimer != null) {
-        clearTimeout(pendingBlockTimer);
-        pendingBlockTimer = null;
+    if (pendingBlockCount > 0) {
+        // this one never blocked, so it is not for the others that do
+        if (--pendingBlockCount === 0) {
+            clearTimeout(pendingBlockTimer);
+            pendingBlockTimer = null;
+        }
+        return;
     }
     if (blockUICount < 1)
         return;

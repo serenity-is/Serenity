@@ -368,6 +368,100 @@ describe("removeListener", () => {
     });
 });
 
+describe("removeListener with names", () => {
+    let element: HTMLElement;
+    let called: string[];
+    const add = (type: string, name = type) => addListener(element, type, () => called.push(name));
+
+    beforeEach(() => {
+        element = document.createElement("div");
+        called = [];
+    });
+
+    it("only removes the handlers with the name", () => {
+        add("click");
+        add("click.grid");
+        add("click.grid2");
+        add("click.my.grid");
+        removeListener(element, "click.grid");
+        element.click();
+        expect(called).toEqual(["click", "click.grid2"]);
+    });
+
+    it("only removes the handlers with all the names", () => {
+        add("click.a");
+        add("click.a.b");
+        removeListener(element, "click.b.a");
+        element.click();
+        expect(called).toEqual(["click.a"]);
+    });
+
+    it("doesn't remove the names that only contain the given one", () => {
+        add("click.Dialog1");
+        add("click.Dialog12");
+        add("click");
+        removeListener(element, ".Dialog1");
+        element.click();
+        expect(called).toEqual(["click.Dialog12", "click"]);
+    });
+
+    it("removes all handlers of an event without a name", () => {
+        add("click");
+        add("click.grid");
+        add("change.grid");
+        removeListener(element, "click");
+        element.click();
+        element.dispatchEvent(new Event("change"));
+        expect(called).toEqual(["change.grid"]);
+    });
+});
+
+describe("mouseenter and mouseleave", () => {
+    const enter = (element: HTMLElement, relatedTarget: HTMLElement = null) =>
+        element.dispatchEvent(new MouseEvent("mouseover", { bubbles: true, relatedTarget }));
+
+    it("can be removed with their handler", () => {
+        const element = document.createElement("div");
+        const handler = vi.fn();
+        const over = vi.fn();
+        addListener(element, "mouseenter", handler);
+        // adding it again has no effect, as for other events
+        addListener(element, "mouseenter", handler);
+        addListener(element, "mouseover", over);
+        enter(element);
+        expect(handler).toHaveBeenCalledOnce();
+        removeListener(element, "mouseenter", handler);
+        enter(element);
+        expect(handler).toHaveBeenCalledOnce();
+        expect(over).toHaveBeenCalledTimes(2);
+    });
+
+    it("leave out the moves inside the element, also with a name or a selector", () => {
+        const element = document.createElement("div");
+        const child = element.appendChild(document.createElement("div"));
+        const inner = child.appendChild(document.createElement("i"));
+        const named = vi.fn();
+        const delegated = vi.fn();
+        const once = vi.fn();
+        addListener(element, "mouseenter.name", named);
+        addListener(element, "mouseenter", "div", delegated);
+        addListener(element, "mouseenter", once, undefined, true);
+        enter(inner, child);
+        expect(named).not.toHaveBeenCalled();
+        expect(delegated).not.toHaveBeenCalled();
+        enter(inner);
+        enter(inner);
+        expect(named).toHaveBeenCalledTimes(2);
+        expect(delegated).toHaveBeenCalledTimes(2);
+        expect(once).toHaveBeenCalledOnce();
+        removeListener(element, ".name");
+        removeListener(element, "mouseenter", "div", delegated);
+        enter(inner);
+        expect(named).toHaveBeenCalledTimes(2);
+        expect(delegated).toHaveBeenCalledTimes(2);
+    });
+});
+
 describe("getEventRegistry", () => {
     it("should return a WeakMap", () => {
         const registry = getEventRegistry();

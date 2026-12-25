@@ -172,6 +172,13 @@ describe("removeClass", () => {
 });
 
 describe("appendToNode", () => {
+    it("adds the content of a promise to a fragment that is not on the page yet", async () => {
+        const fragment = document.createDocumentFragment();
+        appendToNode(fragment, Promise.resolve("later"));
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(fragment.textContent).toBe("later");
+    });
+
     it("throws on null parent", () => {
         expect(() => appendToNode(null, document.createElement("div"))).toThrow();
     });
@@ -459,6 +466,10 @@ describe("parseQueryString", () => {
         const queryString = "param1=value%201&param2=value%202";
         const result = parseQueryString(queryString);
         expect(result).toEqual({ param1: "value 1", param2: "value 2" });
+    });
+
+    it("keeps the whole value when it has an equals sign", () => {
+        expect(parseQueryString("returnUrl=/Orders?id=5&flag&empty=")).toEqual({ returnUrl: "/Orders?id=5", flag: "flag", empty: "" });
     });
 
     it("handles empty query string", () => {
@@ -973,9 +984,15 @@ describe("cssEscape", () => {
         it("rejects return urls with disallowed characters", () => {
             expect(isSafeReturnUrl("//evil.example")).toBe(false);
             expect(isSafeReturnUrl("http://evil.example")).toBe(false);
-            expect(isSafeReturnUrl("/colon:path")).toBe(false);
             expect(isSafeReturnUrl("/path with space")).toBe(false);
-            expect(isSafeReturnUrl("/path#fragment")).toBe(false);
+            for (const url of ["/a\"b", "/a'b", "/<b>", "/a`b", "/a\u2028b", "/a\u0085b", "/x//y", "/.//evil.example", "/\\evil.example", "/ /evil.example"])
+                expect(isSafeReturnUrl(url), url).toBe(false);
+        });
+
+        it("accepts the characters that the addresses of a site can have", () => {
+            for (const url of ["/Orders#edit/5", "/Orders?q=a+b", "/Orders?d=10:00", "/~user", "/Orders?ids=1,2", "/Orders(1)", "/Orders?q=çay", "/@me", "/a:b",
+                "/connect/authorize?redirect_uri=https%3A%2F%2Fapp.example"])
+                expect(isSafeReturnUrl(url), url).toBe(true);
         });
 
         it("escapes html when DOMParser is unavailable", () => {

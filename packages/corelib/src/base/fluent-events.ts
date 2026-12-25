@@ -25,6 +25,8 @@ type EventHandler = Function & {
     delegationSelector?: string | Function;
     oneOff?: boolean;
     uidEvent?: string;
+    /** Whether it is for `mouseenter` or `mouseleave`, which the browser only tells for the element itself. */
+    enterLeave?: boolean;
 }
 
 type EventHandlers = Record<string, EventHandler>;
@@ -123,12 +125,28 @@ function hydrateEvent(obj: Event, meta = {}) {
     return obj;
 }
 
+/** Whether the mouse only moved between an element and what is in it, which `mouseenter` and `mouseleave` leave out. */
+function movedInside(event: Event, element: EventTarget): boolean {
+    const related = (event as MouseEvent).relatedTarget as Node;
+    return !!related && (related === element || !!(element as Element).contains?.(related));
+}
+
+function removeOneOff(element: EventTarget, typeEvent: string, handler: any) {
+    const handlers = getEventRegistry().get(element)?.[typeEvent];
+    element.removeEventListener(typeEvent, handler, Boolean(handler.delegationSelector));
+    if (handlers && !isPollutingKey(handler.uidEvent))
+        delete handlers[handler.uidEvent];
+}
+
 function baseHandler(element: EventTarget, fn: any) {
     return function handler(event: Event) {
+        if ((handler as any).enterLeave && movedInside(event, element))
+            return;
+
         hydrateEvent(event, { delegateTarget: element })
 
         if ((handler as any).oneOff) {
-            removeListener(element, event.type, fn)
+            removeOneOff(element, event.type, handler);
         }
 
         return fn.apply(element, [event])
@@ -145,10 +163,13 @@ function delegationHandler(element: EventTarget, selector: string, fn: Function)
                     continue
                 }
 
+                if ((handler as any).enterLeave && movedInside(event, target))
+                    return;
+
                 hydrateEvent(event, { delegateTarget: target })
 
                 if ((handler as any).oneOff) {
-                    removeListener(element, event.type, selector, fn)
+                    removeOneOff(element, event.type, handler);
                 }
 
                 return fn.apply(target, [event])
@@ -157,9 +178,19 @@ function delegationHandler(element: EventTarget, selector: string, fn: Function)
     }
 }
 
-function findHandler(handlers: EventHandlers, callable: Function, delegationSelector: any = null) {
+function findHandler(handlers: EventHandlers, callable: Function, delegationSelector: any = null, enterLeave = false) {
     return Object.values(handlers)
-        .find((event) => event.callable === callable && event.delegationSelector === delegationSelector)
+        .find((event) => event.callable === callable && event.delegationSelector === delegationSelector && !!event.enterLeave === enterLeave)
+}
+
+function isEnterLeave(originalTypeEvent: string): boolean {
+    return Object.prototype.hasOwnProperty.call(customEvents, originalTypeEvent.replace(stripNameRegex, ''));
+}
+
+/** Whether the names of a handler, e.g. "a.b" for "click.a.b", include all the given ones, as jQuery does. */
+function hasNames(handlerKey: string, names: string): boolean {
+    const own = handlerKey.replace(stripUidRegex, '').split('.');
+    return names.split('.').every(x => !!x && own.includes(x));
 }
 
 function normalizeParameters(originalTypeEvent: string, handler: any, delegationFunction: any) {
@@ -202,24 +233,13 @@ export function addListener(element: EventTarget, originalTypeEvent: string, han
     if (!callable)
         return;
 
-    if (originalTypeEvent in customEvents) {
-        const wrapFunction = (fn: Function) => {
-            return function (event: Event & { relatedTarget?: any, delegateTarget: any }) {
-                if (!event.relatedTarget || (event.relatedTarget !== event.delegateTarget && !event.delegateTarget.contains(event.relatedTarget))) {
-                    return fn.call(this, event)
-                }
-            }
-        }
-
-        callable = wrapFunction(callable)
-    }
-
+    const enterLeave = isEnterLeave(originalTypeEvent);
     const events = getElementEvents(element);
     if (isPollutingKey(typeEvent))
         return;
 
     const handlers = events[typeEvent] || (events[typeEvent] = Object.create(null));
-    const previousFunction = findHandler(handlers, callable, isDelegated ? handler : null);
+    const previousFunction = findHandler(handlers, callable, isDelegated ? handler : null, enterLeave);
 
     if (previousFunction) {
         (previousFunction as any).oneOff = (previousFunction as any).oneOff && oneOff
@@ -238,6 +258,7 @@ export function addListener(element: EventTarget, originalTypeEvent: string, han
     fn.delegationSelector = isDelegated ? handler : null;
     fn.callable = callable;
     fn.oneOff = oneOff;
+    fn.enterLeave = enterLeave;
     fn.uidEvent = uid;
 
     handlers[uid] = fn;
@@ -248,8 +269,8 @@ function isPollutingKey(key: string | null | undefined): boolean {
     return key === '__proto__' || key === 'constructor' || key === 'prototype';
 }
 
-function removeHandler(element: EventTarget, events: ElementEvents, typeEvent: string, handler: any, delegationSelector: string | Function) {
-    const fn = findHandler(events[typeEvent], handler, delegationSelector)
+function removeHandler(element: EventTarget, events: ElementEvents, typeEvent: string, handler: any, delegationSelector: string | Function, enterLeave?: boolean) {
+    const fn = findHandler(events[typeEvent], handler, delegationSelector, !!enterLeave)
 
     if (!fn) {
         return
@@ -264,8 +285,8 @@ function removeNamespacedHandlers(element: EventTarget, events: ElementEvents, t
     const handlers = events[typeEvent] || {};
 
     for (const [handlerKey, handler] of Object.entries(handlers)) {
-        if (handlerKey.includes(namespace)) {
-            removeHandler(element, events, typeEvent, handler.callable, handler.delegationSelector);
+        if (hasNames(handlerKey, namespace)) {
+            removeHandler(element, events, typeEvent, handler.callable, handler.delegationSelector, handler.enterLeave);
         }
     }
 }
@@ -315,7 +336,7 @@ export function removeListener(element: EventTarget, originalTypeEvent: string, 
             return;
         }
 
-        removeHandler(element, events, typeEvent, callable, isDelegated ? handler : null);
+        removeHandler(element, events, typeEvent, callable, isDelegated ? handler : null, isEnterLeave(originalTypeEvent));
         return
     }
 
@@ -325,11 +346,11 @@ export function removeListener(element: EventTarget, originalTypeEvent: string, 
         }
     }
 
-    for (const [keyHandlers, handler] of Object.entries(handlers)) {
-        const handlerKey = keyHandlers.replace(stripUidRegex, '');
-
-        if (!inNamespace || originalTypeEvent.includes(handlerKey)) {
-            removeHandler(element, events, typeEvent, handler.callable, handler.delegationSelector);
+    const dotIndex = originalTypeEvent.indexOf('.');
+    const names = !isNamespace && inNamespace && dotIndex >= 0 ? originalTypeEvent.substring(dotIndex + 1) : null;
+    for (const [handlerKey, handler] of Object.entries(handlers)) {
+        if ((names == null || hasNames(handlerKey, names)) && !!handler.enterLeave === isEnterLeave(originalTypeEvent)) {
+            removeHandler(element, events, typeEvent, handler.callable, handler.delegationSelector, handler.enterLeave);
         }
     }
 }

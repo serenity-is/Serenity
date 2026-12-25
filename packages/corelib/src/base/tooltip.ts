@@ -79,7 +79,12 @@ export class Tooltip {
      * @param delay - Delay in milliseconds before disposing. Defaults to `5000`.
      */
     delayedDispose(delay: number = 5000) {
-        setTimeout(bindThis(this).dispose, delay);
+        // not another one that is created for the element in the meantime
+        const instance = Tooltip.existingInstance(this.el);
+        setTimeout(() => {
+            if (instance && Tooltip.existingInstance(this.el) === instance)
+                this.dispose();
+        }, delay);
     }
 
     /**

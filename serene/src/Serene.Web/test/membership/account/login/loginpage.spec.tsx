@@ -94,15 +94,16 @@ describe("LoginPage", () => {
         expect(notify).toHaveBeenCalled();
     });
 
-    it("shows service error for generic errors", async () => {
-        const show = vi.spyOn(corelib.ErrorHandling, "showServiceError").mockImplementation(() => void 0);
+    it("leaves other errors to the default message, also when the server can't be reached", async () => {
+        const notify = vi.spyOn(corelib, "notifyError").mockImplementation(() => void 0);
         await pageInit();
         const form = getForm();
         typeText(form.Username, "john");
         typeText(form.Password, "secret");
         loginButton().click();
-        calls[0].onError?.({ Error: {} });
-        expect(show).toHaveBeenCalled();
+        expect(calls[0].onError?.({ Error: {} })).toBeFalsy();
+        expect(calls[0].onError?.(null)).toBeFalsy();
+        expect(notify).not.toHaveBeenCalled();
     });
 });
 
