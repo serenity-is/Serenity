@@ -7,6 +7,8 @@
     <StaticWebAssetBasePath Condition="'$(StaticWebAssetBasePath)' == ''">/$(AssemblyName)</StaticWebAssetBasePath>
   </PropertyGroup>
   <ItemGroup>
+    <!-- used by the build scripts of packages, but outside of their folders -->
+    <TSBuildInput Include="$(MSBuildThisFileDirectory)..\build\strip-comments.mjs;$(MSBuildThisFileDirectory)..\build\write-if-changed.mjs" />
     <TypeScriptCompile Remove="node_modules\**;obj\**;out\**;dist\**"></TypeScriptCompile>
     <ProjectCapability Include="TypeScriptNuGet" />
     <!-- plain SDK: all other files are None items, which are neither copied nor packed by default -->

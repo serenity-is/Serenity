@@ -1,6 +1,7 @@
 import { copyFileSync, constants, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import esbuild from 'esbuild';
+import { writeIfChanged } from "../../../build/write-if-changed.mjs";
 // import { buildTablerFaSubset, buildTablerSerenityIcons } from './tabler-icons.mjs'; // disabled, see below
 // import { buildTablerFaShim } from './tabler-icons.mjs'; // experimental, see below
 // import { buildTablerIconsSvg } from './tabler-icons.mjs'; // experimental, see below
@@ -216,31 +217,6 @@ copyFileIfChanged(`node_modules/sortablejs/Sortable.js`, `wwwroot/Scripts/sortab
         legalComments: 'inline'
     }).code
 });
-
-function writeIfChanged() {
-    return {
-        name: "write-if-changed",
-        setup(build) {
-            const write = build.initialOptions.write;
-            build.initialOptions.write = false;
-            build.onEnd(result => {
-                if (!(write === undefined || write))
-                    return;
-                result.outputFiles?.forEach(file => {
-                    if (existsSync(file.path)) {
-                        const old = readFileSync(file.path);
-                        if (old.equals(file.contents))
-                            return;
-                    }
-                    else {
-                        mkdirSync(dirname(file.path), { recursive: true });
-                    }
-                    writeFileSync(file.path, file.text);
-                });
-            });
-        }
-    };
-}
 
 // All icon CSS generation is disabled: the generated files are checked in as-is.
 // The generator modules (build/tabler-icons.mjs, build/line-awesome-icons.mjs) are

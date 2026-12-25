@@ -1,9 +1,11 @@
 
 import esbuild from "esbuild";
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
-import { dirname, join, resolve } from "path";
+import { cpSync, existsSync, mkdirSync } from "fs";
+import { join, resolve } from "path";
 import process from 'process';
 import { fileURLToPath } from 'url';
+import { stripComments } from "../../../build/strip-comments.mjs";
+import { writeIfChanged } from "../../../build/write-if-changed.mjs";
 
 export function globalExternals(filter, externals) {
     return {
@@ -30,31 +32,6 @@ export function globalExternals(filter, externals) {
                 }
             );
         },
-    };
-}
-
-function writeIfChanged() {
-    return {
-        name: "write-if-changed",
-        setup(build) {
-            const write = build.initialOptions.write;
-            build.initialOptions.write = false;
-            build.onEnd(result => {
-                if (!(write === undefined || write))
-                    return;
-                result.outputFiles?.forEach(file => {
-                    if (existsSync(file.path)) {
-                        const old = readFileSync(file.path);
-                        if (old.equals(file.contents))
-                            return;
-                    }
-                    else {
-                        mkdirSync(dirname(file.path), { recursive: true });
-                    }
-                    writeFileSync(file.path, file.text);
-                });
-            });
-        }
     };
 }
 
@@ -87,7 +64,7 @@ const compatGrid = {
     entryPoints: ['./src/grid/index.ts'],
     outfile: './dist/compat/slick.grid.js',
     plugins: [globalExternals(/\.\.\/core/, {
-        Slick: ["addCssClass", "applyFormatterResultToCellNode", "basicRegexSanitizer", "columnDefaults", "convertCompatFormatter", "ensureUniqueColumnIds", "escapeHtml", "defaultColumnFormat", "disableSelection", "Draggable", "EventEmitter", "EventData", "formatterContext", "gridDefaults", "GlobalEditorLock", "initColumnProps", "keyCode", "NonDataRow", "parsePx", "preClickClassName", "CellRange", "removeCssClass", "RowCell", "spacerDiv", "titleize", "EditorLock"]
+        Slick: ["addCssClass", "applyFormatterResultToCellNode", "basicRegexSanitizer", "columnDefaults", "convertCompatFormatter", "ensureUniqueColumnIds", "escapeHtml", "defaultColumnFormat", "disableSelection", "Draggable", "EventEmitter", "EventData", "formatterContext", "gridDefaults", "GlobalEditorLock", "initColumnProps", "keyCode", "NonDataRow", "parsePx", "preClickClassName", "CellRange", "removeCssClass", "resolveForceFitLimits", "resolveMinGridWidth", "RowCell", "spacerDiv", "titleize", "EditorLock"]
     })]
 }
 
@@ -171,10 +148,7 @@ const sleekGlobal = {
     globalName: compatCore.globalName,
     format: 'iife',
     footer: compatCore.footer,
-    outfile: './wwwroot/index.global.js',
-    plugins: [
-        writeIfChanged()
-    ]
+    outfile: './wwwroot/index.global.js'
 }
 
 var buildList = [];
@@ -216,16 +190,19 @@ async function run(options) {
 }
 
 for (var esmOpt of buildList) {
+    const plugins = esmOpt.plugins ?? [];
     await run({
         ...esmOpt,
-    }).catch(() => process.exit());
+        plugins: [...plugins, ...(esmOpt.minify ? [] : [stripComments()]), writeIfChanged()]
+    }).catch(() => process.exit(1));
 
     if (!esmOpt.minify) {
         await run({
             ...esmOpt,
             minify: true,
-            outfile: esmOpt.outfile.replace(/\.js/, '.min.js')
-        }).catch(() => process.exit());
+            outfile: esmOpt.outfile.replace(/\.js/, '.min.js'),
+            plugins: [...plugins, writeIfChanged()]
+        }).catch(() => process.exit(1));
     }
 }
 

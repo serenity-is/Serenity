@@ -1,7 +1,8 @@
 import esbuild from "esbuild";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
-import { dirname, join, resolve } from "path";
+import { join, resolve } from "path";
 import { fileURLToPath } from 'url';
+import { stripComments } from "../../../build/strip-comments.mjs";
+import { writeIfChanged } from "../../../build/write-if-changed.mjs";
 
 const root = resolve(join(fileURLToPath(new URL('.', import.meta.url)), '../'));
 
@@ -47,31 +48,6 @@ export function importAsGlobalsPlugin(mapping) {
     };
 }
 
-function writeIfChanged() {
-    return {
-        name: "write-if-changed",
-        setup(build) {
-            const write = build.initialOptions.write;
-            build.initialOptions.write = false;
-            build.onEnd(result => {
-                if (!(write === undefined || write))
-                    return;
-                result.outputFiles?.forEach(file => {
-                    if (existsSync(file.path)) {
-                        const old = readFileSync(file.path);
-                        if (old.equals(file.contents))
-                            return;
-                    }
-                    else {
-                        mkdirSync(dirname(file.path), { recursive: true });
-                    }
-                    writeFileSync(file.path, file.text);
-                });
-            });
-        }
-    };
-}
-
 const watch = process.argv.includes('--watch');
 
 // NodeScriptRunner sets the variable and holds the other end of the stdin pipe, so that the
@@ -93,7 +69,8 @@ await run({
     ...coreLibBase,
     external: ['@serenity-is/sleekgrid'],
     format: 'esm',
-    outdir: 'dist'
+    outdir: 'dist',
+    plugins: [stripComments(), writeIfChanged()]
 });
 
 const corelibGlobalBase = {
@@ -115,7 +92,7 @@ await run({
     outfile: 'wwwroot/index.global.js',
     plugins: [importAsGlobalsPlugin({
         "@serenity-is/sleekgrid": "Slick"
-    }), writeIfChanged()]
+    }), stripComments(), writeIfChanged()]
 });
 
 await run({

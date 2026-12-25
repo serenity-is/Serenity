@@ -1,33 +1,8 @@
 
 import esbuild from "esbuild";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
-import { dirname } from "path";
 import process from 'process';
-
-function writeIfChanged() {
-    return {
-        name: "write-if-changed",
-        setup(build) {
-            const write = build.initialOptions.write;
-            build.initialOptions.write = false;
-            build.onEnd(result => {
-                if (!(write === undefined || write))
-                    return;
-                result.outputFiles?.forEach(file => {
-                    if (existsSync(file.path)) {
-                        const old = readFileSync(file.path);
-                        if (old.equals(file.contents))
-                            return;
-                    }
-                    else {
-                        mkdirSync(dirname(file.path), { recursive: true });
-                    }
-                    writeFileSync(file.path, file.text);
-                });
-            });
-        }
-    };
-}
+import { stripComments } from "../../../build/strip-comments.mjs";
+import { writeIfChanged } from "../../../build/write-if-changed.mjs";
 
 const defaults = {
     bundle: true,
@@ -38,7 +13,7 @@ const defaults = {
     minify: false,
     target: 'es2022',
     outdir: 'dist',
-    plugins: [writeIfChanged()],
+    plugins: [stripComments(), writeIfChanged()],
     sourcemap: true,
     sourceRoot: "https://packages.serenity.is/domwise/src/"
 }
@@ -85,5 +60,5 @@ async function run(options) {
 for (const buildItem of buildList) {
     await run({
         ...buildItem,
-    }).catch(() => process.exit());
+    }).catch(() => process.exit(1));
 }
