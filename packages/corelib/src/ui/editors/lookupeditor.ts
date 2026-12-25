@@ -254,6 +254,7 @@ export abstract class LookupEditorBase<P extends LookupEditorOptions, TItem> ext
             text: this.getItemText(item, this.lookup),
             disabled: this.getItemDisabled(item, this.lookup),
             icon: this.getItemIcon(item, this.lookup),
+            cssClass: this.itemCssClass(item),
             source: item
         };
     }

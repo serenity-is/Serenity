@@ -1152,11 +1152,12 @@ describe("Edge cases", () => {
         expect(input.value).toBe('123.45');
     });
 
-    it("autoCheck rejects out-of-range value", () => {
+    it("keeps an out-of-range value for the validation", () => {
         const input = initInput({ vMax: '100', vMin: '0', aSep: '', aDec: '.' });
         input.value = '999';
         input.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
-        expect(input.value).toBe('');
+        expect(input.value).toBe('999');
+        expect(AutoNumeric.isInRange(input)).toBe(false);
     });
 
     it("focusout with wEmpty 'zero' formats empty to zero", () => {

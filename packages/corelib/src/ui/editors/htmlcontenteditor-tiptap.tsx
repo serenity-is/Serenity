@@ -421,6 +421,19 @@ export function getTiptapContent(editor: TiptapEditor): string {
     return editor.getHTML().replace(/(?<!<\/p>)<p><\/p>$/, '');
 }
 
+/**
+ * Clears what can be undone, after a value is set, as an undo would bring back the text of the record that was loaded before.
+ * @param editor - The tiptap editor.
+ */
+export function clearTiptapHistory(editor: any): void {
+    const state = editor.state;
+    if (!editor.view || typeof state?.constructor?.create !== "function")
+        return;
+    editor.view.updateState(state.constructor.create({ doc: state.doc, plugins: state.plugins }));
+    // so that the toolbar sees that there is nothing to undo
+    editor.view.dispatch(editor.state.tr);
+}
+
 export function getAllTiptapExtensions(tiptap: TiptapModule) {
     return Object.entries(tiptap).filter(([k, e]) => e &&
         /[A-Z]/.test(k[0]) &&

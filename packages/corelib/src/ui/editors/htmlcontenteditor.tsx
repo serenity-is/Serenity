@@ -4,7 +4,7 @@ import { hideStyleAttributes } from "../../base/html-styles";
 import { IReadOnly, IStringValue } from "../../interfaces";
 import { LazyLoadHelper } from "../helpers/lazyloadhelper";
 import { EditorProps, EditorWidget } from "./editorwidget";
-import { defaultTiptapFileHandlerConfig, getAllTiptapExtensions, getTiptapContent, TiptapToolbar, type TiptapModule, type TiptapToolbarHiddenOption } from "./htmlcontenteditor-tiptap";
+import { clearTiptapHistory, defaultTiptapFileHandlerConfig, getAllTiptapExtensions, getTiptapContent, TiptapToolbar, type TiptapModule, type TiptapToolbarHiddenOption } from "./htmlcontenteditor-tiptap";
 import { createTiptapStyleReader, sanitizeHtmlWithStyles } from "./htmlcontenteditor-tiptap-style";
 
 /** The HTML editor provider to use. */
@@ -64,6 +64,13 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
      * HTML, e.g. CKEditor adds a line break to its end. The content is not set until the editor has loaded the value.
      */
     declare private loadedHtml: { value: string, content?: string };
+    declare private tiptapSyncTimeout: ReturnType<typeof setTimeout>;
+    /** How long the last {@link syncTiptap} took, in milliseconds. */
+    declare private tiptapSyncTime: number;
+    /** The HTML of the last document of tiptap that it was asked for. */
+    declare private tiptapHtml: { doc: any, html: string };
+    /** The last HTML that was sanitized for the value. */
+    declare private sanitizedHtml: { html: string, result: string };
 
     static override createDefaultElement() { return document.createElement("textarea"); }
 
@@ -147,7 +154,12 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
                             transformPastedHTML: (html: string) => this.toTiptapContent(html),
                             handleDOMEvents: {
                                 // it takes every Enter otherwise, and true leaves Ctrl+Shift+Enter to the dialog, which it saves
-                                keydown: (_view: any, e: KeyboardEvent) => e.key === "Enter" && e.shiftKey && (e.ctrlKey || e.metaKey)
+                                keydown: (_view: any, e: KeyboardEvent) => {
+                                    // the ones that can save or close a dialog
+                                    if (e.key === "Escape" || e.ctrlKey || e.metaKey)
+                                        this.flushTiptap();
+                                    return e.key === "Enter" && e.shiftKey && (e.ctrlKey || e.metaKey);
+                                }
                             }
                         }
                     });
@@ -157,10 +169,22 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
                     const toolbar = this.createTiptapToolbar(this.tiptapEditor, this.getTiptapToolbarHidden(this.tiptapEditor));
                     this.tiptapElement.prepend(toolbar);
 
+                    let doc = this.tiptapEditor.state?.doc;
                     this.tiptapEditor.on('update', () => {
-                        textArea.value = this.get_value();
-                        Fluent.trigger(textArea, "change");
+                        // it also comes when the editor becomes read only or editable
+                        const before = doc;
+                        doc = this.tiptapEditor?.state?.doc;
+                        if (doc && doc === before)
+                            return;
+                        // for a large text, it waits for a pause, as sanitizing it for each key would make typing slow
+                        clearTimeout(this.tiptapSyncTimeout);
+                        this.tiptapSyncTimeout = null;
+                        if (this.tiptapSyncTime > 50)
+                            this.tiptapSyncTimeout = setTimeout(() => this.syncTiptap(), 300);
+                        else
+                            this.syncTiptap();
                     });
+                    this.tiptapElement.addEventListener("focusout", () => this.flushTiptap());
 
                     this.domNode.dataset.editorProvider = "tiptap";
                 });
@@ -366,6 +390,11 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
                 // a click on a link is to edit it, and links still open with a click while the editor is read only
                 return extension.configure({ link: { openOnClick: false } });
 
+            case "image":
+                // the images that are pasted or dropped are data: addresses in the text, which it leaves out otherwise
+                // when the text is loaded again
+                return extension.configure({ allowBase64: true });
+
             case "textAlign":
                 return extension.configure({
                     types: ["paragraph", "heading"],
@@ -408,6 +437,7 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
      * Cleans up the editor instance.
      */
     override destroy(): void {
+        clearTimeout(this.tiptapSyncTimeout);
         if (this.editorProvider === "ckeditor") {
             const ckInstance = this.getCKEditorInstance();
             ckInstance && ckInstance.destroy(true);
@@ -419,10 +449,34 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
         super.destroy();
     }
 
+    /** Writes the text of tiptap into the textarea, and raises the change event. */
+    private syncTiptap(): void {
+        this.tiptapSyncTimeout = null;
+        if (!this.domNode)
+            return;
+        const start = performance.now();
+        this.domNode.value = this.get_value();
+        this.tiptapSyncTime = performance.now() - start;
+        Fluent.trigger(this.domNode, "change");
+    }
+
+    /** Does now what waits for a pause while typing. */
+    private flushTiptap(): void {
+        if (this.tiptapSyncTimeout != null) {
+            clearTimeout(this.tiptapSyncTimeout);
+            this.syncTiptap();
+        }
+    }
+
     /** Returns the HTML that is in the rich text editor now, or in the textarea until the editor is ready. */
     private getCurrentHtml(): string {
-        if (this.tiptapEditor)
-            return getTiptapContent(this.tiptapEditor);
+        if (this.tiptapEditor) {
+            // each key asks for the value several times, which takes long for a large text
+            const doc = this.tiptapEditor.state?.doc;
+            if (!doc || this.tiptapHtml?.doc !== doc)
+                this.tiptapHtml = { doc, html: getTiptapContent(this.tiptapEditor) };
+            return this.tiptapHtml.html;
+        }
 
         if (this.editorProvider === "ckeditor" && this._ckInstanceReady) {
             const ckInstance = this.getCKEditorInstance();
@@ -441,7 +495,10 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
     get_value(): string {
         const content = this.getCurrentHtml();
         const edited = !this.loadedHtml || (this.loadedHtml.content != null && this.loadedHtml.content !== content);
-        return this.sanitize(edited ? content : this.loadedHtml.value);
+        const html = edited ? content : this.loadedHtml.value;
+        if (this.sanitizedHtml?.html !== html)
+            this.sanitizedHtml = { html, result: this.sanitize(html) };
+        return this.sanitizedHtml.result;
     }
 
     /**
@@ -466,6 +523,7 @@ export class HtmlContentEditor<P extends HtmlContentEditorOptions = HtmlContentE
             const loaded = this.loadedHtml = { value } as typeof this.loadedHtml;
             this.tiptapEditor.commands.setContent(this.toTiptapContent(value));
             loaded.content = getTiptapContent(this.tiptapEditor);
+            clearTiptapHistory(this.tiptapEditor);
             return;
         }
 

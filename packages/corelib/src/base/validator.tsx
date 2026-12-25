@@ -470,6 +470,7 @@ export class Validator {
         remote: "Please fix this field.",
         email: "Validation.Email",
         dateQ: "Validation.DateInvalid",
+        dateTimeQ: "Validation.DateInvalid",
         decimalQ: "Validation.Decimal",
         dateISO: "Please enter a valid date (ISO).",
         integerQ: "Validation.Integer",
@@ -1829,6 +1830,8 @@ export class Validator {
         required: { required: true },
         email: { email: true },
         url: { url: true },
+        dateQ: { dateQ: true },
+        dateTimeQ: { dateTimeQ: true },
         customValidate: { customValidate: true }
     }
 

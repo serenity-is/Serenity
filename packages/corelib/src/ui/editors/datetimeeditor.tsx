@@ -1,7 +1,7 @@
-import { Culture, DateTimeEditorTexts, Fluent, FormValidationTexts, Invariant, addValidationRule, formatDate, formatISODateTimeUTC, getjQuery, nsSerenity, parseDate, parseISODateTime, round, setElementReadOnly, stringFormat, trunc } from "../../base";
+import { Culture, DateTimeEditorTexts, Fluent, FormValidationTexts, addValidationRule, formatDate, formatISODateTimeUTC, getjQuery, nsSerenity, parseDate, parseISODateTime, round, setElementReadOnly, stringFormat, trunc } from "../../base";
 import { addOption, today } from "../../compat";
 import { IReadOnly, IStringValue } from "../../interfaces";
-import { flatPickrTrigger } from "../helpers/dateediting";
+import { FlatpickrInput, flatPickrTrigger } from "../helpers/dateediting";
 import { DateEditor } from "./dateeditor";
 import { EditorProps, EditorWidget } from "./editorwidget";
 
@@ -19,6 +19,7 @@ export class DateTimeEditor<P extends DateTimeEditorOptions = DateTimeEditorOpti
     /** The text input element that backs the editor. */
     declare readonly domNode: HTMLInputElement;
 
+    declare private flatpickrInput: FlatpickrInput;
     declare private time: HTMLSelectElement;
     declare private lastSetValue: string;
     declare private lastSetValueGet: string;
@@ -42,6 +43,7 @@ export class DateTimeEditor<P extends DateTimeEditorOptions = DateTimeEditorOpti
             this.domNode.classList.add('dateTimeQ');
             // @ts-ignore
             flatpickr(this.domNode, this.getFlatpickrOptions());
+            this.flatpickrInput = new FlatpickrInput(this.domNode, d => formatDate(d, this.getDisplayFormat()));
             this.createFlatPickrTrigger();
         }
         else if ($?.fn?.datepicker) {
@@ -93,27 +95,14 @@ export class DateTimeEditor<P extends DateTimeEditorOptions = DateTimeEditorOpti
                 addOption(this.time, t, t);
             }
 
-            addValidationRule(this.domNode, e1 => {
-                const value = this.get_value();
-                if (!value) {
-                    return null;
-                }
-
-                if (this.get_minValue() && Invariant.stringCompare(value, this.get_minValue()) < 0) {
-                    return stringFormat(FormValidationTexts.MinDate, formatDate(this.get_minValue(), null));
-                }
-
-                if (this.get_maxValue() && Invariant.stringCompare(value, this.get_maxValue()) > 0) {
-                    return stringFormat(FormValidationTexts.MaxDate, formatDate(this.get_maxValue(), null));
-                }
-
-                return null;
-            });
         }
         else {
             this.domNode.setAttribute('type', 'datetime');
             this.domNode.classList.add('dateTimeQ');
         }
+
+        if (!this.options.inputOnly)
+            addValidationRule(this.domNode, () => this.validateMinMax());
 
         Fluent.on(this.domNode, 'keydown.' + this.uniqueName, (e: KeyboardEvent) => {
             if (this.get_readOnly() || e.key !== " ")
@@ -152,7 +141,7 @@ export class DateTimeEditor<P extends DateTimeEditorOptions = DateTimeEditorOpti
             const calendar = this.domNode.nextElementSibling as HTMLElement;
             (this.time ?? (calendar?.classList.contains("ui-datepicker-trigger") ? calendar : this.domNode)).after(
                 <i class="inplace-button inplace-now" title={this.getInplaceNowText()} onClick={() => {
-                    if (this.get_readOnly())
+                    if (!this.domNode || this.get_readOnly())
                         return;
                     this.setToNow(true);
                 }}>
@@ -176,8 +165,10 @@ export class DateTimeEditor<P extends DateTimeEditorOptions = DateTimeEditorOpti
      * Cleans up the date-time picker instance.
      */
     override destroy() {
+        this.flatpickrInput?.destroy();
         if (this.domNode && (this.domNode as any)._flatpickr && (this.domNode as any)._flatpickr.destroy) {
             (this.domNode as any)._flatpickr.destroy();
+            delete (this.domNode as any)._flatpickr;
         }
         super.destroy();
     }
@@ -283,7 +274,7 @@ export class DateTimeEditor<P extends DateTimeEditorOptions = DateTimeEditorOpti
                 this.time.value = '00:00';
             }
             else {
-                this.domNode.value = formatDate(value, this.getDisplayFormat());
+                this.domNode.value = formatDate(today(), this.getDisplayFormat());
             }
         }
         else {
@@ -302,6 +293,33 @@ export class DateTimeEditor<P extends DateTimeEditorOptions = DateTimeEditorOpti
             this.lastSetValueGet = this.get_value();
             this.lastSetValue = value;
         }
+        this.flatpickrInput?.noteValue();
+    }
+
+    /** Returns the message for a value before the minimum or after the maximum. One without a time counts for the whole day. */
+    private validateMinMax(): string {
+        const value = this.get_value();
+        // a record can be saved if its value is not changed
+        if (!value || (!this.time && value === this.lastSetValue))
+            return null;
+
+        const date = parseISODateTime(value);
+        const min = parseISODateTime(this.get_minValue());
+        const max = parseISODateTime(this.get_maxValue());
+        const dayOnly = (s: string) => /^\d{4}-\d\d-\d\d$/.test(s);
+        const display = (s: string, d: Date) => formatDate(d, dayOnly(s) ? null : this.getDisplayFormat());
+
+        if (min && date < min)
+            return stringFormat(FormValidationTexts.MinDate, display(this.get_minValue(), min));
+
+        if (max) {
+            const end = new Date(max.valueOf());
+            if (dayOnly(this.get_maxValue()))
+                end.setHours(23, 59, 59, 999);
+            if (date > end)
+                return stringFormat(FormValidationTexts.MaxDate, display(this.get_maxValue(), max));
+        }
+        return null;
     }
 
     private getInplaceNowText(): string {

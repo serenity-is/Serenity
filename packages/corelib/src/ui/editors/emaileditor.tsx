@@ -1,7 +1,11 @@
 ﻿import { Fluent, FormValidationTexts, ValidatableElement, Validator, nsSerenity, setElementReadOnly } from "../../base";
 import { ValidationHelper } from "../../compat";
 import { IReadOnly, IStringValue } from "../../interfaces";
+import { setEditorStateProps } from "../widgets/widgetinternal";
 import { EditorProps, EditorWidget } from "./editorwidget";
+
+/** The addresses that are set for an editor with a fixed domain, and have another domain. */
+const otherDomainEmails = new WeakMap<Element, string>();
 
 /**
  * Options for the {@link EmailEditor}.
@@ -72,6 +76,7 @@ export class EmailEditor<P extends EmailEditorOptions = EmailEditorOptions> exte
         if (!this.options.readOnlyDomain) {
             Fluent.on(this.domNode, "change", e => this.set_value(this.domNode.value));
         }
+        setEditorStateProps(this, this.options);
     }
 
     /**
@@ -91,7 +96,7 @@ export class EmailEditor<P extends EmailEditorOptions = EmailEditorOptions> exte
                 return Validator.methods.email(value + '@' + (domain as any).value, element);
             }
             else {
-                return Validator.methods.email(value + '@dummy.com', element);
+                return Validator.methods.email(value === otherDomainEmails.get(element) ? value : value + '@dummy.com', element);
             }
         }, FormValidationTexts.Email);
     }
@@ -109,6 +114,9 @@ export class EmailEditor<P extends EmailEditorOptions = EmailEditorOptions> exte
             }
             return '@' + domainValue;
         }
+        // the record keeps it until the user changes it
+        if (value === otherDomainEmails.get(this.domNode))
+            return value;
         return value + '@' + domainValue;
     }
 
@@ -125,6 +133,7 @@ export class EmailEditor<P extends EmailEditorOptions = EmailEditorOptions> exte
      * @param value - The email value.
      */
     set_value(value: string): void {
+        otherDomainEmails.delete(this.domNode);
         value = value?.trim();
         if (!value) {
             if (!this.options.readOnlyDomain)
@@ -141,8 +150,10 @@ export class EmailEditor<P extends EmailEditorOptions = EmailEditorOptions> exte
                     this.domNode.value = user;
                 }
                 else if (this.options.domain) {
-                    if (domain !== this.options.domain)
+                    if (domain.toLowerCase() !== this.options.domain.toLowerCase()) {
                         this.domNode.value = value;
+                        otherDomainEmails.set(this.domNode, value);
+                    }
                     else
                         this.domNode.value = user;
                 }

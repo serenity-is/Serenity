@@ -307,7 +307,7 @@ describe("UploadHelper", () => {
 
             const thumb = container.querySelector<HTMLAnchorElement>("a.thumb")!;
             expect(thumb.getAttribute("href")!.endsWith("upload/Some%20Folder/a/John%27s%20%231.jpg")).toBe(true);
-            expect(thumb.style.backgroundImage).toContain("upload/a/John%27s%20%231_t.jpg");
+            expect(thumb.style.backgroundImage).toContain("upload/Some%20Folder/a/John%27s%20%231_t.jpg");
         });
 
         it("does nothing for null container", () => {

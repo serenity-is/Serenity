@@ -67,7 +67,39 @@ export class DateYearEditor<P extends DateYearEditorOptions = DateYearEditorOpti
             }
         }
 
+        for (const year of this.extraYears ?? []) {
+            if (!years.includes(year))
+                years.push(year);
+        }
+        if (this.extraYears?.length)
+            years.sort((a, b) => opt.descending ? +b - +a : +a - +b);
+
         return years;
+    }
+
+    /** The years of the value that are not in the list, which the record would lose otherwise. */
+    declare private extraYears: string[];
+
+    private addYearsOf(values: string[]) {
+        if (!this.itemById)
+            return;
+        const had = this.extraYears;
+        this.extraYears = null;
+        const years = this.getItems();
+        const extra = (values ?? []).map(x => String(x ?? "").trim()).filter(x => /^\d{4}$/.test(x) && !years.includes(x));
+        this.extraYears = extra;
+        if (had?.length || extra.length)
+            this.updateItems();
+    }
+
+    override set_value(value: string) {
+        this.addYearsOf(this.options.items?.length || value == null ? null : String(value).split(","));
+        super.set_value(value);
+    }
+
+    protected override set_values(value: string[]) {
+        this.addYearsOf(this.options.items?.length ? null : value);
+        super.set_values(value);
     }
 }
 

@@ -83,7 +83,7 @@ describe("FileUploadEditor", () => {
         editor.set_value("temporary/abc.jpg" as any);
         expect(editor.get_value()).toEqual({ Filename: "temporary/abc.jpg", OriginalName: "abc.jpg" });
         editor.set_value("temp\\dir\\file.png" as any);
-        expect(editor.get_value().OriginalName).toBe("dir\\file.png");
+        expect(editor.get_value().OriginalName).toBe("file.png");
         editor.set_value("" as any);
         expect(editor.get_value()).toBeNull();
         editor.destroy();
@@ -654,6 +654,28 @@ describe("MultipleImageUploadEditor", () => {
     it("adds the multiple-image class", () => {
         const editor = new MultipleImageUploadEditor({ element: el => document.body.appendChild(el) } as any);
         expect(editor.domNode.classList.contains("s-MultipleImageUploadEditor")).toBe(true);
+        editor.destroy();
+    });
+});
+
+describe("the options of the upload editors", () => {
+    it("are used when they are given in code", () => {
+        for (const type of [FileUploadEditor, MultipleFileUploadEditor]) {
+            const editor = new (type as any)({ readOnly: true, required: true }).init();
+            expect(editor.get_readOnly()).toBe(true);
+            expect(editor.get_required()).toBe(true);
+            editor.destroy();
+        }
+    });
+
+    it("shows no file for an empty text", () => {
+        const editor = new MultipleFileUploadEditor({ jsonEncodeValue: true }).init();
+        for (const value of ["", "  ", null, undefined]) {
+            editor.setEditValue({ F: value }, { name: "F" });
+            expect(editor.get_value()).toEqual([]);
+        }
+        editor.setEditValue({ F: "a.txt" }, { name: "F" });
+        expect(editor.get_value()).toEqual([{ Filename: "a.txt", OriginalName: "UnknownFile" }]);
         editor.destroy();
     });
 });

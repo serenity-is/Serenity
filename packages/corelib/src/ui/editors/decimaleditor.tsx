@@ -1,4 +1,4 @@
-import { Culture, formatNumber, nsSerenity, parseDecimal } from "../../base";
+import { Culture, FormValidationTexts, addValidationRule, formatNumber, nsSerenity, parseDecimal, stringFormat } from "../../base";
 import { IDoubleValue } from "../../interfaces";
 import { AutoNumeric, AutoNumericOptions } from "./autonumeric";
 import { EditorProps, EditorWidget } from "./editorwidget";
@@ -52,6 +52,20 @@ export class DecimalEditor<P extends DecimalEditorOptions = DecimalEditorOptions
 
         this.domNode.classList.add('decimalQ');
         this.initAutoNumeric();
+        this.addRangeRule();
+    }
+
+    /**
+     * Adds a validation rule for the minimum and maximum, which shows a message and keeps the number in the input.
+     */
+    protected addRangeRule() {
+        addValidationRule(this.domNode, () => {
+            if (AutoNumeric.isInRange(this.domNode))
+                return null;
+            const { vMin, vMax, mDec } = AutoNumeric.getSettings(this.domNode);
+            const fmt = mDec > 0 ? '#,##0.' + '#'.repeat(mDec) : '#,##0';
+            return stringFormat(FormValidationTexts.Range, formatNumber(vMin, fmt), formatNumber(vMax, fmt));
+        }, "NumberRange");
     }
 
     /**
@@ -93,6 +107,10 @@ export class DecimalEditor<P extends DecimalEditorOptions = DecimalEditorOptions
             }
         }
 
+        // whole numbers as limits, e.g. 0 and 100, don't tell that the value is one, too
+        if (numericOptions.mDec == null && !/\./.test(`${numericOptions.vMin} ${numericOptions.vMax}`))
+            numericOptions.mDec = 2;
+
         return numericOptions;
     }
 
@@ -128,8 +146,8 @@ export class DecimalEditor<P extends DecimalEditorOptions = DecimalEditorOptions
      * @param value - The value to set.
      */
     set_value(value: number) {
-        if (value == null || (value as any) === '') {
-            this.domNode.value = '';
+        if (value == null || (value as any) === '' || Number.isNaN(value)) {
+            AutoNumeric.clear(this.domNode);
         }
         else if (AutoNumeric.hasInstance(this.domNode)) {
             AutoNumeric.setValue(this.domNode, value);

@@ -912,13 +912,26 @@ export class Select2 {
         if (!text || !term)
             return text;
 
-        const match = Select2.stripDiacritics(text.toUpperCase()).indexOf(Select2.stripDiacritics(term.toUpperCase()));
+        const search = Select2.stripDiacritics(term.toUpperCase());
+        let match = Select2.stripDiacritics(text.toUpperCase()).indexOf(search);
         if (match < 0)
             return text;
 
-        const tl = term.length;
+        // a letter can be more than one after they are normalized, e.g. SS for ß, so the place in the text is found by
+        // normalizing its letters one by one
+        let start = -1, end = 0, length = 0;
+        for (const char of text) {
+            if (length >= match + search.length && Select2.stripDiacritics(char))
+                break;
+            if (start < 0 || length <= match)
+                start = end;
+            length += Select2.stripDiacritics(char.toUpperCase()).length;
+            if (length <= match)
+                start = -1;
+            end += char.length;
+        }
 
-        return <>{text.substring(0, match)}<span className="select2-match">{text.substring(match, match + tl)}</span>{text.substring(match + tl, text.length)}</>;
+        return <>{text.substring(0, start)}<span className="select2-match">{text.substring(start, end)}</span>{text.substring(end)}</>;
     }
 
     /**
@@ -1293,9 +1306,7 @@ export abstract class AbstractSelect2 {
 
         this.containerId = "s2id_" + (opts.element.getAttribute("id") || "autogen" + nextUid());
         this.containerEventName = this.containerId
-            .replace(/\\/g, '\\\\')
-            .replace(/([.])/g, '_')
-            .replace(/([;&,\-\.\+\*\~':"\!\^#$%@\[\]\(\)=>\|])/g, '\\$1');
+            .replace(/[^\w]/g, '_');
         this.container.setAttribute("id", this.containerId);
 
         this.container.setAttribute("title", opts.element.getAttribute("title") ?? "");
@@ -2309,6 +2320,9 @@ export abstract class AbstractSelect2 {
         }
     }
 
+    /** The page that is loading, and the number of the search it belongs to. */
+    declare private loadingPage: { query: number, page: number };
+
     protected loadMoreIfNeeded() {
         // a select that was destroyed, or never opened, has no results to load more of
         let results = this.results;
@@ -2325,7 +2339,13 @@ export abstract class AbstractSelect2 {
         if (!more) return;
         below = getOffset(more).top - getOffset(results).top - results.getBoundingClientRect().height;
 
+        // the page is loading already
+        const queryNumber = this.queryCount;
+        if (this.loadingPage?.query === queryNumber && this.loadingPage.page === page)
+            return;
+
         if (below <= this.opts.loadMorePadding) {
+            this.loadingPage = { query: queryNumber, page };
             more.classList.add("select2-active");
             this.opts.query({
                 element: this.opts.element,
@@ -2335,8 +2355,17 @@ export abstract class AbstractSelect2 {
                 matcher: this.opts.matcher,
                 callback: data => {
 
-                    // ignore a response if the select2 has been closed before it was received
-                    if (!self.opened()) return;
+                    // ignore a response of an old search, or if the select2 has been closed before it was received
+                    if (queryNumber !== self.queryCount || !self.container || !self.opened()) return;
+
+                    self.loadingPage = null;
+                    if (data.hasError) {
+                        // scrolling to it again tries again
+                        const error = evaluate(self.opts.formatAjaxError, self.opts.element, data);
+                        more.classList.remove("select2-active");
+                        more.replaceChildren(error ?? "");
+                        return;
+                    }
 
                     this.dropdown?.classList.add('select2-position-fixed');
                     try {
@@ -2561,8 +2590,8 @@ export abstract class AbstractSelect2 {
             callback: (data: Select2Result) => {
                 let def: Select2Item; // default choice
 
-                // ignore old responses
-                if (queryNumber != this.queryCount) {
+                // ignore old responses, and the ones that come after the select2 is destroyed
+                if (queryNumber != this.queryCount || !this.container) {
                     return;
                 }
 
@@ -2575,6 +2604,8 @@ export abstract class AbstractSelect2 {
                 // handle ajax error
                 if (data.hasError !== undefined && checkFormatter(opts.formatAjaxError, "formatAjaxError")) {
                     render("select2-ajax-error", evaluate(opts.formatAjaxError, opts.element, data));
+                    // so that the same text can be searched again
+                    delete this.container.dataset.select2LastTerm;
                     return;
                 }
 
@@ -2584,10 +2615,7 @@ export abstract class AbstractSelect2 {
                 if (this.opts.createSearchChoice && search.value !== "") {
                     def = this.opts.createSearchChoice.call(self, search.value, data.results);
                     if (def !== undefined && def !== null && self.id(def) !== undefined && self.id(def) !== null) {
-                        if (data.results.filter(
-                            function () {
-                                return equal(self.id(this), self.id(def));
-                            }).length === 0) {
+                        if (!data.results.some(x => equal(self.id(x), self.id(def)))) {
                             (this.opts.createSearchChoicePosition as any)(data.results, def);
                         }
                     }
@@ -3295,7 +3323,7 @@ export class SingleSelect2 extends AbstractSelect2 {
                         this.triggerChange({ removed: null });
                     return;
                 }
-                this.clear(triggerChange);
+                this.clear(!!triggerChange);
                 return;
             }
             if (this.opts.initSelection === undefined) {
@@ -3526,7 +3554,8 @@ export class MultiSelect2 extends AbstractSelect2 {
 
         this.keydowns = 0;
         Fluent.on(this.search, "keydown", e => {
-            if (!this.isInterfaceEnabled()) return;
+            // Enter of an input method ends a word
+            if (!this.isInterfaceEnabled() || e.isComposing) return;
 
             ++this.keydowns;
             const selected = selection.querySelector<HTMLElement>(".select2-search-choice-focus");
@@ -4063,12 +4092,13 @@ export class MultiSelect2 extends AbstractSelect2 {
     }
 
     protected updateSelection(data: Select2Item[]) {
-        const ids: string[] = [], filtered: Select2Item[] = [], self = this;
+        const ids = new Set<string>(), filtered: Select2Item[] = [], self = this;
 
         // filter out duplicates
         data.forEach(function (x) {
-            if (indexOf(self.id(x), ids) < 0) {
-                ids.push(self.id(x));
+            const id = String(self.id(x));
+            if (!ids.has(id)) {
+                ids.add(id);
                 filtered.push(x);
             }
         });
@@ -4087,10 +4117,33 @@ export class MultiSelect2 extends AbstractSelect2 {
         this.summaryItems = null;
         this.selection.querySelector(":scope > .select2-selection-summary")?.remove();
 
-        data.forEach(function (x) {
-            self.addSelectedChoice(x);
-        });
+        // the value is set once, as setting it for each of many items takes long
+        const added: string[] = this.addedIds = [];
+        try {
+            data.forEach(function (x) {
+                self.addSelectedChoice(x);
+            });
+        }
+        finally {
+            this.addedIds = null;
+        }
+        this.setVal(this.getVal().concat(added));
         self.postprocessResults();
+    }
+
+    /** The IDs of the choices {@link updateSelection} adds. */
+    declare private addedIds: string[];
+
+    /**
+     * Shows the items whose names are loaded, after the user selected or removed others while they were loading.
+     * @param loaded - The items that are loaded.
+     */
+    mergeSelection(loaded: Select2Item[]) {
+        const known = new Map<string, Select2Item>();
+        for (const item of [...(loaded ?? []), ...this.data()])
+            known.set(String(this.id(item)), item);
+        this.updateSelection(this.getVal().map(id => known.get(String(id))).filter(x => x));
+        this.clearSearch();
     }
 
     /** Renders the selection in one element, as {@link Select2Options.selectionSummary} does, instead of choices. */
@@ -4226,7 +4279,6 @@ export class MultiSelect2 extends AbstractSelect2 {
         const enableChoice = !data.locked;
         let choice = document.createElement("li"),
             id = this.id(data),
-            val = this.getVal(),
             formatted,
             cssClass;
 
@@ -4279,8 +4331,10 @@ export class MultiSelect2 extends AbstractSelect2 {
         (choice as any).select2data = data;
         Fluent(choice).insertBefore(this.searchContainer);
 
-        val.push(id);
-        this.setVal(val);
+        if (this.addedIds)
+            this.addedIds.push(id);
+        else
+            this.setVal(this.getVal().concat(id));
     }
 
     protected unselect(selected: HTMLElement) {
@@ -4369,8 +4423,12 @@ export class MultiSelect2 extends AbstractSelect2 {
         }
 
         //If all results are chosen render formatNoMatches
-        if (!this.opts.createSearchChoice && !Array.from(choices).some(x => x.matches('.select2-result:not(.select2-selected)'))) {
-            if (!data || data && !data.more && !this.results.querySelector(".select2-no-results")) {
+        const allSelected = choices.length > 0 && !Array.from(choices).some(x => x.matches('.select2-result:not(.select2-selected)'));
+        const noResultsRow = this.results.querySelector(".select2-no-results");
+        if (!allSelected && choices.length > 0)
+            noResultsRow?.remove();
+        if (!this.opts.createSearchChoice && allSelected && !this.resultsHaveMore) {
+            if (!noResultsRow) {
                 if (checkFormatter(self.opts.formatNoMatches, "formatNoMatches")) {
                     const noResults = evaluate(self.opts.formatNoMatches, self.opts.element, self.search.value);
                     const li = document.createElement("li");
@@ -4379,6 +4437,7 @@ export class MultiSelect2 extends AbstractSelect2 {
                         li.appendChild(noResults);
                     else
                         li.textContent = noResults ?? "";
+                    this.results.appendChild(li);
                 }
             }
         }
@@ -4560,13 +4619,15 @@ export class MultiSelect2 extends AbstractSelect2 {
 
     /** Unselects an item by its id, e.g. when the row of a checklist that is checked is clicked again. */
     protected unselectById(id: string) {
-        const items = this.data() ?? [];
-        const remaining = items.filter(x => !equal(this.id(x), id));
-        if (remaining.length === items.length)
+        // the value can have others whose items are not loaded
+        const val = this.getVal();
+        const remaining = val.filter(x => !equal(x, id));
+        if (remaining.length === val.length)
             return;
 
-        this.setVal(remaining.map(x => this.id(x)));
-        this.updateSelection(remaining);
+        const items = this.data() ?? [];
+        this.setVal(remaining);
+        this.updateSelection(items.filter(x => !equal(this.id(x), id)));
         this.triggerChange({ removed: items.find(x => equal(this.id(x), id)) });
     }
 
@@ -4660,7 +4721,7 @@ export class MultiSelect2 extends AbstractSelect2 {
             }
         } else {
             let unique = val || [];
-            unique = unique.filter((x, i) => unique.indexOf(x) === i);
+            unique = Array.from(new Set(unique));
             this.opts.element.value = (unique.length === 0 ? "" : unique.join(this.opts.separator));
         }
         this.updateAllowClear();

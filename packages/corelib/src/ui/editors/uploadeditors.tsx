@@ -3,6 +3,7 @@ import { ValidationHelper } from "../../compat";
 import { IGetEditValue, IReadOnly, ISetEditValue, IValidateRequired } from "../../interfaces";
 import { FileUploadConstraints, UploadHelper, UploadInputOptions, UploadedFile } from "../helpers/uploadhelper";
 import { ToolButton, CommonActionKeys, Toolbar } from "../widgets/toolbar";
+import { setEditorStateProps } from "../widgets/widgetinternal";
 import { EditorProps, EditorWidget } from "./editorwidget";
 
 /**
@@ -141,9 +142,6 @@ export class FileUploadEditor<P extends FileUploadEditorOptions = FileUploadEdit
 
         const uio = this.getUploadInputOptions();
         this.uploadInput = UploadHelper.addUploadInput(uio);
-        if (this.options.readOnly)
-            this.set_readOnly(true);
-
         this.fileSymbols = this.domNode.appendChild(<ul class="file-items" /> as HTMLUListElement);
         this.dropHint = this.domNode.appendChild(<FileDropHint text={this.dropHintText()} detail={this.dropHintDetail()} choose={() => this.chooseFile()} /> as HTMLButtonElement);
 
@@ -155,6 +153,7 @@ export class FileUploadEditor<P extends FileUploadEditorOptions = FileUploadEdit
             data-vx-highlight={this.domNode.id} /> as HTMLInputElement);
 
         this.updateInterface();
+        setEditorStateProps(this, this.options);
     }
 
     /**
@@ -402,9 +401,7 @@ export class FileUploadEditor<P extends FileUploadEditorOptions = FileUploadEdit
         if (typeof value === "string") {
             const stringValue = (value as string).trim();
             if (stringValue) {
-                let idx = stringValue.indexOf('/');
-                if (idx < 0)
-                    idx = stringValue.indexOf('\\');
+                const idx = Math.max(stringValue.lastIndexOf('/'), stringValue.lastIndexOf('\\'));
                 value = {
                     Filename: value,
                     OriginalName: stringValue.substring(idx + 1)
@@ -577,6 +574,7 @@ export class MultipleFileUploadEditor<P extends MultipleFileUploadEditorOptions 
             data-vx-highlight={this.domNode.id} multiple={true} /> as HTMLInputElement);
 
         this.updateInterface();
+        setEditorStateProps(this, this.options);
     }
 
     /**
@@ -885,7 +883,10 @@ export class MultipleFileUploadEditor<P extends MultipleFileUploadEditorOptions 
         const val = source[property.name];
         if (typeof val == "string") {
             const json = val.trim();
-            if (json.startsWith('[') && json.endsWith(']')) {
+            if (!json) {
+                this.set_value(null);
+            }
+            else if (json.startsWith('[') && json.endsWith(']')) {
                 this.set_value(JSON.parse(json));
             }
             else {

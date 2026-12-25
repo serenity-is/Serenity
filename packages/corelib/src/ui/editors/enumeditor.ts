@@ -51,7 +51,7 @@ export class EnumEditor<P extends EnumEditorOptions = EnumEditorOptions> extends
      * The value set while the enum is loading, which can't be selected yet as its item is not there, and is selected when the
      * items arrive: `value` for set_value, `values` for set_values. Null when none was set.
      */
-    declare private valueWhileLoading: { value?: string, values?: string[] };
+    declare private valueWhileLoading: { value?: string, values?: string[], raw?: any };
 
     /**
      * Whether the enum is a set of flags, by the flags option, or else by the registration of the enum, when it is already
@@ -146,7 +146,9 @@ export class EnumEditor<P extends EnumEditorOptions = EnumEditorOptions> extends
                 this.loadingItems = null;
                 const pending = this.valueWhileLoading;
                 this.valueWhileLoading = null;
-                if (pending?.values)
+                if (pending && "raw" in pending)
+                    this.setEditValue({ value: pending.raw }, { name: "value" });
+                else if (pending?.values)
                     this.set_values(pending.values);
                 else if (pending)
                     this.set_value(pending.value);
@@ -195,11 +197,21 @@ export class EnumEditor<P extends EnumEditorOptions = EnumEditorOptions> extends
      * saved and loaded.
      */
     get flagsValue(): number | null {
+        if (this.loadingItems && this.valueWhileLoading && "raw" in this.valueWhileLoading) {
+            const raw = this.valueWhileLoading.raw;
+            return raw == null || raw === "" ? null : Number(raw);
+        }
+
         const values = this.get_values() ?? [];
         return values.length ? values.reduce((sum, value) => sum | Number(value), 0) : null;
     }
 
     set flagsValue(value: number | string | null) {
+        if (this.loadingItems && this.isMultiple()) {
+            this.setEditValue({ value }, { name: "value" });
+            return;
+        }
+
         this.set_values(this.flagsSelectionOf(value == null || value === "" ? 0 : Number(value)));
     }
 
@@ -271,6 +283,14 @@ export class EnumEditor<P extends EnumEditorOptions = EnumEditorOptions> extends
      * @param property - The property item.
      */
     override setEditValue(source: any, property: PropertyItem) {
+        if (this.loadingItems && this.isMultiple()) {
+            // whether it is a set of flags may not be known yet, and its members are not
+            const raw = source[property.name];
+            super.setEditValue(source, property);
+            this.valueWhileLoading = Object.assign(this.valueWhileLoading ?? {}, { raw });
+            return;
+        }
+
         if (this.isMultipleFlags())
             this.flagsValue = source[property.name];
         else
@@ -283,7 +303,9 @@ export class EnumEditor<P extends EnumEditorOptions = EnumEditorOptions> extends
      * @param target - The target object.
      */
     override getEditValue(property: PropertyItem, target: any) {
-        if (this.isMultipleFlags())
+        if (this.loadingItems && this.valueWhileLoading && "raw" in this.valueWhileLoading)
+            target[property.name] = this.valueWhileLoading.raw;
+        else if (this.isMultipleFlags())
             target[property.name] = this.flagsValue;
         else
             super.getEditValue(property, target);

@@ -1,6 +1,7 @@
 import { Fluent, nsSerenity, setElementReadOnly, toId } from "../../base";
 import { addOption, zeroPad } from "../../compat";
 import { IDoubleValue, IReadOnly, IStringValue } from "../../interfaces";
+import { setEditorStateProps } from "../widgets/widgetinternal";
 import { EditorProps, EditorWidget } from "./editorwidget";
 
 /**
@@ -32,6 +33,9 @@ export class TimeEditorBase<P extends TimeEditorBaseOptions> extends EditorWidge
 
     declare protected minutes: Fluent;
 
+    /** The value that is set, and what is selected for it, while they can't tell all of it, e.g. its seconds. */
+    declare private shown: { hour: string, minute: string, value: any };
+
     /**
      * Creates a time editor base.
      * @param props - Widget props.
@@ -46,7 +50,7 @@ export class TimeEditorBase<P extends TimeEditorBaseOptions> extends EditorWidge
             addOption(input, '', '--');
         }
 
-        for (let h = (this.options.startHour || 0); h <= (this.options.endHour || 23); h++) {
+        for (let h = +(this.options.startHour || 0); h <= +(this.options.endHour || 23); h++) {
             addOption(input, "" + h, zeroPad(h, 2));
         }
 
@@ -109,20 +113,58 @@ export class TimeEditorBase<P extends TimeEditorBaseOptions> extends EditorWidge
      * @param value - The time string to set. */
     public set hourAndMin(value: string) {
         if (value == null || value === "") {
-            if (this.options.noEmptyOption) {
-                this.domNode.value = this.options.startHour;
-                this.minutes.val('0');
-            }
-            else {
-                this.domNode.value = '';
-                this.minutes.val('0');
-            }
+            this.clearTime();
             return;
         }
 
         const parts = value.split(':');
-        this.domNode.value = "" + parseInt(parts[0], 10);
-        this.minutes.val("" + parseInt(parts[1], 10));
+        this.showTime(parseInt(parts[0], 10), parseInt(parts[1], 10));
+    }
+
+    /** Selects the empty option, or the first hour if there is none. */
+    protected clearTime(): void {
+        this.removeExtraOptions();
+        this.shown = null;
+        this.domNode.value = this.options.noEmptyOption ? "" + +(this.options.startHour || 0) : '';
+        this.minutes.val('0');
+    }
+
+    /**
+     * Selects an hour and minute, and adds the ones that are not in the lists, e.g. 16:33 for an interval of 5 minutes, as the
+     * record would lose its value otherwise.
+     */
+    protected showTime(hour: number, minute: number): void {
+        this.removeExtraOptions();
+        this.shown = null;
+        this.selectOrAdd(this.domNode, hour);
+        this.selectOrAdd(this.minutes.getNode() as HTMLSelectElement, minute);
+    }
+
+    /** Remembers a value the hour and minute can't tell, which {@link getShownValue} returns until another time is selected. */
+    protected setShownValue(value: any): void {
+        this.shown = { hour: this.domNode.value, minute: this.minutes.val(), value };
+    }
+
+    /** Returns the value of {@link setShownValue}, or undefined if there is none or another time is selected. */
+    protected getShownValue(): any {
+        if (this.shown && this.shown.hour === this.domNode.value && this.shown.minute === this.minutes.val())
+            return this.shown.value;
+    }
+
+    private removeExtraOptions(): void {
+        [this.domNode, this.minutes.getNode()].forEach(x => x.querySelectorAll("option[data-extra]").forEach(o => o.remove()));
+    }
+
+    private selectOrAdd(select: HTMLSelectElement, value: number): void {
+        const text = "" + value;
+        if (value >= 0 && !Array.from(select.options).some(x => x.value === text)) {
+            const option = document.createElement("option");
+            option.value = text;
+            option.text = zeroPad(value, 2);
+            option.dataset.extra = "";
+            select.insertBefore(option, Array.from(select.options).find(x => x.value !== "" && +x.value > value) ?? null);
+        }
+        select.value = text;
     }
 }
 
@@ -162,6 +204,7 @@ export class TimeEditor<P extends TimeEditorOptions = TimeEditorOptions> extends
         super(props);
         this.domNode.classList.add("s-TimeEditor");
         this.minutes.addClass("s-TimeEditor");
+        setEditorStateProps(this, this.options);
     }
 
     /**
@@ -169,6 +212,9 @@ export class TimeEditor<P extends TimeEditorOptions = TimeEditorOptions> extends
      * @returns The value, or null when empty.
      */
     public get value(): number {
+        const shown = this.getShownValue();
+        if (shown !== undefined)
+            return shown;
         const hour = this.hour;
         const minute = this.minute;
         if (hour == null || minute == null) {
@@ -191,20 +237,14 @@ export class TimeEditor<P extends TimeEditorOptions = TimeEditorOptions> extends
      */
     public set value(value: number) {
         if (value == null || (value as any) === "" || isNaN(value)) {
-            if (this.options.noEmptyOption) {
-                this.domNode.value = this.options.startHour;
-                this.minutes.val('0');
-            }
-            else {
-                this.domNode.value = '';
-                this.minutes.val('0');
-            }
+            this.clearTime();
         }
         else {
-            value /= (this.options.multiplier || 1);
-            const hour = Math.floor(value / 60);
-            this.domNode.value = "" + hour;
-            this.minutes.val("" + (value % 60));
+            const time = value / (this.options.multiplier || 1);
+            this.showTime(Math.floor(time / 60), Math.floor(time % 60));
+            // e.g. seconds
+            if (this.value !== value)
+                this.setShownValue(value);
         }
     }
 
@@ -235,6 +275,7 @@ export class TimeSpanEditor<P extends TimeSpanEditorOptions = TimeSpanEditorOpti
         super(props);
         this.domNode.classList.add("s-TimeSpanEditor");
         this.minutes.addClass("s-TimeSpanEditor");
+        setEditorStateProps(this, this.options);
     }
 
     /**
@@ -256,12 +297,15 @@ export class TimeSpanEditor<P extends TimeSpanEditorOptions = TimeSpanEditorOpti
      * @returns The value in "HH:mm" format.
      */
     public get value(): string {
-        return this.hourAndMin;
+        return this.getShownValue() ?? this.hourAndMin;
     }
 
     /** Sets the time span value.
      * @param value - The time span string to set. */
     public set value(value: string) {
         this.hourAndMin = value;
+        // e.g. seconds
+        if (value && !/^\d{1,2}:\d{2}(:00(\.0+)?)?$/.test(value))
+            this.setShownValue(value);
     }
 }

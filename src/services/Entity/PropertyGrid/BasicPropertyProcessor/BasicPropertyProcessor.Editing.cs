@@ -76,12 +76,24 @@ public partial class BasicPropertyProcessor : PropertyProcessor
                 dtf.DateTimeKind != DateTimeKind.Unspecified)
                 item.EditorParams["useUtc"] = true;
 
-            if (item.EditorType == "Decimal" &&
+            var hasScale = item.EditorType == "Decimal" &&
                 (source.BasedOnField is DoubleField ||
                  source.BasedOnField is SingleField ||
                  source.BasedOnField is DecimalField) &&
                 source.BasedOnField.Size > 0 &&
-                source.BasedOnField.Scale < source.BasedOnField.Size &&
+                source.BasedOnField.Scale < source.BasedOnField.Size;
+
+            // the editor finds the decimals from the ones of the limits, which whole numbers don't tell
+            if (hasScale &&
+                !item.EditorParams.ContainsKey("decimals") &&
+                !item.EditorParams.ContainsKey("mDec") &&
+                (source.BasedOnField.Scale == 0 ||
+                 ((item.EditorParams.ContainsKey("minValue") || item.EditorParams.ContainsKey("maxValue")) &&
+                  !HasDecimals(item.EditorParams.TryGetValue("minValue", out var min) ? min : null) &&
+                  !HasDecimals(item.EditorParams.TryGetValue("maxValue", out var max) ? max : null))))
+                item.EditorParams["decimals"] = source.BasedOnField.Scale;
+
+            if (hasScale &&
                 !item.EditorParams.ContainsKey("minValue") &&
                 !item.EditorParams.ContainsKey("maxValue"))
             {
@@ -612,6 +624,15 @@ public partial class BasicPropertyProcessor : PropertyProcessor
             source.Property?.Name ?? item.Name,
             source.ReflectedType?.FullName ?? source.Property?.DeclaringType?.FullName,
             checkList ? "checkList" : "delimited"));
+    }
+
+    /// <summary>
+    /// Whether a limit of a number has decimals, which an attribute sets as a text, and a script may set as a number.
+    /// </summary>
+    /// <param name="limit">The limit.</param>
+    private static bool HasDecimals(object? limit)
+    {
+        return Convert.ToString(limit, CultureInfo.InvariantCulture)?.Contains('.') == true;
     }
 
     /// <summary>

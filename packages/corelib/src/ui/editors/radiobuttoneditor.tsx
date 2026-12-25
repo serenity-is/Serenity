@@ -1,6 +1,6 @@
 ﻿import { Enum, EnumKeyAttribute, getCustomAttribute, getTypeFullName, isPromiseLike, localText, nsSerenity } from "../../base";
 import { getLookup } from "../../compat";
-import { IReadOnly, IStringValue } from "../../interfaces";
+import { IReadOnly, IStringValue, IValidateRequired } from "../../interfaces";
 import { EnumTypeRegistry } from "../../types/enumtyperegistry";
 import { SegmentedOption } from "../widgets/segmented";
 import { EditorProps, EditorWidget } from "./editorwidget";
@@ -26,10 +26,11 @@ export interface RadioButtonEditorOptions {
  * An editor that renders a set of radio buttons for enum or lookup values.
  * @typeParam P - Widget props type.
  */
-export class RadioButtonEditor<P extends RadioButtonEditorOptions = RadioButtonEditorOptions> extends EditorWidget<P> implements IReadOnly {
-    static override[Symbol.typeInfo] = this.registerEditor(nsSerenity, [IStringValue, IReadOnly]);
+export class RadioButtonEditor<P extends RadioButtonEditorOptions = RadioButtonEditorOptions> extends EditorWidget<P> implements IReadOnly, IValidateRequired {
+    static override[Symbol.typeInfo] = this.registerEditor(nsSerenity, [IStringValue, IReadOnly, IValidateRequired]);
 
     declare private _pendingValue: string;
+    declare private _required: boolean;
 
     /**
      * Creates a radio button editor.
@@ -58,6 +59,7 @@ export class RadioButtonEditor<P extends RadioButtonEditorOptions = RadioButtonE
                 const id = (idValue == null ? '' : idValue.toString());
                 this.addRadio(id, text);
             }
+            this.applyPendingValue();
         }
         else {
             const enumType = this.options.enumType || EnumTypeRegistry.getOrLoad(this.options.enumKey);
@@ -74,11 +76,7 @@ export class RadioButtonEditor<P extends RadioButtonEditorOptions = RadioButtonE
                     this.addRadio(x.toString(), localText("Enums." + enumKey + "." + name, name));
                 }
 
-                // radios are ready now; apply any value that was set while the enum was still loading
-                if (this._pendingValue != null)
-                    this.set_value(this._pendingValue);
-
-                this._pendingValue = void 0;
+                this.applyPendingValue();
             }
             if (isPromiseLike(enumType))
                 enumType.then(then);
@@ -103,11 +101,22 @@ export class RadioButtonEditor<P extends RadioButtonEditorOptions = RadioButtonE
      * @param text - The display text.
      */
     protected addRadio(value: string, text: string): void {
-        if (this.options.segmented) {
+        if (this.options.segmented)
             this.domNode.append(...SegmentedOption(this.uniqueName, { value, text }));
-            return;
-        }
-        this.domNode.appendChild(<label><input type="radio" name={this.uniqueName} id={this.uniqueName + '_' + value} value={value} />{text}</label>);
+        else
+            this.domNode.appendChild(<label><input type="radio" name={this.uniqueName} id={this.uniqueName + '_' + value} value={value} />{text}</label>);
+
+        // the radios may come after these are set, e.g. the ones of an enum that is loaded on demand
+        const input = Array.from(this.domNode.querySelectorAll('input')).pop();
+        if (input && this.get_readOnly())
+            input.setAttribute('disabled', 'disabled');
+        input?.classList.toggle('required', !!this._required);
+    }
+
+    /** Applies the value that was set before the radios were ready. */
+    private applyPendingValue(): void {
+        if (this._pendingValue != null)
+            this.set_value(this._pendingValue);
     }
 
     /**
@@ -115,11 +124,14 @@ export class RadioButtonEditor<P extends RadioButtonEditorOptions = RadioButtonE
      * @returns The selected value.
      */
     get_value(): string {
-        if (this.domNode.querySelector('input'))
-            return this.element.findFirst('input:checked').val();
+        const inputs = Array.from(this.domNode.querySelectorAll('input'));
+        const checked = inputs.find(x => x.checked);
+        if (checked)
+            return checked.value;
 
-        // radios are not ready yet (async enum load); return the preserved value
-        return this._pendingValue;
+        // radios are not ready yet (async enum load), or none of them has the value, which the record keeps then
+        const value = this._pendingValue;
+        return value != null && !inputs.some(x => x.value === value) ? value : null;
     }
 
     /**
@@ -178,6 +190,23 @@ export class RadioButtonEditor<P extends RadioButtonEditorOptions = RadioButtonE
             this.element.attr("disabled", value ? 'disabled' : null)
                 .findEach('input[type=radio]', x => x.attr('disabled', value ? 'disabled' : null));
         }
+    }
+
+    /**
+     * Gets whether one of the radios must be selected.
+     * @returns True if it is required.
+     */
+    get_required(): boolean {
+        return !!this._required;
+    }
+
+    /**
+     * Sets whether one of the radios must be selected.
+     * @param value - True if it is required.
+     */
+    set_required(value: boolean): void {
+        this._required = !!value;
+        this.domNode.querySelectorAll('input').forEach(x => x.classList.toggle('required', !!value));
     }
 
 }

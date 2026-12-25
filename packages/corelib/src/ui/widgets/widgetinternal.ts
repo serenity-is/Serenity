@@ -85,6 +85,17 @@ export function setElementProps(widget: { domNode: HTMLElement }, props: EditorP
     else if (typeof (props as any).maxlength === "number")
         el.setAttribute("maxLength", (props as any).maxlength.toString());
 
+    setEditorStateProps(widget, props);
+}
+
+/**
+ * Sets whether an editor is required and read-only, and its initial value. The Widget constructor does it for all, but it comes
+ * before the constructor of the editor, so an editor that creates the elements for them itself calls it again at its end.
+ */
+export function setEditorStateProps(widget: { domNode: HTMLElement }, props: EditorProps<{}>): void {
+    if (!widget.domNode || !props)
+        return;
+
     // using try catch here as some editors might not be able
     // to set them in the constructor if forwarding these
     // properties to any elements created in the constructor

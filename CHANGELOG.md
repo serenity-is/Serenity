@@ -82,6 +82,26 @@
 - `min` and `max` now work on date and time inputs, an empty number input counts as empty, and rules that you add with `Validator.rules(element, "add")` apply only to that form (Corelib).
 - `parseCriteria` now understands `!=`, `<>`, line breaks and negative numbers in a list (Corelib).
 - Fix `debounce(...).flush()` calling the function twice, and `PubSub` skipping a handler when another one unsubscribes itself (Corelib).
+- **[Breaking Change]** Fix numbers that couldn't be typed in an editor with a minimum above 0, e.g. `12` became `2` with 2 to 24. A number outside the limits now stays in the input with a message, instead of being removed (Corelib).
+- **[Breaking Change]** Fix `DecimalEditor` rounding 12.5 to 13 if its limits are whole numbers, e.g. 0 and 100. It now has the decimals of the field, or two. Set `Decimals = 0` if you only want whole numbers (Corelib, Serenity.Net.Services).
+- **[Breaking Change]** `DateTimeEditor` now checks its `MinValue` and `MaxValue` also with flatpickr, and a text that isn't a date gets a message in all date editors. A limit without a time counts for the whole day (Corelib).
+- **[Breaking Change]** A required `RadioButtonEditor` can't be left empty anymore, and its value is `null` instead of `undefined` when nothing is selected (Corelib).
+- **[Breaking Change]** Clearing a dropdown in code now raises one change event instead of two, and none if it is already empty (Corelib).
+- Fix a date with a short year, e.g. `05/06/24 10:30`, getting the current year and no time in the date editors when Enter is pressed or the input is left (Corelib).
+- Fix the calendar not opening on the date of the record, and `DateTimeEditor` losing the seconds of a value that isn't changed. `[DefaultValue("today")]` now works in it (Corelib).
+- Fix `TimeEditor` and `TimeSpanEditor` saving a time that isn't in their list, e.g. 16:33, as empty, and `DateYearEditor` a year that isn't in its range (Corelib).
+- Fix images that are pasted into the Tiptap editor getting lost when the text is edited later, and Undo bringing back the text of the record before. Typing in very large texts is also faster (Corelib).
+- Fix `CheckLookupEditor` losing its selection when its lookup is reloaded. **Select All** now raises a change event, does nothing if the editor is read-only, and selects only the items that are found (Corelib).
+- Fix a multiple dropdown losing its values if you select and remove another item before their names are loaded, and an `EnumEditor` with flags before its enum is loaded (Corelib).
+- Fix a service lookup selecting another record if the list service doesn't use the criteria, showing "Searching..." after an error, and offering an item it already found as a new one (Corelib).
+- Fix multiple dropdowns being very slow when many values are set, e.g. 10 seconds for 2,000 (Corelib).
+- Fix number editors raising change events that don't fit their value, showing very large and small numbers wrong, and a dot on a phone being ignored where the decimal separator is a comma (Corelib).
+- Fix `cssClassField` and `typeDelay` having no effect in lookup editors, `SelectEditor` items that are numbers being blank, and `setItems` clearing a multiple editor (Corelib).
+- Fix an editor that gets another `cascadeFrom` in code still following the old one, and one with several own values changing their order (Corelib).
+- Fix `EmailEditor` with a fixed domain doubling an address with another domain, `URLEditor` adding `http://` too late, and `MaskedEditor` showing `undefined` (Corelib).
+- Fix radio buttons that are loaded later being enabled in a read-only field, and `readOnly`, `required` and `initialValue` being ignored by some editors when they are given in code (Corelib).
+- Fix the small picture of an upload being loaded without the `urlPrefix`, and an empty value of a field for several files showing a file (Corelib).
+- Fix a form showing no message when the script of reCAPTCHA is blocked (Corelib).
 - The background jobs, email queue and exception log pages show no message when an automatic refresh can't reach the server (Pro.Extensions).
 - Fix a work log with a wrong end time or duration being saved with the old one (Pro.Apps).
 - If you copied `LoginPage.tsx`, its `onError` should now return `true` for the errors that it shows itself, and allow an empty response (Serene and StartSharp templates).

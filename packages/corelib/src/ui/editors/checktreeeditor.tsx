@@ -53,6 +53,8 @@ export class CheckTreeEditor<TItem extends CheckTreeItem<TItem>, P = {}> extends
     static override createDefaultElement() { return document.createElement("div"); }
 
     declare private itemById: { [key: string]: TItem };
+    /** The IDs of the value that have no item, as the items may come later. */
+    declare private missingIds: string[];
 
     /**
      * Creates a check tree editor.
@@ -103,7 +105,15 @@ export class CheckTreeEditor<TItem extends CheckTreeItem<TItem>, P = {}> extends
      * Loads the tree items into the view.
      */
     protected updateItems(): void {
+        // the selected ones stay selected when the items are loaded again, unless the source of the items tells which are
+        const selected = new Set([...this.get_value(), ...(this.missingIds ?? [])]);
         const items = this.getTreeItems();
+        let anySelected = false;
+        for (const item of items) {
+            if (item.isSelected === undefined && selected.delete(item.id))
+                anySelected = item.isSelected = true;
+        }
+        this.missingIds = Array.from(selected);
         const itemById: Record<any, TItem> = Object.create(null) as any;
         for (let i = 0; i < items.length; i++) {
             const item = items[i];
@@ -121,6 +131,7 @@ export class CheckTreeEditor<TItem extends CheckTreeItem<TItem>, P = {}> extends
         this.view.addData({ Entities: items, Skip: 0, Take: 0, TotalCount: items.length });
         this.updateSelectAll();
         this.updateFlags();
+        anySelected && this.sortItems();
     }
 
     /**
@@ -157,7 +168,7 @@ export class CheckTreeEditor<TItem extends CheckTreeItem<TItem>, P = {}> extends
 
         const self = this;
         const buttons: ToolButton[] = [];
-        buttons.push(GridSelectAllButtonHelper.define(function () {
+        const selectAll = GridSelectAllButtonHelper.define(function () {
             return self;
         }, function (x) {
             return x.id;
@@ -170,7 +181,18 @@ export class CheckTreeEditor<TItem extends CheckTreeItem<TItem>, P = {}> extends
             }
         }, null, () => {
             this.updateFlags();
-        }));
+        }, item => this.matchesSearch(item));
+
+        const onClick = selectAll.onClick;
+        selectAll.onClick = e => {
+            if (this.get_readOnly())
+                return;
+            const before = this.get_value().join();
+            onClick(e);
+            if (this.get_value().join() !== before)
+                Fluent.trigger(this.domNode, "change");
+        };
+        buttons.push(selectAll);
 
         return buttons;
     }
@@ -180,6 +202,14 @@ export class CheckTreeEditor<TItem extends CheckTreeItem<TItem>, P = {}> extends
      * @param item - The item.
      */
     protected itemSelectedChanged(item: TItem): void {
+    }
+
+    /**
+     * Whether an item has the text that is searched, so that Select All selects it.
+     * @param item - The item.
+     */
+    protected matchesSearch(item: TItem): boolean {
+        return true;
     }
 
     /**
@@ -568,7 +598,10 @@ export class CheckTreeEditor<TItem extends CheckTreeItem<TItem>, P = {}> extends
 
     private get_value(): string[] {
         const list = [];
-        const items = this.view.getItems();
+        const items = this.view?.getItems() ?? [];
+        // they are not loaded yet
+        if (!items.length)
+            return this.missingIds?.slice() ?? [];
         for (let i = 0; i < items.length; i++) {
             if (items[i].isSelected) {
                 list.push(items[i].id);
@@ -600,9 +633,14 @@ export class CheckTreeEditor<TItem extends CheckTreeItem<TItem>, P = {}> extends
             }
         }
 
+        const items = this.view?.getItems() ?? [];
+        const ids = new Set(items.map(x => x.id));
+        this.missingIds = Object.keys(selected).filter(x => !ids.has(x));
+        if (!this.view)
+            return;
+
         this.view.beginUpdate();
         try {
-            const items = this.view.getItems();
             for (let i1 = 0; i1 < items.length; i1++) {
                 const item = items[i1];
                 const select = selected[item.id];
@@ -734,6 +772,9 @@ export class CheckLookupEditor<TItem extends CheckTreeItem<TItem> = any, P exten
     protected override createToolbarExtensions() {
         super.createToolbarExtensions();
 
+        if (this.options.hideSearch)
+            return;
+
         GridUtils.addQuickSearch({
             container: this.toolbar.domNode,
             search: ({ query, done }) => {
@@ -794,7 +835,7 @@ export class CheckLookupEditor<TItem extends CheckTreeItem<TItem> = any, P exten
     }
 
     protected override getTreeItems() {
-        const lookup = getLookup<TItem>(this.options.lookupKey);
+        const lookup = getLookup<TItem>(this.getLookupKey());
         const items = this.getLookupItems(lookup);
         return items.map(item => ({
             id: ((item as any)[lookup.idField] ?? "").toString(),
@@ -804,9 +845,11 @@ export class CheckLookupEditor<TItem extends CheckTreeItem<TItem> = any, P exten
     }
 
     protected override onViewFilter(item: CheckTreeItem<TItem>) {
-        return super.onViewFilter(item) &&
-            (!this.searchText || stripDiacritics(item.text || '')
-                .toUpperCase().indexOf(this.searchText) >= 0);
+        return super.onViewFilter(item) && this.matchesSearch(item);
+    }
+
+    protected override matchesSearch(item: CheckTreeItem<TItem>): boolean {
+        return !this.searchText || stripDiacritics(item.text || '').toUpperCase().indexOf(this.searchText) >= 0;
     }
 
     protected override moveSelectedUp(): boolean {
@@ -840,6 +883,7 @@ export class CheckLookupEditor<TItem extends CheckTreeItem<TItem> = any, P exten
             return;
         }
 
+        this.cascadeLink?.set_parentID(null);
         this.cascadeLink = new CascadedWidgetLink<Widget<any>>(Widget, this, p => {
             this.set_cascadeValue(this.getCascadeFromValue(p));
         });

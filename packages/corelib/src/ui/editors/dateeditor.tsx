@@ -1,7 +1,7 @@
 import { Culture, Fluent, FormValidationTexts, Invariant, addValidationRule, formatDate, getjQuery, isArrayLike, nsSerenity, parseISODateTime, setElementReadOnly, stringFormat } from "../../base";
 import { today } from "../../compat";
 import { IReadOnly, IStringValue } from "../../interfaces";
-import { dateInputChangeHandler, dateInputKeyupHandler, flatPickrTrigger, jQueryDatepickerInitialization, jQueryDatepickerZIndexWorkaround } from "../helpers/dateediting";
+import { dateInputChangeHandler, dateInputKeyupHandler, FlatpickrInput, flatPickrTrigger, jQueryDatepickerInitialization, jQueryDatepickerZIndexWorkaround } from "../helpers/dateediting";
 import { EditorProps, EditorWidget } from "./editorwidget";
 
 /**
@@ -30,6 +30,7 @@ export class DateEditor<P extends DateEditorOptions = DateEditorOptions> extends
     static override createDefaultElement() { return <input type="text" /> as HTMLInputElement; }
     /** The text input element that backs the editor. */
     declare readonly domNode: HTMLInputElement;
+    declare private flatpickrInput: FlatpickrInput;
 
     /**
      * Creates a date editor.
@@ -38,12 +39,14 @@ export class DateEditor<P extends DateEditorOptions = DateEditorOptions> extends
     constructor(props: EditorProps<P>) {
         super(props);
 
+        this.domNode.classList.add('dateQ');
         const $ = getjQuery();
         // @ts-ignore
         if (typeof flatpickr !== "undefined" && (DateEditor.useFlatpickr || !$?.fn?.datepicker)) {
             const options = this.getFlatpickrOptions(this.domNode);
             // @ts-ignore
             flatpickr(this.domNode, options);
+            this.flatpickrInput = new FlatpickrInput(this.domNode, d => formatDate(d, null));
             this.createFlatPickrTrigger();
         }
         else if ($?.fn?.datepicker) {
@@ -124,6 +127,7 @@ export class DateEditor<P extends DateEditorOptions = DateEditorOptions> extends
      * Cleans up the date picker instance.
      */
     override destroy() {
+        this.flatpickrInput?.destroy();
         if (this.domNode && (this.domNode as any)._flatpickr) {
             (this.domNode as any)._flatpickr.destroy?.();
             delete (this.domNode as any)._flatpickr;
@@ -166,6 +170,7 @@ export class DateEditor<P extends DateEditorOptions = DateEditorOptions> extends
         else {
             this.domNode.value = formatDate(value, this.domNode.getAttribute("type") === 'date' ? 'yyyy-MM-dd' : null);
         }
+        this.flatpickrInput?.noteValue();
     }
 
     /** Sets the date value.

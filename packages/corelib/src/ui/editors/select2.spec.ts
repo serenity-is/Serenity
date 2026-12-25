@@ -821,7 +821,7 @@ describe("Select2 wrapper", () => {
         internal.open();
         internal.search.value = "x";
         internal.updateResults(false);
-        expect(internal.results.querySelectorAll(".select2-result").length).toBe(2);
+        expect(internal.results.querySelectorAll(".select2-result").length).toBe(1);
         internal.destroy();
     });
 

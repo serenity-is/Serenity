@@ -61,3 +61,12 @@ describe("Recaptcha", () => {
         form.remove();
     });
 });
+
+it("is required, without an error, when the script of Google is blocked", () => {
+    const form = document.body.appendChild(document.createElement("form"));
+    const recaptcha = new Recaptcha({ element: el => { form.append(el); }, siteKey: "x" } as any);
+    expect(recaptcha.get_value()).toBeNull();
+    const validator = new Validator(form, {});
+    expect(validator.form()).toBe(false);
+    form.remove();
+});

@@ -33,12 +33,14 @@ export namespace GridSelectAllButtonHelper {
      * @param setSelected - A function that sets the selected state of an item.
      * @param text - Optional button title text. Defaults to the "Select All" text.
      * @param onClick - Optional callback invoked after the selection is updated.
+     * @param canSelect - Optional function that tells whether an item can be selected, e.g. only the ones that are shown.
      * @returns The toolbar button definition.
      */
     export function define(getGrid: () => IDataGrid, getId: (p1: any) => any,
         getSelected: (p1: any) => boolean,
         setSelected: (p1: any, p2: boolean) => void,
-        text?: string, onClick?: () => void): ToolButton {
+        text?: string, onClick?: () => void,
+        canSelect?: (p1: any) => boolean): ToolButton {
 
         if (text == null) {
             text = CheckTreeEditorTexts.SelectAll ?? "Select All";
@@ -51,10 +53,12 @@ export namespace GridSelectAllButtonHelper {
                 const grid = getGrid();
                 const view = grid.getView();
                 const btn = (e.target as HTMLElement).closest('.select-all-button');
-                const makeSelected = !btn?.classList.contains('checked');
+                const all: any[] = view.getItems();
+                const items = canSelect ? all.filter(canSelect) : all;
+                const makeSelected = items.length === all.length ? !btn?.classList.contains('checked') : items.some(x => !getSelected(x));
                 view.beginUpdate();
                 try {
-                    for (const item of view.getItems()) {
+                    for (const item of items) {
                         setSelected(item, makeSelected);
                         view.updateItem(getId(item), item);
                     }
@@ -64,7 +68,7 @@ export namespace GridSelectAllButtonHelper {
                     view.endUpdate();
                 }
 
-                btn?.classList.toggle('checked', makeSelected);
+                btn?.classList.toggle('checked', makeSelected && (items.length === all.length || all.every(x => getSelected(x))));
             }
         };
     }

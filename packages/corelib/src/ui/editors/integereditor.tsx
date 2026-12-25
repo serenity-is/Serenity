@@ -1,4 +1,4 @@
-import { formatNumber, nsSerenity, parseInteger } from "../../base";
+import { FormValidationTexts, addValidationRule, formatNumber, nsSerenity, parseInteger, stringFormat } from "../../base";
 import { IDoubleValue } from "../../interfaces";
 import { AutoNumeric, type AutoNumericOptions } from "./autonumeric";
 import { DecimalEditor } from "./decimaleditor";
@@ -38,6 +38,20 @@ export class IntegerEditor<P extends IntegerEditorOptions = IntegerEditorOptions
 
         this.domNode.classList.add('integerQ');
         this.initAutoNumeric();
+        this.addRangeRule();
+    }
+
+    /**
+     * Adds a validation rule for the minimum and maximum, which shows a message and keeps the number in the input.
+     */
+    protected addRangeRule() {
+        addValidationRule(this.domNode, () => {
+            if (AutoNumeric.isInRange(this.domNode))
+                return null;
+            const { vMin, vMax, mDec } = AutoNumeric.getSettings(this.domNode);
+            const fmt = mDec > 0 ? '#,##0.' + '#'.repeat(mDec) : '#,##0';
+            return stringFormat(FormValidationTexts.Range, formatNumber(vMin, fmt), formatNumber(vMax, fmt));
+        }, "NumberRange");
     }
 
     /**
@@ -109,8 +123,8 @@ export class IntegerEditor<P extends IntegerEditorOptions = IntegerEditorOptions
      * @param value - The value to set.
      */
     set_value(value: number) {
-        if (value == null || (value as any) === '')
-            this.domNode.value = '';
+        if (value == null || (value as any) === '' || Number.isNaN(value))
+            AutoNumeric.clear(this.domNode);
         else if (AutoNumeric.hasInstance(this.domNode))
             AutoNumeric.setValue(this.domNode, value);
         else

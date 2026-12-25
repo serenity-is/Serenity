@@ -72,7 +72,7 @@ export interface ComboboxOptions<TSource = any> {
     /** Whether the selection can be cleared. */
     allowClear?: boolean;
     /** Callback that creates a search choice for arbitrary values. */
-    createSearchChoice?: (s: string) => ComboboxItem<TSource>;
+    createSearchChoice?: (s: string, results?: ComboboxItem<TSource>[]) => ComboboxItem<TSource>;
     /** The element to attach the combobox to. */
     element?: HTMLInputElement | HTMLSelectElement | Element[];
     /** Allow arbitrary values for items. */
@@ -113,6 +113,19 @@ export interface ComboboxOptions<TSource = any> {
     dropdownAutoWidth?: boolean;
     /** Callback that returns the CSS class(es) of a result. */
     formatResultCssClass?: (item: ComboboxItem<TSource>) => string;
+}
+
+/** The comboboxes of the elements. */
+const comboboxes = new WeakMap<Element, Combobox>();
+
+/**
+ * Finds an item by its ID, whose case can differ, as it doesn't matter for some databases.
+ * @param items - The items.
+ * @param id - The ID.
+ */
+export function findComboboxItem<TItem extends { id?: any }>(items: TItem[], id: string): TItem {
+    const key = (x: any) => String(x ?? "").trim().toLowerCase();
+    return items?.find(x => x.id == id) ?? items?.find(x => key(x.id) === key(id));
 }
 
 type SelectionLoad = {
@@ -246,17 +259,25 @@ export class Combobox<TItem = any> {
             (this.el as any).typeTimeoutFn = () => {
                 this.abortPendingQuery();
                 setActive(true);
-                searchQuery.signal = ((this.el as any).queryLoading = new AbortController()).signal;
+                const controller = (this.el as any).queryLoading = new AbortController();
+                searchQuery.signal = controller.signal;
 
                 const cleanup = () => {
+                    // another search may have started after this one is aborted
+                    if ((this.el as any).queryLoading !== controller)
+                        return;
                     delete (this.el as any).queryLoading;
                     setActive(false);
                 }
 
+                const fail = () => {
+                    cleanup();
+                    !controller.signal.aborted && query.callback({ results: [], hasError: true });
+                }
+
                 try {
                     const then = (result: ComboboxSearchResult<ComboboxItem<TItem>>) => {
-                        delete (this.el as any).queryLoading;
-                        setActive(false);
+                        cleanup();
                         query.callback({
                             results: result.items,
                             more: result.more
@@ -265,7 +286,7 @@ export class Combobox<TItem = any> {
 
                     const searchResult = opt.search(searchQuery);
                     if (isPromiseLike(searchResult)) {
-                        searchResult.then(then, cleanup);
+                        searchResult.then(then, fail);
                     }
                     else {
                         cleanup();
@@ -273,7 +294,7 @@ export class Combobox<TItem = any> {
                     }
                 }
                 catch (e) {
-                    cleanup();
+                    fail();
                     throw e;
                 }
             };
@@ -312,10 +333,16 @@ export class Combobox<TItem = any> {
                     return;
 
                 try {
+                    // the source may return others, e.g. a service that doesn't use the criteria
+                    let item: ComboboxItem<TItem>;
                     if (isMultiple) {
-                        callback(result.items);
+                        // the user may have selected others while they were loading
+                        if ((el as any).value !== val)
+                            (this.el as any).select2?.mergeSelection(result.items);
+                        else
+                            callback(result.items);
                     }
-                    else if (!result.items || !result.items.length) {
+                    else if (!(item = findComboboxItem(result.items, val))) {
                         if (opt.arbitraryValues) {
                             callback({
                                 id: val,
@@ -326,7 +353,6 @@ export class Combobox<TItem = any> {
                             callback(null);
                     }
                     else {
-                        const item = result.items[0];
                         callback(item);
                     }
                 }
@@ -398,10 +424,11 @@ export class Combobox<TItem = any> {
             select2Opt = Object.assign(select2Opt, opt.providerOptions("select2", opt));
 
         new Select2(select2Opt);
+        comboboxes.set(this.el, this);
 
         const boundThis = bindThis(this);
         ["select2-selected", "selected", "select2-removed"].forEach(type =>
-            Fluent.on(this.el, type + ".combobox", boundThis.discardInitSelection));
+            Fluent.on(this.el, type + ".combobox", boundThis.handleSelected));
 
         Fluent.on(this.el, "execute-search", () => {
             if (!this.el || !(this.el as any).typeTimeout || !(this.el as any).typeTimeoutFn) {
@@ -452,6 +479,12 @@ export class Combobox<TItem = any> {
         this.cancelSelectionLoad(load, error, true);
     }
 
+    private handleSelected() {
+        // the names of the others are still to be loaded for a multiple one
+        if (!this._selectionLoad || !this.isMultiple)
+            this.discardInitSelection();
+    }
+
     private discardInitSelection() {
         this._selectionLoadError = undefined;
 
@@ -473,6 +506,7 @@ export class Combobox<TItem = any> {
         this.abortInitSelection();
         this.abortPendingQuery();
         Select2.getInstance(this.el)?.destroy();
+        comboboxes.delete(this.el);
         Fluent.off(this.el, ".combobox");
         Fluent.off(this.el, "execute-search");
     }
@@ -608,7 +642,8 @@ export class Combobox<TItem = any> {
         if (value == null || value === "")
             this.discardInitSelection();
 
-        if (value == this.getValue())
+        const current = this.getValue();
+        if (value == current || ((value == null || value === "") && (current == null || current === "")))
             return;
 
         let val: any = value;
@@ -657,6 +692,16 @@ export class Combobox<TItem = any> {
     }
 
     /**
+     * Shows the current selection again, e.g. after the texts of the items are changed. It raises no change event.
+     */
+    refreshSelection(): void {
+        const select2 = this.el && Select2.getInstance(this.el);
+        const values = this.getValues();
+        if (select2 && values.length)
+            select2.val = this.isMultiple ? values : values[0];
+    }
+
+    /**
      * Closes the dropdown.
      */
     closeDropdown(): void {
@@ -679,7 +724,8 @@ export class Combobox<TItem = any> {
         if (!el || !Select2.getInstance((isArrayLike(el) ? el[0] : el) as HTMLInputElement))
             return null;
 
-        return new (Combobox as any)({ element: el }, false);
+        // the one that is created for it, as it knows whether its selection is loading
+        return comboboxes.get(isArrayLike(el) ? el[0] : el) ?? new (Combobox as any)({ element: el }, false);
     }
 }
 

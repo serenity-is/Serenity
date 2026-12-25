@@ -947,7 +947,7 @@ export function parseDate(s: string, dateOrder?: string): Date {
         return parseISODateTime(formatDate(datePart, 'yyyy-MM-dd') + 'T' + s.substring(s.indexOf(' ') + 1).trim());
     }
 
-    let d: number, m: number, y: number;
+    let d: number, m: number, y: number, yearText: string;
     let dArray = splitDateString(s);
     if (dArray.length == 3) {
         if (dArray.some(x => !/^[0-9]+$/.test(x)))
@@ -973,10 +973,12 @@ export function parseDate(s: string, dateOrder?: string): Date {
                 break;
         }
 
+        yearText = dArray[dateOrder === "ymd" ? 0 : 2];
         if (isNaN(d) || isNaN(m) || isNaN(y) || d < 1 || d > 31 || m < 0 || m > 11 || y > 9999 || y < 0)
             return new Date(NaN);
 
-        if (y < 100) {
+        // 0050 is the year 50
+        if (y < 100 && yearText.length < 4) {
             let fullYear = new Date().getFullYear();
             let shortYearCutoff = (fullYear % 100) + 10;
             y += fullYear - fullYear % 100 + (y <= shortYearCutoff ? 0 : -100);
@@ -985,7 +987,9 @@ export function parseDate(s: string, dateOrder?: string): Date {
         if (!isExistingDate(y, m, d))
             return new Date(NaN);
 
-        return new Date(y, m, d);
+        const date = new Date(y, m, d);
+        date.setFullYear(y, m, d);
+        return date;
     }
 
     // one with the name of the month and the year, e.g. "Tue May 02 2023" of Date.toDateString, as the browser makes a date

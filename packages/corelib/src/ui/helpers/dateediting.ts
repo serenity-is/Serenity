@@ -1,5 +1,5 @@
 import { addDisposingListener } from "@serenity-is/domwise";
-import { Culture, formatDate, getjQuery, parseDate } from "../../base";
+import { Culture, Fluent, formatDate, getjQuery, parseDate } from "../../base";
 
 export function dateInputChangeHandler(e: Event) {
     if (Culture.dateOrder !== 'dmy' && Culture.dateOrder !== 'mdy')
@@ -171,6 +171,117 @@ export function dateInputKeyupHandler(e: KeyboardEvent) {
     }
 
     input.value = val + Culture.dateSeparator;
+}
+
+/**
+ * Parses a date that the user typed, which can have a time, e.g. 050624, 05/06/24, 5/6 for this year, or 5/6/24 9:30.
+ * @returns The date, null for an empty text, or an invalid date.
+ */
+export function parseTypedDate(text: string): Date {
+    text = text?.trim();
+    if (!text)
+        return null;
+    const parts = /^([^\sT]+)(?:[\sT]+(.*))?$/.exec(text);
+    let datePart = parts?.[1] ?? '';
+    const s = Culture.dateSeparator;
+    if (Culture.dateOrder !== 'ymd' && /^\d{6}(\d{2})?$/.test(datePart))
+        datePart = datePart.substring(0, 2) + s + datePart.substring(2, 4) + s + datePart.substring(4);
+    else if (/^\d{1,2}[/.\-\\]\d{1,2}$/.test(datePart)) {
+        const sep = datePart.replace(/\d/g, '');
+        const year = new Date().getFullYear();
+        datePart = Culture.dateOrder === 'ymd' ? year + sep + datePart : datePart + sep + year;
+    }
+    // a date like "May 02 2023" has spaces
+    const date = parseDate(datePart);
+    if (!parts?.[2] || !date || isNaN(date.valueOf()))
+        return parts?.[2] ? parseDate(text) : date;
+    const time = /^(\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.\d+)?)?$/.exec(parts[2].trim());
+    if (!time || +time[1] > 23 || +time[2] > 59 || +(time[3] ?? 0) > 59)
+        return parseDate(text);
+    date.setHours(+time[1], +time[2], +(time[3] ?? 0), 0);
+    return date;
+}
+
+/**
+ * Makes flatpickr use the dates in its input as we read them. It would read the typed ones itself, which only knows years with
+ * four digits, and it doesn't see the ones that are set by code.
+ */
+export class FlatpickrInput {
+    private reported: string;
+    private readonly picker: any;
+    private readonly setPickerDate: (date: any, triggerChange?: boolean, format?: string) => void;
+
+    /**
+     * @param input - The input.
+     * @param format - Formats a date for the input.
+     */
+    constructor(private readonly input: HTMLInputElement, private readonly format: (date: Date) => string) {
+        const picker = this.picker = (input as any)._flatpickr;
+        this.noteValue();
+        // before the other handlers, so that they see the date as it will be
+        input.addEventListener("change", this.onChange, true);
+
+        const setDate = picker?.setDate;
+        const open = picker?.open;
+        this.setPickerDate = setDate;
+        if (typeof setDate !== "function")
+            return;
+        picker.setDate = (date: any, triggerChange?: boolean, format?: string) => {
+            // it calls this for the text in the input, when it is left, or for Enter
+            if (typeof date === "string" && date === input.value)
+                this.settle(triggerChange);
+            else
+                setDate.call(picker, date, triggerChange, format);
+        };
+        picker.open = (...args: any[]) => {
+            this.settle(false);
+            return open.apply(picker, args);
+        };
+    }
+
+    /** Remembers the date in the input as the one whose change event is already raised, or that doesn't need one. */
+    noteValue(): void {
+        this.reported = this.getKey();
+        this.picker?.isOpen && this.settle(false);
+    }
+
+    destroy(): void {
+        this.input.removeEventListener("change", this.onChange, true);
+    }
+
+    /** Two texts with the same date have the same key. */
+    private getKey(): string {
+        const text = this.input.value?.trim() ?? '';
+        const date = parseTypedDate(text);
+        return date && !isNaN(date.valueOf()) ? date.valueOf().toString() : text;
+    }
+
+    private readonly onChange = (e: Event) => {
+        const date = parseTypedDate(this.input.value);
+        if (date && !isNaN(date.valueOf()))
+            this.input.value = this.format(date);
+        const key = this.getKey();
+        // the one of the browser, after we raised it for Enter
+        if (e.isTrusted && key === this.reported)
+            e.stopImmediatePropagation();
+        this.reported = key;
+    }
+
+    /** Selects the date of the input in the calendar. A text that is not a date stays, for the validation to show it. */
+    private settle(triggerChange: boolean): void {
+        const { input, picker } = this;
+        const date = parseTypedDate(input.value);
+        const valid = date && !isNaN(date.valueOf());
+        const text = valid ? this.format(date) : input.value;
+        input.value = text;
+        if (valid)
+            this.setPickerDate.call(picker, date, false);
+        else
+            picker.clear?.(false);
+        input.value = text;
+        if (triggerChange && this.getKey() !== this.reported)
+            Fluent.trigger(input, "change");
+    }
 }
 
 export function flatPickrTrigger(input: HTMLInputElement): HTMLElement {

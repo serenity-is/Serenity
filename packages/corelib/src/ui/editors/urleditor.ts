@@ -21,24 +21,22 @@ export class URLEditor<P = {}> extends StringEditor<P> {
         this.domNode.classList.add("url");
         this.domNode.setAttribute("title", "URL should be entered in format: 'http://www.site.com/page'.");
 
-        Fluent.on(this.domNode, "blur." + this.uniqueName, e => {
+        // before the handlers of the change event, so that they see the address as it is saved
+        const addProtocol = (e: Event) => {
             const validator = ValidationHelper.getValidator(this.domNode);
-            if (validator == null)
+            if (validator == null || (e.type !== "change" && !this.domNode.classList.contains("error")))
                 return;
 
-            if (!this.domNode.classList.contains("error"))
+            const value = this.domNode.value?.trim();
+            if (!value || Validator.methods.url(value, this.domNode))
                 return;
 
-            let value = this.domNode.value?.trim();
-            if (!value)
-                return;
-
-            value = "http://" + value;
-
-            if (Validator.methods.url(value, this.domNode)) {
-                this.domNode.value = value;
-                validator.element(this.domNode);
+            if (Validator.methods.url("http://" + value, this.domNode)) {
+                this.domNode.value = "http://" + value;
+                this.domNode.classList.contains("error") && validator.element(this.domNode);
             }
-        });
+        };
+        Fluent.on(this.domNode, "change." + this.uniqueName, addProtocol);
+        Fluent.on(this.domNode, "blur." + this.uniqueName, addProtocol);
     }
 }

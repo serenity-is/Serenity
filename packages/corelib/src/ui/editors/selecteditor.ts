@@ -34,11 +34,14 @@ export class SelectEditor<P extends SelectEditorOptions = SelectEditorOptions> e
      * @param items - The items, as for {@link SelectEditorOptions.items}.
      */
     setItems(items: any[]) {
-        const value = this.value;
+        const values = this.get_values() ?? [];
         this.options.items = items;
         this.updateItems();
-        if (value)
-            this.value = this.itemById[value] ? value : null;
+        const kept = values.filter(x => this.itemById[x] || this.isAutoComplete());
+        if (kept.length !== values.length)
+            this.value = kept.join(",") || null;
+        else
+            this.refreshSelection();
     }
 
     /**
@@ -67,13 +70,14 @@ export class SelectEditor<P extends SelectEditorOptions = SelectEditorOptions> e
             // e.g. one that a form field gives, see SelectItemAttribute; an object gives its text, and the text of its
             // key when it has one, see textKeyField, without a fallback to its value, which the one that gives the items
             // is to make, e.g. as the text of an item that has no key
-            if (typeof item === "string") {
-                this.addOption(item, item, item, false);
+            if (typeof item !== "object") {
+                this.addOption(String(item), String(item), item, false);
                 continue;
             }
 
             if (Array.isArray(item)) {
-                this.addOption(item[0], item[1] ?? item[0], item, false);
+                const id = item[0] == null ? item[0] : String(item[0]);
+                this.addOption(id, item[1] == null ? id : String(item[1]), item, false);
                 continue;
             }
 

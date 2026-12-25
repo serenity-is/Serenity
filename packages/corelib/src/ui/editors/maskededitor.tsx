@@ -54,7 +54,7 @@ export class MaskedEditor<P extends MaskedEditorOptions = MaskedEditorOptions> e
     /** Sets the masked value.
      * @param value - The masked string to set. */
     public set value(value: string) {
-        this.domNode.value = value;
+        this.domNode.value = value ?? "";
     }
 
     /** Sets the masked value.

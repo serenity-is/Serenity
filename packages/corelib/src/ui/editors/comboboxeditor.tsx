@@ -7,7 +7,7 @@ import { DialogTypeRegistry } from "../../types/dialogtyperegistry";
 import { SubDialogHelper } from "../helpers/subdialoghelper";
 import { Widget } from "../widgets/widget";
 import { CascadedWidgetLink } from "./cascadedwidgetlink";
-import { Combobox, ComboboxItem, ComboboxOptions, ComboboxSearchQuery, ComboboxSearchResult, stripDiacritics } from "./combobox";
+import { Combobox, ComboboxItem, ComboboxOptions, ComboboxSearchQuery, ComboboxSearchResult, findComboboxItem, stripDiacritics } from "./combobox";
 import { EditorUtils } from "./editorutils";
 import { EditorProps, EditorWidget } from "./editorwidget";
 import { Select2, type Select2QueryOptions } from "./select2";
@@ -269,7 +269,7 @@ export class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
      * @returns The delay in milliseconds.
      */
     protected getTypeDelay() {
-        return ((this.options as any)['typeDelay'] ?? 200);
+        return ((this.options as any)['typeDelay'] ?? Combobox.defaults.typeDelay ?? 200);
     }
 
     /**
@@ -426,41 +426,21 @@ export class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
             allowClear: this.allowClear(),
             arbitraryValues: this.isAutoComplete(),
             // the size of the pages that a source, e.g. a list service, is asked for, see getPageSize
-            pageSize: this.getPageSize()
+            pageSize: this.getPageSize(),
+            typeDelay: this.getTypeDelay()
         }
 
         if (this.hasAsyncSource()) {
             opt.search = query => this.asyncSearch(query).then(result => {
                 let items = this.mapItems(result.items || []);
 
-                if (query.initSelection) {
-                    const itemById: typeof this._itemById = Object.create(null);
-                    for (const x of items) {
-                        itemById[x.id] = x;
-                    }
-                    const newItems = (query.idList || []).map(id => itemById[id]).filter(x => x != null);
-                    if (items.length == newItems.length) {
-                        // if length is not equal, might be a case sensitivity issue, ignore ordering otherwise
-                        items = newItems;
-                    }
-                }
+                if (query.initSelection)
+                    items = this.itemsOfValue(query.idList, id => findComboboxItem(items, id));
 
                 const mappedResult = {
                     items,
                     more: result.more
                 };
-
-                if (this.isAutoComplete() && query.idList &&
-                    items.length < query.idList.length) {
-                    for (const v of query.idList) {
-                        if (!items.some(z => z.id == v)) {
-                            items.push({
-                                id: v,
-                                text: v
-                            });
-                        }
-                    }
-                }
 
                 this._itemById ??= {};
                 for (const x of items)
@@ -473,27 +453,14 @@ export class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
             opt.search = (query) => {
                 let items: ComboboxItem[];
                 if (query.initSelection) {
-                    items = (query.idList || []).map(id => this._itemById[id] || this._items.find(z => z.id == id)).filter(x => x != null);
+                    items = this.itemsOfValue(query.idList, id => this._itemById[id] || this._items.find(z => z.id == id));
+                    if (this.isAutoComplete())
+                        items.forEach(x => this._itemById[x.id] ??= x);
                 }
                 else {
                     const filter = this._itemFilter;
                     items = ComboboxEditor.filterByText(filter ? this._items.filter(x => filter(x)) : this._items,
                         x => x.text, query.searchTerm);
-                }
-
-                if (this.isAutoComplete() && query.idList &&
-                    items.length < query.idList.length) {
-                    this._itemById ??= {};
-                    for (const v of query.idList) {
-                        if (!items.some(z => z.id == v)) {
-                            const item = {
-                                id: v,
-                                text: v
-                            };
-                            items.push(item);
-                            this._itemById[item.id] = item;
-                        }
-                    }
                 }
 
                 return {
@@ -520,6 +487,16 @@ export class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
         this.applyCheckList(opt);
 
         return opt;
+    }
+
+    /** The items of the IDs of a value, in its order. An editor with own values makes items for the ones it doesn't find. */
+    private itemsOfValue(idList: string[], find: (id: string) => ComboboxItem): ComboboxItem[] {
+        return (idList || []).map(id => find(id) ?? (this.isAutoComplete() ? { id, text: id } : null)).filter(x => x != null);
+    }
+
+    /** Shows the selection again after the texts of the items are changed. */
+    protected refreshSelection(): void {
+        this.combobox?.refreshSelection();
     }
 
     /** The options of the editor that the comboboxes share, see {@link ComboboxCommonOptions}. */
@@ -710,7 +687,8 @@ export class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
         if (this.hasAsyncSource())
             throw new Error("Can't clear items of an async select editor!");
 
-        this._items.length = 0;
+        // the array may be the one that is given as the items, also of another editor
+        this._items = [];
         this._itemById = Object.create(null);
     }
 
@@ -868,7 +846,9 @@ export class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
      * @returns The search choice callback.
      */
     public getCreateSearchChoice(getName: (z: any) => string) {
-        return (s: string) => {
+        return (s: string, results?: ComboboxItem<TItem>[]) => {
+            // the items of an async source are only the ones that are found
+            const items = (this.hasAsyncSource() ? results : this._items) || [];
 
             this.lastCreateTerm = s;
             s = (stripDiacritics(s) ?? '').toLowerCase();
@@ -877,13 +857,13 @@ export class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
                 return null;
             }
 
-            if ((this._items || []).some((x: ComboboxItem<TItem>) => {
+            if (items.some((x: ComboboxItem<TItem>) => {
                 const text = getName ? getName(x.source) : x.text;
                 return stripDiacritics((text ?? '')).toLowerCase() == s;
             }))
                 return null;
 
-            if (!(this._items || []).some(x1 => {
+            if (!items.some(x1 => {
                 return (stripDiacritics(x1.text) ?? '').toLowerCase().indexOf(s) !== -1;
             })) {
                 if (this.isAutoComplete()) {
@@ -1123,6 +1103,8 @@ export class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
     }
 
     private updateInplaceReadOnly(): void {
+        if (!this.domNode)
+            return;
         const readOnly = this.get_readOnly() &&
             (this.isMultiple() || !this.value);
         const el = this.element.nextSibling(".inplace-create").getNode();
@@ -1170,6 +1152,7 @@ export class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
             return;
         }
 
+        this.cascadeLink?.set_parentID(null);
         this.cascadeLink = new CascadedWidgetLink<Widget<any>>(Widget, this, p => {
             this.set_cascadeValue(this.getCascadeFromValue(p));
         });

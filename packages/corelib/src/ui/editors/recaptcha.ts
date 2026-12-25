@@ -64,7 +64,7 @@ export class Recaptcha<P extends RecaptchaOptions = RecaptchaOptions> extends Ed
      * @returns The response value.
      */
     get_value(): string {
-        return this.domNode.querySelector<HTMLInputElement>('.g-recaptcha-response').value;
+        return this.domNode.querySelector<HTMLInputElement>('.g-recaptcha-response')?.value ?? null;
     }
 
     /**

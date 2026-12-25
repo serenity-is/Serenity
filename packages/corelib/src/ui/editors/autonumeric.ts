@@ -130,6 +130,8 @@ export interface AutoNumericOptions {
     pSign?: string;
     /** @internal flag indicating whether one-time AutoNumeric initialization has run */
     runOnce?: boolean;
+    /** @internal the number that is set by code last */
+    setNumber?: string;
     /** @internal regex that strips characters occurring before the first digit */
     skipFirstAutoStrip?: RegExp;
     /** @internal regex that strips characters occurring after the last digit */
@@ -311,42 +313,28 @@ function fixNumber(s: string, aDec: string, aNeg: string) {
 }
 
 /**
- * function to handle numbers less than 0 that are stored in Exponential notation ex: .0000001 stored as 1e-7
+ * Writes a number like 1.5e-7 or 1e21 without an exponent, digit by digit, so that none is lost.
  */
-function checkValue(value: any, settings: AutoNumericOptions) {
-    if (value) {
-        const checkSmall = +value;
-        if (checkSmall < 0.000001 && checkSmall > -1) {
-            value = +value;
-            if (value < 0.000001 && value > 0) {
-                value = (value + 10).toString();
-                value = value.substring(1);
-            }
-            if (value < 0 && value > -1) {
-                value = (value - 10).toString();
-                value = '-' + value.substring(2);
-            }
-            value = value.toString();
-        } else {
-            const parts = value.split('.');
-            if (parts[1] !== undefined) {
-                if (+parts[1] === 0) {
-                    value = parts[0];
-                } else {
-                    const dec = parts[1];
-                    let trailingZeros = 0;
-                    for (let i = dec.length - 1; i >= 0; i--) {
-                        if (dec.charAt(i) !== '0') break;
-                        trailingZeros++;
-                    }
-                    if (trailingZeros > 0) {
-                        parts[1] = dec.substring(0, dec.length - trailingZeros);
-                    }
-                    value = parts.join('.');
-                }
-            }
-        }
+function expandExponent(value: string): string {
+    const m = /^([+-]?)(\d*)\.?(\d*)e([+-]?\d+)$/i.exec(value);
+    if (!m)
+        return value;
+    let digits = m[2] + m[3];
+    let point = m[2].length + parseInt(m[4], 10);
+    if (point <= 0) {
+        digits = '0'.repeat(1 - point) + digits;
+        point = 1;
     }
+    digits = digits.padEnd(point, '0');
+    return (m[1] === '-' ? '-' : '') + digits.substring(0, point) + (digits.length > point ? '.' + digits.substring(point) : '');
+}
+
+/**
+ * removes the zeros at the end of the decimals
+ */
+function checkValue(value: string, settings: AutoNumericOptions) {
+    if (value.indexOf('.') >= 0)
+        value = value.replace(/\.?0*$/, '');
     return (settings.lZero === 'keep') ? value : value.replace(/^0*(\d)/, '$1');
 }
 
@@ -361,16 +349,67 @@ function presentNumber(s: string, aDec: string, aNeg: string) {
 }
 
 /**
- * checking that number satisfy format conditions
- * and lays between settings.vMin and settings.vMax
- * and the string length does not exceed the digits in settings.vMin and settings.vMax
+ * Checks a number while it is typed. Only the ones that more digits can't bring between settings.vMin and settings.vMax are
+ * refused, e.g. 1 is fine for 10 to 20. Whether it is in the range at the end is checked by {@link AutoNumeric.isInRange}.
  */
 function autoCheck(s: string, settings: AutoNumericOptions) {
     s = autoStrip(s, settings);
     s = truncateDecimal(s, settings.aDec, settings.mDec);
     s = fixNumber(s, settings.aDec, settings.aNeg);
     const value = +s;
-    return value >= settings.vMin && value <= settings.vMax;
+    return value >= Math.min(settings.vMin, 0) && value <= Math.max(settings.vMax, 0);
+}
+
+/**
+ * the number in a text of the input, to see whether it is changed and not only formatted
+ */
+function toNumberText(text: string, settings: AutoNumericOptions): string {
+    if (settings.nBracket !== null)
+        text = negativeBracket(text ?? '', settings.nBracket, 'get');
+    text = autoStrip(text ?? '', settings);
+    return /\d/.test(text) ? (+fixNumber(text, settings.aDec, settings.aNeg)).toString() : '';
+}
+
+/**
+ * Formats what is in the input when the user is done with it, and raises a change event if its number is changed.
+ */
+function commitInput(input: HTMLInputElement, raise: boolean) {
+    const holder = getHolder(input),
+        settings = holder.settingsClone,
+        origValue = input.value;
+    settings.oEvent = 'focusout';
+    let value = origValue,
+        strip_zero = ''; /** added to control leading zero */
+    if (settings.lZero === 'allow') {
+        settings.allowLeading = false;
+        strip_zero = 'leading';
+    }
+    if (value !== '') {
+        value = autoStrip(value, settings, strip_zero);
+        if (checkEmpty(value, settings) === null) {
+            value = fixNumber(value, settings.aDec, settings.aNeg);
+            value = autoRound(value, settings);
+            value = presentNumber(value, settings.aDec, settings.aNeg);
+        } else {
+            value = '';
+        }
+    }
+    let groupedValue = checkEmpty(value, settings, false);
+    if (groupedValue === null)
+        groupedValue = autoGroup(value, settings);
+    if (groupedValue !== origValue)
+        input.value = groupedValue;
+    const changed = toNumberText(groupedValue, settings) !== toNumberText(holder.inVal, settings);
+    holder.inVal = groupedValue;
+    if (changed && raise) {
+        holder.raising = true;
+        try {
+            Fluent.trigger(input, "change");
+        }
+        finally {
+            holder.raising = false;
+        }
+    }
 }
 
 /**
@@ -568,8 +607,11 @@ class AutoNumericHolder {
 
     ctrlKey: boolean;
     cmdKey: boolean;
-    dirty: boolean;
     formatted: boolean;
+    /** The text of the input when it got the focus, or after the last change; undefined while it doesn't have the focus. */
+    declare inVal: string;
+    /** Whether the change event is raised by us. */
+    declare raising: boolean;
     kdCode: number;
     processed: boolean;
     selection: any;
@@ -671,7 +713,6 @@ class AutoNumericHolder {
             parts = this.normalizeParts(left, right),
             new_value = parts.join(''),
             position = parts[0].length;
-        this.dirty = true;
         if (new_value.trim() === '') {
             new_value = '';
         }
@@ -946,6 +987,14 @@ class AutoNumericHolder {
     }
 }
 
+/** Remembers a value that is set by code, for which no change event is to be raised when the input is left. */
+function noteSetValue(input: HTMLInputElement) {
+    const settings = AutoNumeric.getSettings(input);
+    settings.setNumber = toNumberText(input.value, settings);
+    if (settings.holder?.inVal !== undefined)
+        settings.holder.inVal = input.value;
+}
+
 function getHolder(that: HTMLInputElement, settings?: AutoNumericOptions, update?: boolean) {
     let data = AutoNumeric.getSettings(that);
     if (!data) {
@@ -1043,11 +1092,9 @@ export class AutoNumeric {
                     holder.processed = true;
                     return true;
                 }
-                /** The below streamed code / comment allows the "enter" keydown to throw a change() event */
-                /** if (e.keyCode === 13 && holder.inVal !== $this.val()){
-                    $this.change();
-                    holder.inVal = $this.val();
-                }*/
+                if ((e as KeyboardEvent).key === "Enter" && holder.inVal !== undefined) {
+                    commitInput(input, true);
+                }
                 holder.init(e);
                 holder.settings.oEvent = 'keydown';
                 if (holder.skipAlways(e)) {
@@ -1109,6 +1156,27 @@ export class AutoNumeric {
                 }
             });
 
+            // the keyboards of phones don't tell which key it is, so that the other decimal separator is not replaced above
+            Fluent.on(input, 'input.autoNumeric', function (e) {
+                const { data, inputType } = ((e as any).originalEvent ?? e) as InputEvent;
+                const { altDec, aDec, mDec } = getHolder(input).settings;
+                const pos = input.selectionStart;
+                if (!data || !altDec || !mDec || !inputType?.startsWith("insert") || !data.endsWith(altDec) ||
+                    input.value.charAt(pos - 1) !== altDec)
+                    return;
+                const left = input.value.substring(0, pos - 1), right = input.value.substring(pos);
+                const dec = (left + right).indexOf(aDec) < 0 ? aDec : '';
+                input.value = left + dec + right;
+                setElementSelection(input, left.length + dec.length, left.length + dec.length);
+            });
+
+            // the browser raises it for what is pasted, dropped or typed with an input method, before the input is left
+            Fluent.on(input, 'change.autoNumeric', function () {
+                const holder = getHolder(input);
+                if (holder.inVal !== undefined && !holder.raising && !input.matches('[readonly]') && !input.matches('[disabled]'))
+                    commitInput(input, false);
+            });
+
             Fluent.on(input, 'focusin.autoNumeric', function () {
 
                 if (input.matches('[readonly]') || input.matches('[disabled]'))
@@ -1121,7 +1189,6 @@ export class AutoNumeric {
                     input.value = negativeBracket(checkVal, holder.settingsClone.nBracket, holder.settingsClone.oEvent);
                 }
                 holder.inVal = input.value;
-                holder.dirty = false;
                 const onempty = checkEmpty(holder.inVal, holder.settingsClone, true);
                 if (onempty !== null) {
                     input.value = onempty ?? "";
@@ -1138,38 +1205,10 @@ export class AutoNumeric {
                 if (input.matches('[readonly]') || input.matches('[disabled]'))
                     return;
 
-                let holder = getHolder(input),
-                    settingsClone = holder.settingsClone,
-                    value = input.value,
-                    origValue = value;
-                holder.settingsClone.oEvent = 'focusout';
-                let strip_zero = ''; /** added to control leading zero */
-                if (settingsClone.lZero === 'allow') { /** added to control leading zero */
-                    settingsClone.allowLeading = false;
-                    strip_zero = 'leading';
-                }
-                if (value !== '') {
-                    value = autoStrip(value, settingsClone, strip_zero);
-                    if (checkEmpty(value, settingsClone) === null && (
-                        (!holder.dirty && holder.inVal == origValue) || autoCheck(value, settingsClone))) {
-                        value = fixNumber(value, settingsClone.aDec, settingsClone.aNeg);
-                        value = autoRound(value, settingsClone);
-                        value = presentNumber(value, settingsClone.aDec, settingsClone.aNeg);
-                    } else {
-                        value = '';
-                    }
-                }
-                let groupedValue = checkEmpty(value, settingsClone, false);
-                if (groupedValue === null) {
-                    groupedValue = autoGroup(value, settingsClone);
-                }
-                if (groupedValue !== origValue) {
-                    input.value = groupedValue;
-                }
-                if (groupedValue !== holder.inVal) {
-                    Fluent.trigger(input, "change");
-                    delete holder.inVal;
-                }
+                const holder = getHolder(input),
+                    settingsClone = holder.settingsClone;
+                commitInput(input, true);
+                delete holder.inVal;
                 if (settingsClone.nBracket !== null && AutoNumeric.getValue(input) as any < 0) {
                     holder.settingsClone.oEvent = 'focusout';
                     input.value = negativeBracket(input.value, settingsClone.nBracket, settingsClone.oEvent);
@@ -1218,7 +1257,7 @@ export class AutoNumeric {
      */
     static setValue(input: HTMLInputElement, valueIn: number | string) {
         let settings = AutoNumeric.getSettings(input),
-            value = valueIn.toString(),
+            value = expandExponent(valueIn.toString()),
             testValue = valueIn.toString();
         if (typeof settings !== 'object') {
             throw new Error("You must initialize autoNumeric('init', {options}) prior to calling the 'set' method");
@@ -1245,12 +1284,37 @@ export class AutoNumeric {
         value = autoGroup(value, settings);
         if (input.matches('input[type=text], input[type=hidden], input[type=tel], input:not([type])')) { /**added hidden type */
             input.value = value;
+            noteSetValue(input);
             return value;
         }
         if (settings.tagList?.includes(input.tagName)) {
             return input.textContent = value;
         }
         throw new Error("The <" + input.tagName + "> is not supported by autoNumeric()");
+    }
+
+    /**
+     * Clears an input.
+     * @param input - The input element.
+     */
+    static clear(input: HTMLInputElement): void {
+        input.value = '';
+        AutoNumeric.hasInstance(input) && noteSetValue(input);
+    }
+
+    /**
+     * Whether the number in an input is between the minimum and maximum of its settings. An empty one is, and also a number that
+     * is set by {@link setValue} until it is changed, so that a record can be saved whose value the user didn't touch.
+     * @param input - The input element.
+     */
+    static isInRange(input: HTMLInputElement): boolean {
+        const settings = AutoNumeric.getSettings(input);
+        if (typeof settings !== 'object')
+            return true;
+        const text = AutoNumeric.getValue(input);
+        if (!text || toNumberText(input.value, settings) === settings.setNumber)
+            return true;
+        return +text >= settings.vMin && +text <= settings.vMax;
     }
 
     /**

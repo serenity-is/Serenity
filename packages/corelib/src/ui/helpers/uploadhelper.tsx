@@ -292,7 +292,7 @@ export namespace UploadHelper {
             }
 
             if (isImage) {
-                thumb.style.backgroundImage = "url('" + dbFileUrl(thumbFileName(item.Filename)) + "')";
+                thumb.style.backgroundImage = "url('" + dbFileUrl(thumbFileName(fileName)) + "')";
                 lightbox(thumb);
             }
 
