@@ -120,3 +120,17 @@ describe("Validator with other inputs", () => {
         expect(() => validator.form()).toThrow("promise");
     });
 });
+
+describe("the bounds of a time input", () => {
+    for (const [type, value, min, valid] of [
+        ["time", "09:00", "09:00:00", true], ["time", "08:59", "09:00:00", false], ["time", "09:00", "09:00:30", false],
+        ["datetime-local", "2026-01-01T09:00", "2026-01-01T09:00:00.000", true], ["datetime-local", "2026-01-01T09:00", "2026-01-01 09:00", true],
+        ["date", "2026-01-01", "2026-01-01T00:00:00", true], ["date", "2025-12-31", "2026-01-01T00:00:00", false]] as const) {
+        it(`${value} is ${valid ? "" : "not "}from ${min}`, () => {
+            const input = document.createElement("input");
+            input.type = type;
+            input.value = value;
+            expect(!!Validator.methods.min.call({ optional: () => false } as any, value, input, min as any)).toBe(valid);
+        });
+    }
+});

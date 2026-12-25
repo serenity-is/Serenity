@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Serenity.Web;
 
@@ -87,6 +88,12 @@ public class LookupScriptRegistration
 
             if (attr.Expiration != 0)
                 script.Expiration = TimeSpan.FromSeconds(attr.Expiration);
+
+            if ((script as ILookupLeftOutFields)?.GetLeftOutFields() is { Count: > 0 } leftOut)
+                serviceProvider.GetService<ILoggerFactory>()?.CreateLogger(typeof(LookupScript).FullName!).LogWarning(
+                    "The lookup {LookupKey} leaves out {Fields}, as they need another permission than the lookup. If all of its users may " +
+                    "read them, set the IgnoreReadPermission of their LookupInclude attributes.",
+                    script.LookupKey, string.Join(", ", leftOut.Select(x => x.PropertyName ?? x.Name)));
 
             scriptManager.Register(script.ScriptName, script);
         }

@@ -110,15 +110,32 @@ public static class PermissionExpressionParser
         if (permission is null || !IsExpression(permission))
             return true;
 
-        try
+        // by the places of the tokens, as an expression with a misplaced operator can still have a result, e.g. "A!"
+        var depth = 0;
+        var needsKey = true;
+        foreach (var token in Tokenize(permission))
         {
-            HasPermission(permission, _ => true);
-            return true;
+            if (needsKey)
+            {
+                if (token == openParen)
+                    depth++;
+                else if (token is closeParen or "&" or "|")
+                    return false;
+                else if (token != "!")
+                    needsKey = false;
+            }
+            else if (token == closeParen)
+            {
+                if (--depth < 0)
+                    return false;
+            }
+            else if (token is "&" or "|")
+                needsKey = true;
+            else
+                return false;
         }
-        catch (InvalidOperationException)
-        {
-            return false;
-        }
+
+        return !needsKey && depth == 0;
     }
 
     private static string? GetMissingOperatorHint(string permission)

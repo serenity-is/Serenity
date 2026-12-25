@@ -134,7 +134,7 @@ describe("propertyItemToQuickFilter", () => {
             quickFilterParams: { range: false } } as any);
         expect(result.field).toBe("Date");
         expect(result.type).toBe(DateEditor);
-        expect(result.handler).toBeFalsy();
+        expect(result.element).toBeFalsy();
     });
 
     it("returns date time range filter for DateTimeFiltering", () => {

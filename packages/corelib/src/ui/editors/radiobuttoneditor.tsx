@@ -64,6 +64,9 @@ export class RadioButtonEditor<P extends RadioButtonEditorOptions = RadioButtonE
         else {
             const enumType = this.options.enumType || EnumTypeRegistry.getOrLoad(this.options.enumKey);
             const then = (enumType: any) => {
+                // the form is closed by now
+                if (!this.domNode)
+                    return;
                 let enumKey = this.options.enumKey;
                 if (enumKey == null && enumType != null) {
                     enumKey = getCustomAttribute(enumType, EnumKeyAttribute, false)?.value ??

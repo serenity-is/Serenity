@@ -2711,3 +2711,36 @@ describe("RemoteView custom rows", () => {
         expect(changed).toEqual([[1]]);
     });
 });
+
+describe("groups and sorting", () => {
+    it("calculates the totals of a single level that aggregates its child groups", () => {
+        const view = new RemoteView<any>({ idField: "id" });
+        view.setItems([{ id: 1, g: "a", n: 2 }, { id: 2, g: "a", n: 3 }], true);
+        view.setGrouping([{ getter: "g", aggregators: [new Aggregators.Sum("n")], aggregateChildGroups: true } as any]);
+        expect((view.getGroups()[0].totals as any).sum.n).toBe(5);
+    });
+
+    it("adds a row at its place in a descending sort", () => {
+        const view = new RemoteView<any>({ idField: "id" });
+        view.setItems([1, 5, 9].map(n => ({ id: n, n })), true);
+        view.sort((a, b) => a.n - b.n, false);
+        view.sortedAddItem({ id: 7, n: 7 });
+        expect(view.getItems().map(x => x.n)).toEqual([9, 7, 5, 1]);
+    });
+
+    it("keeps a descending sort for the items that are set after, also to add a row", () => {
+        const view = new RemoteView<any>({ idField: "id", localSort: true });
+        view.sort((a, b) => a.n - b.n, false);
+        view.setItems([1, 9, 5].map(n => ({ id: n, n })), true);
+        expect(view.getItems().map(x => x.n)).toEqual([9, 5, 1]);
+        view.sortedAddItem({ id: 6, n: 6 });
+        expect(view.getItems().map(x => x.n)).toEqual([9, 6, 5, 1]);
+    });
+
+    it("aggregates the child groups of a level without aggregators", () => {
+        const view = new RemoteView<any>({ idField: "id" });
+        view.setItems([{ id: 1, g: "a", h: "x", n: 2 }], true);
+        view.setGrouping([{ getter: "g", aggregators: [new Aggregators.Sum("n")], aggregateChildGroups: true }, { getter: "h", aggregators: [] }] as any);
+        expect(view.getGroups()[0].totals).toBeTruthy();
+    });
+});

@@ -145,7 +145,7 @@ export class Dialog {
     declare private el: HTMLElement;
     declare private dialogResult: string;
     /** When the buttons whose promises are not settled yet were clicked. */
-    declare private pendingClicks: WeakMap<DialogButton, number>;
+    declare private pendingClicks: WeakMap<DialogButton, { time: number }>;
 
     /**
      * Creates a new dialog.
@@ -425,9 +425,11 @@ export class Dialog {
         const target = getDialogEventsNode(this.el);
         if (!target)
             return;
-        // the one of the last time
-        setDialogResult(this.el, null);
-        this.dialogResult = null;
+        // the one of the last time, unless it is still closing with it, as Bootstrap doesn't open it then
+        if (!target.classList.contains("modal") || !isBSModalClosing(target)) {
+            setDialogResult(this.el, null);
+            this.dialogResult = null;
+        }
         if (target.classList.contains("panel-body"))
             openPanel(this.el);
         else if (target.classList.contains("ui-dialog-content"))
@@ -567,24 +569,24 @@ export class Dialog {
         }
 
         // the same while its result is waited for, but only shortly, as a promise may never end
-        if (Date.now() - (this.pendingClicks?.get(btn) ?? 0) < 500)
+        if (Date.now() - (this.pendingClicks?.get(btn)?.time ?? 0) < 500)
             return;
 
         const value = btn.click(e);
-        if (!btn.result)
-            return;
-
         if (isPromiseLike(value)) {
-            (this.pendingClicks ??= new WeakMap()).set(btn, Date.now());
+            const click = { time: Date.now() };
+            (this.pendingClicks ??= new WeakMap()).set(btn, click);
+            // a late answer doesn't end the wait for the click after it
+            const answered = () => this.pendingClicks.get(btn) === click && this.pendingClicks.delete(btn);
             value.then(value => {
-                this.pendingClicks.delete(btn);
-                value !== false && !Fluent.isDefaultPrevented(e) && this.close(btn.result);
+                answered();
+                btn.result && value !== false && !Fluent.isDefaultPrevented(e) && this.close(btn.result);
             }, error => {
-                this.pendingClicks.delete(btn);
+                answered();
                 throw error;
             });
         }
-        else if (value !== false && !Fluent.isDefaultPrevented(e))
+        else if (btn.result && value !== false && !Fluent.isDefaultPrevented(e))
             this.close(btn.result);
     }
 

@@ -545,36 +545,39 @@ async function handleFetchError(response: Response, options: ServiceOptions<any>
     if (response.status === 403 && options.allowRedirect && handleRedirect(response.headers.get.bind(response.headers)))
         return;
 
-    if ((response.headers.get('content-type') || '').toLowerCase().indexOf('json') >= 0) {
-        const json = (await response.json()) as ServiceResponse;
-        if (json && json.Error) {
-            handleError(json, {
-                status: response.status,
-                statusText: response.statusText
-            }, options);
-            return;
-        }
+    let text: string;
+    try {
+        text = await response.text();
+    }
+    catch {
+        // the connection is lost, or the call is aborted, before the end of the answer
+        handleError(null, { status: 0, statusText: options.signal?.aborted ? "abort" : "" }, options);
+        return;
     }
 
-    handleError(null, {
-        status: response.status,
-        statusText: response.statusText,
-        responseText: await response.text()
-    }, options);
+    handleErrorText(text, response.headers.get('content-type'), { status: response.status, statusText: response.statusText }, options);
+}
+
+/** Handles the text of a failed answer, which can be the JSON of a service response, or anything else, e.g. of a proxy. */
+function handleErrorText(text: string, contentType: string, errorInfo: RequestErrorInfo, options: ServiceOptions<any>) {
+    if ((contentType || '').toLowerCase().indexOf('json') >= 0) {
+        let json: ServiceResponse = null;
+        try {
+            json = JSON.parse(text);
+        }
+        catch {
+        }
+        // the JSON of others is not a page to show, so the status is
+        handleError(json?.Error ? json : null, errorInfo, options);
+        return;
+    }
+
+    handleError(null, { ...errorInfo, responseText: text }, options);
 }
 
 function handleXHRError(xhr: XMLHttpRequest, options: ServiceOptions<any>) {
     if (xhr.status === 403 && options.allowRedirect && handleRedirect(xhr.getResponseHeader.bind(xhr)))
         return;
 
-    if ((xhr.getResponseHeader('content-type') || '')
-        .toLowerCase().indexOf('application/json') >= 0) {
-        const json = JSON.parse(xhr.responseText);
-        if (json && json.Error) {
-            handleError(json, { status: xhr.status, statusText: xhr.statusText }, options);
-            return;
-        }
-    }
-
-    handleError(null, { status: xhr.status, statusText: xhr.statusText, responseText: xhr.responseText }, options);
+    handleErrorText(xhr.responseText, xhr.getResponseHeader('content-type'), { status: xhr.status, statusText: xhr.statusText }, options);
 }

@@ -83,14 +83,18 @@ public partial class BasicPropertyProcessor : PropertyProcessor
                 source.BasedOnField.Size > 0 &&
                 source.BasedOnField.Scale < source.BasedOnField.Size;
 
+            // these are set over the ones of the editor below
+            var options = source.GetAttributes<EditorOptionAttribute>().ToList();
+            object? limit(string key) => options.Find(x => string.Equals(x.Key, key, StringComparison.OrdinalIgnoreCase)) is { } option ? option.Value :
+                item.EditorParams.TryGetValue(key, out var value) ? value : null;
+
             // the editor finds the decimals from the ones of the limits, which whole numbers don't tell
             if (hasScale &&
                 !item.EditorParams.ContainsKey("decimals") &&
                 !item.EditorParams.ContainsKey("mDec") &&
-                (source.BasedOnField.Scale == 0 ||
-                 ((item.EditorParams.ContainsKey("minValue") || item.EditorParams.ContainsKey("maxValue")) &&
-                  !HasDecimals(item.EditorParams.TryGetValue("minValue", out var min) ? min : null) &&
-                  !HasDecimals(item.EditorParams.TryGetValue("maxValue", out var max) ? max : null))))
+                (source.BasedOnField.Scale == 0 || limit("minValue") is not null || limit("maxValue") is not null) &&
+                !HasDecimals(limit("minValue")) &&
+                !HasDecimals(limit("maxValue")))
                 item.EditorParams["decimals"] = source.BasedOnField.Scale;
 
             if (hasScale &&

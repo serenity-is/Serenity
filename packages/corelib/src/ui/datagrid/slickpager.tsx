@@ -33,6 +33,8 @@ export class SlickPager<P extends PagerOptions = PagerOptions> extends Widget<P>
     declare private nextButton: HTMLDivElement;
     declare private lastButton: HTMLDivElement;
     private indeterminate: boolean;
+    /** What is only shown while the total of the rows is known. */
+    declare private pageSeparator: HTMLSpanElement;
     /** Whether the view shows a range of the rows instead of a page of them, so there is no page navigation. */
     private rowsMode: boolean;
     /** What the extra content of the last update was, so it is not rendered again when it did not change. */
@@ -139,7 +141,7 @@ export class SlickPager<P extends PagerOptions = PagerOptions> extends Widget<P>
                     {!this.rowsMode && <NavButton id="prev" />}
                     {!this.rowsMode && <div class={`${p}control`}>
                         {this.currentPage = <input class={`${p}current mx-1`} type="text" size={4} value="1" title={PagerTexts.Page} aria-label={PagerTexts.Page} onKeyDown={e => { if (e.key === "Enter") this._changePage("input"); }} /> as HTMLInputElement}
-                        {!this.indeterminate && <span class={`${p}pagesep px-1`}>/</span>}
+                        {!this.indeterminate && (this.pageSeparator = <span class={`${p}pagesep px-1`}>/</span> as HTMLSpanElement)}
                         {this.totalPages = !this.indeterminate ? <span class={`${p}total`}>1</span> as HTMLSpanElement : null}
                     </div>}
                     {!this.rowsMode && <NavButton id="next" />}
@@ -285,6 +287,13 @@ export class SlickPager<P extends PagerOptions = PagerOptions> extends Widget<P>
 
         const view = this.options.view;
         const info = view.getPagingInfo();
+
+        // a view can find out later that the rows can't be counted, e.g. as it takes too long
+        if (this.totalPages && this.options.indeterminatePaging == null && !!info.indeterminate !== this.indeterminate) {
+            this.indeterminate = !!info.indeterminate;
+            for (const x of [this.pageSeparator, this.totalPages, this.lastButton])
+                x && (x.style.display = this.indeterminate ? "none" : "");
+        }
 
         if (this.currentPage) {
             const rowsPerPage = info.actualRowsPerPage || info.rowsPerPage;

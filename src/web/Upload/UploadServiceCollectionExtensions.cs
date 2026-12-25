@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Serenity.Web;
+using Microsoft.Extensions.Options;
 
 namespace Serenity.Extensions.DependencyInjection;
 
@@ -25,6 +26,8 @@ public static class UploadServiceCollectionExtensions
         collection.TryAddSingleton<IUploadStorage, DefaultUploadStorage>();
         collection.TryAddSingleton<IUploadValidator, DefaultUploadValidator>();
         collection.TryAddSingleton<IImageProcessor, ThrowingImageProcessor>();
+        collection.TryAddSingleton<ITemporaryUploadLimiter>(services => new TemporaryUploadLimiter(
+            services.GetRequiredService<IUploadStorage>(), services.GetService<IOptions<UploadSettings>>()));
         collection.TryAddSingleton<IUploadProcessor, DefaultUploadProcessor>();
         collection.TryAddSingleton<IUploadFileResponder, DefaultUploadFileResponder>();
         return collection;

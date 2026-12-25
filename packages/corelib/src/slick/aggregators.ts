@@ -19,6 +19,21 @@ function toNumber(val: any): number | null {
     return isNaN(num) ? null : num;
 }
 
+/** The text of a date of the server that is in the order of the dates: in UTC when it has an offset, with all the digits of a fraction. */
+function toComparableDate(text: string): string {
+    const match = /^(\d{4}-\d\d-\d\d)(?:T(\d\d:\d\d)(?::(\d\d)(?:\.(\d+))?)?(Z|[+-]\d\d:?\d\d)?)?$/i.exec(text);
+    if (!match)
+        return text;
+    const [, day, time = "00:00", seconds = "00", fraction = "", offset] = match;
+    let date = `${day}T${time}:${seconds}`;
+    if (offset) {
+        const moment = new Date(date + offset.toUpperCase().replace(/(\d\d)(\d\d)$/, "$1:$2"));
+        if (!isNaN(moment.valueOf()))
+            date = moment.toISOString().substring(0, 19);
+    }
+    return date + "." + fraction.padEnd(7, "0");
+}
+
 /** What a value is compared by for the minimum and maximum, or null for the ones that are not compared. */
 function toComparable(val: any): number | bigint | string | null {
     if (typeof val === "bigint")
@@ -30,9 +45,8 @@ function toComparable(val: any): number | bigint | string | null {
         // e.g. a 64 bit integer that a number can't hold
         if (/^-?\d{16,}$/.test(text))
             return BigInt(text);
-        // the dates of the server, which are in the order of their texts
         if (/^\d{4}-\d\d-\d\d(T|$)/.test(text))
-            return text;
+            return toComparableDate(text);
     }
     return toNumber(val);
 }

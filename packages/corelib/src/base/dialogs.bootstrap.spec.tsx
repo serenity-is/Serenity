@@ -194,4 +194,45 @@ describe("alertDialog", () => {
             addLocalText({ "Dialogs.AlertTitle": "Alert", "Dialogs.OkButton": "OK" });
         }
     });
+
+    it("ignores a double click also for a button without a result", async () => {
+        const click = vi.fn(() => new Promise<void>(() => { }));
+        new Dialog({ buttons: [{ text: "Run", click }] });
+        button().click();
+        button().click();
+        expect(click).toHaveBeenCalledOnce();
+    });
+
+    it("doesn't let the late answer of an earlier click end the wait for the last one", async () => {
+        let time = 1000;
+        const now = vi.spyOn(Date, "now").mockImplementation(() => time);
+        try {
+            const answers: ((x: any) => void)[] = [];
+            const click = vi.fn(() => new Promise<any>(resolve => answers.push(resolve)));
+            new Dialog({ buttons: [okDialogButton({ click })] });
+            button().click();
+            time += 600;
+            button().click();
+            answers[0](false);
+            await Promise.resolve();
+            await Promise.resolve();
+            button().click();
+            expect(click).toHaveBeenCalledTimes(2);
+        }
+        finally {
+            now.mockRestore();
+        }
+    });
+
+    it("keeps its result when it is opened again while it still closes", async () => {
+        const onClose = vi.fn();
+        const dialog = new Dialog({ autoDispose: false, fade: true, buttons: [okDialogButton()], onClose });
+        await wait(100);
+        button().click();
+        dialog.open();
+        await wait(150);
+        expect(onClose).toHaveBeenCalledOnce();
+        expect(onClose.mock.calls[0][0]).toBe("ok");
+        dialog.dispose();
+    });
 });

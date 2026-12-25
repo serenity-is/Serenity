@@ -1,4 +1,4 @@
-import { nsSerenity } from "../../base";
+import { nsSerenity, parseDate } from "../../base";
 import { deepClone } from "../../compat";
 import { QuickFilter } from "../datagrid/quickfilter";
 import { EditorUtils } from "../editors/editorutils";
@@ -128,6 +128,10 @@ export abstract class BaseEditorFiltering<TEditor extends Widget<any>> extends B
             const value = EditorUtils.getValue(this.editor);
 
             if (value == null || (typeof value == "string" && value.trim().length === 0))
+                throw this.argumentNull();
+
+            // a date editor gives a text that is not a date as it is
+            if (typeof value === "string" && this.editor.domNode?.classList.contains("dateQ") && !(parseDate(value)?.valueOf() >= -Infinity))
                 throw this.argumentNull();
 
             return value;

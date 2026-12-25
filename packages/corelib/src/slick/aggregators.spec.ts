@@ -386,3 +386,24 @@ describe("Aggregators", () => {
         });
     });
 });
+
+describe("the minimum and maximum of dates", () => {
+    const of = (type: any, values: string[]) => {
+        const aggregator = new type("d");
+        aggregator.init();
+        values.forEach(d => aggregator.accumulate({ d }));
+        const totals: any = {};
+        aggregator.storeResult(totals);
+        return totals[type.aggregateKey].d;
+    };
+
+    it("are by their moments", () => {
+        const offsets = ["2026-01-01T10:00:00+03:00", "2026-01-01T08:00:00Z"];
+        expect(of(Aggregators.Min, offsets)).toBe(offsets[0]);
+        expect(of(Aggregators.Max, offsets)).toBe(offsets[1]);
+        const fractions = ["2026-01-01T10:00:00Z", "2026-01-01T10:00:00.5Z", "2026-01-01T10:00:00.4500001Z"];
+        expect(of(Aggregators.Min, fractions)).toBe(fractions[0]);
+        expect(of(Aggregators.Max, fractions)).toBe(fractions[1]);
+        expect(of(Aggregators.Max, ["2026-01-02", "2026-01-01T10:00:00"])).toBe("2026-01-02");
+    });
+});

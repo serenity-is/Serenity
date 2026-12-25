@@ -45,6 +45,17 @@ public class PermissionExpressionParserTests
     }
 
     [Theory]
+    [InlineData("A!")]
+    [InlineData("A B&")]
+    [InlineData("A B|")]
+    [InlineData("(A)!")]
+    [InlineData("A(!)")]
+    public void IsValid_ReturnsFalse_ForAnExpressionWithAMisplacedOperator(string permission)
+    {
+        Assert.False(PermissionExpressionParser.IsValid(permission));
+    }
+
+    [Theory]
     [InlineData("1", true)]
     [InlineData("0", false)]
     [InlineData("!1", false)]

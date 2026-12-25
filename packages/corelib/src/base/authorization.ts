@@ -119,7 +119,7 @@ export namespace Authorization {
         if (ud.IsAdmin)
             return true;
 
-        return isPermissionInSet(ud.Permissions, permission);
+        return isPermissionInSet(ud.Permissions, permission, !!ud.Username);
     }
 
     /**
@@ -156,7 +156,7 @@ export namespace Authorization {
         if (ud.IsAdmin)
             return true;
 
-        return isPermissionInSet(ud.Permissions, permission);
+        return isPermissionInSet(ud.Permissions, permission, !!ud.Username);
     }
 
     /**
@@ -169,6 +169,7 @@ export namespace Authorization {
      * characters can be in double quotes. An exact key match is checked first before parsing operators.
      * @param permissionSet - Dictionary of granted permissions (key → `true`). `null`/`undefined` yields `false`.
      * @param permission - Permission key or expression with `&`, `|`, `!` and parentheses. `null` returns `false`.
+     * @param isLoggedIn - Whether the user is logged in, which `?` in an expression asks for.
      * @returns `true` if the permission is implied by the set, otherwise `false`.
      * @example
      * Authorization.isPermissionInSet({ "A": true, "B": true }, "A&B"); // true
@@ -177,7 +178,7 @@ export namespace Authorization {
      * @example
      * Authorization.isPermissionInSet({ "A": true }, "A&B"); // false
      */
-    export function isPermissionInSet(permissionSet: { [key: string]: boolean }, permission: string) {
+    export function isPermissionInSet(permissionSet: { [key: string]: boolean }, permission: string, isLoggedIn = true) {
         if (!permissionSet || permission == null)
             return false;
 
@@ -187,7 +188,7 @@ export namespace Authorization {
         if (!expressionRegex.test(permission))
             return false;
 
-        return evaluateExpression(permission, key => key === "*" || key === "?" || !!permissionSet[key]);
+        return evaluateExpression(permission, key => key === "*" || (key === "?" && isLoggedIn) || !!permissionSet[key]);
     }
 
     /**

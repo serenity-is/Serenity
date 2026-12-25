@@ -11,6 +11,16 @@ import { QuickFilter } from "./quickfilter";
 import { QuickFilterPlaceholder } from "./quickfilterplaceholder";
 import { Attributes } from "../../types/attributes";
 
+/** The date in an editor, which is an invalid one when its text is not a date, or null when it is empty. */
+function getEnteredDate(editor: DateEditor | DateTimeEditor): Date | null {
+    return parseDate(editor.value ?? (editor.domNode as HTMLInputElement).value?.trim());
+}
+
+/** The value of an editor for the settings of a grid, without a text that is not a date, which the filter clears later. */
+function getSavedDate(editor: DateEditor): any {
+    return isNaN(getEnteredDate(editor)?.valueOf() ?? 0) ? null : EditorUtils.getValue(editor);
+}
+
 /**
  * Options for the {@link QuickFilterBar} widget.
  */
@@ -579,7 +589,17 @@ export class QuickFilterBar<P extends QuickFilterBarOptions = QuickFilterBarOpti
         return {
             field: field,
             type: DateEditor,
-            title: title
+            title: title,
+            handler: function (args) {
+                if (isNaN(getEnteredDate(args.widget)?.valueOf() ?? 0)) {
+                    notifyWarning(FormValidationTexts.DateInvalid, '', null);
+                    args.widget.domNode.value = "";
+                }
+                const value = args.widget.value;
+                args.equalityFilter[args.field] = value;
+                args.active = !!value;
+            },
+            saveState: getSavedDate
         };
     }
 
@@ -654,7 +674,7 @@ export class QuickFilterBar<P extends QuickFilterBarOptions = QuickFilterBarOpti
                 }
             },
             saveState: function (w1) {
-                return [EditorUtils.getValue(w1), EditorUtils.getValue(end)];
+                return [getSavedDate(w1), getSavedDate(end)];
             },
             loadState: function (w2, state) {
                 if (state == null || !Array.isArray(state) || state.length !== 2) {
@@ -704,7 +724,7 @@ export class QuickFilterBar<P extends QuickFilterBarOptions = QuickFilterBarOpti
                 Fluent.on(w.domNode.parentElement?.querySelector('.time'), "change", () => Fluent.trigger(w.domNode, "change"));
             },
             handler: function (args) {
-                let date1 = parseDate(args.widget.value);
+                let date1 = getEnteredDate(args.widget);
                 if (date1) {
                     if (isNaN(date1?.valueOf())) {
                         notifyWarning(FormValidationTexts.DateInvalid, '', null);
@@ -717,7 +737,7 @@ export class QuickFilterBar<P extends QuickFilterBarOptions = QuickFilterBarOpti
                     }
                 }
 
-                let date2 = parseDate(end.value);
+                let date2 = getEnteredDate(end);
                 if (date2) {
                     if (isNaN(date2?.valueOf())) {
                         notifyWarning(FormValidationTexts.DateInvalid, '', null);

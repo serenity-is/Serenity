@@ -401,6 +401,11 @@ public class FileUploadBehavior(IUploadStorage? storage, IUploadProcessor? uploa
         UploadPathHelper.CheckFileNameSecurity(temporaryFile);
         using var fs = storage.OpenFile(temporaryFile);
         var uploadInfo = uploadProcessor.Process(fs, temporaryFile, (IUploadOptions)editorAttr);
+        // the scaled image can be another file, and the uploaded one is not needed after the save either. When the save fails both are kept
+        // for the next one, as they share their thumbnails, and are the same file on some disks when only the case of the extension differs
+        if (!string.Equals(uploadInfo.TemporaryFile, temporaryFile, StringComparison.OrdinalIgnoreCase))
+            filesToDelete?.RegisterOldFile(temporaryFile);
+
         temporaryFile = uploadInfo.TemporaryFile!;
 
         var idField = handler.Row.GetIdField();

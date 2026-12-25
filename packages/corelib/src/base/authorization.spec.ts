@@ -558,3 +558,22 @@ describe('Authorization.validatePermissionAsync', () => {
         expect(thrown).toBe(false);
     });
 });
+
+describe("a ? in a permission expression", () => {
+    it("asks whether the user is logged in", async () => {
+        const spies = [vi.spyOn(Authorization, "userDefinition", "get"), vi.spyOn(Authorization, "userDefinitionAsync", "get")];
+        const as = (user: any) => { spies[0].mockReturnValue(user); spies[1].mockReturnValue(Promise.resolve(user) as any); };
+        try {
+            as({ Permissions: {} });
+            expect(Authorization.hasPermission("?|Sales:View")).toBe(false);
+            expect(await Authorization.hasPermissionAsync("?|Sales:View")).toBe(false);
+            expect(Authorization.hasPermission("!?")).toBe(true);
+            as({ Username: "nancy", Permissions: {} });
+            expect(Authorization.hasPermission("?|Sales:View")).toBe(true);
+            expect(await Authorization.hasPermissionAsync("?&!Sales:View")).toBe(true);
+        }
+        finally {
+            spies.forEach(x => x.mockRestore());
+        }
+    });
+});

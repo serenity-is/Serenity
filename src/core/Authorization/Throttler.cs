@@ -95,6 +95,13 @@ public class Throttler
             return CheckInternal();
     }
 
+    /// <summary>
+    /// Returns true when the limit is reached, so that <see cref="Check"/> would return false. It doesn't count a hit, e.g. to
+    /// check before some work that is only counted when it is done.
+    /// </summary>
+    public bool IsLimitReached() =>
+        (cache?.TryGet<HitInfo>(CacheKey) ?? distributedCache?.GetAutoJson<HitInfo>(CacheKey))?.Counter >= Limit;
+
     private bool CheckInternal()
     {
         var hit = cache?.TryGet<HitInfo>(CacheKey) ?? distributedCache?.GetAutoJson<HitInfo>(CacheKey);

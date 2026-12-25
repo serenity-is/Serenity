@@ -491,8 +491,10 @@ export class Uploader {
 
                     xhr.onerror = event => onerror({ event });
 
-                    // the progress of the request itself is the one of the response
-                    (xhr.upload ?? xhr).onprogress = (event) => {
+                    // the progress of the request itself is the one of the response. Listening to the one of the upload needs the
+                    // permission of the other site for a request to it, which a request with headers of its own needs already
+                    const listenUpload = xhr.upload && (isSameOrigin(request.url) || Object.keys(request.headers ?? {}).length > 0);
+                    (listenUpload ? xhr.upload : xhr).onprogress = (event) => {
                         try {
                             if (event.lengthComputable) {
                                 const data = {

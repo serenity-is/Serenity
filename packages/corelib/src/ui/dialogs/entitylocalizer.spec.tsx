@@ -769,3 +769,32 @@ describe("EntityLocalizer translateTexts", () => {
         }
     });
 });
+
+describe("EntityLocalizer.recordLoaded", () => {
+    it("loads the translations of the new record only while they are shown", async () => {
+        const pgDiv = document.body.appendChild(document.createElement("div")).appendChild(document.createElement("div"));
+        const retrieveLocalizations = vi.fn(async () => ({ tr: { Name: "Ad " + retrieveLocalizations.mock.calls.length } } as any));
+        const opt = createMockOptions({
+            isNew: () => false,
+            getLanguages: () => [{ id: "tr", text: "Turkish" }] as any,
+            getPropertyGrid: () => Fluent(pgDiv),
+            pgOptions: { idPrefix: "Test_", items: [{ name: "Name", title: "Name", localizable: true }], mode: 0 as any, localTextPrefix: "" },
+            retrieveLocalizations
+        });
+        const localizer = new EntityLocalizer(opt);
+        localizer.recordLoaded();
+        expect(retrieveLocalizations).not.toHaveBeenCalled();
+
+        localizer.buttonClick();
+        const input = () => document.querySelector<HTMLInputElement>("[name='tr$Name']");
+        await vi.waitFor(() => expect(input().value).toBe("Ad 1"));
+
+        localizer.clearValue();
+        localizer.recordLoaded();
+        expect(input().value).toBe("");
+        await vi.waitFor(() => expect(input().value).toBe("Ad 2"));
+        input().value = "changed";
+        expect(localizer.hasPendingChanges()).toBe(true);
+        localizer.destroy();
+    });
+});

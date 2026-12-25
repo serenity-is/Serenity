@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Widget } from "../widgets/widget";
 import { BaseEditorFiltering } from "./baseeditorfiltering";
+import { EditorUtils } from "../editors/editorutils";
+import { DateFiltering } from "./datefiltering";
 import { FilterOperator } from "./filteroperator";
 
 describe("BaseEditorFiltering", () => {
@@ -248,5 +250,21 @@ describe("BaseEditorFiltering", () => {
             expect(filter.type).toBe(TestWidget);
             expect(filter.field).toBe("Test");
         });
+    });
+});
+
+describe("a filter with a date editor", () => {
+    it("refuses a text that is not a date", () => {
+        const filtering = new DateFiltering();
+        const input = document.createElement("input");
+        input.className = "dateQ";
+        (filtering as any).editor = { domNode: input };
+        (filtering as any).useEditor = () => true;
+        const value = vi.spyOn(EditorUtils, "getValue");
+        value.mockReturnValue("abc");
+        expect(() => filtering.getEditorValue()).toThrow();
+        value.mockReturnValue("2026-01-31");
+        expect(filtering.getEditorValue()).toBe("2026-01-31");
+        value.mockRestore();
     });
 });

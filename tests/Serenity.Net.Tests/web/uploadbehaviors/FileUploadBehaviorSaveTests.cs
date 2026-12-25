@@ -172,4 +172,43 @@ public class FileUploadBehaviorSaveTests : IDisposable
         Assert.Single(HistoryFiles());
         Assert.False(storage.FileExists(row.Photo!));
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_Temporary_Files_Of_A_Scaled_Image_Are_Deleted_By_The_Save(bool commit)
+    {
+        var uploaded = Upload("photo.png", 200);
+        storage.SetFileMetadata(uploaded, new Dictionary<string, string> { [FileMetadataKeys.TemporaryOwner] = "5" }, overwriteAll: false);
+        Save(new DocRow { Photo = uploaded }, commit: commit);
+
+        // both are kept when the save fails, so that it can be saved again
+        Assert.Equal(!commit, storage.FileExists(uploaded));
+        Assert.Equal(!commit, storage.FileExists(Path.ChangeExtension(uploaded, ".jpg")));
+        if (!commit)
+        {
+            Save(new DocRow { Photo = uploaded }, commit: true);
+            Assert.False(storage.FileExists(uploaded));
+        }
+    }
+
+    [Fact]
+    public void An_Image_With_An_Uppercase_Extension_Can_Be_Saved_Again_After_A_Save_That_Fails()
+    {
+        var uploaded = Upload("photo.JPG", 200);
+        Save(new DocRow { Photo = uploaded }, commit: false);
+        Assert.True(storage.FileExists(uploaded));
+        Save(new DocRow { Photo = uploaded }, commit: true);
+    }
+
+    [Fact]
+    public void A_Scaled_Temporary_Image_Has_The_Owner_Of_The_Uploaded_One()
+    {
+        var uploaded = Upload("photo.png", 200);
+        storage.SetFileMetadata(uploaded, new Dictionary<string, string> { [FileMetadataKeys.TemporaryOwner] = "5" }, overwriteAll: false);
+
+        var scaled = processor.Process(storage.OpenFile(uploaded), uploaded, new UploadOptions { ScaleWidth = 100, ScaleHeight = 100 }).TemporaryFile!;
+        Assert.EndsWith(".jpg", scaled);
+        Assert.Equal("5", storage.GetFileMetadata(scaled)[FileMetadataKeys.TemporaryOwner]);
+    }
 }

@@ -106,4 +106,21 @@ public class ThrottlerTests
         throttler.Reset();
         Assert.True(throttler.Check());
     }
+
+    [Fact]
+    public void IsLimitReached_DoesNotCount()
+    {
+        foreach (var throttler in new Throttler[] { new(NewMemoryCache(), "user1", TimeSpan.FromMinutes(1), 2),
+            new(NewDistributedCache(), "user1", TimeSpan.FromMinutes(1), 2) })
+        {
+            for (var i = 0; i < 5; i++)
+                Assert.False(throttler.IsLimitReached());
+
+            throttler.Check();
+            Assert.False(throttler.IsLimitReached());
+            throttler.Check();
+            Assert.True(throttler.IsLimitReached());
+            Assert.False(throttler.Check());
+        }
+    }
 }

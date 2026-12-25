@@ -88,4 +88,117 @@ describe("the save buttons of an entity dialog while it saves", () => {
         expect(dialog.button("saveAndClose").hasAttribute("aria-busy")).toBe(false);
         dialog.destroy();
     });
+
+    describe("that is closed meanwhile", () => {
+        class ClosingDialog extends SavingDialog {
+            public override dialogClose(): void { EntityDialog.prototype.dialogClose.call(this); }
+        }
+        const closing = async (type = ClosingDialog) => {
+            const dialog = await new type({}).initAsync();
+            dialog.load({ ID: 5 }, () => { });
+            dialog.dialogOpen();
+            await wait(20);
+            return dialog;
+        };
+        const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+        it("waits for the answers of its own requests, and for an async save handler", async () => {
+            const dialog = await closing();
+            (dialog as any).doDelete(() => { });
+            dialog.dialogClose();
+            await wait(20);
+            expect(dialog.domNode).toBeTruthy();
+            await end(0, {});
+            await wait(20);
+            expect(dialog.domNode).toBeFalsy();
+
+            let answer: () => void;
+            class OwnSave extends ClosingDialog {
+                protected override saveHandler(): any { return new Promise<any>(r => answer = () => r({})); }
+            }
+            const own = await closing(OwnSave);
+            (own as any).save_submitHandler(null, "save-and-close");
+            own.dialogClose();
+            await wait(20);
+            expect(own.domNode).toBeTruthy();
+            answer();
+            await wait(20);
+            expect(own.domNode).toBeFalsy();
+        });
+
+        it("waits for the own handlers of an application, but not forever", async () => {
+            const answers: (() => void)[] = [];
+            class OwnHandlers extends ClosingDialog {
+                private never(): any { return new Promise<any>(r => answers.push(() => r({}))); }
+                protected override deleteHandler() { return this.never(); }
+                protected override undeleteHandler() { return this.never(); }
+                protected override saveHandler() { return this.never(); }
+            }
+            for (const start of ["doDelete", "undelete", "save_submitHandler"]) {
+                for (const answered of [true, false]) {
+                    const dialog = await closing(OwnHandlers);
+                    (dialog as any)[start](() => { }, "save-and-close");
+                    vi.useFakeTimers();
+                    try {
+                        dialog.dialogClose();
+                        await vi.advanceTimersByTimeAsync(30000);
+                        expect(dialog.domNode).toBeTruthy();
+                        if (answered)
+                            answers.pop()();
+                        await vi.advanceTimersByTimeAsync(answered ? 100 : 31000);
+                        expect(dialog.domNode).toBeFalsy();
+                    }
+                    finally {
+                        vi.useRealTimers();
+                    }
+                }
+            }
+        });
+
+        it("keeps its window when its options say so", async () => {
+            class Kept extends ClosingDialog {
+                protected override getDialogOptions() { return { ...super.getDialogOptions(), autoDispose: false }; }
+                protected override onDialogClose() { }
+            }
+            for (const [type, kept] of [[Kept, true], [ClosingDialog, false]] as const) {
+                const dialog = await closing(type as any);
+                const dispose = vi.spyOn(dialog["dialog"], "dispose");
+                dialog.dialogClose();
+                await wait(20);
+                expect(dispose.mock.calls.length > 0).toBe(!kept);
+                dialog.destroy();
+            }
+        });
+    });
+
+    it("calls fail once when the form of a dialog can't be loaded", async () => {
+        const dialog = await create();
+        const error = new Error("no form");
+        vi.spyOn(dialog, "initAsync").mockRejectedValue(error);
+        vi.spyOn(dialog as any, "loadById").mockImplementation(((_id: any, _done: any, fail: any) => { fail?.(error); return Promise.resolve(null); }) as any);
+        const fail = vi.fn();
+        await dialog.load(5, () => { }, fail);
+        await flush();
+        expect(fail).toHaveBeenCalledExactlyOnceWith(error);
+
+        vi.mocked((dialog as any).loadById).mockImplementation(() => Promise.resolve(null));
+        await dialog.load(5, () => { }, fail);
+        await flush();
+        expect(fail).toHaveBeenCalledTimes(2);
+
+        dialog.loadByIdAndOpenDialog(5, false, () => { }, fail);
+        await flush();
+        expect(fail).toHaveBeenCalledTimes(3);
+        vi.restoreAllMocks();
+        dialog.destroy();
+    });
+
+    it("has no method of its own for updating its buttons, whose name a subclass may use", async () => {
+        class Own extends SavingDialog { updateToolbar = vi.fn(); }
+        const dialog = await new Own({}).initAsync();
+        dialog.navigationSource = { subscribeRecordsChanged: () => () => { } } as any;
+        expect(dialog.updateToolbar).not.toHaveBeenCalled();
+        expect("updateToolbar" in EntityDialog.prototype).toBe(false);
+        dialog.destroy();
+    });
 });

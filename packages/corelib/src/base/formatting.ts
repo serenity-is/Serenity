@@ -338,6 +338,9 @@ function shiftDecimals(num: number, digits: number): number {
 
 /** Like `toFixed`, but rounds half away from zero like the server does. */
 function toFixed(num: number, digits: number): string {
+    // a number that is too large to be rounded with these digits has no more of them, so they would only get lost
+    if (Math.abs(num) * Math.pow(10, digits) > Number.MAX_SAFE_INTEGER)
+        return num.toFixed(digits);
     const rounded = isFinite(num) ? round(num, digits) : num;
     // no "-0.00"
     return (rounded === 0 ? 0 : rounded).toFixed(digits);
@@ -921,6 +924,11 @@ export function parseISODateTime(s: string): Date {
     return new Date(s + (s.length == 10 ? "T00:00:00" : ""));
 }
 
+// the browser only looks at the first letters of a word, e.g. "Marketing 2024" is a date for it
+const monthName = "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+const writtenDate = new RegExp("^(?:(?:mon|tue|wed|thu|fri|sat|sun)(?:[a-z]{0,3}day)?,? )?(?:" + monthName + " (\\d{1,2}),?|(\\d{1,2}) " + monthName + ") \\d{4}$", "i");
+const writtenMonth = new RegExp("^" + monthName + ",? \\d{4}$", "i");
+
 /**
  * Parses a date string in ISO 8601, locale, or JS date format.
  * @param s - String to parse; `null` / empty / whitespace yields `null`. ISO prefixes (`yyyy-MM-dd` / `yyyy-MM-ddTHH:mm:ss`) are delegated to {@link parseISODateTime}; strings containing a space and colon are split into date + time halves. Numeric parts are validated and two-digit years are expanded using a 10-year sliding window.
@@ -994,12 +1002,16 @@ export function parseDate(s: string, dateOrder?: string): Date {
 
     // one with the name of the month and the year, e.g. "Tue May 02 2023" of Date.toDateString, as the browser makes a date
     // also of texts like "5" or "Item 3"
-    const written = /^(?:[a-z]{3,9},? )?(?:[a-z]{3,9} (\d{1,2}),?|(\d{1,2}) [a-z]{3,9}) \d{4}$/i.exec(s);
+    const written = writtenDate.exec(s);
     if (written) {
         const date = new Date(s);
         if (date.getDate() === +(written[1] ?? written[2]))
             return date;
     }
+
+    // the first day of a month, e.g. "March 2024"
+    if (writtenMonth.test(s))
+        return new Date(s);
 
     return new Date(NaN);
 }

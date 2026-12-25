@@ -20,6 +20,42 @@ public class LookupScriptRegistrationTests
         }
     }
 
+    [LookupScript("Registration.LeftOut"), ReadPermission("Items")]
+    private class RegLeftOutRow : Row<RegLeftOutRow.RowFields>, IIdRow
+    {
+        [IdProperty, Identity]
+        public int? Id { get => fields.Id[this]; set => fields.Id[this] = value; }
+
+        [LookupInclude, ReadPermission("Prices")]
+        public decimal? Price { get => fields.Price[this]; set => fields.Price[this] = value; }
+
+        [LookupInclude(IgnoreReadPermission = true), ReadPermission("Prices")]
+        public decimal? Listed { get => fields.Listed[this]; set => fields.Listed[this] = value; }
+
+        [LookupInclude]
+        public string? Code { get => fields.Code[this]; set => fields.Code[this] = value; }
+
+        public class RowFields : RowFieldsBase
+        {
+            public Int32Field Id = null!;
+            public DecimalField Price = null!;
+            public DecimalField Listed = null!;
+            public StringField Code = null!;
+        }
+    }
+
+    private sealed class LogCollector : Microsoft.Extensions.Logging.ILoggerFactory, Microsoft.Extensions.Logging.ILogger
+    {
+        public List<string> Messages { get; } = [];
+        public void AddProvider(Microsoft.Extensions.Logging.ILoggerProvider provider) { }
+        public Microsoft.Extensions.Logging.ILogger CreateLogger(string categoryName) => this;
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state,
+            Exception? exception, Func<TState, Exception?, string> formatter) => Messages.Add(formatter(state, exception));
+        public void Dispose() { }
+    }
+
     [LookupScript("Registration.Custom")]
     private class RegCustomLookup : LookupScript
     {
@@ -92,9 +128,10 @@ public class LookupScriptRegistrationTests
         protected override IEnumerable GetItems() => Array.Empty<object>();
     }
 
-    private static ServiceProvider CreateServices()
+    private static ServiceProvider CreateServices(LogCollector? log = null)
     {
         return new ServiceCollection()
+            .AddSingleton<Microsoft.Extensions.Logging.ILoggerFactory>(log ?? new())
             .AddSingleton<ISqlConnections>(new MockSqlConnections
             {
                 OnNewByKey = _ => new MockDbConnection()
@@ -128,6 +165,17 @@ public class LookupScriptRegistrationTests
 
         Assert.True(manager.IsRegistered("Lookup.Registration.LookupRow"));
         Assert.True(manager.IsRegistered("Lookup.Registration.Custom"));
+    }
+
+    [Fact]
+    public void RegisterLookupScripts_Logs_The_Fields_That_Are_Left_Out()
+    {
+        var log = new LogCollector();
+
+        LookupScriptRegistration.RegisterLookupScripts(new MockDynamicScriptManager(),
+            new MockTypeSource(typeof(RegLookupRow), typeof(RegLeftOutRow)), CreateServices(log));
+
+        Assert.Contains("Registration.LeftOut leaves out Price,", Assert.Single(log.Messages));
     }
 
     [Fact]

@@ -436,7 +436,11 @@ export class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
                 let items = this.mapItems(result.items || []);
 
                 if (query.initSelection)
-                    items = this.itemsOfValue(query.idList, id => findComboboxItem(items, id));
+                    items = this.itemsOfValue(query.idList, id => {
+                        const item = findComboboxItem(items, id);
+                        // own values can differ only by case, so the item of another one of them is not the one of this
+                        return item && item.id != id && this.isAutoComplete() && query.idList.some(x => x == item.id) ? null : item;
+                    });
 
                 const mappedResult = {
                     items,
@@ -1493,12 +1497,16 @@ export class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
             ((this.isMultiple() && !(e as any)['editItem']) || !this.value))
             return;
 
+        // the value that the dialog is opened for, as the user may pick another one while it is saved
+        let edited = this.isMultiple() ? null : this.get_value() || null;
+
         this.createEditDialog(dialog => {
 
             if (this.get_readOnly())
                 this.setEditDialogReadOnly(dialog);
 
             SubDialogHelper.bindToDataChange(dialog, this, (dci) => {
+                const isSame = this.isMultiple() || (this.get_value() || null) == edited;
                 this.editDialogDataChange();
                 this.updateItems();
                 this.lastCreateTerm = null;
@@ -1515,9 +1523,10 @@ export class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
                         this.set_values(null);
                         this.set_values(values.slice());
                     }
-                    else {
+                    else if (isSame) {
                         this.set_value(null);
                         this.set_value(id);
+                        edited = id;
                     }
                 }
                 else if (this.isMultiple() && dci.operationType === 'delete' &&
@@ -1531,8 +1540,9 @@ export class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
 
                     this.set_values(values1.slice());
                 }
-                else if (!this.isMultiple() && dci.operationType === 'delete') {
+                else if (!this.isMultiple() && dci.operationType === 'delete' && isSame) {
                     this.set_value(null);
+                    edited = null;
                 }
             }, true);
 

@@ -2322,6 +2322,8 @@ export abstract class AbstractSelect2 {
 
     /** The page that is loading, and the number of the search it belongs to. */
     declare private loadingPage: { query: number, page: number };
+    /** The number of the search whose first page is not loaded yet. */
+    declare private searchingQuery: number;
 
     protected loadMoreIfNeeded() {
         // a select that was destroyed, or never opened, has no results to load more of
@@ -2341,6 +2343,9 @@ export abstract class AbstractSelect2 {
 
         // the page is loading already
         const queryNumber = this.queryCount;
+        // the results are still the ones of the last search
+        if (this.searchingQuery === queryNumber)
+            return;
         if (this.loadingPage?.query === queryNumber && this.loadingPage.page === page)
             return;
 
@@ -2580,6 +2585,7 @@ export abstract class AbstractSelect2 {
         }
 
         this.resultsPage = 1;
+        this.searchingQuery = queryNumber;
 
         opts.query({
             element: opts.element,
@@ -2594,6 +2600,7 @@ export abstract class AbstractSelect2 {
                 if (queryNumber != this.queryCount || !this.container) {
                     return;
                 }
+                this.searchingQuery = null;
 
                 // ignore a response if the select2 has been closed before it was received
                 if (!this.opened()) {
@@ -3948,6 +3955,8 @@ export class MultiSelect2 extends AbstractSelect2 {
                     return;
                 if (data !== undefined && data !== null) {
                     self.updateSelection(data);
+                    if (self.isTyping())
+                        return;
                     self.close();
                     // set the placeholder if necessary
                     self.clearSearch();
@@ -4143,7 +4152,12 @@ export class MultiSelect2 extends AbstractSelect2 {
         for (const item of [...(loaded ?? []), ...this.data()])
             known.set(String(this.id(item)), item);
         this.updateSelection(this.getVal().map(id => known.get(String(id))).filter(x => x));
-        this.clearSearch();
+        !this.isTyping() && this.clearSearch();
+    }
+
+    /** Whether there is a text in the search input that the user types, e.g. while the names of the values load. */
+    private isTyping(): boolean {
+        return !!this.search.value && !this.search.classList.contains("select2-default");
     }
 
     /** Renders the selection in one element, as {@link Select2Options.selectionSummary} does, instead of choices. */
@@ -4786,7 +4800,7 @@ export class MultiSelect2 extends AbstractSelect2 {
                 const ids = data.map(self.id);
                 self.setVal(ids);
                 self.updateSelection(data);
-                self.clearSearch();
+                !self.isTyping() && self.clearSearch();
                 if (triggerChange) {
                     self.triggerChange(self.buildChangeDetails(oldData, self.data()));
                 }

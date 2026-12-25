@@ -30,28 +30,61 @@ function afterLoad(dialog: Widget<any>, callback: () => void) {
         dialog.initAsync().then(() => dialog.domNode && callback(), () => { });
 }
 
+/** A callback that is called once, as both the form of a dialog and its record can fail. */
+function failsOnce(fail: (ex?: any) => void): (ex?: any) => void {
+    let failed = false;
+    return fail && (ex => {
+        if (failed)
+            return;
+        failed = true;
+        fail(ex);
+    });
+}
+
+/** Updates the buttons of a dialog. It is not a method, as a dialog may have one with the same name. */
+function updateDialogToolbar(dialog: EntityDialog<any, any>): void {
+    if (!dialog.domNode)
+        return;
+    dialog["toolbar"]?.updateInterface();
+    // it hides the buttons again while the translations are edited
+    dialog["localizer"]?.updateInterface();
+}
+
 /** What a dialog waits for before it is destroyed, see keepWhile. */
 interface ChangingDialog {
     changesInProgress?: number;
     destroyAfterChanges?: () => void;
+    /** Ends the waits for the handlers of an application, which may never answer. */
+    endHandlerWaits?: Set<() => void>;
 }
+
+/** How long a closed dialog waits for the handlers of an application, in milliseconds. */
+const handlerWaitLimit = 60000;
 
 /**
  * Keeps a dialog that is closed until its save or delete is answered, so that the ones that listen to it, e.g. its grid, are
- * told about the change.
+ * told about the change. The promise of a handler of an application may never end, e.g. when the user refuses a question, so it is only
+ * waited for up to a limit after the dialog is closed, unless a request of the dialog itself still runs.
  */
-function keepWhile<T>(dialog: Widget<any>, promise: PromiseLike<T>): PromiseLike<T> {
+function keepWhile<T>(dialog: Widget<any>, promise: PromiseLike<T>, isHandler = false): PromiseLike<T> {
     if (typeof promise?.then !== "function")
         return promise;
     const changing = dialog as unknown as ChangingDialog;
     changing.changesInProgress = (changing.changesInProgress ?? 0) + 1;
+    const waits = changing.endHandlerWaits ??= new Set();
+    let ended = false;
     const done = () => {
+        if (ended)
+            return;
+        ended = true;
+        waits.delete(done);
         if (--changing.changesInProgress <= 0) {
             const destroy = changing.destroyAfterChanges;
             changing.destroyAfterChanges = null;
             destroy?.();
         }
     };
+    isHandler && waits.add(done);
     promise.then(done, done);
     return promise;
 }
@@ -195,16 +228,8 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         this.navSource = value;
         this.navLastIndex = null;
         if (value?.subscribeRecordsChanged)
-            this.navUnsubscribe = value.subscribeRecordsChanged(() => this.updateToolbar());
-        this.updateToolbar();
-    }
-
-    private updateToolbar(): void {
-        if (!this.domNode)
-            return;
-        this.toolbar?.updateInterface();
-        // it hides the buttons again while the translations are edited
-        this.localizer?.updateInterface();
+            this.navUnsubscribe = value.subscribeRecordsChanged(() => updateDialogToolbar(this));
+        updateDialogToolbar(this);
     }
 
     /**
@@ -336,6 +361,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
     declare private savesInProgress: number;
     declare private changesInProgress: number;
     declare private destroyAfterChanges: () => void;
+    declare private endHandlerWaits: Set<() => void>;
     declare protected saveAndCloseButton: Fluent;
     declare protected applyChangesButton: Fluent;
     declare protected saveAndNewButton: Fluent;
@@ -651,7 +677,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
      * @returns A promise resolving to the delete response.
      */
     protected deleteHandler(options: ServiceOptions<DeleteResponse>, callback: (response: DeleteResponse) => void): PromiseLike<DeleteResponse> {
-        return serviceCall(options);
+        return keepWhile(this, serviceCall(options));
     }
 
     /**
@@ -669,7 +695,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
      */
     protected doDelete(callback: (response: DeleteResponse) => void): PromiseLike<DeleteResponse> {
         const options = this.getDeleteOptions(callback);
-        return keepWhile(this, this.deleteHandler(options, callback));
+        return keepWhile(this, this.deleteHandler(options, callback), true);
     }
 
     /**
@@ -856,9 +882,12 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
 
             const scriptType = typeof (entityOrId);
             if (scriptType === 'string' || scriptType === 'number') {
-                return this.loadById(entityOrId, () => {
+                const failOnce = failsOnce(fail);
+                const promise = this.loadById(entityOrId, () => {
                     done?.();
-                }, (fail ?? null) as () => void);
+                }, (failOnce ?? null) as () => void);
+                failOnce && this.initAsync?.().then(null, failOnce);
+                return promise;
             }
 
             this.loadResponse({ Entity: entityOrId || new Object() });
@@ -925,6 +954,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         this.entity = entity;
         this.newEntityTemplate = this.isNew() ? template : null;
         this.afterLoadEntity();
+        this.localizer?.recordLoaded?.();
         EntityDialog.onAfterLoadEntity.notify({ dialog: this });
         this.onAfterLoadEntity.notify({ dialog: this });
         // EntityGridDialog borrows this method and the ones that save and delete, and has no guard
@@ -1074,16 +1104,16 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
             ".tool-button[data-action='" + CommonActionKeys.KeepEditing + "']")?.focus();
     }
 
-    /** @inheritdoc */
-    protected override getDialogOptions(): DialogOptions {
-        // its window is disposed after the answer of a save or delete that it is closed before, see initDialog
-        return { ...super.getDialogOptions(), autoDispose: false };
-    }
+    /** Its window is disposed after the answer of a save or delete that it is closed before, see initDialog. */
+    private get disposesWindowItself() { return true; }
 
     /** @inheritdoc */
     protected override onDialogClose(result?: string): void {
-        if (this.changesInProgress > 0)
+        if (this.changesInProgress > 0) {
             this.destroyAfterChanges = () => super.onDialogClose(result);
+            const waits = this.endHandlerWaits;
+            waits?.size && setTimeout(() => [...waits].forEach(end => end()), handlerWaitLimit);
+        }
         else
             super.onDialogClose(result);
     }
@@ -1109,7 +1139,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         super.initDialog();
 
         const frame = this.dialog;
-        this.onClose(() => {
+        this.autoDisposeWindow !== false && this.onClose(() => {
             const dispose = () => frame?.dispose();
             const destroy = this.destroyAfterChanges;
             if (destroy)
@@ -1182,16 +1212,18 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
      * @returns A promise resolving to the retrieve response.
      */
     public loadByIdAndOpenDialog(entityId: any, asPanel?: boolean, callback?: (response: RetrieveResponse<TItem>) => void, fail?: () => void): PromiseLike<RetrieveResponse<TItem>> {
-        return this.loadById(entityId,
+        const failOnce = failsOnce(() => {
+            if (this.domNode && !Fluent.isVisibleLike(this.domNode))
+                discardUnopenedDialog(this);
+            fail?.();
+        });
+        const promise = this.loadById(entityId,
             response => {
                 this.dialogOpen(asPanel);
                 callback?.(response);
-            },
-            () => {
-                if (this.domNode && !Fluent.isVisibleLike(this.domNode))
-                    discardUnopenedDialog(this);
-                fail?.();
-            });
+            }, failOnce);
+        this.initAsync?.().then(null, failOnce);
+        return promise;
     }
 
     /**
@@ -1543,7 +1575,8 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
             callback?.(response);
         };
         const options = this.getSaveOptions(saved, initiator);
-        return this.saveHandler(options, saved, initiator);
+        // also the one of a handler that does more than calling the service
+        return keepWhile(this, this.saveHandler(options, saved, initiator), true);
     }
 
     /**
@@ -1941,7 +1974,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
      * @returns A promise resolving to the undelete response.
      */
     protected undeleteHandler(options: ServiceOptions<UndeleteResponse>, callback?: (response: UndeleteResponse) => void): PromiseLike<UndeleteResponse> {
-        return serviceCall(options);
+        return keepWhile(this, serviceCall(options));
     }
 
     /**
@@ -1959,7 +1992,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
      */
     protected undelete(callback?: (response: UndeleteResponse) => void): void | PromiseLike<UndeleteResponse> {
         const options = this.getUndeleteOptions(callback);
-        return keepWhile(this, this.undeleteHandler(options, callback));
+        return keepWhile(this, this.undeleteHandler(options, callback), true);
     }
 
     declare private _readonly: boolean;

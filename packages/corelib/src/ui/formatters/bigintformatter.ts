@@ -113,6 +113,10 @@ export class BigIntFormatter implements Formatter {
         const fs = format.charAt(0);
         const precision = format.length > 1 ? parseInt(format.substring(1), 10) : -1;
 
+        // only some of its digits are shown anyway
+        if (/^e\d*$/i.test(format))
+            return formatNumber(Number(value), format);
+
         if (fs === "x" || fs === "X") {
             let s = abs.toString(16);
             if (fs === "X")

@@ -1,9 +1,38 @@
 ﻿import { PropertyItem, type PropertyItemsData, getFormScript, getInstanceType, getTypeFullName, nsSerenity, nowOrThen, peekScriptData } from "../../base";
 import { canLoadScriptData, getForm } from "../../compat";
 import { BasePanel } from "./basepanel";
+import { EditorUtils } from "../editors/editorutils";
 import { PropertyGrid, PropertyGridMode, PropertyGridOptions } from "./propertygrid";
 import { WidgetProps } from "./widget";
 import { Attributes } from "../../types/attributes";
+
+/** Gets the values of the editors of a grid that are created and initialized already, by their items. */
+function getEditorValues(grid: PropertyGrid): Map<string, any> {
+    const values = new Map<string, any>();
+    for (const { propertyItem: item, editorWidget: editor } of grid["fieldElements"] ?? []) {
+        const target: any = {};
+        if (editor?.["initialized"]) {
+            EditorUtils.saveValue(editor, item, target);
+            values.set(item.name, target);
+        }
+    }
+    return values;
+}
+
+/**
+ * The values that are set in the editors of a grid whose record is not loaded yet: the ones that are not what the editor had at the
+ * start, or for an editor that is created later, the ones that are not empty. A false is what a check box has without a value.
+ */
+function getEditedValues(grid: PropertyGrid, start: Map<string, any>): any {
+    const values: any = {};
+    for (const [name, target] of getEditorValues(grid))
+        for (const key of Object.keys(target)) {
+            const value = target[key];
+            if (start.has(name) ? JSON.stringify(value) !== JSON.stringify(start.get(name)[key]) : value != null && value !== "" && value !== false)
+                values[key] = value;
+        }
+    return values;
+}
 
 /**
  * A panel that hosts a {@link PropertyGrid} for editing an entity, providing
@@ -17,6 +46,9 @@ export class PropertyPanel<TItem, P> extends BasePanel<P> {
 
     declare private _entity: TItem;
     declare private _entityId: any;
+
+    /** What the page set in the editors before the initial entity is loaded, if any. */
+    #initialValues: any;
 
     /**
      * Creates a property panel, initializing the property grid and loading the
@@ -63,8 +95,24 @@ export class PropertyPanel<TItem, P> extends BasePanel<P> {
 
         // the editors of a panel that defers its initialization may load, e.g. their lookups, before they get their values
         const editorsLoading = this.usesDeferredInit ? this.propertyGrid?.getEditorsLoading() : null;
-        if (editorsLoading)
-            return editorsLoading.then(() => { this.domNode && this.loadInitialEntity(); });
+        if (editorsLoading) {
+            // the page may give them their values before that
+            const grid = this.propertyGrid;
+            const start = getEditorValues(grid);
+            let loaded = false;
+            grid.load = source => {
+                loaded = true;
+                PropertyGrid.prototype.load.call(grid, source);
+            };
+            return editorsLoading.then(() => {
+                delete grid.load;
+                if (loaded || !this.domNode)
+                    return;
+                this.#initialValues = getEditedValues(grid, start);
+                this.loadInitialEntity();
+                this.#initialValues = null;
+            });
+        }
 
         this.loadInitialEntity();
     }
@@ -101,7 +149,7 @@ export class PropertyPanel<TItem, P> extends BasePanel<P> {
      */
     protected loadInitialEntity(): void {
         if (this.propertyGrid) {
-            this.propertyGrid.load(new Object());
+            this.propertyGrid.load(this.#initialValues ?? new Object());
         }
     }
 

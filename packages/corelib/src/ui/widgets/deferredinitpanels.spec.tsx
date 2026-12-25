@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { scriptDataHooks, setScriptData, type PropertyItem } from "../../base";
+import "../editors/booleaneditor";
 import { CheckLookupEditor } from "../editors/checktreeeditor";
 import { FilterDialog } from "../filtering/filterdialog";
 import { FilterPanel } from "../filtering/filterpanel";
@@ -131,5 +132,54 @@ describe("Utility widgets that always initialize in their constructors", () => {
         const grid = new PropertyGrid({ idPrefix: "DeferredPanelsTest_", items: [{ name: "Name", title: "Name" }] });
         expect(grid.domNode.querySelector("[name=Name]")).toBeTruthy();
         grid.destroy();
+    });
+
+    it("keeps the values that are set before its editors are loaded", async () => {
+        for (const how of ["load", "editor", "none"]) {
+            let loaded: () => void;
+            const loading = vi.spyOn(PropertyGrid.prototype, "getEditorsLoading").mockReturnValue(new Promise<void>(r => loaded = r));
+            class SlowPanel extends PropertyPanel<any, any> {
+                static { addCustomAttribute(this, Attributes.deferInit()); }
+                protected override getPropertyItems(): PropertyItem[] {
+                    return [{ name: "Name", title: "Name" }, { name: "Kind", title: "Kind", defaultValue: "x" }];
+                }
+                protected override renderContents(): any { return <div id={this.idPrefix + "PropertyGrid"} />; }
+            }
+            const panel = new SlowPanel({}).init();
+            const input = panel.domNode.querySelector<HTMLInputElement>("[name=Name]");
+            if (how === "load")
+                panel["propertyGrid"].load({ Name: "set" });
+            else if (how === "editor")
+                input.value = "set";
+            loaded();
+            await panel.initAsync();
+            loading.mockRestore();
+            expect(input.value).toBe(how === "none" ? "" : "set");
+            how !== "load" && expect(panel.domNode.querySelector<HTMLInputElement>("[name=Kind]").value).toBe("x");
+            expect(Object.hasOwn(panel["propertyGrid"], "load")).toBe(false);
+            panel.destroy();
+        }
+    });
+
+    it("keeps a value that is set to false or cleared, and the default values of the others", async () => {
+        let loaded: () => void;
+        const loading = vi.spyOn(PropertyGrid.prototype, "getEditorsLoading").mockReturnValue(new Promise<void>(r => loaded = r));
+        class SlowPanel extends PropertyPanel<any, any> {
+            static { addCustomAttribute(this, Attributes.deferInit()); }
+            protected override getPropertyItems(): PropertyItem[] {
+                return [{ name: "On", editorType: "Boolean", defaultValue: true }, { name: "Other", editorType: "Boolean", defaultValue: true },
+                    { name: "Kind", defaultValue: "x" }];
+            }
+            protected override renderContents(): any { return <div id={this.idPrefix + "PropertyGrid"} />; }
+        }
+        const panel = new SlowPanel({}).init();
+        const input = (name: string) => panel.domNode.querySelector<HTMLInputElement>(`[name=${name}]`);
+        input("On").checked = false;
+        input("Kind").value = "";
+        loaded();
+        await panel.initAsync();
+        loading.mockRestore();
+        expect([input("On").checked, input("Other").checked, input("Kind").value]).toEqual([false, true, ""]);
+        panel.destroy();
     });
 });

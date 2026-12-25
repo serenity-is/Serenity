@@ -31,6 +31,9 @@ export class BaseDialog<P> extends Widget<P> {
      * dialog are there, for a feature that adds a tab or a button to some dialogs, e.g. a help or an assistant.
      */
     public static readonly onAfterInit = new PubSub<DialogEvent>();
+    /** Whether the options of the dialog ask for its window to be disposed when it is closed. */
+    declare protected autoDisposeWindow: boolean;
+
     /** Raised after this dialog is initialized. */
     public readonly onAfterInit = new PubSub<DialogEvent>();
 
@@ -231,7 +234,8 @@ export class BaseDialog<P> extends Widget<P> {
             const opt = this.getDialogOptions();
             if (asPanel != null)
                 opt.preferPanel = asPanel;
-            this.dialog = new Dialog(opt);
+            this.autoDisposeWindow = opt.autoDispose ?? Dialog.defaults.autoDispose;
+            this.dialog = new Dialog((this as any).disposesWindowItself ? { ...opt, autoDispose: false } : opt);
             this.initDialog();
             // the hotkeys work in all of it, and not only in the form, which is all there was when the toolbar was created
             const root = this.domNode?.closest(".ui-dialog, .modal, .s-Panel");

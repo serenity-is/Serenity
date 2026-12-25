@@ -93,10 +93,24 @@ function copyEntries<T>(map: Record<string, T>): Record<string, T> {
 /** The types of the inputs whose values are texts that sort by their date or time. */
 const dateTimeInputTypes = ["date", "datetime-local", "month", "time", "week"];
 
+/**
+ * The text of a date or time without the parts that the input doesn't have, or that are zero, as "09:00" is the same time as
+ * "09:00:00", and an input gives either of them.
+ */
+function normalizeInputDate(type: string, text: string): string {
+    if (type === "date" || type === "month")
+        return text.substring(0, type === "date" ? 10 : 7);
+    return text.replace(" ", "T").replace(/^((?:.*T)?\d\d:\d\d(?::\d\d)?)\.0+$/, "$1").replace(/^((?:.*T)?\d\d:\d\d):00$/, "$1");
+}
+
 /** Compares the value of an element with a bound, by their texts for a date or time input, see Validator.compareBound. */
 function compareValue(element: HTMLElement, value: any, bound: any): number {
-    if (typeof value === "string" && typeof bound === "string" && dateTimeInputTypes.includes((element as HTMLInputElement)?.type))
+    if (typeof value === "string" && typeof bound === "string" && dateTimeInputTypes.includes((element as HTMLInputElement)?.type)) {
+        const type = (element as HTMLInputElement).type;
+        value = normalizeInputDate(type, value);
+        bound = normalizeInputDate(type, bound);
         return value < bound ? -1 : (value > bound ? 1 : 0);
+    }
     return Validator.compareBound(value, bound);
 }
 

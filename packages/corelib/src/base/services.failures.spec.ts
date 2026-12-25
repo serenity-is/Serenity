@@ -104,3 +104,42 @@ describe("serviceCall options", () => {
         expect(overlay()).toBeNull();
     });
 });
+
+describe("serviceCall when the answer is an error that is not ours", () => {
+    let showServiceError: ReturnType<typeof vi.spyOn>;
+    beforeEach(() => { showServiceError = vi.spyOn(ErrorHandling, "showServiceError").mockImplementation(() => { }); });
+    afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+    const answer = (body: any, type: string) => vi.stubGlobal("fetch", async () =>
+        new Response(body, { status: 500, statusText: "Oops", headers: { "content-type": type } }));
+
+    for (const body of ["", "{}", "null", "{\"Err", "{\"title\":\"Problem\"}"]) {
+        it(`shows the status for the JSON '${body}'`, async () => {
+            answer(body, "application/problem+json");
+            const onError = vi.fn();
+            await expect(serviceCall({ url: "/save", onError })).rejects.toMatchObject({ origin: "serviceCall" });
+            expect(onError).toHaveBeenCalledExactlyOnceWith(null, { status: 500, statusText: "Oops" });
+            expect(showServiceError).toHaveBeenCalledOnce();
+        });
+    }
+
+    it("still gives the error of a service, and the text of a page", async () => {
+        const onError = vi.fn();
+        const response = { Error: { Code: "Test", Message: "no" } };
+        answer(JSON.stringify(response), "application/json");
+        await expect(serviceCall({ url: "/save", onError })).rejects.toBeTruthy();
+        expect(onError).toHaveBeenLastCalledWith(response, { status: 500, statusText: "Oops" });
+        answer("<html>", "text/html");
+        await expect(serviceCall({ url: "/save", onError })).rejects.toBeTruthy();
+        expect(onError).toHaveBeenLastCalledWith(null, { status: 500, statusText: "Oops", responseText: "<html>" });
+    });
+
+    it("is a network error when the connection is lost while the answer is read", async () => {
+        vi.stubGlobal("fetch", async () => ({ ok: false, status: 500, statusText: "Oops",
+            headers: new Headers({ "content-type": "application/json" }), text: () => Promise.reject(new TypeError("lost")),
+            json: () => Promise.reject(new TypeError("lost")) }));
+        const onError = vi.fn();
+        await expect(serviceCall({ url: "/save", onError })).rejects.toBeTruthy();
+        expect(onError).toHaveBeenCalledExactlyOnceWith(null, { status: 0, statusText: "" });
+    });
+});

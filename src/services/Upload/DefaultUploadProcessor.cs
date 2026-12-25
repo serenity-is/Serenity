@@ -17,17 +17,18 @@ namespace Serenity.Web;
 /// <param name="uploadSettings">Upload settings, with the number of images that are processed at the same time</param>
 /// <param name="localizer">Text localizer</param>
 /// <param name="userAccessor">Gives the user who uploads the files, who is the only one that can use them until they are saved</param>
+/// <param name="limiter">Limits the temporary files of each user</param>
 /// <exception cref="ArgumentNullException"><paramref name="imageProcessor"/>, <paramref name="uploadStorage"/> or <paramref name="uploadValidator"/> is <c>null</c>.</exception>
 public class DefaultUploadProcessor(IImageProcessor imageProcessor, IUploadStorage uploadStorage, IUploadValidator uploadValidator,
     ILogger<DefaultUploadProcessor>? logger = null,
     IUploadAVScanner? avScanner = null,
     IOptions<UploadSettings>? uploadSettings = null,
     ITextLocalizer? localizer = null,
-    IUserAccessor? userAccessor = null) : IUploadProcessor
+    IUserAccessor? userAccessor = null,
+    ITemporaryUploadLimiter? limiter = null) : IUploadProcessor
 {
     private readonly IUserAccessor? userAccessor = userAccessor;
-    private readonly TemporaryUploadLimiter limiter = new(uploadStorage, (uploadSettings?.Value ?? new UploadSettings()).MaxTemporaryFilesPerUser,
-        (uploadSettings?.Value ?? new UploadSettings()).MaxTemporaryMegabytesPerUser * 1024L * 1024L);
+    private readonly ITemporaryUploadLimiter limiter = limiter ?? new TemporaryUploadLimiter(uploadStorage, uploadSettings);
 
     /// <summary>
     /// Gets the image processor.
@@ -131,12 +132,20 @@ public class DefaultUploadProcessor(IImageProcessor imageProcessor, IUploadStora
                         var uploadedFile = result.TemporaryFile;
                         result.TemporaryFile = ProcessImage(image!, options as IUploadImageOptions ?? new UploadOptions(), result.TemporaryFile);
                         // the scaled image can be another file
-                        if (!isExistingTemporary && result.TemporaryFile != uploadedFile)
-                            uploadStorage.SetTemporaryOwner(result.TemporaryFile, userAccessor?.User);
+                        if (result.TemporaryFile != uploadedFile)
+                        {
+                            if (!isExistingTemporary)
+                                uploadStorage.SetTemporaryOwner(result.TemporaryFile, userAccessor?.User);
+                            else if (uploadStorage.GetFileMetadata(uploadedFile)?.TryGetValue(FileMetadataKeys.TemporaryOwner, out var owner) == true)
+                                uploadStorage.SetFileMetadata(result.TemporaryFile, new Dictionary<string, string>()
+                                {
+                                    [FileMetadataKeys.TemporaryOwner] = owner
+                                }, overwriteAll: false);
+                        }
                     }
 
-                    if (!isExistingTemporary && UploadStorageExtensions.GetOwnerId(userAccessor?.User) is { } userId)
-                        limiter.Add(userId, result.TemporaryFile, result.FileSize);
+                    if (!isExistingTemporary)
+                        limiter.Add(userAccessor?.User, result.TemporaryFile, result.FileSize);
                     success = true;
                 }
                 finally

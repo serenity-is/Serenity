@@ -378,9 +378,8 @@ export class RemoteView<TItem = any> implements IRemoteView<TItem> {
             this.idProperty = newIdProperty;
 
         this.items = this.filteredItems = data;
-        if (this.localSort) {
-            this.items.sort(this.getSortComparer());
-        }
+        if (this.localSort)
+            this.sortItems();
 
         this.idxById = Object.create(null);
         this.rowsById = null;
@@ -493,19 +492,19 @@ export class RemoteView<TItem = any> implements IRemoteView<TItem> {
      */
     public sort(comparer?: (a: any, b: any) => number, ascending?: boolean): void {
         this.sortAsc = ascending;
-        if (ascending === false) {
-            this.items.reverse();
-        }
-
         this.sortComparer = comparer;
-        this.items.sort(this.getSortComparer());
-
-        if (ascending === false) {
-            this.items.reverse();
-        }
+        this.sortItems();
         this.idxById = Object.create(null);
         this.updateIdxById();
         this.refresh();
+    }
+
+    /** Sorts the items in place. The equal ones keep their order also in a descending sort. */
+    private sortItems(): void {
+        const descending = this.sortAsc === false;
+        descending && this.items.reverse();
+        this.items.sort(this.getSortComparer());
+        descending && this.items.reverse();
     }
 
     /**
@@ -1080,9 +1079,11 @@ export class RemoteView<TItem = any> implements IRemoteView<TItem> {
     private sortedIndex(searchItem: any) {
         let low = 0, high = this.items.length;
         const comparer = this.getSortComparer();
+        // the rows are in the reverse order of the comparer in a descending sort
+        const sign = this.sortAsc === false ? -1 : 1;
         while (low < high) {
             const mid = low + high >>> 1;
-            if (comparer(this.items[mid], searchItem) < 0) {
+            if (comparer(this.items[mid], searchItem) * sign < 0) {
                 low = mid + 1;
             }
             else {
@@ -1343,7 +1344,7 @@ export class RemoteView<TItem = any> implements IRemoteView<TItem> {
     private calculateTotals(totals: IGroupTotals<TItem>) {
         const group = totals.group;
         const gi = this.groupingInfos[group.level];
-        const isLeafLevel = (group.level == this.groupingInfos.length);
+        const isLeafLevel = group.level === this.groupingInfos.length - 1;
         const aggregators = (gi.aggregators ?? this.grandAggregators ?? []);
         let agg: IAggregator, idx = aggregators.length;
 
@@ -1351,7 +1352,8 @@ export class RemoteView<TItem = any> implements IRemoteView<TItem> {
             // make sure all the subgroups are calculated
             let i = group.groups.length;
             while (i--) {
-                if (!group.groups[i].totals.initialized) {
+                // a level without aggregators has no totals
+                if (group.groups[i].totals && !group.groups[i].totals.initialized) {
                     this.calculateTotals(group.groups[i].totals);
                 }
             }

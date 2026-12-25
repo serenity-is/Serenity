@@ -815,7 +815,7 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
         }
 
         const columns = this._grid.getColumns();
-        const columnOf = (field: string) => columns.find(x => x.field === field)?.id ?? field;
+        const columnOf = (field: string) => (columns.find(x => x.id === field) ?? columns.find(x => x.field === field))?.id ?? field;
         const mapped = sortBy.map(function (s): ColumnSort {
             if (s && s.toLowerCase().endsWith(' desc')) {
                 return {

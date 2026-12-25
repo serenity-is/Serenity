@@ -137,4 +137,53 @@ public class TemporaryUploadOwnerTests
         var files = Enumerable.Range(0, 1100).Select(_ => Upload(processor)).ToList();
         Assert.True(files.TrueForAll(storage.FileExists));
     }
+
+    [Fact]
+    public void The_Saved_Files_Do_Not_Count_For_The_Total_Size()
+    {
+        var processor = CreateProcessor(new() { MaxTemporaryMegabytesPerUser = 1 });
+        var kept = Upload(processor, size: 100_000);
+        storage.DeleteFile(Upload(processor, size: 800_000));
+
+        Upload(processor, size: 300_000);
+        Assert.True(storage.FileExists(kept));
+    }
+
+    [Fact]
+    public void Files_That_Are_Written_In_Another_Way_Can_Be_Counted_Too()
+    {
+        ITemporaryUploadLimiter limiter = new TemporaryUploadLimiter(storage,
+            new UploadSettings { MaxTemporaryFilesPerUser = 1 });
+        string write(string name)
+        {
+            var file = storage.WriteFile("temporary/" + name, new MemoryStream([1]), OverwriteOption.Disallowed);
+            limiter.Add(Users().User, file, 1);
+            return file;
+        }
+
+        var first = write("1.txt");
+        var second = write("2.txt");
+        Assert.False(storage.FileExists(first));
+        Assert.True(storage.FileExists(second));
+
+        // nobody is known for these
+        username = null;
+        write("3.txt");
+        write("4.txt");
+        Assert.True(storage.FileExists("temporary/3.txt"));
+    }
+
+    [Fact]
+    public void The_Saved_Files_Do_Not_Count_For_The_Number()
+    {
+        var processor = CreateProcessor(new() { MaxTemporaryFilesPerUser = 10 });
+        var files = Enumerable.Range(0, 11).Select(_ => Upload(processor)).ToList();
+        Assert.False(storage.FileExists(files[0]));
+
+        storage.DeleteFile(files[10]);
+        Upload(processor);
+        Assert.True(storage.FileExists(files[1]));
+        Upload(processor);
+        Assert.False(storage.FileExists(files[1]));
+    }
 }

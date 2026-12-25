@@ -975,4 +975,27 @@ describe("Uploader with several files", () => {
         expect(log).toEqual(["stop"]);
         expect(errors.map(x => x.message)).toEqual(["own 1"]);
     });
+
+    for (const [url, headers, listens] of [["/upload", undefined, true], ["https://other.example.com/upload", undefined, false],
+        ["https://other.example.com/upload", { "X-Key": "1" }, true]] as const) {
+        it(`${listens ? "listens" : "doesn't listen"} to the upload to ${url}${headers ? " with own headers" : ""}`, async () => {
+            const org = window.XMLHttpRequest;
+            let request: any;
+            class FakeRequest {
+                upload: any = {}; status = 200; responseText = "{}"; onload: any; onprogress: any;
+                constructor() { request = this; }
+                open() { } setRequestHeader() { } getResponseHeader(): any { return null; }
+                send() { this.onload({}); }
+            }
+            (window as any).XMLHttpRequest = globalThis.XMLHttpRequest = FakeRequest as any;
+            try {
+                await new Uploader({}).uploadBatch({ formData: new FormData(), filePaths: ["a"] } as any, { url, headers } as any);
+            }
+            finally {
+                window.XMLHttpRequest = globalThis.XMLHttpRequest = org;
+            }
+            expect(!!request.upload.onprogress).toBe(listens);
+            expect(!!request.onprogress).toBe(!listens);
+        });
+    }
 });

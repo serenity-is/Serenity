@@ -1182,3 +1182,20 @@ describe("formatDate and time zones", () => {
         expect(["%z", "zz", "zzz"].map(x => formatting.formatDate(date, x))).toEqual([z, zz, zzz]);
     });
 });
+
+describe("large numbers and months", () => {
+    it("keeps the digits of a number that can't be rounded with its decimals", () => {
+        expect(formatting.formatNumber(123456789012345.67, "n2")).toBe("123,456,789,012,345.67");
+        expect(formatting.formatNumber(1.005, "n2")).toBe("1.01");
+    });
+
+    it("reads a month with its year, but no other word", () => {
+        expect(formatting.parseDate("March 2024")).toEqual(new Date(2024, 2, 1));
+        expect(formatting.parseDate("Mar 2024")).toEqual(new Date(2024, 2, 1));
+        expect(formatting.parseDate("Sept 2024")).toEqual(new Date(2024, 8, 1));
+        for (const text of ["Item 2024", "Marketing 2024", "Mark 5, 2024", "Junction 2024", "Mondale May 02 2023"])
+            expect(formatting.parseDate(text).valueOf()).toBeNaN();
+        for (const text of ["Tue May 02 2023", "Tuesday, May 02 2023", "2 May 2023", "May 2, 2023"])
+            expect(formatting.parseDate(text)).toEqual(new Date(2023, 4, 2));
+    });
+});

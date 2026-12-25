@@ -156,8 +156,9 @@ export class DateTimeEditor<P extends DateTimeEditorOptions = DateTimeEditorOpti
      * @param triggerChange - When true, triggers a change event.
      */
     setToNow(triggerChange?: boolean) {
-        this.lastSetValue = null;
         this.set_valueAsDate(new Date());
+        // it is what the user chose, unlike a loaded value, so it is checked with the limits
+        this.lastSetValue = null;
         triggerChange && Fluent.trigger(this.domNode, 'change');
     }
 
@@ -233,14 +234,18 @@ export class DateTimeEditor<P extends DateTimeEditorOptions = DateTimeEditorOpti
             return null;
         }
 
+        const date = parseDate(value);
+        if (!date || isNaN(date.valueOf()))
+            return null;
+
         let result: string;
         if (this.time) {
-            const datePart = formatDate(value, 'yyyy-MM-dd');
+            const datePart = formatDate(date, 'yyyy-MM-dd');
             const timePart = this.time.value;
             result = datePart + 'T' + timePart + ':00.000';
         }
         else
-            result = formatDate(parseDate(this.domNode.value), "yyyy-MM-ddTHH:mm:ss.fff");
+            result = formatDate(date, "yyyy-MM-ddTHH:mm:ss.fff");
 
         if (this.options.useUtc)
             result = formatISODateTimeUTC(parseISODateTime(result));

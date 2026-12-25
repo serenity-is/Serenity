@@ -8,7 +8,7 @@ namespace Serenity.Web;
 /// translated to the language of the user, like the list, so a lookup is generated and cached for each language.
 /// </summary>
 /// <typeparam name="TRow">The row type.</typeparam>
-public class RowLookupScript<TRow> : LookupScript, ICacheSuffix
+public class RowLookupScript<TRow> : LookupScript, ICacheSuffix, ILookupLeftOutFields
     where TRow: class, IRow, new()
 {
     /// <summary>
@@ -122,6 +122,13 @@ public class RowLookupScript<TRow> : LookupScript, ICacheSuffix
             Permission = readPermission.Permission;
 
         GroupKey = row.GetFields().GenerationKey;
+    }
+
+    IReadOnlyList<Field> ILookupLeftOutFields.GetLeftOutFields()
+    {
+        var row = new TRow();
+        return [.. row.GetFields().Where(x => !string.IsNullOrEmpty(x.ReadPermission) &&
+            x.CustomAttributes.OfType<LookupIncludeAttribute>().Any() && !CanInclude(x, row))];
     }
 
     /// <inheritdoc/>

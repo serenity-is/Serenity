@@ -10,10 +10,14 @@ public partial class BasicPropertyProcessorTests
         [Size(9), Scale(0)]
         public decimal? Whole { get => fields.Whole[this]; set => fields.Whole[this] = value; }
 
+        [Size(9)]
+        public decimal? NoScale { get => fields.NoScale[this]; set => fields.NoScale[this] = value; }
+
         public class RowFields : RowFieldsBase
         {
             public DecimalField Rate = null!;
             public DecimalField Whole = null!;
+            public DecimalField NoScale = null!;
         }
     }
 
@@ -42,6 +46,15 @@ public partial class BasicPropertyProcessorTests
     {
         [DecimalEditor(MinValue = 0, MaxValue = 99.9)]
         public decimal? Rate { get; set; }
+
+        [DecimalEditor(MinValue = 0, MaxValue = 99.99)]
+        public decimal? NoScale { get; set; }
+    }
+
+    private class DecimalsOptionForm
+    {
+        [EditorOption("maxValue", "99.95")]
+        public decimal? NoScale { get; set; }
     }
 
     [Theory]
@@ -51,6 +64,8 @@ public partial class BasicPropertyProcessorTests
     [InlineData(typeof(DecimalsLimitsForm), "Whole", 0)]
     [InlineData(typeof(DecimalsOwnForm), "Rate", 1)]
     [InlineData(typeof(DecimalsFractionForm), "Rate", null)]
+    [InlineData(typeof(DecimalsFractionForm), "NoScale", null)]
+    [InlineData(typeof(DecimalsOptionForm), "NoScale", null)]
     public void Decimals_Are_The_Scale_Of_The_Field_If_The_Limits_Do_Not_Tell(Type formType, string name, int? expected)
     {
         var item = new PropertyItem();

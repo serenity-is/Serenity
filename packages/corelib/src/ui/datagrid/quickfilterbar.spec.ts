@@ -180,13 +180,13 @@ describe("QuickFilterBar", () => {
         expect(typeof qf.loadState).toBe("function");
     });
 
-    it("dateEqual static returns a single date filter that the default handler sends as equality", () => {
+    it("dateEqual static returns a single date filter that sends an equality", () => {
         const qf = QuickFilterBar.dateEqual("Date", "Order Date");
         expect(qf.field).toBe("Date");
         expect(qf.title).toBe("Order Date");
         expect(qf.type).toBe(DateEditor);
         expect(qf.element).toBeFalsy();
-        expect(qf.handler).toBeFalsy();
+        expect(typeof qf.handler).toBe("function");
     });
 
     it("dateRange returns a single date filter when the column is not a range", () => {
@@ -196,7 +196,7 @@ describe("QuickFilterBar", () => {
         expect(qf.title).toBe("Order Date");
         expect(qf.type).toBe(DateEditor);
         expect(qf.element).toBeFalsy();
-        expect(qf.handler).toBeFalsy();
+        expect(typeof qf.handler).toBe("function");
     });
 
     it("dateRange stays a range when the column does not tell otherwise", () => {
@@ -494,5 +494,44 @@ describe("the dropdown of a select in a quick filter bar", () => {
         expect(bar.find(SelectEditor, "B")["getComboboxOptions"]().dropdownAutoWidth).toBe(false);
         expect((bar.find(TestWidget, "C") as any).options.dropdownAutoWidth).toBeUndefined();
         bar.destroy();
+    });
+});
+
+describe("dates that can't be read in a quick filter", () => {
+    it("are not sent, and not kept", () => {
+        const widget = new DateEditor({});
+        const filter = QuickFilterBar.dateEqual("Date");
+        const run = (text: string) => {
+            widget.domNode.value = text;
+            const args: any = { field: "Date", request: {}, equalityFilter: {}, widget, value: widget.value };
+            filter.handler(args);
+            return args;
+        };
+        expect(run("abc")).toMatchObject({ equalityFilter: { Date: null }, active: false });
+        expect(widget.domNode.value).toBe("");
+        widget.value = "2026-01-31";
+        expect(run(widget.domNode.value)).toMatchObject({ equalityFilter: { Date: "2026-01-31" }, active: true });
+        expect(run("")).toMatchObject({ equalityFilter: { Date: null }, active: false });
+        widget.destroy();
+    });
+
+    it("are not in the saved settings", () => {
+        const widget = new DateEditor({});
+        const single = QuickFilterBar.dateEqual("Date"), range = QuickFilterBar.dateRange("Date");
+        const parent = document.body.appendChild(document.createElement("div"));
+        range.element(Fluent(parent.appendChild(document.createElement("input"))) as any);
+        const end = parent.querySelectorAll("input")[1];
+        for (const [text, saved] of [["abc", null], ["2026-01-31", "2026-01-31"], ["", null]]) {
+            widget.value = null;
+            if (saved)
+                widget.value = text;
+            else
+                widget.domNode.value = text;
+            end.value = saved ? "" : text;
+            expect(single.saveState(widget) || null).toBe(saved);
+            expect(range.saveState(widget).map((x: any) => x || null)).toEqual([saved, null]);
+        }
+        widget.destroy();
+        parent.remove();
     });
 });

@@ -92,6 +92,7 @@ export declare namespace Authorization {
      * characters can be in double quotes. An exact key match is checked first before parsing operators.
      * @param permissionSet - Dictionary of granted permissions (key → `true`). `null`/`undefined` yields `false`.
      * @param permission - Permission key or expression with `&`, `|`, `!` and parentheses. `null` returns `false`.
+     * @param isLoggedIn - Whether the user is logged in, which `?` in an expression asks for.
      * @returns `true` if the permission is implied by the set, otherwise `false`.
      * @example
      * Authorization.isPermissionInSet({ "A": true, "B": true }, "A&B"); // true
@@ -102,7 +103,7 @@ export declare namespace Authorization {
      */
     function isPermissionInSet(permissionSet: {
         [key: string]: boolean;
-    }, permission: string): boolean;
+    }, permission: string, isLoggedIn?: boolean): boolean;
     /**
      * Synchronously validates that the current user has the specified permission.
      *
@@ -8002,6 +8003,8 @@ export declare class RemoteView<TItem = any> implements IRemoteView<TItem> {
      * @param ascending - Whether to sort in ascending order.
      */
     sort(comparer?: (a: any, b: any) => number, ascending?: boolean): void;
+    /** Sorts the items in place. The equal ones keep their order also in a descending sort. */
+    private sortItems;
     /**
      * Gets whether local sorting is enabled.
      * @returns True if local sorting is enabled.
@@ -9779,6 +9782,8 @@ export declare class BaseDialog<P> extends Widget<P> {
      * dialog are there, for a feature that adds a tab or a button to some dialogs, e.g. a help or an assistant.
      */
     static readonly onAfterInit: PubSub<DialogEvent>;
+    /** Whether the options of the dialog ask for its window to be disposed when it is closed. */
+    protected autoDisposeWindow: boolean;
     /** Raised after this dialog is initialized. */
     readonly onAfterInit: PubSub<DialogEvent>;
     /** Whether {@link onAfterInit} is raised. */
@@ -11034,6 +11039,8 @@ export declare abstract class AbstractSelect2 {
     protected highlightUnderEvent(event: Event): void;
     /** The page that is loading, and the number of the search it belongs to. */
     private loadingPage;
+    /** The number of the search whose first page is not loaded yet. */
+    private searchingQuery;
     protected loadMoreIfNeeded(): void;
     /**
      * Default tokenizer function which does nothing
@@ -11148,6 +11155,8 @@ export declare class MultiSelect2 extends AbstractSelect2 {
      * @param loaded - The items that are loaded.
      */
     mergeSelection(loaded: Select2Item[]): void;
+    /** Whether there is a text in the search input that the user types, e.g. while the names of the values load. */
+    private isTyping;
     /** Renders the selection in one element, as {@link Select2Options.selectionSummary} does, instead of choices. */
     private renderSelectionSummary;
     protected tokenize(): string;
@@ -11457,6 +11466,11 @@ export declare class Combobox<TItem = any> {
  */
 export declare function stripDiacritics(str: string): string;
 /**
+ * Creates the editors of a form, where an editor may depend on one that is after it, so it is bound to its parent once all of
+ * them are created.
+ */
+export declare function bindCascadesAfter(createEditors: () => void): void;
+/**
  * Links a widget to a parent widget so that it reacts to the parent's changes,
  * typically used for cascading select editors.
  * @typeParam TParent - The parent widget type.
@@ -11482,6 +11496,8 @@ export declare class CascadedWidgetLink<TParent extends Widget<any>> {
      * @returns The parent widget, or null if not found.
      */
     bind(): TParent;
+    /** Binds to a parent that was created after the widget, whose value the widget doesn't know yet. */
+    bindLate(): void;
     /**
      * Unbinds the link from the parent widget.
      * @returns The parent node, or null.
@@ -14580,6 +14596,8 @@ export declare class SlickPager<P extends PagerOptions = PagerOptions> extends W
     private nextButton;
     private lastButton;
     private indeterminate;
+    /** What is only shown while the total of the rows is known. */
+    private pageSeparator;
     /** Whether the view shows a range of the rows instead of a page of them, so there is no page navigation. */
     private rowsMode;
     /** What the extra content of the last update was, so it is not rendered again when it did not change. */
@@ -14973,6 +14991,11 @@ export declare class PropertyGrid<P extends PropertyGridOptions = PropertyGridOp
      */
     static loadFieldValue(source: any, fieldElement: PropertyFieldElement, mode?: PropertyGridMode): void;
     /**
+     * The fields in the order they get their values: a field that others depend on, see `cascadeFrom`, comes before them, as a
+     * change of its value clears theirs.
+     */
+    private getLoadOrder;
+    /**
      * Loads values from a source object into all field editors.
      * @param source - The source object to read values from.
      */
@@ -15129,6 +15152,8 @@ export declare class EntityLocalizer {
     protected lastValue: any;
     protected targetLanguage: HTMLSelectElement;
     private options;
+    /** The request for the translations that is not answered yet, for the record that is loaded. */
+    private loadRequest;
     /**
      * Creates a localizer and builds the localization grid.
      * @param opt - Options for the localizer.
@@ -15142,6 +15167,10 @@ export declare class EntityLocalizer {
      * Clears pending and last localization values.
      */
     clearValue(): void;
+    /**
+     * Loads the translations of the record that is just loaded, when they are what is shown.
+     */
+    recordLoaded(): void;
     /**
      * Whether the localization grid is enabled (there are localizable fields).
      * @returns True when enabled.
@@ -15173,6 +15202,13 @@ export declare class EntityLocalizer {
      * @returns True when changed.
      */
     protected isLocalizationModeAndChanged(): boolean;
+    /** Takes what is edited in the localization grid, so that it is a part of the save request. */
+    private takeChanges;
+    /**
+     * Whether there are translations that the user changed, and that are not saved yet.
+     * @returns True if there are any.
+     */
+    hasPendingChanges(): boolean;
     /**
      * Toggles localization mode and loads/saves localization values.
      */
@@ -15414,6 +15450,9 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
     protected getRecordNavigationButton(): ToolButton | null;
     /** The number of the save calls that did not end yet, which is set only after the first one. */
     private savesInProgress;
+    private changesInProgress;
+    private destroyAfterChanges;
+    private endHandlerWaits;
     protected saveAndCloseButton: Fluent;
     protected applyChangesButton: Fluent;
     protected saveAndNewButton: Fluent;
@@ -15698,6 +15737,12 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
      * @param result - The result the dialog is closed with when there is no action.
      */
     leaveGuarded(leave?: () => void, result?: string): void;
+    /** Its window is disposed after the answer of a save or delete that it is closed before, see initDialog. */
+    private get disposesWindowItself();
+    /** @inheritdoc */
+    protected onDialogClose(result?: string): void;
+    /** @inheritdoc */
+    dialogClose(result?: string): void;
     /** Hides the guard of the unsaved changes, as "Keep editing" does. */
     protected hideUnsavedChangesGuard(): void;
     protected initDialog(): void;
@@ -16320,6 +16365,7 @@ export declare class PropertyDialog<TItem, P> extends BaseDialog<P> {
     private _entity;
     private _entityId;
     protected propertyItemsData: PropertyItemsData;
+    private committingEdits;
     /**
      * Whether the dialog can be closed; false for static panels.
      * @returns True when the dialog is closable.
@@ -16371,6 +16417,8 @@ export declare class PropertyDialog<TItem, P> extends BaseDialog<P> {
      * @returns Dialog button definitions.
      */
     protected getDialogButtons(): DialogButton[];
+    /** Calls back at once, or once what is being edited in the editors, e.g. a cell of a grid, is a part of their values. */
+    private commitEditsThen;
     /**
      * Handles the OK button click, validating before saving.
      */

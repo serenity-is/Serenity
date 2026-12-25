@@ -172,6 +172,17 @@ export class EntityLocalizer {
     }
 
     /**
+     * Loads the translations of the record that is just loaded, when they are what is shown.
+     */
+    public recordLoaded(): void {
+        if (!this.isLocalizationMode())
+            return;
+        // not the ones of the last record until they come
+        this.grid.load({});
+        this.loadLocalization();
+    }
+
+    /**
      * Whether the localization grid is enabled (there are localizable fields).
      * @returns True when enabled.
      */

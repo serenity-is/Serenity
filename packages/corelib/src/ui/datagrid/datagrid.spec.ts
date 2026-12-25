@@ -459,6 +459,15 @@ describe("DataGrid rows and items", () => {
 });
 
 describe("DataGrid sort and columns", () => {
+    it("setInitialSortOrder prefers the column with the ID of the field", async () => {
+        const grid = await createGrid();
+        const setSortColumns = vi.fn();
+        (grid as any)._grid = { getColumns: () => [{ id: "edit", field: "Name" }, { id: "Name", field: "Name" }, { id: "x", field: "Date" }], setSortColumns };
+        vi.spyOn(grid as any, "getDefaultSortBy").mockReturnValue(["Name", "Date DESC"]);
+        grid["setInitialSortOrder"]();
+        expect(setSortColumns).toHaveBeenCalledWith([{ columnId: "Name", sortAsc: true }, { columnId: "x", sortAsc: false }]);
+    });
+
     it("setInitialSortOrder maps sort columns", async () => {
         class DefaultGrid extends DataGrid<any, any> {
             getDefaultSortBy() { return ["Name", "Date desc"]; }
