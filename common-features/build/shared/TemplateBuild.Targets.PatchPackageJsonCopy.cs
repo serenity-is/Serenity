@@ -217,6 +217,8 @@ public static partial class Shared
                     "# pnpm runs install scripts only for the packages approved here; npm reads allowScripts in package.json\n" +
                     // older versions of pnpm don't accept the file without the packages, which is only the project itself
                     "packages:\n  - \".\"\n" +
+                    "# Visual Studio looks for the server of TypeScript in the root node_modules, where pnpm doesn't put it otherwise\n" +
+                    "publicHoistPattern:\n  - \"@typescript/typescript-*\"\n" +
                     "allowBuilds:\n" +
                     string.Concat(installed.Select(x => "  " + (x.StartsWith('@') ? "\"" + x + "\"" : x) + ": true\n")));
             }

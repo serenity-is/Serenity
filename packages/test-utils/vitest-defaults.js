@@ -194,7 +194,7 @@ export default (opt) => {
         test: {
             name: opt?.name,
             environment: "jsdom",
-            setupFiles: [join(testUtils, "vitest-setup.js")],
+            setupFiles: [join(testUtils, "vitest-alerts.js"), join(testUtils, "vitest-setup.js")],
             ...serenityTestOptions(projectRoot),
             execArgv: [
                 Number(process.versions.node.split('.')[0]) >= 25 ? '--no-webstorage' : null

@@ -6,6 +6,7 @@ import { configDefaults, defineConfig } from "vitest/config";
 // set nothing follow it. SERENITY_DEFER_INIT=0 or 1 runs only one of them.
 const mode = (globalThis as any).process.env.SERENITY_DEFER_INIT;
 const deferSetup = "src/test/deferinit-setup.ts";
+const alertSetup = "../test-utils/vitest-alerts.js";
 // the specs that have no widgets, which the mode makes no difference for, run only once
 const noWidgets = ["src/base/**", "src/slick/**"];
 
@@ -29,13 +30,13 @@ export default defineConfig({
         projects: [
             ...(mode === "1" ? [] : [{
                 extends: true,
-                test: { name: "corelib" }
+                test: { name: "corelib", setupFiles: [alertSetup] }
             }]),
             ...(mode === "0" ? [] : [{
                 extends: true,
                 test: {
                     name: "corelib-deferred",
-                    setupFiles: [deferSetup],
+                    setupFiles: [alertSetup, deferSetup],
                     exclude: [...configDefaults.exclude, ...noWidgets]
                 }
             }])

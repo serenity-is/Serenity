@@ -181,8 +181,9 @@ export function parseTypedDate(text: string): Date {
     text = text?.trim();
     if (!text)
         return null;
-    const parts = /^([^\sT]+)(?:[\sT]+(.*))?$/.exec(text);
-    let datePart = parts?.[1] ?? '';
+    // the date, and the time after it; not in one expression, as that is slow for many spaces
+    let datePart = /^[^\sT]+/.exec(text)?.[0] ?? text;
+    const timePart = text.substring(datePart.length).replace(/^[\sT]+/, '');
     const s = Culture.dateSeparator;
     if (Culture.dateOrder !== 'ymd' && /^\d{6}(\d{2})?$/.test(datePart))
         datePart = datePart.substring(0, 2) + s + datePart.substring(2, 4) + s + datePart.substring(4);
@@ -193,9 +194,9 @@ export function parseTypedDate(text: string): Date {
     }
     // a date like "May 02 2023" has spaces
     const date = parseDate(datePart);
-    if (!parts?.[2] || !date || isNaN(date.valueOf()))
-        return parts?.[2] ? parseDate(text) : date;
-    const time = /^(\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.\d+)?)?$/.exec(parts[2].trim());
+    if (!timePart || !date || isNaN(date.valueOf()))
+        return timePart ? parseDate(text) : date;
+    const time = /^(\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.\d+)?)?$/.exec(timePart);
     if (!time || +time[1] > 23 || +time[2] > 59 || +(time[3] ?? 0) > 59)
         return parseDate(text);
     date.setHours(+time[1], +time[2], +(time[3] ?? 0), 0);

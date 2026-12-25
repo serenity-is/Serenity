@@ -7,6 +7,10 @@ packages:
   - 'common-features/src/*'
   - 'serene/src/Serene.Web'
 
+# Visual Studio looks for the server of TypeScript 7 in the root node_modules, where pnpm doesn't put it otherwise
+publicHoistPattern:
+  - '@typescript/typescript-*'
+
 allowBuilds:
   core-js: true
   esbuild: true

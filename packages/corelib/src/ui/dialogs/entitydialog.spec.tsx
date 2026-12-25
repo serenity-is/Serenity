@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Authorization, Fluent, PropertyItem, PropertyItemsData, Validator } from "../../base";
 import { ScriptData } from "../../compat";
 import { StringEditor } from "../editors/stringeditor";
@@ -1764,6 +1764,14 @@ describe("EntityDialog.save", () => {
 });
 
 describe("EntityDialog.additionalMethods", () => {
+    beforeEach(() => {
+        vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { headers: { "content-type": "application/json" } })));
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
     it("getUndeleteServiceMethod returns service/Undelete", async () => {
         class D extends EntityDialog<any, any> {
             getPropertyItemsData() { return mockPropertyItemsData(); }
@@ -1839,8 +1847,7 @@ describe("EntityDialog.additionalMethods", () => {
         const result = (d as any).deleteHandler({ service: "Test/Delete", request: {} }, vi.fn());
         expect(result).toBeDefined();
         expect(typeof result.then).toBe("function");
-        // Catch the inevitable fetch rejection to avoid unhandled rejection warnings
-        result.catch(() => {});
+        await result;
         d.destroy();
     });
 
@@ -1853,7 +1860,7 @@ describe("EntityDialog.additionalMethods", () => {
         const result = (d as any).undeleteHandler({ service: "Test/Undelete", request: {} }, vi.fn());
         expect(result).toBeDefined();
         expect(typeof result.then).toBe("function");
-        result.catch(() => {});
+        await result;
         d.destroy();
     });
 
@@ -1866,7 +1873,7 @@ describe("EntityDialog.additionalMethods", () => {
         const result = (d as any).saveHandler({ service: "Test/Save", request: {} }, vi.fn());
         expect(result).toBeDefined();
         expect(typeof result.then).toBe("function");
-        result.catch(() => {});
+        await result;
         d.destroy();
     });
 
@@ -1896,7 +1903,7 @@ describe("EntityDialog.additionalMethods", () => {
         );
         expect(result).toBeDefined();
         expect(typeof result.then).toBe("function");
-        result.catch(() => {});
+        await result;
         d.destroy();
     });
 });
