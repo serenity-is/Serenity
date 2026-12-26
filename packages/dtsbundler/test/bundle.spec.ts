@@ -41,7 +41,7 @@ function tscCheck(bundleText: string): void {
                 moduleResolution: "bundler",
                 strict: true,
                 noEmit: true,
-                skipLibCheck: true,
+                skipLibCheck: false,
             },
             files: ["bundle.d.ts"],
         }));

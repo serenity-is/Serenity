@@ -180,7 +180,7 @@ public partial class Scanner
         if (text[pos] == CharacterCodes._0)
         {
             pos++;
-            if (text[pos] == CharacterCodes._)
+            if (CharCodeChecked(pos) == CharacterCodes._)
             {
                 tokenFlags |= TokenFlags.ContainsSeparator | TokenFlags.ContainsInvalidSeparator;
                 Error(Diagnostics.Numeric_separators_are_not_allowed_here, pos, 1);
@@ -204,11 +204,11 @@ public partial class Scanner
             else
             {
                 // LegacyOctalIntegerLiteral
-                var value = Convert.ToInt64(TokenValueAsString, 8);
-                TokenValueAsString = "" + value.ToString(CultureInfo.InvariantCulture);
+                var octalDigits = TokenValueAsString!.TrimStart('0');
+                TokenValueAsString = DigitsToNumber(TokenValueAsString, 8);
                 tokenFlags |= TokenFlags.Octal;
                 var withMinus = token == SyntaxKind.MinusToken;
-                var literal = (withMinus ? "-" : "") + "0o" + Convert.ToString(value, 8);
+                var literal = (withMinus ? "-" : "") + "0o" + (octalDigits.Length > 0 ? octalDigits : "0");
                 if (withMinus)
                     start--;
                 Error(Diagnostics.Octal_literals_are_not_allowed_Use_the_syntax_0, start, pos - start, literal);
@@ -231,7 +231,7 @@ public partial class Scanner
         {
             pos++;
             tokenFlags |= TokenFlags.Scientific;
-            if (text[pos] == CharacterCodes.Plus || text[pos] == CharacterCodes.Minus)
+            if (CharCodeChecked(pos) == CharacterCodes.Plus || CharCodeChecked(pos) == CharacterCodes.Minus)
                 pos++;
             var preNumericPart = pos;
             var finalFragment = ScanNumberFragment();
@@ -275,7 +275,7 @@ public partial class Scanner
         {
             CheckForIdentifierStartAfterNumericLiteral(start, decimalFragment == null && (tokenFlags & TokenFlags.Scientific) != 0);
             // if value is not an integer, it can be safely coerced to a number
-            TokenValueAsString = double.Parse(result, CultureInfo.InvariantCulture).ToString().ToLowerInvariant();
+            TokenValueAsString = NumberToString(ParseDouble(result));
             return SyntaxKind.NumericLiteral;
         }
         else
@@ -779,7 +779,7 @@ public partial class Scanner
         pos += 3;
         var escapedStart = pos;
         var escapedValueString = ScanMinimumNumberOfHexDigits(1, /*canHaveSeparators*/ false);
-        var escapedValue = !string.IsNullOrEmpty(escapedValueString) ? Convert.ToInt32(escapedValueString, 16) : -1;
+        var escapedValue = ParseCodePoint(escapedValueString);
         var isInvalidExtendedEscape = false;
 
         // Validate the value of the digit
@@ -846,7 +846,7 @@ public partial class Scanner
             var start = pos;
             pos += 3;
             var escapedValueString = ScanMinimumNumberOfHexDigits(1, canHaveSeparators: false);
-            var escapedValue = !string.IsNullOrEmpty(escapedValueString) ? Convert.ToInt32(escapedValueString, 16) : -1;
+            var escapedValue = ParseCodePoint(escapedValueString);
             pos = start;
             return escapedValue;
         }
@@ -925,7 +925,7 @@ public partial class Scanner
         var isPreviousTokenSeparator = false;
         while (true)
         {
-            var ch = text[pos];
+            var ch = CharCodeChecked(pos);
             // Numeric separators are allowed anywhere within a numeric literal, except not at the beginning, or following another separator
             if (ch == CharacterCodes._)
             {
@@ -980,16 +980,56 @@ public partial class Scanner
         {
             // not a bigint, so can convert to number in simplified form
             // Number() may not support 0b or 0o, so use parseInt() instead
-            var numericValue = (tokenFlags & TokenFlags.BinarySpecifier) != 0
-                ? Convert.ToInt64(TokenValueAsString[2..], 2) // skip "0b"
+            TokenValueAsString = (tokenFlags & TokenFlags.BinarySpecifier) != 0
+                ? DigitsToNumber(TokenValueAsString[2..], 2) // skip "0b"
                 : (tokenFlags & TokenFlags.OctalSpecifier) != 0
-                ? Convert.ToInt64(TokenValueAsString[2..], 8) // skip "0o"
+                ? DigitsToNumber(TokenValueAsString[2..], 8) // skip "0o"
                 : (TokenValueAsString.Length > 1 && TokenValueAsString[1] == 'x')
-                ? Convert.ToInt64(TokenValueAsString[2..], 16)
-                : double.Parse(TokenValueAsString);
-            TokenValueAsString = "" + numericValue.ToString(CultureInfo.InvariantCulture);
+                ? DigitsToNumber(TokenValueAsString[2..], 16)
+                : NumberToString(ParseDouble(TokenValueAsString));
             return SyntaxKind.NumericLiteral;
         }
+    }
+
+    /// <summary>
+    /// Converts digits to the text of their decimal value, which is rounded like in JavaScript when it doesn't fit in 64 bits
+    /// </summary>
+    private static string DigitsToNumber(string digits, int radix)
+    {
+        var value = System.Numerics.BigInteger.Zero;
+        foreach (var c in digits)
+            value = value * radix + (c <= '9' ? c - '0' : (c | 0x20) - 'a' + 10);
+
+        return value <= long.MaxValue ? value.ToString(CultureInfo.InvariantCulture) :
+            NumberToString(ParseDouble(value.ToString(CultureInfo.InvariantCulture)));
+    }
+
+    /// <summary>
+    /// Parses a number. The ones that are too large are infinity like in JavaScript, also in .NET Framework.
+    /// </summary>
+    private static double ParseDouble(string text)
+    {
+        return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ?
+            value : double.PositiveInfinity;
+    }
+
+    private static string NumberToString(double value)
+    {
+        // the exponent has a small letter in JavaScript
+        return value.ToString("R", CultureInfo.InvariantCulture).Replace('E', 'e');
+    }
+
+    /// <summary>
+    /// Parses the hexadecimal digits of a code point. Returns -1 if there is none, and a value over the last code point if there
+    /// are too many.
+    /// </summary>
+    private static int ParseCodePoint(string? digits)
+    {
+        if (string.IsNullOrEmpty(digits))
+            return -1;
+
+        var significant = digits!.TrimStart('0');
+        return significant.Length == 0 ? 0 : significant.Length > 6 ? int.MaxValue : Convert.ToInt32(significant, 16);
     }
 
     public SyntaxKind Scan()
@@ -1085,7 +1125,7 @@ public partial class Scanner
                 case CharacterCodes.Exclamation:
                     if (pos + 1 < end && text[pos + 1] == CharacterCodes.Equals)
                     {
-                        if (pos + 1 < end && text[pos + 2] == CharacterCodes.Equals)
+                        if (pos + 2 < end && text[pos + 2] == CharacterCodes.Equals)
                         {
                             pos += 3;
                             return token = SyntaxKind.ExclamationEqualsEqualsToken;
@@ -1713,7 +1753,7 @@ public partial class Scanner
             {
                 if (pos + 1 < end && text[pos + 1] == CharacterCodes.GreaterThan)
                 {
-                    if (text[pos + 2] == CharacterCodes.Equals)
+                    if (CharCodeChecked(pos + 2) == CharacterCodes.Equals)
                     {
                         pos += 3;
                         return token = SyntaxKind.GreaterThanGreaterThanGreaterThanEqualsToken;
@@ -3312,7 +3352,7 @@ public partial class Scanner
     {
         fullStartPos = pos;
 
-        switch ((int)text[pos])
+        switch (CharCodeChecked(pos))
         {
             case CharacterCodes.DoubleQuote:
             case CharacterCodes.SingleQuote:

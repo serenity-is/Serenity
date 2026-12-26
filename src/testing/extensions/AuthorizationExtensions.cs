@@ -4,12 +4,22 @@ namespace Serenity.Testing;
 
 public static partial class TestServiceCollectionExtensions
 {
+    /// <summary>
+    /// Adds a user accessor for the user with the username.
+    /// </summary>
+    /// <param name="collection">The service collection.</param>
+    /// <param name="getUsername">Gets the username, or null for no user.</param>
+    /// <param name="getIdentifier">Gets the user ID, or null for a user without one. When it is not passed,
+    /// the ID is the one of <see cref="MockUserAccessor.MockUserId"/>.</param>
+    /// <param name="hasPermission">Whether the user has a permission. When it is not passed, no permission
+    /// service is added.</param>
     public static IServiceCollection AddMockUser(
         this IServiceCollection collection, Func<string> getUsername,
         Func<string> getIdentifier = null,
         Func<string, bool> hasPermission = null)
     {
-        var userAccessor = new MockUserAccessor(getUsername, getIdentifier);
+        var userAccessor = new MockUserAccessor(getUsername,
+            getIdentifier ?? (() => MockUserAccessor.MockUserId(getUsername())));
         collection.TryAddSingleton<IUserAccessor>(userAccessor);
         if (hasPermission != null)
             collection.AddMockPermissions(hasPermission);

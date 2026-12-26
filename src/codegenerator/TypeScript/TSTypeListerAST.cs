@@ -260,15 +260,40 @@ public class TSTypeListerAST
 
     static bool GetBasicLiteralValue(IExpression? node, out object? value)
     {
+        // these don't change the value, e.g. ("x" as const)
+        while (true)
+        {
+            var inner = node switch
+            {
+                ParenthesizedExpression parenthesized => parenthesized.Expression,
+                AsExpression asExpression => asExpression.Expression,
+                SatisfiesExpression satisfies => satisfies.Expression,
+                TypeAssertion assertion => assertion.Expression,
+                _ => null
+            };
+
+            if (inner is null)
+                break;
+
+            node = inner;
+        }
+
         if (node is StringLiteral sl)
         {
             value = sl.Text;
             return true;
         }
 
+        if (node is NoSubstitutionTemplateLiteral template)
+        {
+            value = template.Text;
+            return true;
+        }
+
         if (node is NumericLiteral nl)
         {
-            value = double.Parse(nl.Text!, CultureInfo.InvariantCulture.NumberFormat);
+            value = double.TryParse(nl.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ?
+                number : double.PositiveInfinity;
             return true;
         }
 
@@ -1575,23 +1600,30 @@ public class TSTypeListerAST
 
         return parsedFiles.GetOrAdd(fileFullPath, (fileFullPath) =>
         {
-            var sourceFileText = fileSystem.ReadAllText(fileFullPath);
-
-            SourceFile parseSourceFile()
+            SourceFile sourceFile;
+            try
             {
-                try
+                var sourceFileText = fileSystem.ReadAllText(fileFullPath);
+
+                // the last version of each file is kept, as the imports of a file depend on its folder
+                if (astCache is not null &&
+                    astCache.TryGetValue(fileFullPath, out var cached) &&
+                    cached is SourceFile cachedFile &&
+                    cachedFile.Text == sourceFileText)
+                    sourceFile = cachedFile;
+                else
                 {
-                    return new Parser().ParseSourceFile(fileFullPath, sourceFileText);
-                }
-                catch
-                {
-                    // if parser fails it is better to return an empty source file, log to console for sergen
-                    Console.Error.WriteLine("Error parsing file: {0}", fileFullPath);
-                    return new SourceFile();
+                    sourceFile = new Parser().ParseSourceFile(fileFullPath, sourceFileText);
+                    if (astCache is not null)
+                        astCache[fileFullPath] = sourceFile;
                 }
             }
-
-            var sourceFile = (SourceFile?)astCache?.GetOrAdd(sourceFileText, _ => parseSourceFile()) ?? parseSourceFile();
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // if a file can't be read or parsed it is better to go on with an empty one, log to console for sergen
+                Console.Error.WriteLine("Error parsing file: {0}, {1}", fileFullPath, ex.Message);
+                sourceFile = new SourceFile();
+            }
 
             if (sourceFile.ExternalModuleIndicator is not null)
             {

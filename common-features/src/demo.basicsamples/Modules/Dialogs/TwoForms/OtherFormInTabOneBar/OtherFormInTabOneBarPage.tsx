@@ -35,6 +35,8 @@ export class OtherFormOneBarDialog<P = {}> extends OrderDialog<P> {
     declare private customerPropertyGrid: PropertyGrid;
     declare private customerValidator: any;
     private selfChange = 0;
+    /** The customer whose details are in the form, which are saved only for that one */
+    declare private loadedCustomerId: string;
 
     protected override async deferredInit() {
         await super.deferredInit();
@@ -47,17 +49,23 @@ export class OtherFormOneBarDialog<P = {}> extends OrderDialog<P> {
 
             TabsExtensions.setDisabled(this.tabs, 'Customer', !customerID);
 
-            if (!customerID) {
-                // no customer is selected, just load an empty entity
-                this.customerPropertyGrid.load({});
+            // the details of the previous customer don't stay in the form until the ones of this one are loaded
+            this.loadedCustomerId = null;
+            this.customerPropertyGrid.load({});
+
+            if (!customerID)
                 return;
-            }
 
             // load selected customer into customer form by calling CustomerService
             CustomerService.Retrieve({
                 EntityId: customerID
             }, response => {
+                // another one may be selected, or the dialog closed, by now
+                if (!this.domNode || this.customerId !== customerID)
+                    return;
+
                 this.customerPropertyGrid.load(response.Entity);
+                this.loadedCustomerId = customerID;
             });
 
         });
@@ -76,8 +84,8 @@ export class OtherFormOneBarDialog<P = {}> extends OrderDialog<P> {
     // Save the customer and the order 
     protected async saveCustomer(callback: (response: SaveResponse) => void, onSuccess?: (response: SaveResponse) => void) {
         const id = this.customerId;
-        if (!id) {
-            // If id of Customer isn't present, we save only Order entity
+        if (!id || this.loadedCustomerId !== id) {
+            // If there is no customer, or its details are not loaded yet, we save only Order entity
             onSuccess(null);
         }
         else {

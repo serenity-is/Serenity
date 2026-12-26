@@ -254,7 +254,14 @@ the number of checker round trips, which is what dominates it:
   statements; relative `declare module "./x"` augmentations are promoted to
   top-level declarations, external ones and `declare global` blocks are carried
   over (on by default).
-- `export =`, `export default` and `export * as ns` handling is incomplete.
+- `export default`, `export * as ns` and `import * as ns` are supported; a used
+  namespace is written as a `declare namespace`.
+- The CLI ends with an error, which names the file and the statement, for syntax
+  that it can't bundle: `export =` in the entry, JSON files, an alias of a
+  namespace member (`import B = N.B`), and a namespace of a file that has
+  `export * from "pkg"`.
+- The bundle is checked with `skipLibCheck` off, whatever the project sets.
+  Errors in the typings of other packages are not reported.
 - A symbol that the entry re-exports under a name that collides with another
   symbol is emitted under its own name; dts-bundle-generator renames the
   private side and appends `export { x$1 as x };`. Both type-check, the shape

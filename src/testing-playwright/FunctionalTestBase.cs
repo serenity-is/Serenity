@@ -1,11 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
 using Serenity.Navigation;
-using System.Diagnostics;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Threading;
-using Xunit.Sdk;
 
 namespace Serenity.Testing.Playwright;
 
@@ -26,7 +24,6 @@ public abstract class FunctionalTestBase : BrowserTest, IFunctionalTestContext
 
     protected readonly ISerenityTestApp app;
     private readonly ITestOutputHelper console;
-    private Exception testException;
     private string testClassName;
     private string testName;
     private string testFullName;
@@ -43,8 +40,6 @@ public abstract class FunctionalTestBase : BrowserTest, IFunctionalTestContext
         Log($"Starting {testFullName}");
         this.app = app;
         app.Database.RestoreSnapshots();
-
-        RegisterExceptionHook();
     }
 
     /// <summary>The browser context of the test, shared by the tests unless <see cref="ShareContext"/> is false.</summary>
@@ -152,47 +147,6 @@ public abstract class FunctionalTestBase : BrowserTest, IFunctionalTestContext
         testClassName = test.TestCase.TestMethod.TestClass.TestClassName;
         testName = test.TestCase.TestMethod.MethodName;
         testFullName = testClassName + "." + testName;
-    }
-
-    private static bool IsFunctionalTestType(Type type)
-    {
-        for (var current = type; current != null; current = current.BaseType)
-        {
-            if (current == typeof(FunctionalTestBase))
-                return true;
-        }
-
-        return false;
-    }
-
-    private void RegisterExceptionHook()
-    {
-        AppDomain.CurrentDomain.FirstChanceException += (_, e) =>
-        {
-            var exception = e.Exception;
-
-            if (exception == null)
-                return;
-
-            if (exception is XunitException)
-            {
-                testException = exception;
-                return;
-            }
-
-            if (exception is TargetInvocationException targetInvocationException)
-                exception = targetInvocationException.InnerException;
-
-            StackTrace outerTrace = new(exception, false);
-            var firstFrame = outerTrace.GetFrame(outerTrace.FrameCount - 1);
-            var firstMethod = firstFrame?.GetMethod();
-
-            if (firstMethod?.DeclaringType == null ||
-                !IsFunctionalTestType(firstMethod.DeclaringType))
-                return;
-
-            testException = exception;
-        };
     }
 
     public Uri AppUri => app.AppUri;

@@ -92,6 +92,41 @@ public partial class ClientTypesGenerator : CodeGeneratorBase
     /// </summary>
     public string EsmAssetBasePath { get; set; } = "/esm";
 
+    /// <summary>
+    /// The files that are only generated for the first of two types, as both have the same name but another key.
+    /// </summary>
+    public List<string> DuplicateFiles { get; } = [];
+
+    private readonly Dictionary<string, string?> keyByFile = new(StringComparer.OrdinalIgnoreCase);
+    private string? currentKey;
+
+    protected override void Reset()
+    {
+        base.Reset();
+        DuplicateFiles.Clear();
+        keyByFile.Clear();
+        currentKey = null;
+    }
+
+    /// <summary>
+    /// Adds a file unless there is one of that name. A type that is exported again, e.g. under another name in an index file, is
+    /// listed after the file that declares it, and has the same key.
+    /// </summary>
+    protected override void AddFile(string filename)
+    {
+        if (!keyByFile.TryGetValue(filename, out var key))
+        {
+            keyByFile[filename] = currentKey;
+            base.AddFile(filename);
+            return;
+        }
+
+        if (key != currentKey)
+            DuplicateFiles.Add(filename);
+
+        ResetCodeWriter();
+    }
+
     protected override void GenerateAll()
     {
         cw.IsCSharp = true;
@@ -213,6 +248,7 @@ public partial class ClientTypesGenerator : CodeGeneratorBase
                 key = null;
 
             string name = type.Name + "Attribute";
+            currentKey = key ?? ns + "." + type.Name;
 
             cw.InNamespace(ns, () =>
             {
@@ -255,6 +291,7 @@ public partial class ClientTypesGenerator : CodeGeneratorBase
             if (string.IsNullOrEmpty(ns))
                 ns = RootNamespaces.FirstOrDefault(x => x != "Serenity") ?? "App";
 
+            currentKey = null;
             cw.InNamespace(ns, () =>
             {
                 GenerateBasicType(type, name);

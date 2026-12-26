@@ -180,6 +180,31 @@
 - Builds that run sergen, like the ones of Serene, are about 2 seconds faster when nothing changed, as MSBuild is not started again for each command (Serenity.Net.Web, sergen).
 - Fix `sergen generate -p` not finding the connections of a project in another folder, and failing for an `appsettings.machine.json` that only changes the provider. It also tells now when the existing rows can not be read (sergen).
 - Fix `sergen doctor` failing when `module` is not set in `tsconfig.json`, and comparing the packages with the version of sergen (sergen).
+- Fix the *Product Picker*, *Filtered Lookup in Order Details* and *Populate Linked Data* samples deleting the lines of an order when it is saved. If you copied one of these dialogs, add its `getLoadByIdRequest` method to yours (Serene, StartSharp).
+- Fix the trash icon in the notes of the Northwind customer dialog deleting the first note instead of the one you click. If you copied `NotesEditor.tsx`, take over the change (Serene, StartSharp).
+- The discount of a Northwind order line is now a ratio everywhere, e.g. `0.15` for 15%, as in the sample data and the reports. The order pages took it as an amount. Lines with a discount over 1 can't be saved until you correct them (Serene, StartSharp).
+- Fix security: the blog sample kept addresses of posts that don't exist in memory, which visitors could fill without signing in. It now also sees new and changed files at once (StartSharp).
+- Fix security: the *DataTables Server Source* sample wrote the fields of customers as HTML. If you copied it, add the `columnDefs` option to your table (StartSharp).
+- The pages of the UI elements and the calendar sample now need a signed-in user, and the DataTables samples need the permission to view customers (StartSharp).
+- The *Classic Bootstrap Form* sample now saves with the save handler, so validations, history and lookups work, and takes prices with a decimal comma (StartSharp).
+- Fix the map editor samples not loading a value, and saving `0,0` when there is none (StartSharp).
+- Fix the *Orders by Shipper* chart showing the orders under the wrong month, the invoice leaving out the shipping cost, and unsaved edits of the Northwind product grid lost by sorting or filtering (Serene, StartSharp).
+- Fix many smaller problems of the samples, e.g. **Yes** in the order wizard closing it, products lost by another search in the product picker, and selected rows of the *Trading Demo* changing by sorting (StartSharp).
+- The build now shows an error with the line when `sergen.json` can't be read, and warnings for two editors or two handlers that would get the same generated class, or a missing global using. Server types are kept while the code has syntax errors (Pro.Coder).
+- `[GenerateFields]` no longer makes a field of calculated, static and private properties. Partial properties keep modifiers like `virtual`, `required` and `private set`, rows can be nested in partial classes, and a property that isn't nullable gives a clear error (Pro.Coder).
+- `[GenerateInterface]` keeps default values, `ref`, `out` and `params` of methods, and includes properties and events. One class that can't be generated no longer stops the others (Pro.Coder).
+- Fix all editor attributes missing when an editor is also exported with another name, and projects with `SourceGeneratorTransform=false` not compiling (Pro.Coder).
+- Fix wrong errors about row properties that use `this.fields` or `GetFields()`, and the quick fix losing comments and other properties (Pro.Coder).
+- Fix scripts that end with a number, have very large numbers or are nested very deeply, two files with the same content sharing their imports, and names of types with parentheses or `as` (sergen, Pro.Coder).
+- `dts` scripts now fail for errors in the bundled typings also when the project has `skipLibCheck`. Default, namespace and renamed imports and exports are supported, and other syntax gives a clear error (dtsbundler).
+- tsbuild now cleans the output folder by default only when it is named `esm`. Set `clean: true` if you use another folder and want the old behavior (tsbuild).
+- Fix page scripts missing in the ESM manifest when entry points are patterns (tsbuild).
+- Fix compressed files staying old, and the `quality` of Brotli having no effect. The default is now 9, which is about 10 times faster than before (tsbuild).
+- `minify`, `sourcemap`, `compress` and `npmCopy` now also apply to global bundles, and all files that `sergen.json` extends are read (tsbuild).
+- `FunctionalTestContext` no longer uses connections of your settings files that the test database doesn't have, and writes emails to `EmailPickupPath`. Override `AllowRealConnection` for a real database (Serenity.Testing).
+- Snapshots of test databases include attached schemas, `ResetDb` works while the application is running, and restoring tells when a connection is still in use (Serenity.Testing).
+- Fix `MockMemoryCache` returning its own entry, `MockDbDataReader` reading without a row, `MockAntiforgery` counts, mock users without an ID, and services that are not disposed after `TestServices.Using` (Serenity.Testing).
+- Fix `Select2Input`, `DecimalInput` and `DoubleInput` for some values and languages, the timeout of `WaitForAjaxAsync`, leases of `TestObjectPool`, and tests that stayed in memory (Serenity.Testing.Playwright).
 
 ## 10.23.0 (2026-12-25)
 

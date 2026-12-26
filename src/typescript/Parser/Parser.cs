@@ -575,6 +575,9 @@ public class Parser
 
     SyntaxKind NextTokenWithoutCheck()
     {
+        // every nested construct reads a token, and a stack overflow would end the process, while this exception
+        // only fails the parsing of the file
+        StackGuard.EnsureSufficientExecutionStack();
         return currentToken = scanner.Scan();
     }
 

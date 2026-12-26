@@ -2,9 +2,13 @@
 
 public static class WebDriverExtensions
 {
+    /// <summary>Waits until the page has no active service requests.</summary>
+    /// <param name="browser">The page.</param>
+    /// <param name="seconds">The most seconds to wait, before a <see cref="TimeoutException"/>.</param>
     public static async Task WaitForAjaxAsync(this IPage browser, int seconds = 30)
     {
-        await browser.WaitForFunctionAsync("() => (typeof jQuery !== 'undefined' ? jQuery.active == 0 : (typeof Serenity !== 'undefined' && Serenity.getActiveRequests ? Serenity.getActiveRequests() == 0 : true))", TimeSpan.FromSeconds(seconds));
+        await browser.WaitForFunctionAsync("() => (typeof jQuery !== 'undefined' ? jQuery.active == 0 : (typeof Serenity !== 'undefined' && Serenity.getActiveRequests ? Serenity.getActiveRequests() == 0 : true))",
+            arg: null, new() { Timeout = seconds * 1000f });
     }
 
     public static async Task QuickSearchAsync(this ILocator input, string text)

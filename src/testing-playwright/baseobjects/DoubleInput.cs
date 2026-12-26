@@ -8,7 +8,9 @@ public class DoubleInput(ILocator element) : PageObject(element)
         if (string.IsNullOrWhiteSpace(text))
             return null;
 
-        if (!double.TryParse(text, out double m))
+        var culture = await PageNumberFormat.GetAsync(Element);
+        if (!double.TryParse(PageNumberFormat.RemoveGroupSeparators(text, culture),
+            NumberStyles.Float | NumberStyles.AllowThousands, culture, out double m))
         {
             var elementId = await Element.GetAttributeAsync("id");
             throw new ArgumentOutOfRangeException(elementId,
@@ -23,6 +25,6 @@ public class DoubleInput(ILocator element) : PageObject(element)
         if (value == null)
             await Element.ClearAsync();
         else
-            await Element.FillAsync(value.ToString());
+            await Element.FillAsync(value.Value.ToString(await PageNumberFormat.GetAsync(Element)));
     }
 }

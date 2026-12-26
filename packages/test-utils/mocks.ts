@@ -1,14 +1,16 @@
 import { Lookup, scriptDataHooks, setScriptData, type LookupOptions } from "@serenity-is/corelib";
 import { inject, Mock, vi } from "vitest";
 
+let dynamicDataMocked = false;
 let orgFetchScriptData: any;
 
 export function mockDynamicData() {
 
-    if (orgFetchScriptData != void 0)
+    if (dynamicDataMocked)
         return;
 
-    orgFetchScriptData = scriptDataHooks.fetchScriptData ?? null;
+    dynamicDataMocked = true;
+    orgFetchScriptData = scriptDataHooks.fetchScriptData;
     scriptDataHooks.fetchScriptData = <TData>(name: string) => {
         try {
             // @ts-ignore
@@ -23,10 +25,13 @@ export function mockDynamicData() {
 }
 
 export function unmockDynamicData() {
-    if (!orgFetchScriptData)
+    if (!dynamicDataMocked)
         return;
 
-    scriptDataHooks.fetchScriptData = orgFetchScriptData == null ? void 0 : orgFetchScriptData;
+    // the hook is normally undefined
+    dynamicDataMocked = false;
+    scriptDataHooks.fetchScriptData = orgFetchScriptData;
+    orgFetchScriptData = void 0;
 }
 
 export function mockRowLookup<TRow = any>(rowType: { lookupKey: string, idProperty: string, nameProperty?: string }, data?: TRow[]) {
@@ -138,12 +143,21 @@ export function mockFetch(map?: { [urlOrService: string]: ((info: MockFetchInfo)
 }
 
 export function unmockFetch() {
+    // the next test mocks the services it needs itself
+    fetchMap = {};
     if (fetchSpy !== null &&
         (window as any).fetch === fetchSpy) {
         fetchSpy = null;
         (window as any).fetch = orgFetch;
     }
     unmockXHR();
+}
+
+/** Finds a response header, whose name is not case-sensitive. */
+function getResponseHeader(info: MockFetchInfo, name: string): string {
+    name = name?.toLowerCase();
+    const headers = info?.responseHeaders ?? {};
+    return headers[Object.keys(headers).find(x => x.toLowerCase() === name)];
 }
 
 class JsonResponse {
@@ -155,7 +169,7 @@ class JsonResponse {
     get headers() {
         return ({
             get: (x) => {
-                return this.info.responseHeaders[x?.toLowerCase()];
+                return getResponseHeader(this.info, x);
             }
         })
     }
@@ -192,7 +206,7 @@ class MockXHR {
     get responseText() { return JSON.stringify(this._responseData) }
 
     getResponseHeader(name: string): string {
-        return this._info?.responseHeaders[name];
+        return getResponseHeader(this._info, name);
     }
 
     open(_method: string, url: string, _async?: boolean): void {

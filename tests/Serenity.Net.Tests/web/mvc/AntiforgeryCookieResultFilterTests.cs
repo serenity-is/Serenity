@@ -18,7 +18,7 @@ public class AntiforgeryCookieResultFilterTests
 
         filter.OnResultExecuting(context);
 
-        Assert.Equal(1, antiforgery.GetTokensCalls);
+        Assert.Equal(1, antiforgery.GetAndStoreTokensCalls);
         Assert.Contains("CSRF-TOKEN", httpContext.Response.Headers.SetCookie.ToString());
     }
 
@@ -47,7 +47,7 @@ public class AntiforgeryCookieResultFilterTests
 
         filter.OnResultExecuting(context);
 
-        Assert.Equal(0, antiforgery.GetTokensCalls);
+        Assert.Equal(0, antiforgery.GetAndStoreTokensCalls);
         Assert.Empty(httpContext.Response.Headers.SetCookie.ToString());
     }
 }

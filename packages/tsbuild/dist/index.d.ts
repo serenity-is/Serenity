@@ -12,15 +12,18 @@ export declare function safeGlobSync(globs: string[], options?: any): string[];
 export declare const tsbuildDefaults: Partial<import("esbuild").BuildOptions>;
 export interface TSBuildOptions extends Partial<import("esbuild").BuildOptions> {
     /** Enable building of global iife bundles from Modules/Common/esm/bundles/*-bundle(.css|.ts) files to wwwroot/esm/bundles/. Default is false.
-      * If set to an object, uses the passed options for building global bundles. */
+      * If set to an object, uses the passed options for building global bundles. The compress, minify, npmCopy and
+      * sourcemap options of the build are used for the bundles too, unless the object has its own. */
     buildGlobalBundles?: boolean | TSBuildOptions;
     /** Enable bundling of dependencies, default is true */
     bundle?: boolean;
     /** Chunk names to generate when code splitting is enabled. Default is '_chunks/[name]-[hash]' */
     chunkNames?: string;
-    /** True to enable the clean plugin. Default is true if splitting is true. */
+    /** True to enable the clean plugin, which deletes the files in the output directory that the build didn't create.
+     * Default is true if splitting is enabled and the last folder of the output directory is esm, e.g. wwwroot/esm. */
     clean?: boolean | CleanPluginOptions;
-    /** Options for compressing output files. If specified, enables compression. Currently only available when writeIfChanged plugin is enabled */
+    /** Options for compressing output files. If specified, enables compression. Currently only available when writeIfChanged plugin is enabled.
+     * The .br and .gz files of an output file that changes are deleted if they are not enabled here. */
     compress?: CompressOptions;
     /**
      * Determines the set of entry points that should be passed to the esbuild.
@@ -81,7 +84,8 @@ export declare const cleanPluginDefaults: {
 };
 /** Options for cleanPlugin */
 export interface CleanPluginOptions {
-    /** Glob patterns to include for cleaning. Default is ['** /*.js', '** /*.js.map', '** /*.css', '** /*.css.map'] */
+    /** Glob patterns to include for cleaning. Default is the css, js, map, image (jpg, png, gif, svg) and
+     * font (woff, woff2, ttf, eot) files in the output directory and its subfolders. */
     globs?: string[];
     /** Whether to log deleted files to console. Default is true */
     logDeletedFiles?: boolean;
@@ -92,12 +96,15 @@ export declare function cleanPlugin(opt: CleanPluginOptions): {
     setup(build: esbuild.PluginBuild): void;
 };
 export interface CompressOptions {
+    /** Creates .br files. The quality is 0 to 11, default is 9. */
     brotli?: boolean | {
         quality?: number;
     };
+    /** Creates .gz files. The level is 0 to 9, default is 7. */
     gzip?: boolean | {
         level?: number;
     };
+    /** Extensions of the files to compress. Default is .css, .js, .svg and .json */
     extensions?: string[];
 }
 /** File name of the ESM manifest written to the output directory */

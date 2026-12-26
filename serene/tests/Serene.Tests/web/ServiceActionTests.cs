@@ -5,8 +5,7 @@ public class ServiceActionTests
     /// <summary>The services that can also be called with GET, so they must only read. Think twice before you add one.</summary>
     private static readonly string[] AlsoGet = [
         "Services/Administration/UserPermission/ListPermissionKeys",
-        "Services/Administration/UserPermission/ListRolePermissions",
-        "Services/Serenity.Demo.BasicSamples/OrdersByShipper"
+        "Services/Administration/UserPermission/ListRolePermissions"
     ];
 
     [Fact]

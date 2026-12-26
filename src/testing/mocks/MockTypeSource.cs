@@ -25,7 +25,9 @@ public class MockTypeSource : ITypeSource
 
     public IEnumerable<Attribute> GetAssemblyAttributes(Type attributeType)
     {
-        return attributes;
+        ArgumentNullException.ThrowIfNull(attributeType);
+
+        return attributes.Where(attributeType.IsInstanceOfType);
     }
 
     public IEnumerable<Type> GetTypes()

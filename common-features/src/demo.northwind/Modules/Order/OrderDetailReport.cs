@@ -22,7 +22,7 @@ public class OrderDetailReport(ISqlConnections sqlConnections) : IReport, ICusto
             data.Order = connection.TryById<OrderRow>(OrderID, q => q
                  .SelectTableFields()
                  .Select(o.EmployeeFullName)
-                 .Select(o.ShipViaCompanyName)) ?? new OrderRow();
+                 .Select(o.ShipViaCompanyName)) ?? throw new ValidationError("EntityNotFound", nameof(OrderID), $"There is no order with the ID {OrderID}!");
 
             var od = OrderDetailRow.Fields;
             data.Details = connection.List<OrderDetailRow>(q => q

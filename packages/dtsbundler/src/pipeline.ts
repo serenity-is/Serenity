@@ -100,7 +100,8 @@ export function compileDts(entryPath: string, tsconfigPath: string, options: Com
 		// emitted .d.ts path -> text, plus the set of .ts sources we hide
 		const dtsFiles = new Map<string, string>();
 		for (const [file, out] of emit.outputFiles) {
-			dtsFiles.set(normPath(file), out.text);
+			// without the byte order mark, which the positions of the nodes would count but the text wouldn't have
+			dtsFiles.set(normPath(file), out.text.replace(/^\uFEFF/, ''));
 		}
 
 		const hiddenTs = new Set(localSources.map(normPath));

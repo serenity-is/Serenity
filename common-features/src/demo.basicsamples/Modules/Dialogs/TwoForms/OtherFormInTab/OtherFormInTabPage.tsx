@@ -35,6 +35,8 @@ export class OtherFormInTabDialog<P = {}> extends OrderDialog<P> {
     declare private customerValidator: any;
     declare private customerPropertyGrid: PropertyGrid;
     private selfChange = 0;
+    /** The customer whose details are in the form, which are saved only for that one */
+    declare private loadedCustomerId: string;
 
     protected override async deferredInit() {
         await super.deferredInit();
@@ -43,21 +45,27 @@ export class OtherFormInTabDialog<P = {}> extends OrderDialog<P> {
             if (this.selfChange)
                 return;
 
-            const customerId = this.customerId;;
+            const customerId = this.customerId;
 
             TabsExtensions.setDisabled(this.tabs, 'Customer', !customerId);
 
-            if (!customerId) {
-                // no customer is selected, just load an empty entity
-                this.customerPropertyGrid.load({});
+            // the details of the previous customer don't stay in the form until the ones of this one are loaded
+            this.loadedCustomerId = null;
+            this.customerPropertyGrid.load({});
+
+            if (!customerId)
                 return;
-            }
 
             // load selected customer into customer form by calling CustomerService
             CustomerService.Retrieve({
                 EntityId: customerId
             }, response => {
+                // another one may be selected, or the dialog closed, by now
+                if (!this.domNode || this.customerId !== customerId)
+                    return;
+
                 this.customerPropertyGrid.load(response.Entity);
+                this.loadedCustomerId = customerId;
             });
         });
     }
@@ -73,7 +81,7 @@ export class OtherFormInTabDialog<P = {}> extends OrderDialog<P> {
 
     private async customerSaveClick() {
         const id = this.customerId;
-        if (!id)
+        if (!id || this.loadedCustomerId !== id)
             return;
 
         if (!this.customerValidator.form())

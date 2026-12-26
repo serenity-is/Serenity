@@ -260,8 +260,12 @@ function checkBundle(outFile: string, project: string | undefined): string[] {
 			declaration: true,
 			emitDeclarationOnly: true,
 			noEmit: true,
+			// the bundle is a declaration file too, which the option of the project would leave out
+			skipLibCheck: false,
+			skipDefaultLibCheck: true,
 		});
-		const diagnostics = [...program.getSyntacticDiagnostics(), ...program.getSemanticDiagnostics()];
+		// only of the bundle, not of the declaration files of other packages
+		const diagnostics = [...program.getSyntacticDiagnostics([outFile]), ...program.getSemanticDiagnostics([outFile])];
 		return diagnostics
 			.filter((diagnostic) => diagnostic.category === 1 /* DiagnosticCategory.Error */)
 			.map(formatDiagnostic);

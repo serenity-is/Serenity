@@ -21,7 +21,7 @@ export default () => {
     buttonClick();
 
     return <SampleInfo sources={[".css"]}>
-        <p>This sample demonstrates showing a resizable chart in a dialog. Chart data is populated from Northwind Orders with a service call.</p>
+        <p>This sample demonstrates showing a resizable chart in a dialog. A service counts the Northwind orders of all years by their month and shipper.</p>
         <p>You can drag, resize and maximize it, and go on using the page under it. Click the button below to open more of them.</p>
     </SampleInfo>
 }

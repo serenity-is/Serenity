@@ -1,6 +1,6 @@
 import * as corelib from "@serenity-is/corelib";
 import { OrderDetailDialog, OrderGrid, OrderRow, OrderService, ProductRow } from "@serenity-is/demo.northwind";
-import { EntityDialogWrapper, mockAdmin, mockFetch, mockGridSize, unmockFetch } from "test-utils";
+import { EntityDialogWrapper, mockAdmin, mockFetch, mockGridSize, unmockFetch, waitForAjaxRequests } from "test-utils";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import initPage, {
     FilteredLookupDetailEditor,
@@ -82,6 +82,23 @@ describe("FilteredLookupInDetailDialog", () => {
         expect(dialog["getFormKey"]()).toBe(FilteredLookupInDetailForm.formKey);
         expect(dialog["getRowDefinition"]()).toBe(OrderRow);
         expect(dialog["getService"]()).toBe(OrderService.baseUrl);
+        dialog.destroy();
+    });
+
+    it("asks for the lines of the order, which saving it without them would delete", async () => {
+        const lines = [{ DetailID: 1, ProductID: 1, ProductName: "Chai", Quantity: 2, UnitPrice: 18, Discount: 0 }];
+        const fetchSpy = mockFetch({
+            "*": () => ({ Entities: [], TotalCount: 0 }),
+            [OrderService.Methods.Retrieve]: args => ({
+                Entity: { OrderID: 1, CustomerID: "ALFKI", ...(args.data.IncludeColumns?.includes("DetailList") && { DetailList: lines }) }
+            })
+        });
+        const dialog = await new FilteredLookupInDetailDialog({}).initAsync();
+        dialog.loadById(1);
+        await fetchSpy.waitForMethod(OrderService.Methods.Retrieve);
+        await vi.waitFor(() => expect(dialog["entityId"]).toBe(1));
+        expect(dialog["getSaveEntity"]().DetailList.map(x => x.DetailID)).toEqual([1]);
+        await waitForAjaxRequests();
         dialog.destroy();
     });
 

@@ -68,13 +68,34 @@ describe("ProductGrid", () => {
         grid.destroy();
     });
 
-    it("resets pending changes when processing data", async () => {
+    it("keeps the changes that are not saved when the rows are loaded again, e.g. to sort them", async () => {
         const grid = await setupGrid();
         grid["pendingChanges"] = { 1: { UnitPrice: 5 } };
         const state = vi.spyOn(grid, "setSaveButtonState").mockImplementation(() => { });
         grid["onViewProcessData"]({ Entities: [], TotalCount: 0 });
-        expect(grid["pendingChanges"]).toEqual({});
+        expect(grid["pendingChanges"]).toEqual({ 1: { UnitPrice: 5 } });
         expect(state).toHaveBeenCalled();
+
+        grid.view.setItems([{ ...product }], true);
+        const unitPrice = grid["createColumns"]().find((x: any) => x.field === ProductRow.Fields.UnitPrice);
+        const markup = html(unitPrice.format(formatterContext({ item: product, column: { field: "UnitPrice" } })));
+        expect(markup).toContain("dirty");
+        expect(markup).toContain('value="5"');
+        grid.destroy();
+    });
+
+    it("forgets the changes of a product that is deleted in its dialog", async () => {
+        const grid = await setupGrid();
+        const dialog = await new ProductDialog({}).initAsync();
+        grid["initEntityDialog"](grid["getItemType"](), dialog);
+        grid["pendingChanges"] = { 1: { UnitPrice: 5 }, 2: { UnitPrice: 6 } };
+        corelib.Fluent.trigger(dialog.domNode, "ondatachange", { operationType: "update", entityId: 2 });
+        expect(Object.keys(grid["pendingChanges"])).toEqual(["1", "2"]);
+        corelib.Fluent.trigger(dialog.domNode, "ondatachange", { operationType: "delete", entityId: 1 });
+        expect(Object.keys(grid["pendingChanges"])).toEqual(["2"]);
+        // the grid refreshes itself in a timer
+        await new Promise(resolve => setTimeout(resolve));
+        dialog.destroy();
         grid.destroy();
     });
 

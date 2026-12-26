@@ -39,6 +39,8 @@ public abstract class FunctionalTestContext<TStartup> : IDisposable, ISerenityTe
     private TestUserSettings testUsers;
     private string webProjectPath;
     private Uri appUri;
+    private string ownEmailPickupPath;
+    private readonly List<string> clearedConnections = [];
 
     protected FunctionalTestContext()
     {
@@ -79,6 +81,23 @@ public abstract class FunctionalTestContext<TStartup> : IDisposable, ISerenityTe
         ["BackgroundJobs:Enabled"] = "False",
         ["StartNodeScripts"] = null
     };
+
+    /// <summary>
+    ///   Whether the application may use the real database of a connection key in its settings files, which
+    ///   <see cref="CreateDatabase"/> has no database for. By default it may not: the connection string of such a key is
+    ///   empty in the application, unless <see cref="TestSettings"/> has one, so that a test never writes to a real
+    ///   database. Override it for the keys that the tests use on purpose, or add a database for the key.
+    /// </summary>
+    /// <param name="connectionKey">The connection key.</param>
+    protected virtual bool AllowRealConnection(string connectionKey) => false;
+
+    /// <summary>
+    ///   Folder where the application writes its emails, instead of sending them with the mail server in its settings files.
+    ///   By default it is one in the temporary folder, which is deleted with the context. "SmtpSettings:Host" or
+    ///   "SmtpSettings:PickupPath" in <see cref="TestSettings"/> override it.
+    /// </summary>
+    public virtual string EmailPickupPath => ownEmailPickupPath ??=
+        Path.Combine(Path.GetTempPath(), "SerenityTestEmails-" + Guid.NewGuid().ToString("N"));
 
     /// <summary>Adds the web project's own configuration files.</summary>
     protected virtual void ConfigureAppConfiguration(IConfigurationBuilder configuration)
@@ -214,11 +233,20 @@ public abstract class FunctionalTestContext<TStartup> : IDisposable, ISerenityTe
         database = CreateDatabase() ?? throw new InvalidOperationException($"{GetType().Name}.CreateDatabase() returned null");
     }
 
-    /// <summary>Recreates the in-memory database (drops all data).</summary>
+    /// <summary>
+    ///   Sets the in-memory database back to its first state. While the application is running, it is the state after the
+    ///   application started, e.g. with the tables of its migrations, and the application goes on with the same database.
+    /// </summary>
     public void ResetDb()
     {
         if (database == null)
             return;
+
+        if (server != null)
+        {
+            database.Reset();
+            return;
+        }
 
         database.Dispose();
         database = CreateDatabase();
@@ -256,7 +284,17 @@ public abstract class FunctionalTestContext<TStartup> : IDisposable, ISerenityTe
         app = builder.Build();
         lock (rowFieldsProviders)
         {
-            configureMethod.Invoke(startup, [app, app.Environment]);
+            try
+            {
+                configureMethod.Invoke(startup, [app, app.Environment]);
+            }
+            catch (Exception ex) when (clearedConnections.Count > 0)
+            {
+                throw new InvalidOperationException("The test application couldn't start. The connection strings of " +
+                    $"{string.Join(", ", clearedConnections)} are empty in it, as the test database doesn't have these keys. If " +
+                    $"that is the reason, add a database for them in {nameof(CreateDatabase)}, or override " +
+                    $"{nameof(AllowRealConnection)} to use the real one.", (ex as TargetInvocationException)?.InnerException ?? ex);
+            }
             if (app.Services.GetService<IRowFieldsProvider>() is { } provider)
                 rowFieldsProviders.Add(provider);
         }
@@ -323,6 +361,34 @@ public abstract class FunctionalTestContext<TStartup> : IDisposable, ISerenityTe
             settings["Data:" + connection.ConnectionKey + ":ProviderName"] = "Microsoft.Data.Sqlite";
         }
 
+        // the other connections of the settings files
+        clearedConnections.Clear();
+        foreach (var section in builder.Configuration.GetSection("Data").GetChildren())
+        {
+            var key = "Data:" + section.Key + ":ConnectionString";
+            if (settings.ContainsKey(key) || string.IsNullOrEmpty(section["ConnectionString"]))
+                continue;
+
+            if (database.TryGetConnectionString(section.Key) is { } fallback)
+            {
+                settings[key] = fallback.ConnectionString;
+                settings["Data:" + section.Key + ":ProviderName"] = "Microsoft.Data.Sqlite";
+            }
+            else if (!AllowRealConnection(section.Key))
+            {
+                // empty, as the connection strings of the application can't be null
+                settings[key] = "";
+                clearedConnections.Add(section.Key);
+            }
+        }
+
+        // the emails go to a folder, unless the test has its own mail server
+        if (!settings.TryGetValue("SmtpSettings:Host", out var smtpHost) || string.IsNullOrEmpty(smtpHost))
+        {
+            settings["SmtpSettings:Host"] = "";
+            settings.TryAdd("SmtpSettings:PickupPath", EmailPickupPath);
+        }
+
         builder.Configuration.AddInMemoryCollection(settings);
 
         return builder;
@@ -355,6 +421,19 @@ public abstract class FunctionalTestContext<TStartup> : IDisposable, ISerenityTe
         }
     }
 
+    private void DeleteOwnEmailPickupPath()
+    {
+        try
+        {
+            if (ownEmailPickupPath != null && Directory.Exists(ownEmailPickupPath))
+                Directory.Delete(ownEmailPickupPath, recursive: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // it is in the temporary folder, so it may stay
+        }
+    }
+
     ~FunctionalTestContext()
     {
         Dispose(false);
@@ -377,6 +456,7 @@ public abstract class FunctionalTestContext<TStartup> : IDisposable, ISerenityTe
             database?.Dispose();
             server?.Dispose();
             (app as IHost)?.Dispose();
+            DeleteOwnEmailPickupPath();
         }
 
         disposed = true;

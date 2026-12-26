@@ -8,7 +8,9 @@ public class DecimalInput(ILocator element) : PageObject(element)
         if (string.IsNullOrWhiteSpace(text))
             return null;
 
-        if (!decimal.TryParse(text, out decimal m))
+        var culture = await PageNumberFormat.GetAsync(Element);
+        if (!decimal.TryParse(PageNumberFormat.RemoveGroupSeparators(text, culture),
+            NumberStyles.Number, culture, out decimal m))
         {
             var elementId = await Element.GetAttributeAsync("id");
             throw new ArgumentOutOfRangeException(elementId,
@@ -23,6 +25,6 @@ public class DecimalInput(ILocator element) : PageObject(element)
         if (value == null)
             await Element.ClearAsync();
         else
-            await Element.FillAsync(value.ToString());
+            await Element.FillAsync(value.Value.ToString(await PageNumberFormat.GetAsync(Element)));
     }
 }

@@ -30,9 +30,8 @@ export class SerialAutoNumberDialog extends CustomerDialog {
         await super.deferredInit();
 
         this.form.CustomerID.element.on('keyup', (e: KeyboardEvent) => {
-            // only auto number when a key between 'A' and 'Z' is pressed
-            if ((e.key >= "A" && e.key <= "Z") ||
-                (e.key >= "a" && e.key <= "z"))
+            // only auto number when a key between 'A' and 'Z' is pressed, and not for the ones like "Backspace"
+            if (/^[a-z]$/i.test(e.key))
                 this.getNextNumber();
         });
     }
@@ -60,6 +59,10 @@ export class SerialAutoNumberDialog extends CustomerDialog {
                 Prefix: prefix,
                 Length: 5 // we want service to search for and return serials of 5 in length
             }, response => {
+                // the user may have typed something else, or closed the dialog, until the number is here
+                if (!this.domNode || (this.form.CustomerID.value?.trim() || '') !== (val || ''))
+                    return;
+
                 // the number that the dialog fills in is not a change of the user, so closing the dialog, or leaving the
                 // page, doesn't ask about it
                 const changed = this.getSaveState() != this["loadedState"];

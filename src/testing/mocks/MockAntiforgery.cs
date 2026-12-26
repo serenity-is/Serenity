@@ -6,7 +6,7 @@ public class MockAntiforgery() : IAntiforgery
 {
     public AntiforgeryTokenSet GetAndStoreTokens(HttpContext httpContext)
     {
-        GetTokensCalls++;
+        GetAndStoreTokensCalls++;
         return new AntiforgeryTokenSet("requestToken", "cookieToken", "formFieldName", "headerName");
     }
 

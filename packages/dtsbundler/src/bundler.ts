@@ -17,6 +17,54 @@ const VALUABLE_KINDS = new Set<ast.SyntaxKind>([
 	ast.SyntaxKind.ModuleDeclaration,
 ]);
 
+/** A name that the bundle imports from a module that is not a part of it. */
+interface ImportRecord {
+	kind: 'named' | 'default' | 'namespace' | 'equals';
+	specifier: string;
+	/** The name in the module, for named imports. */
+	name: string;
+	/** The name that the file importing it uses. */
+	localName: string;
+	/** The name in the bundle. */
+	finalName: string;
+}
+
+/** The declarations of one symbol, which have the same name in the bundle. */
+interface NameGroup {
+	originalName: string;
+	finalName: string;
+	statements: ast.Node[];
+	/** The names the entry exports it with. */
+	exportedNames: Set<string>;
+}
+
+/** What an exported or referenced name stands for. */
+type Target =
+	| { kind: 'import'; record: ImportRecord }
+	| { kind: 'local'; symbol: Symbol }
+	| { kind: 'module'; record: NamespaceRecord };
+
+/** A module of the bundle that is used as a whole, e.g. `export * as ns from './mod'`. */
+interface NamespaceRecord {
+	preferredName: string;
+	finalName: string;
+	members: Array<{ name: string; target: Target }>;
+}
+
+/** A part of a statement whose text depends on the names in the bundle. */
+interface Reference {
+	node: ast.Node;
+	target: Target;
+	/** Replaces the part from here, when it is not the node itself. */
+	start?: number;
+	/** Written before the name. */
+	prefix?: string;
+	/** Written after the name. */
+	suffix?: string;
+	/** Whether the target must have a name, which e.g. a member of a namespace doesn't. */
+	required: boolean;
+}
+
 export interface BundleInput {
 	program: Program;
 	entryPath: string;
@@ -58,6 +106,11 @@ export function bundle(input: BundleInput): string {
 			if (specifier !== undefined && options.externalInlines.includes(specifier)) {
 				return 'inlined';
 			}
+			// the other files of the package
+			const inPackage = file.fileName.replaceAll('\\', '/').split('/node_modules/').pop()!;
+			if (options.externalInlines.some((name) => inPackage.startsWith(`${name}/`))) {
+				return 'inlined';
+			}
 			return 'imported';
 		}
 		return 'inlined';
@@ -84,15 +137,17 @@ export function bundle(input: BundleInput): string {
 		return sym;
 	};
 
-	const resolveSpecifierTarget = (specifier: ast.ExportSpecifier | ast.ImportSpecifier): Symbol | undefined => {
-		const ref = (specifier as { propertyName?: ast.Identifier; name: ast.Identifier }).propertyName
-			?? (specifier as { name: ast.Identifier }).name;
-		const target = checker.getSymbolAtLocation(ref);
-		if (!target) {
-			return undefined;
+	/** Stops with an error that tells where the unsupported code is. */
+	const fail = (node: ast.Node, problem: string): never => {
+		const sourceFile = node.getSourceFile();
+		const start = node.getStart(sourceFile);
+		const line = sourceFile.text.slice(0, start).split('\n').length;
+		let statement: ast.Node = node;
+		while (statement.parent && !ast.isSourceFile(statement.parent)) {
+			statement = statement.parent;
 		}
-		const resolved = resolveAlias(target);
-		return checker.isUnknownSymbol(resolved) ? undefined : resolved;
+		const code = sourceFile.text.slice(statement.getStart(sourceFile), statement.getEnd()).split('\n')[0].trim();
+		throw new Error(`${problem}\n  in ${sourceFile.fileName} (line ${line}): ${code}`);
 	};
 
 	// `declare module "./x" { ... }` augments a sibling file. Such a block has no meaning
@@ -139,47 +194,35 @@ export function bundle(input: BundleInput): string {
 			|| ast.isNamespaceExportDeclaration(node);
 	};
 
-	const getNodeNameText = (statement: ast.Node): string[] => {
-		if (ast.isVariableStatement(statement)) {
-			const names: string[] = [];
-			for (const decl of statement.declarationList.declarations) {
-				if (ast.isIdentifier(decl.name)) {
-					names.push(decl.name.text);
+	/** The nodes with the names that a top-level statement declares. */
+	const getNameNodes = (statement: ast.Node): ast.Identifier[] => {
+		const result: ast.Identifier[] = [];
+		const addName = (name: ast.Node | undefined): void => {
+			if (name === undefined) {
+				return;
+			}
+			if (ast.isIdentifier(name)) {
+				result.push(name);
+			} else if (ast.isObjectBindingPattern(name) || ast.isArrayBindingPattern(name)) {
+				for (const element of name.elements) {
+					addName((element as { name?: ast.Node }).name);
 				}
 			}
-			return names;
-		}
-		const named = statement as { name?: ast.Node };
-		if (named.name && ast.isIdentifier(named.name)) {
-			return [named.name.text];
-		}
-		return [];
-	};
-
-	/** Symbols a top-level statement declares, used to detect declaration merging. */
-	const getStatementSymbols = (statement: ast.Node): Set<Symbol> => {
-		const result = new Set<Symbol>();
-		const nameNodes: ast.Node[] = [];
+		};
 		if (ast.isVariableStatement(statement)) {
-			for (const decl of statement.declarationList.declarations) {
-				if (ast.isIdentifier(decl.name)) {
-					nameNodes.push(decl.name);
-				}
-			}
-		} else {
-			const named = statement as { name?: ast.Node };
-			if (named.name && ast.isIdentifier(named.name)) {
-				nameNodes.push(named.name);
-			}
-		}
-		for (const nameNode of nameNodes) {
-			const symbol = checker.getSymbolAtLocation(nameNode);
-			if (symbol) {
-				result.add(symbol);
-			}
+			statement.declarationList.declarations.forEach((declaration) => addName(declaration.name));
+		} else if (!isGlobalAugmentation(statement)) {
+			addName((statement as { name?: ast.Node }).name);
 		}
 		return result;
 	};
+
+	const isGlobalAugmentation = (node: ast.Node): boolean =>
+		ast.isModuleDeclaration(node) && ast.isIdentifier(node.name) && node.name.text === 'global';
+
+	/** Whether it is the class or function of an `export default` that has no name. */
+	const isAnonymous = (statement: ast.Node): boolean =>
+		(ast.isClassDeclaration(statement) || ast.isFunctionDeclaration(statement)) && statement.name === undefined;
 
 	const symbolSourceFile = (symbol: Symbol): ast.SourceFile | undefined => {
 		if (symbol.declarations.length === 0) {
@@ -189,8 +232,18 @@ export function bundle(input: BundleInput): string {
 		return node ? node.getSourceFile() : undefined;
 	};
 
+	const symbolCache = new Map<ast.Node, Symbol | undefined>();
+	const symbolAt = (node: ast.Node): Symbol | undefined => {
+		if (!symbolCache.has(node)) {
+			checkerCalls++;
+			symbolCache.set(node, checker.getSymbolAtLocation(node) ?? undefined);
+		}
+		return symbolCache.get(node);
+	};
+
 	// ---- module specifier lookup per inlined file -----------------------------
 	const moduleSpecifierByPath = new Map<string, string>();
+	const importedSpecifiers = new Set<string>();
 	for (const file of program.getSourceFileNames()) {
 		const sf = program.getSourceFile(file);
 		if (!sf) {
@@ -206,6 +259,7 @@ export function bundle(input: BundleInput): string {
 			if (!st.moduleSpecifier) {
 				continue;
 			}
+			importedSpecifiers.add((st.moduleSpecifier as { text?: string }).text ?? '');
 			const sym = checker.getSymbolAtLocation(st.moduleSpecifier);
 			if (!sym || sym.declarations.length === 0) {
 				continue;
@@ -231,90 +285,195 @@ export function bundle(input: BundleInput): string {
 	const includedSymbols = new Set<Symbol>();
 	const includedStatements = new Set<ast.Node>();
 	const statements: ast.Node[] = [];
-	const importedRefs = new Map<string, Set<Symbol>>(); // moduleSpecifier -> symbols
+	const references = new Map<ast.Node, Reference[]>();
+	/** Names of the globals that the bundle uses, which none of its own declarations can have. */
+	const globalNames = new Set<string>();
+	const queue: Symbol[] = [];
 
-	const queue: Symbol[] = [...entryExports];
+	// ---- modules ---------------------------------------------------------------
+	/** The source file of the module when it becomes a part of the bundle, `undefined` when it is imported. */
+	const getInlinedModule = (specifier: ast.Node): Symbol | undefined => {
+		const symbol = symbolAt(specifier);
+		const file = symbol?.declarations.map((x) => x.resolve(project)).find((x) => x !== undefined && ast.isSourceFile(x));
+		// no file for the modules that are declared with `declare module "name"`, or that are not installed
+		return file && classify(file as ast.SourceFile) === 'inlined' ? symbol : undefined;
+	};
+
+	const isInlinedModuleSymbol = (symbol: Symbol): boolean => {
+		const node = symbol.declarations[0]?.resolve(project);
+		return node !== undefined && ast.isSourceFile(node) && classify(node) === 'inlined';
+	};
+
+	const textOf = (node: ast.Node): string => (node as { text?: string }).text ?? node.getText();
+
+	const importRecords: ImportRecord[] = [];
+	const importsByTarget = new Map<Symbol, ImportRecord>();
+
+	const addImport = (kind: ImportRecord['kind'], specifier: string, name: string, localName: string, symbol?: Symbol): ImportRecord => {
+		const target = symbol && kind !== 'namespace' && kind !== 'equals' ? resolveAlias(symbol) : undefined;
+		let record = target && importsByTarget.get(target);
+		record ??= importRecords.find((x) => x.kind === kind && x.specifier === specifier && x.name === name);
+		if (!record) {
+			record = { kind, specifier, name, localName, finalName: '' };
+			importRecords.push(record);
+		}
+		if (target && !checker.isUnknownSymbol(target) && !(target.flags & SymbolFlags.Alias)) {
+			importsByTarget.set(target, record);
+		}
+		return record;
+	};
+
+	/** The specifiers of the external modules that a module exports everything of, directly or via its other files. */
+	const getExternalStars = (module: Symbol, visited = new Set<Symbol>()): ast.Node[] => {
+		if (visited.has(module)) {
+			return [];
+		}
+		visited.add(module);
+		const file = module.declarations.map((x) => x.resolve(project)).find((x) => x !== undefined && ast.isSourceFile(x));
+		return ((file as ast.SourceFile | undefined)?.statements ?? []).flatMap((statement) => {
+			if (!ast.isExportDeclaration(statement) || statement.exportClause || !statement.moduleSpecifier) {
+				return [];
+			}
+			const inlined = getInlinedModule(statement.moduleSpecifier);
+			return inlined ? getExternalStars(inlined, visited) : [statement.moduleSpecifier];
+		});
+	};
+
+	/** The import that a name of an inlined file comes from, `undefined` when the declaration is a part of the bundle. */
+	const findImport = (symbol: Symbol): ImportRecord | undefined => {
+		const visited = new Set<Symbol>();
+		let localName: string | undefined;
+		let module: { symbol: Symbol; name: string } | undefined;
+		let current: Symbol | undefined = symbol;
+		while (current && current.flags & SymbolFlags.Alias && !visited.has(current)) {
+			visited.add(current);
+			for (const declaration of current.declarations) {
+				const node = declaration.resolve(project);
+				if (!node || classify(node.getSourceFile()) !== 'inlined') {
+					continue;
+				}
+				let kind: ImportRecord['kind'] = 'named';
+				let name = '';
+				let from: ast.Node | undefined;
+				if (ast.isImportSpecifier(node)) {
+					name = textOf(node.propertyName ?? node.name);
+					from = (node.parent.parent.parent as ast.ImportDeclaration).moduleSpecifier;
+				} else if (ast.isExportSpecifier(node)) {
+					name = textOf(node.propertyName ?? node.name);
+					from = (node.parent.parent as ast.ExportDeclaration).moduleSpecifier;
+				} else if (ast.isImportClause(node)) {
+					name = 'default';
+					from = (node.parent as ast.ImportDeclaration).moduleSpecifier;
+				} else if (ast.isNamespaceImport(node)) {
+					kind = 'namespace';
+					from = (node.parent.parent as ast.ImportDeclaration).moduleSpecifier;
+				} else if (ast.isNamespaceExport(node)) {
+					kind = 'namespace';
+					from = (node.parent as ast.ExportDeclaration).moduleSpecifier;
+				} else if (ast.isImportEqualsDeclaration(node) && ast.isExternalModuleReference(node.moduleReference)) {
+					kind = 'equals';
+					from = node.moduleReference.expression;
+				}
+				const ownName = (node as { name?: ast.Node }).name;
+				if (ownName && ast.isIdentifier(ownName) && ownName.text !== 'default') {
+					localName ??= ownName.text;
+				}
+				if (!from) {
+					continue;
+				}
+				const inlined = getInlinedModule(from);
+				if (!inlined) {
+					if (name === 'default') {
+						kind = 'default';
+					}
+					return addImport(kind, textOf(from), name, localName ?? (name === 'default' ? '_default' : name), symbol);
+				}
+				module = { symbol: inlined, name };
+			}
+			current = checker.getImmediateAliasedSymbol(current) ?? undefined;
+		}
+
+		return module?.name && current ? findStarImport(module.symbol, module.name, current, localName) : undefined;
+	};
+
+	/** The import for a name that a file of the bundle has from an `export * from "external"`. */
+	const findStarImport = (module: Symbol, name: string, symbol: Symbol, localName = name): ImportRecord | undefined => {
+		const file = symbolSourceFile(symbol);
+		if (!file || classify(file) === 'inlined') {
+			return undefined;
+		}
+		const star = getExternalStars(module).find((specifier) => {
+			const external = symbolAt(specifier);
+			return external && checker.getExportsOfModule(external).some((x) => x.name === name);
+		});
+		return star && addImport('named', textOf(star), name, localName, symbol);
+	};
+
+	// ---- modules that are used as a whole --------------------------------------
+	const namespaceRecords = new Map<Symbol, NamespaceRecord>();
+
+	const hasExportEquals = (file: ast.SourceFile): boolean =>
+		file.statements.some((x) => ast.isExportAssignment(x) && x.isExportEquals);
+
+	const getNamespace = (module: Symbol, preferredName: string, node: ast.Node): NamespaceRecord => {
+		let record = namespaceRecords.get(module);
+		if (record) {
+			return record;
+		}
+		record = { preferredName, finalName: '', members: [] };
+		namespaceRecords.set(module, record);
+		const file = module.declarations.map((x) => x.resolve(project)).find((x) => x !== undefined && ast.isSourceFile(x)) as ast.SourceFile;
+		if (file.fileName.endsWith('.json')) {
+			fail(node, 'A JSON file can\'t be included in the bundle.');
+		}
+		if (hasExportEquals(file)) {
+			fail(node, 'A module with `export =` can\'t be used as a namespace.');
+		}
+		if (getExternalStars(module).length) {
+			fail(node, 'A module that has an `export * from` of an external package can\'t be used as a namespace.');
+		}
+		for (const member of checker.getExportsOfModule(module)) {
+			record.members.push({ name: member.name, target: getTarget(member, node) });
+		}
+		return record;
+	};
+
+	/** What a name of an inlined file stands for, adding it to the bundle. */
+	const getTarget = (symbol: Symbol, node: ast.Node): Target => {
+		if (symbol.flags & SymbolFlags.Alias) {
+			let record = aliasTargets.get(symbol);
+			if (record === undefined) {
+				record = findImport(symbol) ?? null;
+				aliasTargets.set(symbol, record);
+			}
+			if (record) {
+				return { kind: 'import', record };
+			}
+		}
+		const resolved = resolveAlias(symbol);
+		if (isInlinedModuleSymbol(resolved)) {
+			const name = symbol.name === 'default' || !(symbol.flags & SymbolFlags.Alias) ? 'ns' : symbol.name;
+			return { kind: 'module', record: getNamespace(resolved, name, node) };
+		}
+		queue.push(resolved);
+		return { kind: 'local', symbol: resolved };
+	};
+	const aliasTargets = new Map<Symbol, ImportRecord | null>();
 
 	const includeSymbol = (symbol: Symbol): void => {
 		if (includedSymbols.has(symbol)) {
 			return;
 		}
 		includedSymbols.add(symbol);
-
-		const sourceFile = symbolSourceFile(symbol);
-		if (sourceFile && classify(sourceFile) === 'imported') {
-			addImportedSymbol(sourceFile.fileName, symbol);
-		}
-
 		for (const declHandle of symbol.declarations) {
 			const node = declHandle.resolve(project);
-			if (!node) {
-				continue;
-			}
-			if (node.kind === ast.SyntaxKind.SourceFile) {
-				for (const e of checker.getExportsOfModule(symbol)) {
-					queue.push(e);
-				}
-				continue;
-			}
-			// import/export plumbing: resolve the referenced targets
-			if (ast.isImportDeclaration(node) || ast.isExportDeclaration(node)) {
-				if (ast.isExportDeclaration(node) && node.exportClause && ast.isNamedExports(node.exportClause)) {
-					for (const specifier of node.exportClause.elements) {
-						const target = resolveSpecifierTarget(specifier);
-						if (target) {
-							queue.push(target);
-						}
-					}
-				} else if (ast.isImportDeclaration(node) && node.importClause && node.importClause.namedBindings && ast.isNamedImports(node.importClause.namedBindings)) {
-					for (const specifier of node.importClause.namedBindings.elements) {
-						const target = resolveSpecifierTarget(specifier);
-						if (target) {
-							queue.push(target);
-						}
-					}
-				}
-				continue;
-			}
-			// `export { x } from './mod'` / `import { x } from './mod'`: the exported symbol's own
-			// declaration is the specifier itself, so follow it to the real declaration
-			if (ast.isExportSpecifier(node) || ast.isImportSpecifier(node)) {
-				const target = resolveSpecifierTarget(node);
-				if (target) {
-					queue.push(target);
-				}
-				continue;
-			}
-			// `export * as ns from './mod'` / `import * as ns from './mod'`
-			if (ast.isNamespaceExport(node) || ast.isNamespaceImport(node)) {
-				const target = checker.getSymbolAtLocation(node.parent && ast.isExportDeclaration(node.parent) ? node.parent.moduleSpecifier! : (node.parent as ast.ImportDeclaration).moduleSpecifier);
-				if (target) {
-					const resolved = resolveAlias(target);
-					if (!checker.isUnknownSymbol(resolved)) {
-						for (const exp of checker.getExportsOfModule(resolved)) {
-							queue.push(exp);
-						}
-					}
-				}
+			if (!node || classify(node.getSourceFile()) !== 'inlined') {
 				continue;
 			}
 			const stmt = getTopLevelStatement(node);
-			if (!stmt) {
-				continue;
+			if (stmt) {
+				includeStatement(stmt);
 			}
-			includeStatement(stmt);
-		}
-	};
-
-	const addImportedSymbol = (sourceFileName: string, symbol: Symbol): void => {
-		const specifier = moduleSpecifierByPath.get(sourceFileName);
-		if (specifier) {
-			let set = importedRefs.get(specifier);
-			if (!set) {
-				set = new Set<Symbol>();
-				importedRefs.set(specifier, set);
-			}
-			set.add(symbol);
 		}
 	};
 
@@ -348,32 +507,127 @@ export function bundle(input: BundleInput): string {
 	};
 
 	const scanReferences = (statement: ast.Node): void => {
-		// references inside a `declare module "pkg" { ... }` augmentation resolve in that
-		// module's scope, so they must not be turned into top-level imports
-		if (ast.isModuleDeclaration(statement) && ast.isStringLiteral(statement.name)) {
-			return;
-		}
+		const result: Reference[] = [];
+		references.set(statement, result);
+
+		// names inside a `declare module "pkg" { ... }` augmentation are looked up in that module first,
+		// so the ones that the file imports from the same module don't need an import in the bundle
+		const augmented = ast.isModuleDeclaration(statement) && ast.isStringLiteral(statement.name) ? statement.name.text : undefined;
+
+		const isGlobalSymbol = (symbol: Symbol): boolean => {
+			const node = symbol.declarations[0]?.resolve(project);
+			if (!node || classify(node.getSourceFile()) !== 'inlined') {
+				return true;
+			}
+			for (let n: ast.Node = node; n.parent; n = n.parent) {
+				if (isGlobalAugmentation(n)) {
+					return true;
+				}
+			}
+			return false;
+		};
+
+		/** `module` is the file of the bundle that the name is looked up in, instead of the scope of the node. */
+		const visitName = (node: ast.Identifier, module?: Symbol, position?: Pick<Reference, 'start' | 'prefix' | 'suffix'>): void => {
+			const symbol = symbolAt(node);
+			if (!symbol || checker.isUnknownSymbol(symbol)) {
+				globalNames.add(node.text);
+				return;
+			}
+			const isAlias = (symbol.flags & SymbolFlags.Alias) !== 0;
+			const star = module && !isAlias ? findStarImport(module, node.text, symbol) : undefined;
+			if (star) {
+				result.push({ node, target: { kind: 'import', record: star }, required: true, ...position });
+				return;
+			}
+			if (!isAlias && isGlobalSymbol(symbol)) {
+				if (augmented === undefined) {
+					globalNames.add(node.text);
+				}
+				return;
+			}
+			if (isAlias && augmented !== undefined && isImportOf(symbol, augmented, node.text)) {
+				return;
+			}
+			if (isAlias && checker.isUnknownSymbol(checker.getAliasedSymbol(symbol)) && !findImport(symbol)) {
+				fail(node, `Can't find what "${node.text}" stands for.`);
+			}
+			result.push({ node, target: getTarget(symbol, node), required: isAlias, ...position });
+		};
+
+		const visitImportType = (node: ast.ImportTypeNode): void => {
+			const argument = ast.isLiteralTypeNode(node.argument) ? node.argument.literal : node.argument;
+			const module = getInlinedModule(argument);
+			const start = node.getStart(node.getSourceFile());
+			const prefix = node.isTypeOf ? 'typeof ' : '';
+			let first: ast.Node | undefined = node.qualifier;
+			while (first && ast.isQualifiedName(first)) {
+				first = first.left;
+			}
+
+			if (module) {
+				if (first) {
+					visitName(first as ast.Identifier, module, { start, prefix });
+				} else {
+					const name = textOf(argument).replace(/^.*\//, '').replace(/\.\w+$/, '').replace(/\W+/g, '_').replace(/^(?=\d|$)/, '_');
+					const target: Target = { kind: 'module', record: getNamespace(module, name, node) };
+					result.push({ node, target, start, prefix, required: true });
+				}
+			} else if (first && textOf(first) !== 'default' && importedSpecifiers.has(textOf(argument))) {
+				// the package is imported anyway, so the specifier would only repeat it
+				const symbol = symbolAt(first);
+				if (symbol && !checker.isUnknownSymbol(symbol)) {
+					const name = textOf(first);
+					const record = addImport('named', textOf(argument), name, name, symbol);
+					result.push({ node: first, target: { kind: 'import', record }, start, prefix, required: true });
+				}
+			}
+			node.typeArguments?.forEach(visit);
+		};
 
 		const visit = (node: ast.Node): void => {
-			if (isReferenceIdentifier(node)) {
-				checkerCalls++;
-				const rawSym = checker.getSymbolAtLocation(node);
-				if (rawSym) {
-					const sym = resolveAlias(rawSym);
-					if (!includedSymbols.has(sym)) {
-						const sourceFile = symbolSourceFile(sym);
-						const cls = sourceFile ? classify(sourceFile) : null;
-						if (cls === 'inlined') {
-							queue.push(sym);
-						} else if (cls === 'imported') {
-							addImportedSymbol(sourceFile!.fileName, sym);
-						}
-					}
+			if (ast.isImportTypeNode(node)) {
+				visitImportType(node);
+				return;
+			}
+
+			// `ns.Name` where `ns` is another file of the bundle: only `Name` is needed
+			const [left, right] = ast.isQualifiedName(node) ? [node.left, node.right]
+				: ast.isPropertyAccessExpression(node) ? [node.expression, node.name] : [];
+			if (left && right && ast.isIdentifier(left) && ast.isIdentifier(right)) {
+				const symbol = symbolAt(left);
+				const module = symbol && symbol.flags & SymbolFlags.Alias ? resolveAlias(symbol) : undefined;
+				if (module && isInlinedModuleSymbol(module)) {
+					visitName(right, module, { start: node.getStart(node.getSourceFile()) });
+					return;
 				}
+			}
+
+			// `export { a as b }` in a namespace
+			if (ast.isExportSpecifier(node)) {
+				const name = node.propertyName ?? node.name;
+				const symbol = symbolAt(name);
+				if (symbol && ast.isIdentifier(name)) {
+					const target = getTarget(symbol, node);
+					result.push({ node: name, target, required: false, suffix: node.propertyName ? undefined : ` as ${name.text}` });
+				}
+				return;
+			}
+
+			if (isReferenceIdentifier(node)) {
+				visitName(node as ast.Identifier);
 			}
 			node.forEachChild(visit);
 		};
 		visit(statement);
+	};
+
+	/** Whether a name is imported from the module with the same name. */
+	const isImportOf = (symbol: Symbol, specifier: string, name: string): boolean => {
+		const node = symbol.declarations[0]?.resolve(project);
+		return node !== undefined && ast.isImportSpecifier(node)
+			&& textOf(node.propertyName ?? node.name) === name
+			&& textOf((node.parent.parent.parent as ast.ImportDeclaration).moduleSpecifier) === specifier;
 	};
 
 	const includeStatement = (statement: ast.Node): void => {
@@ -399,10 +653,28 @@ export function bundle(input: BundleInput): string {
 		scanReferences(statement);
 	};
 
-	lap('collect entry exports');
-	while (queue.length > 0) {
-		includeSymbol(queue.pop()!);
+	// ---- entry exports ---------------------------------------------------------
+	const externalStars = [...new Set(getExternalStars(entrySymbol).map(textOf))];
+	const exports: Array<{ name: string; target: Target }> = [];
+	if (hasExportEquals(entrySourceFile)) {
+		fail(entrySourceFile.statements.find((x) => ast.isExportAssignment(x))!, '`export =` is not supported.');
 	}
+	for (const exp of entryExports) {
+		// the bundle has an `export * from` for the ones of the external modules
+		const file = symbolSourceFile(exp);
+		if (file && classify(file) !== 'inlined') {
+			continue;
+		}
+		exports.push({ name: exp.name, target: getTarget(exp, exp.declarations[0]?.resolve(project) ?? entrySourceFile) });
+	}
+
+	lap('collect entry exports');
+	const crawl = (): void => {
+		while (queue.length > 0) {
+			includeSymbol(queue.pop()!);
+		}
+	};
+	crawl();
 
 	// `--inline-declare-global` / `--inline-declare-externals`: bring over the `declare
 	// global` and `declare module "pkg"` blocks of the inlined files, since they would
@@ -418,8 +690,7 @@ export function bundle(input: BundleInput): string {
 				if (!ast.isModuleDeclaration(statement)) {
 					continue;
 				}
-				const isGlobalAugmentation = ast.isIdentifier(statement.name) && statement.name.text === 'global';
-				if (isGlobalAugmentation) {
+				if (isGlobalAugmentation(statement)) {
 					if (options.inlineDeclareGlobals) {
 						includeStatement(statement);
 					}
@@ -430,149 +701,193 @@ export function bundle(input: BundleInput): string {
 				}
 			}
 		}
+		// what the blocks refer to
+		crawl();
 	}
 
 	lap('augmentations');
-	// ---- entry exports: exported name + local (in-scope) name ------------------
-	// Keyed by the *resolved* target symbol because `export { x } from './m'` makes the
-	// exported symbol an alias whose declarations are the specifiers in the entry file.
-	interface ExportedNameInfo {
-		exportedName: string;
-		localName: string;
+	// ---- names -----------------------------------------------------------------
+	const groups: NameGroup[] = [];
+	const groupsByStatement = new Map<ast.Node, NameGroup[]>();
+	const groupsByName = new Map<string, NameGroup[]>();
+	for (const st of statements) {
+		const own: NameGroup[] = [];
+		groupsByStatement.set(st, own);
+		const names = isAnonymous(st) ? [''] : getNameNodes(st).map((x) => x.text);
+		names.forEach((name, index) => {
+			const sameName = groupsByName.get(name) ?? [];
+			// Two declarations of the *same* symbol (interface/namespace/function merging):
+			// they must keep the name so TypeScript merges them in the bundle.
+			let group = sameName.find((x) => {
+				if (name === '') {
+					// the overloads of a function
+					return x.statements[0].getSourceFile() === st.getSourceFile();
+				}
+				const other = getNameNodes(x.statements[0]).find((y) => y.text === name);
+				return other && symbolAt(other) === symbolAt(getNameNodes(st)[index]);
+			});
+			if (!group) {
+				group = { originalName: name, finalName: '', statements: [], exportedNames: new Set() };
+				groups.push(group);
+				groupsByName.set(name, [...sameName, group]);
+			}
+			group.statements.push(st);
+			own.push(group);
+		});
 	}
-	const exportedByTarget = new Map<Symbol, ExportedNameInfo[]>();	const exportedStatements = new Set<ast.Node>();
 
-	const addExportedStatement = (symbol: Symbol): void => {
-		for (const declaration of symbol.declarations) {
-			const node = declaration.resolve(project);
-			if (!node) {
-				continue;
-			}
-			const statement = getTopLevelStatement(node);
-			if (statement) {
-				exportedStatements.add(statement);
-			}
-		}
-	};
-
-	for (const exp of entryExports) {
-		if (exp.name === 'default' || exp.name.startsWith('*')) {
-			continue;
-		}
-
-		let localName = exp.name;
-		let target: Symbol = exp;
-		for (const declaration of exp.declarations) {
-			const node = declaration.resolve(project);
-			if (!node) {
-				continue;
-			}
-			if (ast.isExportSpecifier(node) || ast.isImportSpecifier(node)) {
-				const spec = node as { propertyName?: ast.Identifier; name: ast.Identifier };
-				localName = (spec.propertyName ?? spec.name).text;
-				const resolvedTarget = resolveSpecifierTarget(node);
-				if (resolvedTarget) {
-					target = resolvedTarget;
+	const groupBySymbol = new Map<Symbol, NameGroup | undefined>();
+	const getGroup = (symbol: Symbol): NameGroup | undefined => {
+		if (!groupBySymbol.has(symbol)) {
+			let group: NameGroup | undefined;
+			for (const declaration of symbol.declarations) {
+				const node = declaration.resolve(project);
+				const statement = node && getTopLevelStatement(node);
+				const own = statement && groupsByStatement.get(statement);
+				if (!own) {
+					continue;
+				}
+				if (isAnonymous(statement)) {
+					group = node === statement ? own[0] : undefined;
+				} else {
+					const name = (node as { name?: ast.Node }).name;
+					group = own[getNameNodes(statement).findIndex((x) => x === name)];
+				}
+				if (group) {
+					break;
 				}
 			}
+			groupBySymbol.set(symbol, group);
 		}
+		return groupBySymbol.get(symbol);
+	};
 
-		const infos = exportedByTarget.get(target) ?? [];
-		infos.push({ exportedName: exp.name, localName });
-		exportedByTarget.set(target, infos);
-
-		addExportedStatement(exp);
-		if (target !== exp) {
-			addExportedStatement(target);
+	for (const { name, target } of exports) {
+		if (target.kind === 'local') {
+			const group = getGroup(target.symbol);
+			if (!group) {
+				fail(entryExports.find((x) => x.name === name)?.declarations[0]?.resolve(project) ?? entrySourceFile,
+					`The export "${name}" is not supported, as it is not a declaration at the top level of a file.`);
+			}
+			group!.exportedNames.add(name);
 		}
 	}
 
 	lap('export mapping');
 	// ---- name collision resolution ----------------------------------------------
-	const takenNames = new Map<string, { statement: ast.Node; exported: boolean }>();
-	const renamedSymbols = new Map<Symbol, string>();
-
-	const isStatementExported = (st: ast.Node): boolean => exportedStatements.has(st);
-
-	for (const st of statements) {
-		for (const name of getNodeNameText(st)) {
-			const existing = takenNames.get(name);
-			if (!existing) {
-				takenNames.set(name, { statement: st, exported: isStatementExported(st) });
-				continue;
-			}
-
-			// Two declarations of the *same* symbol (interface/namespace/function merging):
-			// they must keep the name so TypeScript merges them in the bundle.
-			const statementSymbols = getStatementSymbols(st);
-			const existingSymbols = getStatementSymbols(existing.statement);
-			if ([...statementSymbols].some((symbol) => existingSymbols.has(symbol))) {
-				continue;
-			}
-
-			const thisNameExported = isStatementExported(st);
-			if (thisNameExported) {
-				// Exported declarations must keep their public name. If an exported
-				// declaration already holds it, keep both (that is what
-				// dts-bundle-generator does too).
-				if (!existing.exported) {
-					renameSymbolOf(existing.statement, name);
-				}
-			} else {
-				renameSymbolOf(st, name);
-			}
-			takenNames.set(name, { statement: st, exported: thisNameExported || existing.exported });
-		}
-	}
-
-	function renameSymbolOf(statement: ast.Node, fromName: string): void {
-		let suffix = 2;
-		while (takenNames.has(`${fromName}${suffix}`)) {
-			suffix++;
-		}
-		const newName = `${fromName}${suffix}`;
-		takenNames.set(newName, { statement, exported: false });
+	/** Names of type parameters, parameters and members of namespaces, which hide a top-level one with the same name. */
+	const getInnerNames = (statement: ast.Node): Set<string> => {
+		const names = new Set<string>();
 		const visit = (node: ast.Node): void => {
-			if (ast.isIdentifier(node) && node.text === fromName) {
-				const sym = checker.getSymbolAtLocation(node);
-				if (sym) {
-					renamedSymbols.set(sym, newName);
+			if (node !== statement) {
+				if (ast.isTypeParameterDeclaration(node) || ast.isParameterDeclaration(node)) {
+					if (ast.isIdentifier(node.name)) {
+						names.add(node.name.text);
+					}
+				} else if (node.parent && ast.isModuleBlock(node.parent)) {
+					getNameNodes(node).forEach((x) => names.add(x.text));
 				}
 			}
 			node.forEachChild(visit);
 		};
 		visit(statement);
-	}
+		return names;
+	};
 
-	lap('collision resolution');
-	// ---- external re-exports: `export { X as Y } from 'ext'` ---------------------
-	for (const target of exportedByTarget.keys()) {
-		const sourceFile = symbolSourceFile(target);
-		if (!sourceFile || classify(sourceFile) !== 'imported') {
+	const takenNames = new Map<string, NameGroup | undefined>();
+	globalNames.forEach((name) => takenNames.set(name, undefined));
+
+	let innerNames: Set<string> | undefined;
+	const getFreeName = (name: string): string => {
+		innerNames ??= new Set(statements.flatMap((x) => [...getInnerNames(x)]));
+		let suffix = 2;
+		while (takenNames.has(`${name}${suffix}`) || innerNames.has(`${name}${suffix}`)) {
+			suffix++;
+		}
+		return `${name}${suffix}`;
+	};
+	const take = (group: NameGroup, name: string): void => {
+		group.finalName = name;
+		takenNames.set(name, group);
+	};
+
+	for (const group of new Set(statements.flatMap((st) => groupsByStatement.get(st)!))) {
+		const name = group.originalName;
+		if (name === '') {
 			continue;
 		}
-		addImportedSymbol(sourceFile.fileName, target);
+		const existing = takenNames.get(name);
+		if (!takenNames.has(name)) {
+			take(group, name);
+		} else if (existing && group.exportedNames.has(name) && !existing.exportedNames.has(name)) {
+			// the declaration that the entry exports with this name keeps it
+			take(existing, getFreeName(name));
+			take(group, name);
+		} else {
+			take(group, getFreeName(name));
+		}
 	}
 
-	lap('external re-exports');
+	const isIdentifierName = (name: string): boolean => /^[\p{ID_Start}$_][\p{ID_Continue}$]*$/u.test(name);
+	const chooseName = (...names: string[]): string => {
+		const name = names.find((x) => isIdentifierName(x) && x !== 'default' && !takenNames.has(x))
+			?? getFreeName(names.find((x) => isIdentifierName(x) && x !== 'default') ?? '_default');
+		takenNames.set(name, undefined);
+		return name;
+	};
+	for (const group of groups) {
+		if (group.originalName === '') {
+			group.finalName = chooseName('_default');
+		}
+	}
+	for (const record of importRecords) {
+		record.finalName = chooseName(...(record.kind === 'named' ? [record.name, record.localName] : [record.localName]));
+	}
+	for (const record of namespaceRecords.values()) {
+		record.finalName = chooseName(record.preferredName);
+	}
+
+	const getFinalName = (target: Target): string | undefined =>
+		target.kind === 'local' ? getGroup(target.symbol)?.finalName : target.record.finalName;
+
+	lap('collision resolution');
 	// ---- emit ---------------------------------------------------------------------
 	const parts: string[] = [];
 
-	const ourNameForSymbol = (sym: Symbol): string => {
-		const renamed = renamedSymbols.get(sym);
-		if (renamed !== undefined) {
-			return renamed;
-		}
-		// an imported symbol may only be known by the name it was imported with
-		const infos = exportedByTarget.get(sym);
-		return infos && infos.length !== 0 ? infos[0].localName : sym.name;
-	};
-
 	// imports
 	const importLines: string[] = [];
-	for (const [specifier, symbols] of [...importedRefs.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
-		const names = [...symbols].map((s) => ourNameForSymbol(s)).sort((a, b) => a.localeCompare(b));
-		importLines.push(`import { ${[...new Set(names)].join(', ')} } from '${specifier}';`);
+	const specifiers = [...new Set(importRecords.map((x) => x.specifier))].sort((a, b) => a.localeCompare(b));
+	for (const specifier of specifiers) {
+		const records = importRecords.filter((x) => x.specifier === specifier);
+		const names = records.filter((x) => x.kind === 'named')
+			.map((x) => x.name === x.finalName ? x.name : `${isIdentifierName(x.name) ? x.name : JSON.stringify(x.name)} as ${x.finalName}`)
+			.sort((a, b) => a.localeCompare(b));
+		if (names.length) {
+			importLines.push(`import { ${names.join(', ')} } from '${specifier}';`);
+		}
+		for (const { kind, finalName } of records) {
+			if (kind === 'default') {
+				importLines.push(`import ${finalName} from '${specifier}';`);
+			} else if (kind === 'namespace') {
+				importLines.push(`import * as ${finalName} from '${specifier}';`);
+			} else if (kind === 'equals') {
+				importLines.push(`import ${finalName} = require('${specifier}');`);
+			}
+		}
+	}
+
+	// `/// <reference types="..." />`, which TypeScript keeps in a declaration file if it is needed
+	const directives = new Set<string>();
+	for (const fileName of program.getSourceFileNames()) {
+		const sourceFile = program.getSourceFile(fileName);
+		if (!sourceFile || classify(sourceFile) !== 'inlined') {
+			continue;
+		}
+		sourceFile.typeReferenceDirectives?.forEach((x) => directives.add(`/// <reference types="${x.fileName}" />`));
+		sourceFile.libReferenceDirectives?.forEach((x) => directives.add(`/// <reference lib="${x.fileName}" />`));
+	}
+	if (directives.size) {
+		parts.push([...directives].join('\n'));
 	}
 	if (importLines.length) {
 		parts.push(importLines.join('\n'));
@@ -620,88 +935,48 @@ export function bundle(input: BundleInput): string {
 		ast.SyntaxKind.DeclareKeyword,
 	]);
 
-	/** Whether an `import("x").Type` refers to a module that gets inlined into the bundle. */
-	/**
-	 * The name an `import("mod").Name` should be spelled with in the bundle, or
-	 * `undefined` when it has to be left as is (no qualifier or `default`, a name that
-	 * does not resolve, or a package we are not importing from).
-	 */
-	const importTypeTargetName = (node: ast.ImportTypeNode): string | undefined => {
-		const qualifier = node.qualifier;
-		if (qualifier === undefined || !ast.isIdentifier(qualifier) || qualifier.text === 'default') {
-			return undefined;
-		}
-		checkerCalls++;
-		const symbol = checker.getSymbolAtLocation(qualifier);
-		if (symbol === undefined) {
-			return undefined;
-		}
-		const target = resolveAlias(symbol);
-		const sourceFile = symbolSourceFile(target);
-		if (sourceFile === undefined) {
-			return undefined;
-		}
-
-		// the module is inlined into the bundle, so its declarations are already in scope
-		if (classify(sourceFile) === 'inlined') {
-			return ourNameForSymbol(target);
-		}
-
-		// an external module: only names that end up in an `import` statement can be used
-		const specifier = moduleSpecifierByPath.get(sourceFile.fileName);
-		const imported = specifier !== undefined && importedRefs.get(specifier)?.has(target) === true;
-		return imported ? ourNameForSymbol(target) : undefined;
-	};
-
-	// Only identifiers spelled like a renamed declaration can possibly need a rename,
-	// so the (comparatively expensive) checker round trip is skipped for all others.
-	const renamedOriginalNames = new Set<string>();
-	for (const symbol of renamedSymbols.keys()) {
-		renamedOriginalNames.add(symbol.name);
-	}
-
 	const emitStatementText = (statement: ast.Node, keepExport: boolean): string => {
 		const sourceFile = statement.getSourceFile();
 		const edits: TextEdit[] = [];
 
-		// renames
-		const visit = (node: ast.Node): void => {
-			if (ast.isIdentifier(node) && renamedOriginalNames.has(node.text)
-				&& !(ast.isImportTypeNode(node.parent) && node.parent.qualifier === node)) {
-				checkerCalls++;
-				const symbol = checker.getSymbolAtLocation(node);
-				if (symbol) {
-					const newName = renamedSymbols.get(symbol);
-					if (newName !== undefined) {
-						edits.push({ start: node.getStart(sourceFile), end: node.getEnd(), text: newName });
-					}
-				}
+		// names
+		const own = groupsByStatement.get(statement)!;
+		getNameNodes(statement).forEach((node, index) => {
+			const { finalName } = own[index];
+			if (finalName !== node.text) {
+				// `{ a }` declares and reads the same name
+				const isShorthand = ast.isBindingElement(node.parent) && ast.isObjectBindingPattern(node.parent.parent)
+					&& !node.parent.propertyName && !node.parent.dotDotDotToken;
+				edits.push({ start: node.getStart(sourceFile), end: node.getEnd(), text: isShorthand ? `${node.text}: ${finalName}` : finalName });
 			}
+		});
+		if (isAnonymous(statement)) {
+			const keyword = ast.isClassDeclaration(statement) ? 'class' : 'function';
+			const modifierEnd = ((statement as { modifiers?: readonly ast.Node[] }).modifiers ?? []).at(-1)?.getEnd() ?? statement.getStart(sourceFile);
+			const position = sourceFile.text.indexOf(keyword, modifierEnd) + keyword.length;
+			edits.push({ start: position, end: position, text: ` ${own[0].finalName}` });
+		}
 
-			// `import("./mod").Type` -> `Type`: the module is inlined, or imported anyway,
-			// so the specifier carries no information and would only duplicate the import
-			if (ast.isImportTypeNode(node) && node.qualifier !== undefined) {
-				const qualifier = node.qualifier;
-				const targetName = importTypeTargetName(node);
-				if (targetName !== undefined && ast.isIdentifier(qualifier)) {
-					edits.push({
-						start: node.getStart(sourceFile),
-						end: qualifier.getStart(sourceFile),
-						text: '',
-					});
-					if (targetName !== qualifier.text) {
-						edits.push({
-							start: qualifier.getStart(sourceFile),
-							end: qualifier.getEnd(),
-							text: targetName,
-						});
-					}
+		let hiddenNames: Set<string> | undefined;
+		for (const { node, target, start, prefix, suffix, required } of references.get(statement) ?? []) {
+			const name = getFinalName(target);
+			if (name === undefined) {
+				if (required) {
+					fail(node, `"${node.getText(sourceFile)}" can't be included in the bundle, as it is not a declaration at the top level of a file.`);
 				}
+				continue;
 			}
-
-			node.forEachChild(visit);
-		};
-		visit(statement);
+			const from = start ?? node.getStart(sourceFile);
+			const text = `${prefix ?? ''}${name}${(name !== node.getText(sourceFile) && suffix) || ''}`;
+			if (text === sourceFile.text.slice(from, node.getEnd())) {
+				continue;
+			}
+			hiddenNames ??= getInnerNames(statement);
+			if (hiddenNames.has(name)) {
+				fail(node, `"${node.getText(sourceFile)}" is "${name}" in the bundle, which means something else here. Rename one of them.`);
+			}
+			edits.push({ start: from, end: node.getEnd(), text });
+		}
 
 		// modifiers: `export`/`declare` are added or removed to match what the bundle needs.
 		const modifiers = ((statement as { modifiers?: readonly ast.Node[] }).modifiers ?? [])
@@ -748,6 +1023,9 @@ export function bundle(input: BundleInput): string {
 			text = text.slice(0, edit.start - baseOffset) + edit.text + text.slice(edit.end - baseOffset);
 		}
 
+		// the bundle has the ones that it needs at the start
+		text = text.replace(/^[ \t]*\/\/\/\s*<reference\s.*\r?\n/gm, '');
+
 		// drop the blank lines that belonged to the previous statement
 		text = text.replace(/^(?:[ \t]*\r?\n)+/, '');
 
@@ -774,43 +1052,52 @@ export function bundle(input: BundleInput): string {
 	// sections - banner, imports, statements, exports - are separated by a blank line)
 	lap('imports + ordering');
 	const statementTexts: string[] = [];
+	const exportedGroups = new Set<NameGroup>();
 	for (const st of orderedStatements) {
-		const isValuable = VALUABLE_KINDS.has(st.kind);
 		const isTypeStatement = ast.isInterfaceDeclaration(st) || ast.isTypeAliasDeclaration(st);
-		// "valuable" statements (classes/functions/vars/enums/modules) are exported only when
-		// the entry exports them; types are exported unless `exportReferencedTypes` is disabled
-		const keepExport = isStatementExported(st) || (!isValuable && !isTypeStatement) || (isTypeStatement && options.exportReferencedTypes);
+		// a statement keeps `export` if the entry exports all of its names as they are, else they are in the
+		// export block; `exportReferencedTypes` also exports the other types
+		const own = groupsByStatement.get(st)!;
+		const keepExport = (own.length !== 0 && own.every((x) => x.exportedNames.has(x.finalName)))
+			|| (isTypeStatement && options.exportReferencedTypes && !exports.some((x) => x.name === own[0].finalName));
+		if (keepExport) {
+			own.forEach((x) => exportedGroups.add(x));
+		}
 		if (process.env.DTSBUNDLER_DEBUG !== undefined) {
 			const name = (st as { name?: ast.Identifier }).name?.text ?? '?';
-			console.error(`[dtsbundler] ${name}: kind=${ast.SyntaxKind[st.kind]} exported=${isStatementExported(st)} keepExport=${Boolean(keepExport)}`);
+			console.error(`[dtsbundler] ${name}: kind=${ast.SyntaxKind[st.kind]} keepExport=${Boolean(keepExport)}`);
 		}
 		statementTexts.push(emitStatementText(st, keepExport));
 	}
 	lap('emit statements');
+	for (const { finalName, members } of namespaceRecords.values()) {
+		const names = members.map(({ name, target }) => {
+			const local = getFinalName(target);
+			return local === name ? name : `${local} as ${name}`;
+		});
+		statementTexts.push(names.length ? `declare namespace ${finalName} {\n\texport {\n\t\t${names.sort().join(',\n\t\t')},\n\t};\n}`
+			: `declare namespace ${finalName} {}`);
+	}
 	if (statementTexts.length !== 0) {
 		parts.push(statementTexts.join('\n'));
 	}
 
-	// export block: renames + external re-exports
+	// export block: the names that are not exported by their statements
 	const exportEntries: string[] = [];
-	for (const [target, infos] of exportedByTarget) {
-		const sourceFile = symbolSourceFile(target);
-		const localName = ourNameForSymbol(target);
-		const isImported = Boolean(sourceFile && classify(sourceFile) === 'imported');
-		for (const info of infos) {
-			if (localName === info.exportedName) {
-				// only worth restating for imported symbols (their local name is the import to re-export)
-				if (isImported) {
-					exportEntries.push(localName);
-				}
-			} else {
-				exportEntries.push(`${localName} as ${info.exportedName}`);
-			}
+	for (const { name, target } of exports) {
+		const local = getFinalName(target);
+		if (local === name && target.kind === 'local' && exportedGroups.has(getGroup(target.symbol)!)) {
+			continue;
 		}
+		exportEntries.push(local === name ? name : `${local} as ${isIdentifierName(name) ? name : JSON.stringify(name)}`);
 	}
 	lap('export block');
 	if (exportEntries.length) {
 		parts.push(`export {\n\t${[...new Set(exportEntries)].sort().join(',\n\t')},\n};`);
+	}
+
+	if (externalStars.length) {
+		parts.push(externalStars.map((x) => `export * from '${x}';`).join('\n'));
 	}
 
 	parts.push('export {};');

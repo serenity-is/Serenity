@@ -111,9 +111,10 @@ public class MockDbDataReader : DbDataReader
         return (columnNames, mappedValues);
     }
 
-    public override object this[int i] => values[index][i] ?? DBNull.Value;
+    public override object this[int i] => index >= 0 && index < values.Length ? (values[index][i] ?? DBNull.Value) :
+        throw new InvalidOperationException("No data exists for the row/column.");
 
-    public override object this[string name] => values[index][Array.IndexOf(props, name)] ?? DBNull.Value;
+    public override object this[string name] => this[GetOrdinal(name)];
 
     public override int Depth => 0;
     public override bool IsClosed => closed;
@@ -129,6 +130,7 @@ public class MockDbDataReader : DbDataReader
 
     public override ValueTask DisposeAsync()
     {
+        Dispose();
         GC.SuppressFinalize(this);
         return ValueTask.CompletedTask;
     }
@@ -221,9 +223,19 @@ public class MockDbDataReader : DbDataReader
         return props[i];
     }
 
+    /// <summary>
+    /// Gets the index of a column. As in the readers of the database providers, a column with the same casing
+    /// is preferred to one that differs only by its casing.
+    /// </summary>
+    /// <param name="name">The column name.</param>
+    /// <exception cref="IndexOutOfRangeException">There is no such column.</exception>
     public override int GetOrdinal(string name)
     {
-        return Array.IndexOf(props, name);
+        var ordinal = Array.IndexOf(props, name);
+        if (ordinal < 0)
+            ordinal = Array.FindIndex(props, x => string.Equals(x, name, StringComparison.OrdinalIgnoreCase));
+
+        return ordinal >= 0 ? ordinal : throw new IndexOutOfRangeException(name);
     }
 
     public override DataTable GetSchemaTable()
@@ -258,11 +270,10 @@ public class MockDbDataReader : DbDataReader
 
     public override bool Read()
     {
-        if (index >= values.Length - 1)
-            return false;
+        if (index < values.Length)
+            index++;
 
-        index++;
-        return true;
+        return index < values.Length;
     }
 
     public override IEnumerator GetEnumerator()
@@ -270,6 +281,11 @@ public class MockDbDataReader : DbDataReader
         return values.GetEnumerator();
     }
 
+    /// <summary>
+    /// Gets the column names of a SELECT statement, in the order of its columns. A column without a name, e.g. COUNT(*),
+    /// has an empty one, so the ones after it keep their positions. The columns of a star are not known, so it is skipped.
+    /// </summary>
+    /// <param name="commandText">The command text.</param>
     public static IEnumerable<string> ParseSelectFieldAliases(string commandText)
     {
         var result = new List<string>();
@@ -287,71 +303,61 @@ public class MockDbDataReader : DbDataReader
 
         var tokens = statement.Select.Tokens;
         var index = 0;
-        for (; index < tokens.Count; index++)
+        while (index < tokens.Count && tokens[index].Type == TSQLTokenType.Keyword &&
+            tokens[index].Text.ToUpperInvariant() is "SELECT" or "DISTINCT" or "ALL" or "TOP")
+            index++;
+
+        while (index < tokens.Count)
         {
-            var token = tokens[index];
-
-            if (token.Type != TSQLTokenType.Keyword)
-                break;
-        }
-
-        var inParens = 0;
-        var inQuote = false;
-        var start = index;
-        for (; index < tokens.Count; index++)
-        {
-            var token = tokens[index];
-            var text = token.Text;
-
-            if (token.Type == TSQLTokenType.Character)
+            // the tokens of a column, up to the next comma that is not in parentheses
+            var column = new List<TSQLToken>();
+            var depth = 0;
+            for (; index < tokens.Count; index++)
             {
-                if (text == "(")
-                    inParens++;
-                else if (text == ")")
-                    inParens--;
-                else if (text == "'")
-                    inQuote = !inQuote;
-                continue;
-            }
-
-            if (inParens > 0 || inQuote)
-                continue;
-
-            var more = index < tokens.Count - 1;
-            var first = index == start;
-
-            if (token.Type == TSQLTokenType.Keyword &&
-                string.Equals(token.Text, "AS", StringComparison.OrdinalIgnoreCase) &&
-                !first &&
-                more &&
-                tokens[index + 1].Type == TSQLTokenType.Identifier)
-            {
-                result.Add(SqlSyntax.Unquote(tokens[index + 1].Text));
-                index++;
-                continue;
-            }
-
-            if (token.Type == TSQLTokenType.Identifier)
-            {
-                if (more &&
-                    tokens[index + 1].Type == TSQLTokenType.Keyword &&
-                    string.Equals(tokens[index + 1].Text, "AS", StringComparison.OrdinalIgnoreCase))
+                var token = tokens[index];
+                if (token.Type is TSQLTokenType.SingleLineComment or TSQLTokenType.MultilineComment or TSQLTokenType.Whitespace)
                     continue;
 
-                if (more &&
-                    (tokens[index + 1].Type != TSQLTokenType.Character ||
-                     tokens[index + 1].Text != ","))
-                    continue;
+                if (token.Type == TSQLTokenType.Character)
+                {
+                    if (token.Text == "(")
+                        depth++;
+                    else if (token.Text == ")")
+                        depth--;
+                    else if (token.Text == "," && depth == 0)
+                    {
+                        index++;
+                        break;
+                    }
+                }
 
-                if (!first &&
-                    tokens[index - 1].Type == TSQLTokenType.Operator)
-                    continue;
-
-                result.Add(SqlSyntax.Unquote(text));
+                column.Add(token);
             }
+
+            if (column.Count > 0 && GetSelectColumnName(column) is { } name)
+                result.Add(name);
         }
 
         return result;
     }
 
+    /// <summary>Gets the name of a column of a SELECT, an empty one if it has none, or null for a star.</summary>
+    private static string GetSelectColumnName(List<TSQLToken> column)
+    {
+        var last = column[^1];
+        var previous = column.Count > 1 ? column[^2] : null;
+
+        if (last.Text == "*")
+            return null;
+
+        // an alias after AS, or the field in T0.Name
+        if (previous?.Text == "." || string.Equals(previous?.Text, "AS", StringComparison.OrdinalIgnoreCase))
+            return SqlSyntax.Unquote(last.Text.Trim('\''));
+
+        // a field without a table alias, or an alias without the AS, but not the end of an expression like A + B
+        if (last.Type == TSQLTokenType.Identifier && previous?.Type != TSQLTokenType.Operator)
+            return SqlSyntax.Unquote(last.Text);
+
+        return "";
+    }
 }

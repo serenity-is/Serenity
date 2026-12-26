@@ -41,9 +41,19 @@ public record EntityInfo(Type Type)
             "StartSharp.Tests.BasicSamples" => "BasicSamples",
             "StartSharp.Tests.Northwind" => "Northwind",
             "StartSharp.Tests.AdvancedSamples" => "AdvancedSamples",
-            _ => Type.FullName.Split('.').LastOrDefault() ?? "__UnknownModuleName__"
+            _ => GetModuleKey(Type.Namespace)
         };
         set => moduleKey = value;
+    }
+
+    // what follows the Tests part of a namespace, e.g. Sales in MyApp.Tests.Sales and Sales.Orders in MyApp.Tests.Sales.Orders,
+    // or the last part of a namespace without it
+    private static string GetModuleKey(string typeNamespace)
+    {
+        var parts = typeNamespace?.Split('.') ?? [];
+        var tests = Array.IndexOf(parts, "Tests");
+        var module = tests >= 0 ? string.Join('.', parts[(tests + 1)..]) : parts.LastOrDefault();
+        return string.IsNullOrEmpty(module) ? "__UnknownModuleName__" : module;
     }
 
     public string ItemName
@@ -60,7 +70,7 @@ public record EntityInfo(Type Type)
 
     public string FullName
     {
-        get => Namespace + "." + GetType().Name;
+        get => fullName ?? Namespace + "." + Type.Name;
         set => fullName = value;
     }
 

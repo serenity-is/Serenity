@@ -8,7 +8,7 @@ import { mockSampleGrid } from "../../mock-sample-grid";
 beforeAll(() => {
     mockAdmin();
     mockGridSize();
-    mockRowLookup(CustomerRow, [{ CustomerID: "ALFKI", CompanyName: "Alfreds" }]);
+    mockRowLookup(CustomerRow, [{ CustomerID: "ALFKI", CompanyName: "Alfreds" }, { CustomerID: "ANATR", CompanyName: "Ana Trujillo" }]);
     mockFetch({ "*": () => ({ Entities: [], TotalCount: 0 }), [CustomerService.Methods.Retrieve]: () => ({ Entity: { CustomerID: "ALFKI", CompanyName: "Alfreds" } }) });
 });
 
@@ -111,9 +111,43 @@ describe("OtherFormOneBarDialog", () => {
         await close(wrapper);
     });
 
+    it("doesn't save the details of the previous customer into the one that is just selected", async () => {
+        const wrapper = await createWrapper();
+        const answers: Record<string, (response: any) => void> = {};
+        vi.spyOn(CustomerService, "Retrieve").mockImplementation(((request: any, onSuccess: any) => {
+            answers[request.EntityId] = onSuccess;
+            return Promise.resolve({}) as any;
+        }) as any);
+        const update = vi.spyOn(CustomerService, "Update").mockImplementation((() => Promise.resolve({})) as any);
+        const customer = () => { const c: CustomerRow = {}; wrapper.actual["customerPropertyGrid"].save(c); return c; };
+        const select = (id: string) => {
+            wrapper.actual["form"].CustomerID.value = id;
+            wrapper.actual["form"].CustomerID.element.trigger("change");
+        };
+
+        select("ALFKI");
+        answers["ALFKI"]({ Entity: { CustomerID: "ALFKI", CompanyName: "Alfreds" } });
+        expect(customer().CompanyName).toBe("Alfreds");
+
+        select("ANATR");
+        expect(customer().CompanyName).toBeFalsy();
+        const saveOrder = vi.fn();
+        wrapper.actual["saveCustomer"](() => { }, saveOrder);
+        expect(saveOrder).toHaveBeenCalledWith(null);
+        expect(update).not.toHaveBeenCalled();
+
+        // the ones that come late are of another customer
+        answers["ALFKI"]({ Entity: { CustomerID: "ALFKI", CompanyName: "Alfreds" } });
+        expect(customer().CompanyName).toBeFalsy();
+        answers["ANATR"]({ Entity: { CustomerID: "ANATR", CompanyName: "Ana Trujillo" } });
+        expect(customer().CompanyName).toBe("Ana Trujillo");
+        await close(wrapper);
+    });
+
     it("skips saving when customer validation fails", async () => {
         const wrapper = await createWrapper();
         wrapper.actual["form"].CustomerID.value = "ALFKI";
+        wrapper.actual["loadedCustomerId"] = "ALFKI";
         vi.spyOn(wrapper.actual["customerValidator"], "form").mockReturnValue(false);
         const update = vi.spyOn(CustomerService, "Update").mockImplementation((() => Promise.resolve({})) as any);
         const onSuccess = vi.fn();
@@ -126,6 +160,7 @@ describe("OtherFormOneBarDialog", () => {
     it("saves the customer and notifies success", async () => {
         const wrapper = await createWrapper();
         wrapper.actual["form"].CustomerID.value = "ALFKI";
+        wrapper.actual["loadedCustomerId"] = "ALFKI";
         vi.spyOn(wrapper.actual["customerValidator"], "form").mockReturnValue(true);
         const update = vi.spyOn(CustomerService, "Update").mockImplementation(((request: any, onSuccess: any) => {
             onSuccess({ EntityId: "ALFKI" });
@@ -153,6 +188,7 @@ describe("OtherFormOneBarDialog", () => {
     it("saveAll saves the customer then the order", async () => {
         const wrapper = await createWrapper();
         wrapper.actual["form"].CustomerID.value = "ALFKI";
+        wrapper.actual["loadedCustomerId"] = "ALFKI";
         vi.spyOn(wrapper.actual["customerValidator"], "form").mockReturnValue(true);
         vi.spyOn(CustomerService, "Update").mockImplementation(((request: any, onSuccess: any) => {
             onSuccess({ EntityId: "ALFKI" });

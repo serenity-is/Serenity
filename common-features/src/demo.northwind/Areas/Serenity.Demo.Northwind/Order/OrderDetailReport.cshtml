@@ -1,10 +1,11 @@
 @model Serenity.Demo.Northwind.OrderDetailReportData
 @{
     Layout = "";
+    var dueDate = Model.Order!.OrderDate?.AddDays(10).ToShortDateString();
 }
 <html lang="en">
 <head>
-    <title>Invoice #IX@(Model.Order!.OrderID)</title>
+    <title>Invoice #IX@(Model.Order.OrderID)</title>
     <!--
         WKHTML does not properly work with flexbox, e.g. what Bootstrap 5 uses,
         and reports should not depend on the site styling, or they would break
@@ -47,7 +48,7 @@
                 <b>Invoice #IX@(Model.Order!.OrderID)</b><br>
                 <br>
                 <b>Order ID:</b> @Model.Order.OrderID<br>
-                <b>Payment Due:</b> @Model.Order.OrderDate!.Value.ToShortDateString()<br>
+                <b>Payment Due:</b> @dueDate<br>
             </div>
         </div>
         <div class="row">
@@ -69,7 +70,7 @@
                                 <td>@d.ProductName</td>
                                 <td>@(d.UnitPrice?.ToString("#,##0.00") ?? "")</td>
                                 <td>@(d.Quantity?.ToString() ?? "")</td>
-                                <td>@(d.Discount?.ToString("#,##0.00") ?? "")</td>
+                                <td>@(d.Discount > 0 ? d.Discount.Value.ToString("0.##%") : "")</td>
                                 <td>@(d.LineTotal?.ToString("#,##0.00") ?? "")</td>
                             </tr>
                         }
@@ -82,10 +83,12 @@
             <div class="col-xs-6">
             </div>
             <div class="col-xs-6">
-                <p class="lead">Amount Due @(Model.Order.OrderDate.Value.AddDays(10).ToShortDateString())</p>
+                <p class="lead">Amount Due @dueDate</p>
 
                 @{
                     var subTotal = Model.Details.Sum(x => x.LineTotal ?? 0);
+                    var tax = subTotal * 0.093m;
+                    var shipping = Model.Order.Freight ?? 0;
                 }
 
                 <div class="table-responsive">
@@ -96,15 +99,15 @@
                         </tr>
                         <tr>
                             <th>Tax (9.3%)</th>
-                            <td>$@((subTotal * 0.093m).ToString("#,##0.00"))</td>
+                            <td>$@(tax.ToString("#,##0.00"))</td>
                         </tr>
                         <tr>
                             <th>Shipping:</th>
-                            <td>$5.80</td>
+                            <td>$@shipping.ToString("#,##0.00")</td>
                         </tr>
                         <tr>
                             <th>Total:</th>
-                            <td>$@((subTotal * 1.093m).ToString("#,##0.00"))</td>
+                            <td>$@((subTotal + tax + shipping).ToString("#,##0.00"))</td>
                         </tr>
                     </table>
                 </div>

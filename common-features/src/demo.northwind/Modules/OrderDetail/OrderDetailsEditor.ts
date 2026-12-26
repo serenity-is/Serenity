@@ -4,6 +4,15 @@ import { OrderDetailColumns, OrderDetailRow, OrderDetailService, ProductRow } fr
 import { nsDemoNorthwind } from "../ServerTypes/Namespaces";
 import { OrderDetailDialog } from "./OrderDetailDialog";
 
+/**
+ * Calculates the total of an order line as the server does, see OrderDetailRow.LineTotal.
+ * @param line - The line, whose discount is a ratio, e.g. 0.15 for 15%.
+ */
+export function orderLineTotal(line: Pick<OrderDetailRow, "UnitPrice" | "Quantity" | "Discount">): number {
+    // rounded, as 17.45 * 14 * 0.95 is 232.08499999999998 here, which would show one cent less
+    return Number(((line.Quantity || 0) * (line.UnitPrice || 0) * (1 - (line.Discount || 0))).toFixed(4));
+}
+
 export class OrderDetailsEditor<P = {}> extends GridEditorBase<OrderDetailRow, P> {
     static override[Symbol.typeInfo] = this.registerEditor(nsDemoNorthwind);
     
@@ -26,7 +35,7 @@ export class OrderDetailsEditor<P = {}> extends GridEditorBase<OrderDetailRow, P
 
         const lookup = await ProductRow.getLookupAsync();
         row.ProductName = lookup.itemById[row.ProductID].ProductName;
-        row.LineTotal = (row.Quantity || 0) * (row.UnitPrice || 0) - (row.Discount || 0);
+        row.LineTotal = orderLineTotal(row);
         return true;
     }
 

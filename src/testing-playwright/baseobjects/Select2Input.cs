@@ -2,13 +2,18 @@
 
 public class Select2Input(ILocator element) : PageObject(element)
 {
+    /// <summary>Gets the text of the selected item, or the placeholder if there is none.</summary>
     public async Task<string> GetTextValueAsync()
     {
         var id = await Element.GetAttributeAsync("id");
-        var choice = Page.Locator("#s2id_" + id + " .select2-choice.select2-default");
-        return await choice.TextContentAsync();
+        var chosen = Page.Locator("#s2id_" + id + " .select2-choice .select2-chosen");
+        return (await chosen.TextContentAsync())?.Trim();
     }
 
+    /// <summary>
+    /// Selects the item with the text, or if there is none, the first item that contains it.
+    /// </summary>
+    /// <param name="text">The text, null or empty to clear the selection.</param>
     public async Task SetValueByTextAsync(string text)
     {
         var id = await Element.GetAttributeAsync("id");
@@ -16,8 +21,11 @@ public class Select2Input(ILocator element) : PageObject(element)
 
         if (string.IsNullOrEmpty(text))
         {
-            var close = select2.Locator("." + "select2-search-choice-close");
-            await close.ClickAsync();
+            var hasValue = await Element.EvaluateAsync<bool>("el => !!el.value");
+            if (hasValue)
+                await select2.Locator(".select2-search-choice-close").ClickAsync();
+
+            return;
         }
 
         await select2.Locator("." + "select2-choice").ClickAsync();
@@ -29,10 +37,7 @@ public class Select2Input(ILocator element) : PageObject(element)
 
         await Page.WaitForAjaxAsync();
 
-        var labels = dropdown.Locator(".select2-result-selectable").Filter(new() { HasTextString = text.Trim() });
-        var label = labels.First;
-
-        await label.ClickAsync();
+        await ClickResultAsync(dropdown, text.Trim());
     }
 
     public async Task<string[]> GetTextValuesAsync()
@@ -70,10 +75,29 @@ public class Select2Input(ILocator element) : PageObject(element)
 
             await Page.WaitForAjaxAsync();
 
-            var labels = dropdown.Locator(".select2-result-selectable").Filter(new() { HasTextString = text.Trim() });
-            var label = labels.First;
-
-            await label.ClickAsync();
+            await ClickResultAsync(dropdown, text.Trim());
         }
+    }
+
+    private static async Task ClickResultAsync(ILocator dropdown, string text)
+    {
+        var results = dropdown.Locator(".select2-result-selectable");
+        var containing = results.Filter(new() { HasTextString = text }).First;
+        await containing.WaitForAsync();
+
+        var pattern = @"^\s*" + string.Join(@"\s+", text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries)
+            .Select(Regex.Escape)) + @"\s*$";
+
+        foreach (var options in new[] { RegexOptions.None, RegexOptions.IgnoreCase })
+        {
+            var exact = results.Filter(new() { HasTextRegex = new Regex(pattern, options) });
+            if (await exact.CountAsync() > 0)
+            {
+                await exact.First.ClickAsync();
+                return;
+            }
+        }
+
+        await containing.ClickAsync();
     }
 }

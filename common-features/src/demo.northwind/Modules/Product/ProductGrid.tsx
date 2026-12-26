@@ -1,4 +1,4 @@
-import { Attributes, EditorUtils, EntityGrid, FormValidationTexts, Lookup, Widget, WidgetProps, deepClone, formatNumber, notifyError, parseDecimal, parseInteger, parseQueryString, serviceRequest, toId, CommonActionKeys } from "@serenity-is/corelib";
+import { Attributes, DataChangeInfo, EditorUtils, EntityGrid, FormValidationTexts, Lookup, Widget, WidgetProps, deepClone, formatNumber, notifyError, parseDecimal, parseInteger, parseQueryString, serviceRequest, toId, CommonActionKeys } from "@serenity-is/corelib";
 import { ExcelExportHelper, PdfExportHelper } from "@serenity-is/extensions";
 import { Column, FormatterContext, FormatterResult, NonDataRow } from "@serenity-is/sleekgrid";
 import { CategoryRow, ProductColumns, ProductRow, ProductService, SupplierRow } from "../ServerTypes/Demo";
@@ -41,7 +41,7 @@ export class ProductGrid<P = {}> extends EntityGrid<ProductRow, P> {
                         cellWidth: 25,
                         halign: 'right'
                     },
-                    Discountinued: {
+                    Discontinued: {
                         cellWidth: 25
                     }
                 }
@@ -62,9 +62,21 @@ export class ProductGrid<P = {}> extends EntityGrid<ProductRow, P> {
     }
 
     protected override onViewProcessData(response) {
-        this.pendingChanges = {};
+        // the changes that are not saved yet stay when the rows are sorted, filtered or paged, see getEffectiveValue
         this.setSaveButtonState();
         return super.onViewProcessData(response);
+    }
+
+    protected override initEntityDialog(itemType: string, dialog: Widget<any>) {
+        super.initEntityDialog(itemType, dialog);
+        // the changes of a product that is deleted in its dialog can't be saved anymore
+        dialog.element.on("ondatachange", (e: any) => {
+            const info: DataChangeInfo = e.operationType ? e : e.originalEvent;
+            if (info?.operationType === "delete") {
+                delete this.pendingChanges[info.entityId];
+                this.setSaveButtonState();
+            }
+        });
     }
 
     private numericInputFormatter(ctx: FormatterContext): FormatterResult {

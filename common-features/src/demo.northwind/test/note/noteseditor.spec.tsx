@@ -97,7 +97,7 @@ describe("NotesEditor", () => {
         vi.spyOn(Object.getPrototypeOf(NoteDialog.prototype), "dialogOpen").mockImplementation(function (this: any) { captured = this; });
         const editor = await new NotesEditor({}).initAsync();
         editor.value = [{ Text: "Old" }];
-        await editor["editClick"]({ preventDefault: vi.fn(), target: { dataset: { index: "0" } } });
+        await editor["editClick"]({ preventDefault: vi.fn(), target: editor.domNode.querySelector(".note-date") });
         captured.text = "Updated";
         captured.okClick();
         expect(editor.value[0].Text).toBe("Updated");
@@ -109,7 +109,7 @@ describe("NotesEditor", () => {
         vi.spyOn(Object.getPrototypeOf(NoteDialog.prototype), "dialogOpen").mockImplementation(function (this: any) { captured = this; });
         const editor = await new NotesEditor({}).initAsync();
         editor.value = [{ Text: "Old" }];
-        await editor["editClick"]({ preventDefault: vi.fn(), target: { dataset: { index: "0" } } });
+        await editor["editClick"]({ preventDefault: vi.fn(), target: editor.domNode.querySelector(".note-date") });
         captured.text = "   ";
         captured.okClick();
         expect(editor.value[0].Text).toBe("Old");
@@ -124,7 +124,7 @@ describe("NotesEditor", () => {
             vi.spyOn(Object.getPrototypeOf(NoteDialog.prototype), "dialogOpen").mockImplementation(function (this: any) { captured = this; });
             const editor = await new NotesEditor({}).initAsync();
             editor.value = [{ Text: "Old" }];
-            await editor["editClick"]({ preventDefault: vi.fn(), target: { dataset: { index: "0" } } });
+            await editor["editClick"]({ preventDefault: vi.fn(), target: editor.domNode.querySelector(".note-date") });
             expect(captured).toBeInstanceOf(NoteDialog);
             expect(captured.dialogTitle).toBe("Edit Note");
             expect(captured.text).toBe("Old");
@@ -138,10 +138,10 @@ describe("NotesEditor", () => {
     it("deletes a note after confirmation", async () => {
         vi.spyOn(corelib, "confirmDialog").mockImplementation((_msg: any, onYes: any) => { onYes(); return null as any; });
         const editor = await new NotesEditor({}).initAsync();
-        editor.value = [{ Text: "One" }, { Text: "Two" }];
-        editor.deleteClick({ preventDefault: vi.fn(), target: { dataset: { index: "0" } } } as any);
-        expect(editor.value.length).toBe(1);
-        expect(editor.value[0].Text).toBe("Two");
+        editor.value = [{ Text: "One" }, { Text: "Two" }, { Text: "Three" }];
+        // the click is on the icon in the link
+        editor.domNode.querySelectorAll<HTMLElement>(".note-delete i")[1].click();
+        expect(editor.value.map(x => x.Text)).toEqual(["One", "Three"]);
         editor.destroy();
     });
 });

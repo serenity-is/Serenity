@@ -111,6 +111,11 @@ export class FilteredLookupInDetailDialog<P = {}> extends EntityDialog<OrderRow,
 
     declare private form: FilteredLookupInDetailForm;
 
+    /** The lines are only loaded when asked for, and saving without them would delete them, see OrderRow.DetailList */
+    protected override getLoadByIdRequest(id: any) {
+        return { ...super.getLoadByIdRequest(id), IncludeColumns: [OrderRow.Fields.DetailList] };
+    }
+
     protected override async deferredInit() {
         await super.deferredInit();
 

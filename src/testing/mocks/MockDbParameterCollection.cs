@@ -30,7 +30,7 @@ public class MockDbParameterCollection : DbParameterCollection
 
     public override bool Contains(object value)
     {
-        return parameters.Any(x => x.Value == value);
+        return IndexOf(value) >= 0;
     }
 
     public override bool Contains(string value)

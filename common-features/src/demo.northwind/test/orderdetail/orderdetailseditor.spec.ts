@@ -2,7 +2,7 @@ import * as corelib from "@serenity-is/corelib";
 import { mockFetch, mockGridSize, mockRowLookup, unmockFetch } from "test-utils";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { OrderDetailDialog } from "../../Modules/OrderDetail/OrderDetailDialog";
-import { OrderDetailsEditor } from "../../Modules/OrderDetail/OrderDetailsEditor";
+import { OrderDetailsEditor, orderLineTotal } from "../../Modules/OrderDetail/OrderDetailsEditor";
 import { OrderDetailColumns, OrderDetailRow, OrderDetailService, ProductRow } from "../../Modules/ServerTypes/Demo";
 
 beforeAll(() => {
@@ -21,6 +21,14 @@ afterEach(() => {
     unmockFetch();
     vi.restoreAllMocks();
     document.body.innerHTML = "";
+});
+
+describe("orderLineTotal", () => {
+    it("takes the discount as a ratio, and does not lose a cent", () => {
+        expect(orderLineTotal({ UnitPrice: 42.4, Quantity: 35, Discount: 0.15 })).toBe(1261.4);
+        expect(orderLineTotal({ UnitPrice: 17.45, Quantity: 14, Discount: 0.05 })).toBe(232.085);
+        expect(orderLineTotal({})).toBe(0);
+    });
 });
 
 describe("OrderDetailsEditor", () => {
@@ -70,10 +78,10 @@ describe("OrderDetailsEditor", () => {
 
     it("fills product name and line total in disconnected mode", async () => {
         const editor = await new OrderDetailsEditor({}).initAsync();
-        const row: any = { ProductID: 2, Quantity: 2, UnitPrice: 3, Discount: 1 };
+        const row: any = { ProductID: 2, Quantity: 2, UnitPrice: 3, Discount: 0.25 };
         await expect(editor["validateEntity"](row, null)).resolves.toBe(true);
         expect(row.ProductName).toBe("Chang");
-        expect(row.LineTotal).toBe(5);
+        expect(row.LineTotal).toBe(4.5);
         editor.destroy();
     });
 

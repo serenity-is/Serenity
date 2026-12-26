@@ -22,7 +22,7 @@ public sealed class OrderDetailRow : Row<OrderDetailRow.RowFields>, IIdRow
     public int? ProductID { get => fields.ProductID[this]; set => fields.ProductID[this] = value; }
 
     // the line total is a decimal, and SQL Server multiplies all three for the sales by category as money, so the lists of everyone
-    // fail for a price or a discount that is too large for them
+    // fail for a price that is too large for them
     [DisplayText("Unit Price"), Scale(4), NotNull, AlignRight, DisplayFormat("#,##0.00"), AIAssistantInclude]
     [ValidateRange(0.0, 100_000.0)]
     public decimal? UnitPrice { get => fields.UnitPrice[this]; set => fields.UnitPrice[this] = value; }
@@ -30,14 +30,14 @@ public sealed class OrderDetailRow : Row<OrderDetailRow.RowFields>, IIdRow
     [DisplayText("Quantity"), NotNull, DefaultValue(1), AlignRight, AIAssistantInclude]
     public short? Quantity { get => fields.Quantity[this]; set => fields.Quantity[this] = value; }
 
-    [DisplayText("Discount"), NotNull, DefaultValue(0), AlignRight, DisplayFormat("#,##0.00"), ValidateRange(0.0, 10_000.0)]
-    [AIAssistantInclude(Description = "An amount, not a percentage.")]
+    [DisplayText("Discount"), NotNull, DefaultValue(0), AlignRight, DisplayFormat("0.00##"), ValidateRange(0.0, 1.0)]
+    [AIAssistantInclude(Description = "A ratio, e.g. 0.15 for 15%.")]
     public float? Discount { get => fields.Discount[this]; set => fields.Discount[this] = value; }
 
-    [DisplayText("Line Total"), Expression("(T0.[UnitPrice] * T0.[Quantity] - T0.[Discount])")]
-    [Expression("(T0.[UnitPrice]::numeric * T0.[Quantity]::numeric - T0.[Discount]::numeric)", Dialect = nameof(ServerType.Postgres))]
+    [DisplayText("Line Total"), Expression("(T0.[UnitPrice] * T0.[Quantity] * (1 - T0.[Discount]))")]
+    [Expression("(T0.[UnitPrice]::numeric * T0.[Quantity]::numeric * (1 - T0.[Discount]::numeric))", Dialect = nameof(ServerType.Postgres))]
     [AlignRight, DisplayFormat("#,##0.00"), MinSelectLevel(SelectLevel.List)]
-    [AIAssistantInclude(Description = "UnitPrice * Quantity - Discount.")]
+    [AIAssistantInclude(Description = "UnitPrice * Quantity * (1 - Discount).")]
     public decimal? LineTotal { get => fields.LineTotal[this]; set => fields.LineTotal[this] = value; }
 
     [DisplayText("Customer"), Origin(jOrder, nameof(OrderRow.CustomerID)), AIAssistantInclude]

@@ -18,7 +18,8 @@ public abstract class MemoryDbBase : ISqlConnections, IDisposable, IConnectionKe
         {
             if (disposing)
             {
-                foreach (var instance in byKey.Values)
+                // the last one first, as each sets the dialect back to the one it found when it was created
+                foreach (var instance in byKey.Values.Reverse())
                     instance.Dispose();
                 byKey.Clear();
             }
@@ -45,20 +46,20 @@ public abstract class MemoryDbBase : ISqlConnections, IDisposable, IConnectionKe
             instance.RestoreSnapshot();
     }
 
+    /// <summary>
+    /// Sets the databases back to their snapshots, or drops all the tables of the ones without a snapshot. The databases
+    /// stay the same, so an application that uses their connection strings sees the result.
+    /// </summary>
+    public void Reset()
+    {
+        foreach (var instance in byKey.Values)
+            instance.Reset();
+    }
+
     public IConnectionString TryGetConnectionString(string connectionKey)
     {
-        if (!byKey.TryGetValue(connectionKey, out MemoryDbInstance instance))
-        {
-            instance = null;
-            foreach (var pair in byKey)
-                if (pair.Value.FallbackFor.Contains(connectionKey))
-                {
-                    instance = pair.Value;
-                    break;
-                }
-            if (instance == null)
-                return null;
-        }
+        if (GetDbInstanceByKey(connectionKey) is not { } instance)
+            return null;
 
         return new ConnectionStringInfo(connectionKey, instance.ConnectionString,
             "Microsoft.Data.Sqlite", SqliteDialect.Instance);
@@ -66,10 +67,8 @@ public abstract class MemoryDbBase : ISqlConnections, IDisposable, IConnectionKe
 
     public IDbConnection NewByKey(string connectionKey)
     {
-        if (!byKey.TryGetValue(connectionKey, out MemoryDbInstance instance))
-        {
+        if (GetDbInstanceByKey(connectionKey) is not { } instance)
             return sqlConnections.NewByKey(connectionKey);
-        }
 
         return instance.AttachSchemasOnOpen(sqlConnections.NewByKey(connectionKey));
     }
@@ -91,12 +90,17 @@ public abstract class MemoryDbBase : ISqlConnections, IDisposable, IConnectionKe
             x.Value.ConnectionString, "Microsoft.Data.Sqlite", SqliteDialect.Instance));
     }
 
+    /// <summary>
+    /// Gets the database of a connection key, which is also the one that has the key in its
+    /// <see cref="MemoryDbInstance.FallbackFor"/>, or null if there is none.
+    /// </summary>
+    /// <param name="key">The connection key.</param>
     public MemoryDbInstance GetDbInstanceByKey(string key)
     {
-        if (!byKey.TryGetValue(key, out MemoryDbInstance instance))
-            return null;
+        if (byKey.TryGetValue(key, out MemoryDbInstance instance))
+            return instance;
 
-        return instance;
+        return byKey.Values.FirstOrDefault(x => x.FallbackFor.Contains(key));
     }
 
     private Dictionary<string, string> GetFallbackMap()

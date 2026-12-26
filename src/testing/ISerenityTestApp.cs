@@ -25,6 +25,9 @@ public interface ISerenityTestApp
     /// <summary>Raised when the test callback endpoint (/test/callback) is hit.</summary>
     EventHandler<string> OpenIdTestCallback { get; set; }
 
-    /// <summary>Recreates the in-memory database (drops all data).</summary>
+    /// <summary>
+    ///   Sets the in-memory database back to its first state, which is the one after the start of the application while
+    ///   it is running.
+    /// </summary>
     void ResetDb();
 }

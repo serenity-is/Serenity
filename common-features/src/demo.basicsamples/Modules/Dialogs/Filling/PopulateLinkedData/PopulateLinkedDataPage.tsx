@@ -33,6 +33,11 @@ export class PopulateLinkedDataDialog<P = {}> extends EntityDialog<OrderRow, P> 
 
     protected form = new PopulateLinkedDataForm(this);
 
+    /** The lines are only loaded when asked for, and saving without them would delete them, see OrderRow.DetailList */
+    protected override getLoadByIdRequest(id: any) {
+        return { ...super.getLoadByIdRequest(id), IncludeColumns: [OrderRow.Fields.DetailList] };
+    }
+
     protected override async deferredInit() {
         await super.deferredInit();
 

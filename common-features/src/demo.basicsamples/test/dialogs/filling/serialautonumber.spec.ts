@@ -122,6 +122,31 @@ describe("SerialAutoNumberDialog", () => {
         wrapper.actual.destroy();
     });
 
+    it("doesn't take the names of the other keys as letters", async () => {
+        lastCallSpy();
+        const wrapper = new EntityDialogWrapper(new SerialAutoNumberDialog({}));
+        wrapper.actual.loadNewAndOpenDialog();
+        await waitUntil(() => !!lastOnSuccess);
+
+        const getNext = vi.spyOn(wrapper.actual as any, "getNextNumber");
+        for (const key of ["Backspace", "Delete", "Tab", "Shift", "Home", "ArrowLeft"])
+            wrapper.actual["form"].CustomerID.element[0].dispatchEvent(new KeyboardEvent("keyup", { key, bubbles: true }));
+        expect(getNext).not.toHaveBeenCalled();
+        wrapper.actual.destroy();
+    });
+
+    it("ignores a number that comes after the user has typed something else", async () => {
+        lastCallSpy();
+        const wrapper = new EntityDialogWrapper(new SerialAutoNumberDialog({}));
+        wrapper.actual.loadNewAndOpenDialog();
+        await waitUntil(() => !!lastOnSuccess);
+
+        wrapper.actual["form"].CustomerID.value = "ALFKI";
+        lastOnSuccess({ Serial: "C0001" });
+        expect(wrapper.actual["form"].CustomerID.value).toBe("ALFKI");
+        wrapper.actual.destroy();
+    });
+
     it("does not fetch a number for longer values", async () => {
         const getNext = lastCallSpy();
         const wrapper = new EntityDialogWrapper(new SerialAutoNumberDialog({}));

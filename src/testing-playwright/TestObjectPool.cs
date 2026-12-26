@@ -1,121 +1,189 @@
 ﻿namespace Serenity.Testing.Playwright;
 
-using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 
+/// <summary>
+/// A pool of objects that are expensive to create. A returned object is leased again before a new one is created, and at
+/// most <see cref="MaxSize"/> of them exist.
+/// </summary>
+/// <typeparam name="T">The type of the objects.</typeparam>
 public class TestObjectPool<T> : IDisposable, ITestObjectPool<T> where T : class
 {
-    private readonly ConcurrentQueue<T> pool = new();
-    private readonly ConcurrentDictionary<T, byte> leased = new();
     private readonly Lock sync = new();
-    private SemaphoreSlim semaphore;
-    private volatile bool disposed;
+    private readonly Lock factorySync = new();
+    private readonly Queue<T> pool = new();
+    private readonly HashSet<T> leased = new(ReferenceEqualityComparer.Instance);
+    // completed and replaced when a waiting lease should look at the pool again
+    private TaskCompletionSource changed = NewSignal();
+    private bool disposed;
+    // the pooled and leased ones, and the ones that are being created
     private int totalItems;
 
+    /// <summary>The most objects that exist at a time.</summary>
     public int MaxSize { get; set; } = int.MaxValue;
+
+    /// <summary>How long a lease waits for an object. Zero, the default, is without a limit.</summary>
     public TimeSpan LeaseTimeout { get; set; } = TimeSpan.Zero;
+
+    /// <summary>Creates an object. It is not called by two threads at the same time.</summary>
     public Func<T> ItemFactory { get; set; } = () => Activator.CreateInstance<T>();
 
     public void Dispose()
     {
-        if (disposed) return;
-        disposed = true;
-        semaphore?.Dispose();
-        foreach (var item in pool)
+        T[] items;
+        lock (sync)
         {
-            if (item is IDisposable d) d.Dispose();
+            if (disposed)
+                return;
+
+            disposed = true;
+            items = [.. pool, .. leased];
+            pool.Clear();
+            leased.Clear();
+            SignalChange();
         }
-        pool.Clear();
-        foreach (var kvp in leased)
-        {
-            if (kvp.Key is IDisposable d) d.Dispose();
-        }
-        leased.Clear();
+
+        foreach (var item in items)
+            (item as IDisposable)?.Dispose();
+
         GC.SuppressFinalize(this);
     }
 
+    /// <summary>Leases an object, and waits for one if all are leased.</summary>
+    /// <param name="cancellationToken">Ends the wait.</param>
+    /// <exception cref="TimeoutException">There was no object in <see cref="LeaseTimeout"/>, or the wait was
+    /// cancelled.</exception>
     public T Lease(CancellationToken cancellationToken)
     {
-        ObjectDisposedException.ThrowIf(disposed, typeof(TestObjectPool<>));
-
-        semaphore ??= new SemaphoreSlim(0, MaxSize);
-
-        lock (sync)
+        var watch = Stopwatch.StartNew();
+        while (true)
         {
-            if (totalItems < MaxSize)
-            {
-                totalItems++;
-                var item = ItemFactory();
-                leased.TryAdd(item, 0);
+            if (TryLease(out var item, out var change))
                 return item;
+
+            try
+            {
+                if (!change.Wait(GetRemainingTime(watch), cancellationToken))
+                    throw NewTimeoutException();
             }
-        }
-
-        try
-        {
-            if (LeaseTimeout == TimeSpan.Zero)
-                semaphore.Wait(cancellationToken);
-            else if (!semaphore.Wait(LeaseTimeout, cancellationToken))
-                throw new TimeoutException("Lease operation timed out.");
-
-            if (!pool.TryDequeue(out var item))
-                throw new InvalidOperationException("Pool is empty but semaphore allowed access.");
-
-            leased.TryAdd(item, 0);
-            return item;
-        }
-        catch (OperationCanceledException)
-        {
-            throw new TimeoutException("Lease operation timed out.");
+            catch (OperationCanceledException)
+            {
+                throw NewTimeoutException();
+            }
         }
     }
 
+    /// <summary>Leases an object, and waits for one if all are leased, without blocking the thread.</summary>
+    /// <exception cref="TimeoutException">There was no object in <see cref="LeaseTimeout"/>.</exception>
     public async Task<T> LeaseAsync()
     {
-        ObjectDisposedException.ThrowIf(disposed, typeof(TestObjectPool<>));
+        var watch = Stopwatch.StartNew();
+        while (true)
+        {
+            if (TryLease(out var item, out var change))
+                return item;
 
-        semaphore ??= new SemaphoreSlim(0, MaxSize);
+            try
+            {
+                await change.WaitAsync(GetRemainingTime(watch)).ConfigureAwait(false);
+            }
+            catch (TimeoutException)
+            {
+                throw NewTimeoutException();
+            }
+        }
+    }
+
+    /// <summary>Returns a leased object to the pool. Does nothing for one that is not leased.</summary>
+    /// <param name="item">The object.</param>
+    public void Return(T item)
+    {
+        lock (sync)
+        {
+            if (disposed || item == null || !leased.Remove(item))
+                return;
+
+            pool.Enqueue(item);
+            SignalChange();
+        }
+    }
+
+    private bool TryLease(out T item, out Task change)
+    {
+        change = null;
+        lock (sync)
+        {
+            ObjectDisposedException.ThrowIf(disposed, typeof(TestObjectPool<>));
+
+            if (pool.TryDequeue(out item))
+            {
+                leased.Add(item);
+                return true;
+            }
+
+            if (totalItems >= MaxSize)
+            {
+                change = changed.Task;
+                return false;
+            }
+
+            totalItems++;
+        }
+
+        item = CreateItem();
+        return true;
+    }
+
+    // outside of the lock of the pool, so that an object can be returned meanwhile
+    private T CreateItem()
+    {
+        T item;
+        try
+        {
+            lock (factorySync)
+                item = ItemFactory() ?? throw new InvalidOperationException("ItemFactory returned null.");
+        }
+        catch
+        {
+            lock (sync)
+            {
+                totalItems--;
+                SignalChange();
+            }
+            throw;
+        }
 
         lock (sync)
         {
-            if (totalItems < MaxSize)
+            if (!disposed)
             {
-                totalItems++;
-                var item = ItemFactory();
-                leased.TryAdd(item, 0);
+                leased.Add(item);
                 return item;
             }
         }
 
-        try
-        {
-            if (LeaseTimeout == TimeSpan.Zero)
-            {
-                await semaphore.WaitAsync();
-            }
-            else
-            {
-                using var cts = new CancellationTokenSource(LeaseTimeout);
-                semaphore.Wait(cts.Token);
-            }
-            if (!pool.TryDequeue(out var item))
-            {
-                throw new InvalidOperationException("Pool is empty but semaphore allowed access.");
-            }
-            leased.TryAdd(item, 0);
-            return item;
-        }
-        catch (OperationCanceledException)
-        {
-            throw new TimeoutException("Lease operation timed out.");
-        }
+        (item as IDisposable)?.Dispose();
+        throw new ObjectDisposedException(typeof(TestObjectPool<>).FullName);
     }
 
-    public void Return(T item)
+    private void SignalChange()
     {
-        if (disposed || item == null || !leased.TryRemove(item, out _)) return;
-        pool.Enqueue(item);
-        semaphore?.Release();
+        changed.TrySetResult();
+        changed = NewSignal();
     }
+
+    private TimeSpan GetRemainingTime(Stopwatch watch)
+    {
+        if (LeaseTimeout <= TimeSpan.Zero)
+            return Timeout.InfiniteTimeSpan;
+
+        var remaining = LeaseTimeout - watch.Elapsed;
+        return remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
+    }
+
+    private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    private static TimeoutException NewTimeoutException() => new("Lease operation timed out.");
 }

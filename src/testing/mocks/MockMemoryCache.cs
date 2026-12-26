@@ -47,7 +47,7 @@ public sealed class MockMemoryCache : IMemoryCache
     {
         if (Items.TryGetValue(key, out var t))
         {
-            value = t;
+            value = t.Value;
             return true;
         }
 

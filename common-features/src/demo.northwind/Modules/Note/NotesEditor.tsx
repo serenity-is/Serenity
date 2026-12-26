@@ -66,9 +66,14 @@ export class NotesEditor<P = {}> extends EditorWidget<P>
         dlg.dialogOpen();
     }
 
+    /** The index of the note whose link is clicked, where the target of the event is the icon in the link of the delete */
+    private getNoteIndex(e: Event): number {
+        return Number((e.target as HTMLElement).closest<HTMLElement>("[data-index]").dataset.index);
+    }
+
     protected async editClick(e) {
         e.preventDefault();
-        const index = e.target.dataset.index;
+        const index = this.getNoteIndex(e);
         const old = this.items[index];
         // the dialog may defer its initialization, and its text editor exists only once it is initialized
         const dlg = await new NoteDialog({}).initAsync();
@@ -90,7 +95,7 @@ export class NotesEditor<P = {}> extends EditorWidget<P>
 
     public deleteClick(e) {
         e.preventDefault();
-        const index = e.target.dataset.index;
+        const index = this.getNoteIndex(e);
         confirmDialog('Delete this note?', () => {
             this.items.splice(index, 1);
             this.updateContent();

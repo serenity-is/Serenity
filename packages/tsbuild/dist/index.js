@@ -1,10 +1,13 @@
 import { init as esmlInit, parse as esmlParse } from "es-module-lexer";
 import esbuild from "esbuild";
-import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "fs";
 import { globSync } from "tinyglobby";
-import pipe from "node:stream/promises";
-import { constants, createBrotliCompress, createGzip } from "node:zlib";
+import { promisify } from "node:util";
+import { brotliCompress, constants, gzip } from "node:zlib";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "path";
+
+const brotliCompressAsync = promisify(brotliCompress);
+const gzipAsync = promisify(gzip);
 
 export const defaultEntryPointGlobs = [
     "Modules/**/*Page.ts",
@@ -91,52 +94,54 @@ function isSplittingEnabled(opt) {
     return (opt.format == null || opt.format === "esm") && !globalThis.process.argv.slice(2).some((x) => x == "--nosplit");
 }
 
+function isCleanedByDefault(opt) {
+    // other output directories, e.g. wwwroot, may contain files that the build didn't create
+    return isSplittingEnabled(opt) && /(^|[\\/])esm[\\/]*$/i.test(opt.outdir ?? tsbuildDefaults.outdir);
+}
+
 function cleanPluginOptions(opt) {
     if (opt.plugins !== void 0)
         return null;
-    if ((opt.clean === void 0 && isSplittingEnabled(opt)) || opt.clean)
+    if ((opt.clean === void 0 && isCleanedByDefault(opt)) || opt.clean)
         return opt.clean === true ? {} : opt.clean ?? {};
     return null;
 }
 
+/** Reads the entry point globs from sergen.json, or the first file it extends that has them, as sergen does */
+function readEntryPointGlobs() {
+    let file = "sergen.json";
+    for (let i = 0; i < 100 && existsSync(file); i++) {
+        const cfg = JSON.parse(readFileSync(file, "utf8").trim() || "{}");
+        const globs = cfg?.TSBuild?.EntryPoints;
+        if (globs !== void 0)
+            return globs?.[0] === "+" ? [...defaultEntryPointGlobs, ...globs.slice(1)] : globs;
+        if (typeof cfg?.Extends !== "string" || !cfg.Extends)
+            break;
+        file = resolve(dirname(file), cfg.Extends);
+    }
+}
+
 export const esbuildOptions = (opt) => {
     opt = Object.assign({}, opt);
+    // an option that is passed as undefined is the same as one that is not passed
+    for (const key of Object.keys(opt)) {
+        if (opt[key] === void 0)
+            delete opt[key];
+    }
     if (opt.entryPointsRegex !== void 0 || opt.entryPointRoots !== void 0) {
         throw new Error("TSBuildOptions.entryPointsRegex and entryPointRoots are deprecated, use TSBuild:EntryPoints in sergen.json.");
     }
-    let entryPoints = opt.entryPoints;
-    if (entryPoints === void 0) {
-        let globs;
-        if (existsSync("sergen.json")) {
-            var json = readFileSync("sergen.json", "utf8").trim();
-            var cfg = JSON.parse(json || "{}");
-            globs = cfg?.TSBuild?.EntryPoints;
-            if (globs != null && globs[0] === "+") {
-                globs = [...defaultEntryPointGlobs, ...globs.slice(1)];
-            }
-            if (globs === void 0 && typeof cfg.Extends == "string" && existsSync(cfg.Extends)) {
-                json = readFileSync(cfg.Extends, "utf8").trim();
-                cfg = JSON.parse(json || "{}");
-                globs = cfg?.TSBuild?.EntryPoints;
-                if (globs != null && globs[0] === "+") {
-                    globs = [...defaultEntryPointGlobs, ...globs.slice(1)];
-                }
-            }
-        }
-        if (globs == null) {
-            globs = defaultEntryPointGlobs;
-        }
-        if (globs != null) {
-            globs.push("!.git/**");
-            globs.push("!App_Data/**");
-            globs.push("!bin/**");
-            globs.push("!obj/**");
-            globs.push("!node_modules/**");
-            entryPoints = safeGlobSync(globs);
-        }
-    }
+    const entryPoints = opt.entryPoints ?? safeGlobSync([
+        ...(readEntryPointGlobs() ?? defaultEntryPointGlobs),
+        "!.git/**",
+        "!App_Data/**",
+        "!bin/**",
+        "!obj/**",
+        "!node_modules/**"
+    ]);
     const splitting = isSplittingEnabled(opt);
-    let plugins = opt.plugins;
+    // a copy, as the ones below are not for the array of the caller
+    let plugins = opt.plugins && [...opt.plugins];
 
     if (plugins === void 0) {
         plugins = [];
@@ -167,6 +172,7 @@ export const esbuildOptions = (opt) => {
     if (opt.esmManifest ?? ((opt.format == null || opt.format === "esm") && opt.metafile !== false && isEsmOutdir))
         plugins.push(esmManifestPlugin());
 
+    delete opt.plugins;
     delete opt.compress;
     delete opt.esmManifest;
     delete opt.clean;
@@ -175,7 +181,7 @@ export const esbuildOptions = (opt) => {
     if (opt.sourceRoot === void 0) {
         if (existsSync("package.json")) {
             let pkgId = JSON.parse(readFileSync("package.json", "utf8").trim() || "{}").name;
-            if (pkgId.startsWith("@serenity-is/")) {
+            if (typeof pkgId === "string" && pkgId.startsWith("@serenity-is/")) {
                 opt.sourceRoot = "https://packages.serenity.is/" + pkgId.substring(13) + "/Modules/";
             }
         }
@@ -228,9 +234,13 @@ function exitOnStdinClose() {
 }
 
 export const build = async (opt) => {
+    opt = { ...opt };
     if (opt.buildGlobalBundles) {
         const buildGlobalBundles = {
             ...tsbuildGlobalBundleDefaults,
+            // these are for all files of the project, unless the options of the bundles have their own
+            ...Object.fromEntries(["compress", "minify", "npmCopy", "sourcemap"]
+                .filter((key) => opt[key] !== void 0).map((key) => [key, opt[key]])),
             ...opt.buildGlobalBundles === true ? {} : opt.buildGlobalBundles
         };
         delete opt.buildGlobalBundles;
@@ -247,7 +257,7 @@ export const build = async (opt) => {
             };
         }
     }
-    if (opt?.npmCopy !== false && existsSync("appsettings.bundles.json")) {
+    if (opt.npmCopy !== false && existsSync("appsettings.bundles.json")) {
         const bundlesJson = readFileSync("appsettings.bundles.json", "utf8").trim();
         const bundlesCfg = JSON.parse(bundlesJson || "{}");
         const bundles = Object.values(bundlesCfg?.CssBundling?.Bundles || {}).concat(Object.values(bundlesCfg?.ScriptBundling?.Bundles || {}));
@@ -260,7 +270,7 @@ export const build = async (opt) => {
             npmCopy(paths);
         }
     }
-    delete opt?.npmCopy;
+    delete opt.npmCopy;
     const esopt = esbuildOptions(opt);
     if (esopt.watch) {
         exitOnStdinClose();
@@ -286,6 +296,9 @@ const serenityModuleTest = {
 }
 
 export function importAsGlobalsPlugin(mapping) {
+    if (!Object.keys(mapping).length)
+        return { name: "global-imports", setup() { } };
+
     const escRe = (s) => s.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&");
     const filter = new RegExp(Object.keys(mapping).map((mod) => `^${escRe(mod)}$`).join("|"));
     let serenityModuleContents;
@@ -419,6 +432,34 @@ export const cleanPluginDefaults = {
     ],
     logDeletedFiles: true
 };
+
+/**
+ * Whether two paths that differ only in case are the same file, as on Windows and macOS. Then gives the file and
+ * its folders the names in the second path, so that they are right when the output is copied to a Linux server.
+ */
+function fixNameCase(outdir, file, outputFile) {
+    try {
+        if (!existsSync(outputFile) || realpathSync.native(file) !== realpathSync.native(outputFile))
+            return false;
+    } catch {
+        return false;
+    }
+
+    const wanted = relative(outdir, outputFile).split(sep);
+    let folder = outdir;
+    relative(outdir, file).split(sep).forEach((name, index) => {
+        if (name !== wanted[index]) {
+            try {
+                renameSync(join(folder, name), join(folder, wanted[index]));
+            } catch {
+                // it is in use, the file is found by its old name too
+            }
+        }
+        folder = join(folder, wanted[index]);
+    });
+    return true;
+}
+
 export function cleanPlugin(opt) {
     opt = Object.assign({}, cleanPluginDefaults, opt ?? {});
     return {
@@ -436,11 +477,15 @@ export function cleanPlugin(opt) {
                     const normalize = (x) => x.replace(/\\/g, "/");
                     // metafile output paths are relative to the working directory
                     const outputFiles = new Set(Object.keys(outputs).map((x) => normalize(resolve(workDir, x))));
+                    const byLowerCase = new Map([...outputFiles].map((x) => [x.toLowerCase(), x]));
                     const existingFiles = safeGlobSync(opt.globs || [], {
                         root: outdir
                     }).map((x) => normalize(join(outdir, x)));
                     existingFiles.forEach((file) => {
                         if (!outputFiles.has(file)) {
+                            const sameName = byLowerCase.get(file.toLowerCase());
+                            if (sameName && fixNameCase(outdir, file, sameName))
+                                return;
                             if (opt.logDeletedFiles ?? true)
                                 console.log(`esbuild clean: \x1B[33mdeleting extra file ${normalize(relative(workDir, file))}\x1B[0m`);
                             rmSync(file);
@@ -463,6 +508,23 @@ export function cleanPlugin(opt) {
 export const esmManifestFileName = "build.esm-manifest";
 
 /**
+ * Returns a function that checks if a path is one of the entry points passed to esbuild, which may
+ * have wildcards (* and **), and may leave out the extension or the index file of a folder.
+ */
+function entryPointMatcher(entryPoints) {
+    const escape = (x) => x.replace(/[-\/\\^$+?.()|[\]{}]/g, "\\$&");
+    const paths = new Set(entryPoints.filter((x) => !x.includes("*")));
+    const patterns = entryPoints.filter((x) => x.includes("*")).map((x) => new RegExp("^" +
+        x.split(/(\/\*\*\/|\/\*\*$|\*+)/).map((part) => part === "/**/" ? "/(?:.*/)?" : part === "/**" ? "/.*" :
+            part.startsWith("*") ? "[^/]*" : escape(part)).join("") + "$"));
+    return (path) => {
+        const noExtension = path.replace(/\.[^./]+$/, "");
+        return paths.has(path) || paths.has(noExtension) || paths.has(noExtension.replace(/\/index$/, "")) ||
+            patterns.some((x) => x.test(path));
+    };
+}
+
+/**
  * Builds the ESM manifest from an esbuild metafile: the entry points, and for each output file under
  * the output directory, the indexes of the entry points that reach it via static or dynamic imports.
  * A source map has the same entries as the file it belongs to. Files no entry point reaches have an
@@ -483,44 +545,57 @@ export function buildEsmManifest(metafile, outdir, workDir, entryPoints) {
     const cssBundles = new Set(keys.map((key) => outputs[key].cssBundle).filter((x) => x));
     // dynamically imported modules are implicit entry points with their entryPoint set, but they
     // are not entries, they belong to the entries that import them
-    let isEntry;
-    if (entryPoints?.length) {
-        const explicit = new Set(entryPoints.map((x) => typeof x === "string" ? x : x?.in).filter((x) => x)
-            .map((x) => normalize(resolve(workDir, x))));
-        isEntry = (key) => explicit.has(normalize(resolve(workDir, outputs[key].entryPoint)));
-    } else {
-        const dynamicTargets = new Set();
-        const staticTargets = new Set();
-        for (const key of keys) {
-            for (const imp of outputs[key].imports ?? [])
-                (imp.kind === "dynamic-import" ? dynamicTargets : staticTargets).add(imp.path);
-        }
-        isEntry = (key) => !dynamicTargets.has(key) || staticTargets.has(key);
+    const dynamicTargets = new Set();
+    const staticTargets = new Set();
+    for (const key of keys) {
+        for (const imp of outputs[key].imports ?? [])
+            (imp.kind === "dynamic-import" ? dynamicTargets : staticTargets).add(imp.path);
     }
-    const entryKeys = keys.filter((key) => outputs[key].entryPoint && !key.endsWith(".map") &&
-        !cssBundles.has(key) && toRelative(key) != null && isEntry(key)).sort();
-    const reachedBy = new Map(keys.map((key) => [key, new Set()]));
+    const isOnlyImportedDynamically = (key) => dynamicTargets.has(key) && !staticTargets.has(key);
 
-    entryKeys.forEach((entryKey, index) => {
-        const stack = [entryKey];
-        const visited = new Set();
-        while (stack.length) {
-            const key = stack.pop();
-            if (visited.has(key))
-                continue;
-            visited.add(key);
-            reachedBy.get(key)?.add(index);
-            const output = outputs[key];
-            if (!output)
-                continue;
-            for (const imp of output.imports ?? []) {
-                if (!imp.external && imp.path && outputs[imp.path])
-                    stack.push(imp.path);
+    const candidates = keys.filter((key) => outputs[key].entryPoint && !key.endsWith(".map") &&
+        !cssBundles.has(key) && toRelative(key) != null);
+    const isGiven = entryPointMatcher((entryPoints ?? []).map((x) => typeof x === "string" ? x : x?.in)
+        .filter((x) => x).map((x) => normalize(resolve(workDir, x))));
+    let entryKeys = candidates.filter((key) => isGiven(normalize(resolve(workDir, outputs[key].entryPoint))));
+    if (!entryKeys.length)
+        entryKeys = candidates.filter((key) => !isOnlyImportedDynamically(key));
+
+    const getReachedBy = () => {
+        const result = new Map(keys.map((key) => [key, new Set()]));
+        entryKeys.sort().forEach((entryKey, index) => {
+            const stack = [entryKey];
+            const visited = new Set();
+            while (stack.length) {
+                const key = stack.pop();
+                if (visited.has(key))
+                    continue;
+                visited.add(key);
+                result.get(key)?.add(index);
+                const output = outputs[key];
+                if (!output)
+                    continue;
+                for (const imp of output.imports ?? []) {
+                    if (!imp.external && imp.path && outputs[imp.path])
+                        stack.push(imp.path);
+                }
+                if (output.cssBundle && outputs[output.cssBundle])
+                    stack.push(output.cssBundle);
             }
-            if (output.cssBundle && outputs[output.cssBundle])
-                stack.push(output.cssBundle);
+        });
+        return result;
+    };
+
+    let reachedBy = getReachedBy();
+    // an entry point that could not be matched, e.g. a package name, is still an entry. The ones that are only
+    // imported dynamically belong to the entry that imports them, so they come after the others are added
+    for (const include of [(key) => !isOnlyImportedDynamically(key), () => true]) {
+        const missing = candidates.filter((key) => !reachedBy.get(key).size && include(key));
+        if (missing.length) {
+            entryKeys.push(...missing);
+            reachedBy = getReachedBy();
         }
-    });
+    }
 
     const entries = [];
     for (const key of entryKeys) {
@@ -576,6 +651,20 @@ export function esmManifestPlugin() {
 
 export function writeIfChanged(opt) {
     const compressExtensions = opt?.extensions ?? [".css", ".js", ".svg", ".json"];
+    const variants = [
+        {
+            ext: ".br",
+            enabled: !!opt?.brotli,
+            compress: (contents) => brotliCompressAsync(contents, {
+                params: { [constants.BROTLI_PARAM_QUALITY]: opt.brotli.quality ?? 9 }
+            })
+        },
+        {
+            ext: ".gz",
+            enabled: !!opt?.gzip,
+            compress: (contents) => gzipAsync(contents, { level: opt.gzip.level ?? 7 })
+        }
+    ];
     return {
         name: "write-if-changed",
         setup(build2) {
@@ -587,42 +676,27 @@ export function writeIfChanged(opt) {
                 let outputFiles = result.outputFiles || [];
                 for (const file of outputFiles) {
                     checkedFiles++;
-                    const compressFile = async () => {
-                        if ((opt?.brotli || opt?.gzip) && compressExtensions.some((ext) => file.path?.endsWith(ext))) {
-                            if (opt.brotli) {
-                                await pipe.pipeline(
-                                    createReadStream(file.path),
-                                    createBrotliCompress({
-                                        [constants.BROTLI_PARAM_QUALITY]: typeof opt.brotli === "object" && opt.brotli.quality || 4
-                                    }),
-                                    createWriteStream(`${file.path}.br`)
-                                );
-                                compressed++;
-                            }
-                            if (opt.gzip) {
-                                await pipe.pipeline(
-                                    createReadStream(file.path),
-                                    createGzip({ level: typeof opt.gzip === "object" && opt.gzip.level || 7 }),
-                                    createWriteStream(`${file.path}.gz`)
-                                );
-                                compressed++;
-                            }
-                        }
-                    };
-                    if (existsSync(file.path)) {
-                        const old = readFileSync(file.path);
-                        if (old.equals(file.contents)) {
-                            if (opt?.brotli && !existsSync(file.path + ".br") || opt?.gzip && !existsSync(file.path + ".gz")) {
-                                await compressFile();
-                            }
-                            continue;
-                        }
-                    } else {
+                    const changed = !existsSync(file.path) || !readFileSync(file.path).equals(file.contents);
+                    if (changed) {
                         mkdirSync(dirname(file.path), { recursive: true });
+                        writeFileSync(file.path, file.contents);
+                        written++;
                     }
-                    writeFileSync(file.path, file.contents);
-                    written++;
-                    await compressFile();
+
+                    for (const { ext, enabled, compress } of variants) {
+                        const variant = file.path + ext;
+                        const exists = existsSync(variant);
+                        const outdated = changed || (exists && statSync(variant).mtimeMs < statSync(file.path).mtimeMs);
+                        if (enabled && compressExtensions.some((x) => file.path.endsWith(x))) {
+                            if (!exists || outdated) {
+                                writeFileSync(variant, await compress(file.contents));
+                                compressed++;
+                            }
+                        } else if (exists && outdated) {
+                            // it has the previous content of the file
+                            rmSync(variant);
+                        }
+                    }
                 }
                 const end = (/* @__PURE__ */ new Date()).getTime();
                 if (written > 0 || compressed > 0)
@@ -643,16 +717,18 @@ export function npmCopy(paths) {
             console.warn(`Source file not found: ${srcFile}`);
             return;
         }
-        (function () {
+        const isUpgraded = (function () {
             const srcContent = readFileSync(srcFile);
-            if (existsSync(dstfile)) {
+            const exists = existsSync(dstfile);
+            if (exists) {
                 if (readFileSync(dstfile).equals(srcContent))
-                    return;
+                    return false;
             } else {
                 mkdirSync(dirname(dstfile), { recursive: true });
             }
             console.log(`Copying ${srcFile} to ${dstfile}`);
             writeFileSync(dstfile, srcContent);
+            return exists;
         })();
         const js = path.endsWith(".js");
         if (js && !path.endsWith(".min.js") || path.endsWith(".css") && !path.endsWith(".min.css")) {
@@ -665,6 +741,9 @@ export function npmCopy(paths) {
                     return;
                 console.log(`Copying ${srcMinFile} to ${dstMinFile}`);
                 writeFileSync(dstMinFile, srcMinContent);
+            } else if (isUpgraded && existsSync(dstMinFile)) {
+                console.log(`Deleting ${dstMinFile}, as the new version of the package doesn't have it`);
+                rmSync(dstMinFile);
             }
         }
     });

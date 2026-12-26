@@ -2,6 +2,7 @@
   "name": "test-utils",
   "private": true,
   "scripts": {
+    "test": "vitest run",
     "tsc:test": "tsc"
   },
   "devDependencies": {

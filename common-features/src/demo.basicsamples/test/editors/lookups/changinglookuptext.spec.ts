@@ -1,4 +1,3 @@
-import { DecimalEditor } from "@serenity-is/corelib";
 import { OrderDetailRow, ProductRow } from "@serenity-is/demo.northwind";
 import { GridEditorDialog } from "@serenity-is/extensions";
 import { EntityDialogWrapper, mockAdmin, mockFetch, mockGridSize, mockRowLookup, unmockFetch } from "test-utils";
@@ -101,20 +100,6 @@ describe("ChangingLookupTextDialog", () => {
         form.ProductID.element.trigger("change");
         expect(getLookup).not.toHaveBeenCalled();
         expect(form.UnitPrice.value).toBe(99);
-        wrapper.actual.destroy();
-    });
-
-    it("validates that discount is not higher than total price", async () => {
-        let rule: any;
-        vi.spyOn(DecimalEditor.prototype, "addValidationRule").mockImplementation((_uniqueName: string, r: any) => { rule = r; });
-        const wrapper = await new EntityDialogWrapper(new ChangingLookupTextDialog({})).initAsync();
-        const form = wrapper.actual["form"] as ChangingLookupTextForm;
-        form.UnitPrice.value = 10 as any;
-        form.Quantity.value = 2;
-        form.Discount.value = 25;
-        expect(rule()).toContain("Discount can't be higher than total price!");
-        form.Discount.value = 1;
-        expect(rule()).toBeUndefined();
         wrapper.actual.destroy();
     });
 });

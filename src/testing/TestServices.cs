@@ -7,14 +7,22 @@ public static partial class TestServices
         var serviceCollection = new ServiceCollection();
         setup(serviceCollection);
         var serviceProvider = serviceCollection.BuildServiceProvider();
-        action(serviceProvider);
+        try
+        {
+            action(serviceProvider);
+        }
+        finally
+        {
+            // not Dispose, as it throws when a service only has DisposeAsync
+            serviceProvider.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        }
     }
 
     public async static Task UsingAsync(Action<IServiceCollection> setup, Func<IServiceProvider, Task> actionAsync)
     {
         var serviceCollection = new ServiceCollection();
         setup(serviceCollection);
-        var serviceProvider = serviceCollection.BuildServiceProvider();
+        await using var serviceProvider = serviceCollection.BuildServiceProvider();
         await actionAsync(serviceProvider);
     }
 

@@ -214,6 +214,8 @@ export declare class NotesEditor<P = {}> extends EditorWidget<P> implements IGet
     protected renderContents(): any;
     protected updateContent(): void;
     protected addClick(): void;
+    /** The index of the note whose link is clicked, where the target of the event is the icon in the link of the delete */
+    private getNoteIndex;
     protected editClick(e: any): Promise<void>;
     deleteClick(e: any): void;
     get value(): NoteRow[];
@@ -807,6 +809,11 @@ export declare class OrderDetailDialog extends GridEditorDialog<OrderDetailRow> 
     protected form: OrderDetailForm;
     protected deferredInit(): Promise<void>;
 }
+/**
+ * Calculates the total of an order line as the server does, see OrderDetailRow.LineTotal.
+ * @param line - The line, whose discount is a ratio, e.g. 0.15 for 15%.
+ */
+export declare function orderLineTotal(line: Pick<OrderDetailRow, "UnitPrice" | "Quantity" | "Discount">): number;
 export declare class OrderDetailsEditor<P = {}> extends GridEditorBase<OrderDetailRow, P> {
     static [Symbol.typeInfo]: EditorTypeInfo<"Serenity.Demo.Northwind.">;
     protected getColumnsKey(): string;
@@ -1443,6 +1450,7 @@ export declare class ProductGrid<P = {}> extends EntityGrid<ProductRow, P> {
     protected deferredInit(): Promise<void>;
     protected getButtons(): ToolButton[];
     protected onViewProcessData(response: any): ListResponse<ProductRow>;
+    protected initEntityDialog(itemType: string, dialog: Widget<any>): void;
     private numericInputFormatter;
     private stringInputFormatter;
     private selectFormatter;

@@ -3,16 +3,17 @@ using System.Data;
 
 namespace Serenity.Demo.BasicSamples.Endpoints;
 
-[ServiceAuthorize, Route("Services/Serenity.Demo.BasicSamples/[action]")]
+[ServiceAuthorize(typeof(OrderRow)), Route("Services/Serenity.Demo.BasicSamples/[action]")]
 [ConnectionKey(typeof(OrderRow))]
 public class BasicSamplesEndpoint : ServiceEndpoint
 {
+    /// <summary>The number of the orders of each shipper by the month of the year, for the orders of all years.</summary>
+    [HttpPost]
 #pragma warning disable IDE0060 // Remove unused parameter
     public OrdersByShipperResponse OrdersByShipper(IDbConnection connection, OrdersByShipperRequest request)
 #pragma warning restore IDE0060 // Remove unused parameter
     {
         var fld = OrderRow.Fields;
-        var year = DateTime.Today.Year;
 
         var response = new OrdersByShipperResponse();
         var shippers = connection.List<ShipperRow>(q => q.SelectTableFields().OrderBy(ShipperRow.Fields.CompanyName));
@@ -36,12 +37,11 @@ public class BasicSamplesEndpoint : ServiceEndpoint
                 .ToDictionary(x => new Tuple<int, int>((int)x.Month, (int)x.ShipVia), x => (int)x.Count);
 
         response.Values = [];
-        var month = 0;
-        for (var i = 0; i < 12; i++)
+        for (var month = 1; month <= 12; month++)
         {
             var d = new Dictionary<string, object?>
             {
-                ["Month"] = new DateTime(1999, (i + 1), 1)
+                ["Month"] = new DateTime(1999, month, 1)
                     .ToString("MMM", CultureInfo.CurrentCulture)
             };
 
@@ -50,9 +50,6 @@ public class BasicSamplesEndpoint : ServiceEndpoint
                     new Tuple<int, int>(month, p.ShipperID!.Value), out int mc) ? mc : 0;
 
             response.Values.Add(d);
-
-            if (++month > 12)
-                month = 1;
         }
 
         return response;

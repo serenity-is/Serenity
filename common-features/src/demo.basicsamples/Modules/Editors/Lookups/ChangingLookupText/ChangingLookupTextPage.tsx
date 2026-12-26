@@ -55,16 +55,6 @@ export class ChangingLookupTextDialog<P = {}> extends GridEditorDialog<OrderDeta
                 this.form.UnitPrice.value = (await ProductRow.getLookupAsync()).itemById[productID].UnitPrice;
             }
         });
-
-        this.form.Discount.addValidationRule(this.uniqueName, e => {
-            const price = this.form.UnitPrice.value;
-            const quantity = this.form.Quantity.value;
-            const discount = this.form.Discount.value;
-            if (price != null && quantity != null && discount != null &&
-                discount > 0 && discount >= price * quantity) {
-                return "Discount can't be higher than total price!";
-            }
-        });
     }
 
     // the form is only for trying the editor, so leaving the page doesn't ask about the changes in it

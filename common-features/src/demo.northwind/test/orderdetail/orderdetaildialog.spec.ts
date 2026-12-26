@@ -1,4 +1,4 @@
-import { DecimalEditor, ServiceLookupEditor } from "@serenity-is/corelib";
+import { ServiceLookupEditor } from "@serenity-is/corelib";
 import { mockFetch, mockGridSize, mockRowLookup, unmockFetch } from "test-utils";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { OrderDetailDialog } from "../../Modules/OrderDetail/OrderDetailDialog";
@@ -34,28 +34,18 @@ describe("OrderDetailDialog", () => {
     it("sets the unit price when the product changes", async () => {
         let selectCb: any;
         vi.spyOn(ServiceLookupEditor.prototype as any, "changeSelect2").mockImplementation((cb: any) => { selectCb = cb; });
-        let ruleCb: any;
-        vi.spyOn(DecimalEditor.prototype as any, "addValidationRule").mockImplementation((...args: any[]) => { ruleCb = args[args.length - 1]; });
 
         const dialog = await new OrderDetailDialog({}).initAsync();
         const form: any = dialog["form"];
         const productEditor: any = { value: "1" };
         const unitPrice: any = { value: null };
-        const quantity: any = { value: 2 };
-        const discount: any = { value: 100 };
         Object.defineProperties(form, {
             ProductID: { value: productEditor, configurable: true },
-            UnitPrice: { value: unitPrice, configurable: true },
-            Quantity: { value: quantity, configurable: true },
-            Discount: { value: discount, configurable: true }
+            UnitPrice: { value: unitPrice, configurable: true }
         });
 
         await selectCb({});
         expect(unitPrice.value).toBe(18);
-
-        expect(ruleCb()).toBeTruthy();
-        discount.value = 1;
-        expect(ruleCb()).toBeUndefined();
         dialog.destroy();
     });
 });
