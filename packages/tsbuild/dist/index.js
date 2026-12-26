@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, 
 import { globSync } from "tinyglobby";
 import { promisify } from "node:util";
 import { brotliCompress, constants, gzip } from "node:zlib";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "path";
 
 const brotliCompressAsync = promisify(brotliCompress);
 const gzipAsync = promisify(gzip);
@@ -457,6 +457,18 @@ function fixNameCase(outdir, file, outputFile) {
         }
         folder = join(folder, wanted[index]);
     });
+
+    // the folders are right by now
+    for (const ext of [".gz", ".br"]) {
+        const compressed = join(dirname(outputFile), basename(file) + ext);
+        if (existsSync(compressed)) {
+            try {
+                renameSync(compressed, outputFile + ext);
+            } catch {
+                // as above
+            }
+        }
+    }
     return true;
 }
 

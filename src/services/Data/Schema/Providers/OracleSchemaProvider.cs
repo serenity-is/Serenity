@@ -66,6 +66,42 @@ public class OracleSchemaProvider : ISchemaProvider
     /// <inheritdoc/>
     public IEnumerable<string> GetIdentityFields(IDbConnection connection, string? schema, string table)
     {
+        var fields = GetIdentityColumns(connection, schema, table);
+        return fields.Count > 0 ? fields : GetSequenceFields(connection, schema, table);
+    }
+
+    /// <summary>
+    /// Gets the key that a trigger gives a value of a sequence, as the migrations of Serenity create it. The trigger has the
+    /// name of the table, cut to 20 characters, and _SEQ_TRG.
+    /// </summary>
+    private static List<string> GetSequenceFields(IDbConnection connection, string? schema, string table)
+    {
+        var trigger = table.Replace(" ", "_", StringComparison.Ordinal);
+        trigger = trigger[..Math.Min(20, trigger.Length)] + "_SEQ_TRG";
+        var keys = connection.Query<string>(/*lang=sql*/ """
+            SELECT cols.column_name
+            FROM all_triggers trg
+            JOIN all_constraints cons
+                ON cons.owner = trg.table_owner
+                AND cons.table_name = trg.table_name
+                AND cons.constraint_type = 'P'
+            JOIN all_cons_columns cols
+                ON cols.owner = cons.owner
+                AND cols.constraint_name = cons.constraint_name
+            WHERE (:sch IS NULL OR trg.table_owner = :sch)
+                AND trg.table_name = :tbl
+                AND trg.trigger_name = :trg
+            """, new
+        {
+            sch = schema,
+            tbl = table,
+            trg = trigger.ToUpperInvariant()
+        }).ToList();
+        return keys.Count == 1 ? keys : [];
+    }
+
+    private static List<string> GetIdentityColumns(IDbConnection connection, string? schema, string table)
+    {
         try
         {
             return connection.Query<string>(/*lang=sql*/ """

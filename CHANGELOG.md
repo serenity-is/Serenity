@@ -13,6 +13,7 @@
 - New `UserTextsFile` class reads and changes the files of the user translations safely, also when several users save at once (Serenity.Extensions).
 - New `Keys` option of the translation list lists only some texts. The Translations page uses it, so saving a text is much faster (Serenity.Extensions, Pro.Extensions).
 - New `CurrentDay` class tells reports the day of the time zone of their schedule. `DateRangeValue.Parse` uses it by default (Pro.Extensions).
+- New `Failed` callback of `EmailSendOptions` tells which recipients of an email sent individually didn't get it (Serenity.Extensions).
 - `MiniChart` can draw a line for each of several `series` (Pro.Extensions).
 - New `signal` option of `PdfExportHelper.exportToPdf` stops an export (Serenity.Extensions).
 - New `EmailClient:AllowedHosts` setting limits the mail servers that users can connect to. By default they can use any, also one in your network (Pro.EmailClient).
@@ -58,7 +59,8 @@
 - Fix the exception log storing only the issues, without their events, in PostgreSQL and MySQL, and its page not opening in Firebird (Pro.Extensions).
 - Fix changes on the Settings page not being saved in PostgreSQL (Pro.Extensions).
 - Fix an error that the database refuses stopping the exception log, and others being counted again at each try. It is now dropped after three tries (Pro.Extensions).
-- Fix emails about new errors missing the ones whose email could not be sent, or that were stored late. If you have your own `IExceptionStore`, implement `KeepsNotified` and `SetNotified` for this (Pro.Extensions).
+- Fix emails about new errors missing the ones whose email could not be sent, or that were stored late. If you have your own `IExceptionStore`, implement `KeepsNotified`, `SetNotified` and `ListIssuesToNotify` for this (Pro.Extensions).
+- The emails about new errors now only have the ones of the application itself, also with `ShowAllApplications`. Turn them on in each application that needs them (Pro.Extensions).
 - Fix old account events being imported into the audit log again and again after their retention, 90 days by default. Please update before March 2027 if you upgraded from a version before 10.11.0 (Pro.Extensions).
 - Fix the CSV export of the audit log failing with more than about 30,000 events (Pro.Extensions).
 - Fix the activity chart of the audit log showing nothing for the latest days when there are more than 100,000 events, wrong days around a daylight saving change, no events in Oracle and Firebird, and an error with filters in PostgreSQL (Pro.Extensions).
@@ -81,7 +83,7 @@
 - Fix the email queue not working on Firebird since 10.10, and upgrades failing there when the `Mail` table has emails. A migration repairs the table and takes over these emails (Pro.Extensions).
 - Fix one background job with a wrong interval stopping all jobs, a job that crashes the server starting again for ever, and runs being repeated when their result could not be saved (Pro.Extensions).
 - Fix background jobs running twice with several servers in some cases, a stopped report being tried again as failed, and jobs with an interval often running late (Pro.Extensions).
-- Fix the background jobs page changing more than the switch when you turn a schedule off, losing older runs, and taking 1.5 hours as 1 (Pro.Extensions).
+- Fix the background jobs page changing more than the switch when you turn a schedule off, losing older runs, and taking 1.5 hours as 1. If you have your own `IBackgroundJobStore`, implement `SetEnabled` too (Pro.Extensions).
 - Fix mentioning the wrong user when you type fast and press Enter, and text typed while a note is saved getting lost (Pro.Extensions).
 - Fix the notifications looking empty when there are more, showing an old count, and failing when one record can't be read (Pro.Extensions).
 - The check for new notifications and saving notes with mentions are much faster with many notifications and users (Pro.Extensions).
@@ -94,20 +96,21 @@
 - Fix a scheduled report going on without its filter after a parameter of the report is renamed or removed. It now fails, and tells the owner to check the parameters and save the schedule again (Pro.Extensions).
 - Fix scheduled reports using the language instead of the culture of the user for numbers, dates and weeks, and failing after the owner's email address changes (Pro.Extensions).
 - The link in the email of a scheduled report now opens it with the same parameters and days (Pro.Extensions).
-- Fix Excel files of reports having no values for the totals in programs that don't calculate, `#DIV/0!` for the average of no values, and failing for some table titles (Pro.Extensions).
+- Fix Excel files of reports having no values for the totals in programs that don't calculate, `#DIV/0!` for the average of no values, and failing for some table and column titles (Pro.Extensions).
 - Reports now show the same on the page, in PDF, Excel and CSV: enum columns have their titles, and cell decorators work in all of them. CSV files ignored decorators before (Pro.Extensions).
 - Fix `DateOnly` columns being texts in Excel files (Serenity.Extensions).
 - Fix line charts drawing only the first series, bars of negative values, charts without a `Kind`, and averages of whole numbers being shown without decimals (Pro.Extensions).
 - Fix the Reports page loading for ever after an error, **Send now** not showing the result, and **Clear** also clearing the recent reports of other pages (Pro.Extensions).
 - Fix the export dialog counting group rows, and saving the file after you cancel (Pro.Extensions).
 - Fix `SqlDistributedCache` mixing up keys that differ only in case in SQL Server and MySQL. The migration creates the table again there, so the cached values are lost once. An index makes cleaning the table fast in all databases, and its errors are now logged (Pro.Extensions).
-- Fix `SqlFileSystem` using twice the size of a file in memory, showing a file as empty while it is overwritten, and errors with the root folder, `?` in patterns and the encoding of `ReadAllText` (Pro.Extensions).
+- Fix `SqlFileSystem` using twice the size of a file in memory, showing a file as empty while it is overwritten, keeping only a part of it when an upload breaks off, and errors with the root folder, `?` in patterns and the encoding of `ReadAllText` (Pro.Extensions).
 - Fix `SqlFileSystem` failing in PostgreSQL, SQLite and Oracle, and when a folder with content is deleted in MySQL and Firebird. Fix `SqlDistributedCache` failing to read values in PostgreSQL (Pro.Extensions).
 - Fix lists of `InMemoryListService` failing for a filter with a UTC date, and for very large numbers and `NaN` (Pro.Extensions).
 - `MaxConcurrentPages` of `PuppeteerHtmlToPdf` now also limits the browsers when `KeepBrowserOpen` is off. A browser that was not unpacked completely is downloaded again (Pro.Extensions).
 - Fix `PageHeight` doing nothing without a page size in Puppeteer. A `HeaderHtmlUrl` or `FooterHtmlUrl` that is the address of a page, which was printed as text, is now an error (Pro.Extensions).
 - Fix the part of a link after `#` being lost when the user has to sign in first, e.g. `#edit/12`, so the page opened without the record. `getReturnUrl` now keeps it (Corelib).
 - Fix **Add Meetings to the Series** using the old day and time after the following meetings were moved (Pro.Apps).
+- Fix a work log changing after its invoice is issued, when both happen at once, and reports of the Work Log rounding seconds differently than invoices (Pro.Apps).
 - Fix pasted pictures missing in the printed minutes and the PDF of a meeting. Emails have *[picture]* in place of them (Pro.Apps).
 - Meetings have indexes now, so their lists and the conflict warnings are much faster when there are many (Pro.Apps).
 - When a meeting is moved to another time, the people who replied are asked again whether they come, except who moves it (Pro.Apps).
@@ -152,7 +155,7 @@
 - Fix date editors not reading their own dates in Arabic, Korean, Hungarian, Slovak, Slovenian, Croatian and Bosnian, so records with a date could not be saved. Dates show without spaces there, e.g. `2025.02.22`, and you can still type them (Serenity.Net.Web, Corelib).
 - Fix the names of the months being the ones of another calendar in the browser for Arabic (Saudi Arabia) and Persian. `ScriptCulture` now always uses the Gregorian calendar, like the dates in scripts (Serenity.Net.Web).
 - Fix a range picked from the list of `DateRangeEditor` being saved as another one with the same days, e.g. *This Year* as *Last 12 Months* in December (Pro.Extensions).
-- Fix the calendar of a read only `DateRangeEditor` opening, and a text that isn't a range being saved as empty. It now shows a message (Pro.Extensions).
+- Fix the calendar of a read only `DateRangeEditor` opening, forms not making it read only, and a text that isn't a range being saved as empty. It now shows a message (Pro.Extensions).
 - Fix `ColorEditor` saving a text that isn't a color as empty. It now takes hex colors without `#`, shows a message for others, and keeps a saved text like `red` until it is changed (Pro.Extensions).
 - Fix a `WizardDialog` in a modal closing without asking, and one whose `getCancelMessage` returns null not closing. Its steps can be used with the keyboard, `reset` clears old messages, and `compactSteps` can be turned off (Pro.Extensions).
 - Fix the language, theme and user menus and the sidebar button not working with the keyboard (Pro.Extensions).
@@ -167,9 +170,9 @@
 - Screen readers now read the state of the steps of `StatusTracker`, and the text of `[FormText]` with its input. Closing a `Callout` with the keyboard keeps the focus in the page (Pro.Extensions).
 - Removed styles that nothing used, e.g. `pages/emailclient.css`, and the jQuery UI date picker styles of `pages/dashboard.css` (Pro.Extensions).
 - Fix generated code that did not compile: tables with a text key, column names like `2ndName`, and generating without a module (sergen).
-- Fix keys that the user has to enter, e.g. a text code, missing from generated forms. Identity and `Guid` keys are still left out (sergen).
+- Fix keys that the user has to enter, e.g. a text code, missing from generated forms. Identity and `Guid` keys, and the ones that a sequence of the migrations gives in Oracle, are still left out (sergen).
 - Fix generating a table again adding its navigation link again, the `Service` of lookup editors written only when it was not needed, two foreign keys with the same join name, and the row of another schema used for joined fields (sergen).
-- Generated rows now also leave out joined columns with names like `HashedPassword`, `SecretKey` or `ApiToken`. List them in `IncludeForeignFields` if you need them, and check your existing rows (sergen).
+- Generated rows now also leave out joined columns with names like `HashedPassword`, `SecretKey` or `ApiKey`. List them in `IncludeForeignFields` if you need them, and check your existing rows (sergen).
 - Fix columns with several enums importing only the first one, so the others could not be shown in some pages (sergen, Pro.Coder).
 - Fix server types of generic classes, of nested classes with the same name, of arrays like `string[][]`, and of names like `my-prop`. Classes that would share a file now get names like `Outer_Item` (sergen, Pro.Coder).
 - Server types now know `ICollection`, `IReadOnlyList`, `IReadOnlyDictionary`, `TimeOnly`, `Uri`, `ValueTask<T>` and `ActionResult<T>`, which were `unknown` (sergen, Pro.Coder).
@@ -196,7 +199,7 @@
 - Fix all editor attributes missing when an editor is also exported with another name, and projects with `SourceGeneratorTransform=false` not compiling (Pro.Coder).
 - Fix wrong errors about row properties that use `this.fields` or `GetFields()`, and the quick fix losing comments and other properties (Pro.Coder).
 - Fix scripts that end with a number, have very large numbers or are nested very deeply, two files with the same content sharing their imports, and names of types with parentheses or `as` (sergen, Pro.Coder).
-- `dts` scripts now fail for errors in the bundled typings also when the project has `skipLibCheck`. Default, namespace and renamed imports and exports are supported, and other syntax gives a clear error (dtsbundler).
+- `dts` scripts now fail for errors in the bundled typings also when the project has `skipLibCheck`. Default, namespace, renamed and type only imports and exports are supported, and other syntax gives a clear error (dtsbundler).
 - tsbuild now cleans the output folder by default only when it is named `esm`. Set `clean: true` if you use another folder and want the old behavior (tsbuild).
 - Fix page scripts missing in the ESM manifest when entry points are patterns (tsbuild).
 - Fix compressed files staying old, and the `quality` of Brotli having no effect. The default is now 9, which is about 10 times faster than before (tsbuild).
@@ -204,7 +207,7 @@
 - `FunctionalTestContext` no longer uses connections of your settings files that the test database doesn't have, and writes emails to `EmailPickupPath`. Override `AllowRealConnection` for a real database (Serenity.Testing).
 - Snapshots of test databases include attached schemas, `ResetDb` works while the application is running, and restoring tells when a connection is still in use (Serenity.Testing).
 - Fix `MockMemoryCache` returning its own entry, `MockDbDataReader` reading without a row, `MockAntiforgery` counts, mock users without an ID, and services that are not disposed after `TestServices.Using` (Serenity.Testing).
-- Fix `Select2Input`, `DecimalInput` and `DoubleInput` for some values and languages, the timeout of `WaitForAjaxAsync`, leases of `TestObjectPool`, and tests that stayed in memory (Serenity.Testing.Playwright).
+- Fix `Select2Input`, `DecimalInput` and `DoubleInput` for some values and languages, the timeout of `WaitForAjaxAsync`, leases of `TestObjectPool`, whose `MaxSize` must be positive, and tests that stayed in memory (Serenity.Testing.Playwright).
 
 ## 10.23.0 (2026-12-25)
 

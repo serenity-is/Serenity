@@ -90,8 +90,12 @@
     <PropertyGroup>
       <_SergenUsesSourceGenerators>false</_SergenUsesSourceGenerators>
       <_SergenUsesSourceGenerators Condition="'@(_SergenGeneratorProperty)' != '' And '$(SourceGeneratorTransform)' != 'false'">true</_SergenUsesSourceGenerators>
+      <!-- sergen takes , and ; as the end of a value, e.g. in a version range, which it doesn't compare anyway -->
+      <_SergenWebVersion>@(_SergenWebPackage->'%(Version)', ' ')</_SergenWebVersion>
+      <_SergenWebVersion>$(_SergenWebVersion.Replace(',', ' ').Replace(';', ' '))</_SergenWebVersion>
+      <_SergenCommandArg Condition="!$(DotNetSergen.Contains(',')) And !$(DotNetSergen.Contains(';'))"> -prop:DotNetSergen=&quot;$(DotNetSergen.Replace('&quot;', ''))&quot;</_SergenCommandArg>
       <!-- sergen starts MSBuild to read the values that are not passed here, which takes longer than the rest of its work -->
-      <SergenTransformArgs>-p &quot;$(ProjectFileName)&quot; -prop:Configuration=$(Configuration) -prop:AssemblyName=&quot;$(AssemblyName)&quot; -prop:ESMAssetBasePath=&quot;$(ESMAssetBasePath)&quot; -prop:Nullable=&quot;$(Nullable)&quot; --globalusings &quot;@(SergenGlobalUsing->'%(Identity)=%(Alias)')&quot; -prop:OutDir=&quot;$(OutDir.Trim('\').Replace("\", "/"))&quot; -prop:RootNamespace=$(RootNamespace) -prop:TargetFramework=$(TargetFramework) -prop:DotNetSergen=&quot;$(DotNetSergen.Replace('&quot;', ''))&quot; -prop:SerenityWebVersion=&quot;@(_SergenWebPackage->'%(Version)')&quot; -prop:UsesSourceGenerators=$(_SergenUsesSourceGenerators)</SergenTransformArgs>
+      <SergenTransformArgs>-p &quot;$(ProjectFileName)&quot; -prop:Configuration=$(Configuration) -prop:AssemblyName=&quot;$(AssemblyName)&quot; -prop:ESMAssetBasePath=&quot;$(ESMAssetBasePath)&quot; -prop:Nullable=&quot;$(Nullable)&quot; --globalusings &quot;@(SergenGlobalUsing->'%(Identity)=%(Alias)')&quot; -prop:OutDir=&quot;$(OutDir.Trim('\').Replace("\", "/"))&quot; -prop:RootNamespace=$(RootNamespace) -prop:TargetFramework=$(TargetFramework)$(_SergenCommandArg) -prop:SerenityWebVersion=&quot;$(_SergenWebVersion)&quot; -prop:UsesSourceGenerators=$(_SergenUsesSourceGenerators)</SergenTransformArgs>
     </PropertyGroup>
     <Message Importance="normal" Text="Transform Arguments: $(SergenTransformArgs)"/>
   </Target>

@@ -225,10 +225,8 @@ public partial class ServerTypingsGenerator : CodeGeneratorBase
         var formScriptAttr = GetFormScriptAttribute(type);
         if (formScriptAttr != null)
         {
-            var formIdentifier = type.Name;
             var isServiceRequest = IsServiceRequest(baseTypes);
-            if (formIdentifier.EndsWith(requestSuffix, StringComparison.Ordinal) && isServiceRequest)
-                formIdentifier = formIdentifier[..^requestSuffix.Length] + "Form";
+            var formIdentifier = GetFormIdentifier(type, isServiceRequest);
 
             add((t) => GenerateForm(t, formScriptAttr, formIdentifier), formIdentifier);
 

@@ -12,8 +12,8 @@ public sealed class FunctionalTestContextSettingsTests : IDisposable
         File.WriteAllText(Path.Combine(folder.FullName, "appsettings.json"), """
             {
               "Data": {
-                "Default": { "ConnectionString": "Server=real;Database=Default", "ProviderName": "Microsoft.Data.SqlClient" },
-                "Fallback": { "ConnectionString": "Server=real;Database=Fallback", "ProviderName": "Microsoft.Data.SqlClient" },
+                "Default": { "ConnectionString": "Server=real;Database=Default", "ProviderName": "Microsoft.Data.SqlClient", "Dialect": "SqlServer2012", "ServerVersion": "16" },
+                "Fallback": { "ConnectionString": "Server=real;Database=Fallback", "ProviderName": "Microsoft.Data.SqlClient", "Dialect": "SqlServer2012", "ServerVersion": "16" },
                 "Third": { "ConnectionString": "Server=real;Database=Third", "ProviderName": "Microsoft.Data.SqlClient" }
               }
             }
@@ -53,6 +53,11 @@ public sealed class FunctionalTestContextSettingsTests : IDisposable
         Assert.Equal(context.Database.TryGetConnectionString("Default").ConnectionString,
             data[connectionKey + ":ConnectionString"]);
         Assert.Equal("Microsoft.Data.Sqlite", data[connectionKey + ":ProviderName"]);
+        Assert.Equal("", data[connectionKey + ":Dialect"]);
+        Assert.Equal("", data[connectionKey + ":ServerVersion"]);
+
+        var connectionStrings = new DefaultConnectionStrings(data.Get<ConnectionStringOptions>());
+        Assert.Equal(SqliteDialect.Instance.ServerType, connectionStrings.TryGetConnectionString(connectionKey).Dialect.ServerType);
     }
 
     [Fact]

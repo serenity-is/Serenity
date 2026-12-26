@@ -20,6 +20,18 @@ public class MockUserRegistrationTests
     }
 
     [Fact]
+    public void AddMockUser_Gives_The_ID_Of_The_Same_User_When_The_Username_Changes()
+    {
+        var count = 0;
+        var user = GetUser(services => services.AddMockUser(() => "user" + count++));
+        Assert.Equal(MockUserAccessor.MockUserId(user.Identity.Name), user.GetIdentifier());
+
+        count = 0;
+        GetUser(services => services.AddMockUser(() => "joe", () => "id" + count++));
+        Assert.Equal(1, count);
+    }
+
+    [Fact]
     public void AddMockUser_Prefers_The_Passed_User_ID()
     {
         Assert.Equal(MockUserAccessor.MockUserId("joe"),

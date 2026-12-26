@@ -52,6 +52,11 @@ describe("mockFetch", () => {
         expect(error).toHaveBeenCalledOnce();
     });
 
+    it("prefers a response header of the test to the default one", async () => {
+        mockFetch({ "*": info => { info.responseHeaders["Content-Type"] = "text/html"; return {}; } });
+        expect((await window.fetch("/some", {})).headers.get("content-type")).toBe("text/html");
+    });
+
     it("finds the response headers in any case", async () => {
         mockFetch({ "*": info => { info.responseHeaders["X-Some"] = "a"; return {}; } });
 

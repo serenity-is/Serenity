@@ -487,9 +487,27 @@ public class SchemaProvidersTests
     public void Oracle_GetIdentityFields_ReturnsEmpty_When_Identity_View_IsUnavailable()
     {
         using var connection = new MockDbConnection()
-            .OnDbCommandExecuteReader(_ => throw new SimulatedOracleException(942));
+            .OnDbCommandExecuteReader(cmd => cmd.CommandText.Contains("all_tab_identity_cols", StringComparison.Ordinal) ?
+                throw new SimulatedOracleException(942) : new MockDbDataReader(["COLUMN_NAME"], Array.Empty<object>()));
 
         Assert.Empty(new OracleSchemaProvider().GetIdentityFields(connection, "dbo", "T"));
+    }
+
+    [Fact]
+    public void Oracle_GetIdentityFields_Finds_The_Key_That_A_Sequence_Gives()
+    {
+        object? trigger = null;
+        using var connection = new MockDbConnection()
+            .OnDbCommandExecuteReader(cmd =>
+            {
+                if (cmd.CommandText.Contains("all_tab_identity_cols", StringComparison.Ordinal))
+                    throw new SimulatedOracleException(942);
+                trigger = cmd.Parameters.OfType<IDbDataParameter>().Single(x => x.ParameterName == "trg").Value;
+                return new MockDbDataReader(new { COLUMN_NAME = "ID" });
+            });
+
+        Assert.Equal(["ID"], new OracleSchemaProvider().GetIdentityFields(connection, "dbo", "Some Table With A Long Name"));
+        Assert.Equal("SOME_TABLE_WITH_A_LO_SEQ_TRG", trigger);
     }
 
     [Fact]

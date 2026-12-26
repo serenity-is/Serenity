@@ -18,8 +18,11 @@ public static partial class TestServiceCollectionExtensions
         Func<string> getIdentifier = null,
         Func<string, bool> hasPermission = null)
     {
-        var userAccessor = new MockUserAccessor(getUsername,
-            getIdentifier ?? (() => MockUserAccessor.MockUserId(getUsername())));
+        // the username is only read once for each user, so that the ID is the one of the same user
+        var userAccessor = getIdentifier is null ?
+            new MockUserAccessor(getUsername, null, identity => identity.AddClaim(
+                new Claim(ClaimTypes.NameIdentifier, MockUserAccessor.MockUserId(identity.Name)))) :
+            new MockUserAccessor(getUsername, getIdentifier);
         collection.TryAddSingleton<IUserAccessor>(userAccessor);
         if (hasPermission != null)
             collection.AddMockPermissions(hasPermission);

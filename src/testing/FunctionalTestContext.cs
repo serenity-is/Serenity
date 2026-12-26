@@ -355,10 +355,19 @@ public abstract class FunctionalTestContext<TStartup> : IDisposable, ISerenityTe
         foreach (var pair in TestSettings ?? new Dictionary<string, string>())
             settings[pair.Key] = pair.Value;
 
+        void useSqlite(string connectionKey, string connectionString)
+        {
+            var prefix = "Data:" + connectionKey + ":";
+            settings[prefix + "ConnectionString"] = connectionString;
+            settings[prefix + "ProviderName"] = "Microsoft.Data.Sqlite";
+            // the ones in the settings files are for the server of the application
+            settings.TryAdd(prefix + "Dialect", "");
+            settings.TryAdd(prefix + "ServerVersion", "");
+        }
+
         foreach (var connection in database.ListConnectionStrings())
         {
-            settings["Data:" + connection.ConnectionKey + ":ConnectionString"] = connection.ConnectionString;
-            settings["Data:" + connection.ConnectionKey + ":ProviderName"] = "Microsoft.Data.Sqlite";
+            useSqlite(connection.ConnectionKey, connection.ConnectionString);
         }
 
         // the other connections of the settings files
@@ -371,8 +380,7 @@ public abstract class FunctionalTestContext<TStartup> : IDisposable, ISerenityTe
 
             if (database.TryGetConnectionString(section.Key) is { } fallback)
             {
-                settings[key] = fallback.ConnectionString;
-                settings["Data:" + section.Key + ":ProviderName"] = "Microsoft.Data.Sqlite";
+                useSqlite(section.Key, fallback.ConnectionString);
             }
             else if (!AllowRealConnection(section.Key))
             {

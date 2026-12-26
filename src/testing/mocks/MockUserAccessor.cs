@@ -60,7 +60,7 @@ public class MockUserAccessor : IUserAccessor
             {
                 var identifier = getIdentifier();
                 if (identifier != null)
-                    identity.AddClaim(new Claim(ClaimTypes.NameIdentifier, getIdentifier()));
+                    identity.AddClaim(new Claim(ClaimTypes.NameIdentifier, identifier));
             }
 
             configureIdentity?.Invoke(identity);

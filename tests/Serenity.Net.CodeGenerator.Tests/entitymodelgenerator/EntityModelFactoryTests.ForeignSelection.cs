@@ -55,6 +55,9 @@ public partial class EntityModelFactoryTests
     [InlineData("Usr_Id", "Usr_PasswordHash", "Usr_Town")]
     [InlineData("Usr_Id", "Usr_Pwd", "Usr_Town")]
     [InlineData("Id", "password_hash", "Town")]
+    [InlineData("Id", "ApiKey", "Town")]
+    [InlineData("Id", "private_key", "Town")]
+    [InlineData("Usr_Id", "Usr_ConnectionString", "Usr_Town")]
     [InlineData("Id", "Password_Salt", "Town")]
     public void Password_Fields_With_A_Prefix_Or_Underscore_Are_Not_Foreign_Fields(string id, string password, string town)
     {

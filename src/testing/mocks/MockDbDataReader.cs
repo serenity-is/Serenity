@@ -350,9 +350,17 @@ public class MockDbDataReader : DbDataReader
         if (last.Text == "*")
             return null;
 
-        // an alias after AS, or the field in T0.Name
-        if (previous?.Text == "." || string.Equals(previous?.Text, "AS", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(previous?.Text, "AS", StringComparison.OrdinalIgnoreCase))
             return SqlSyntax.Unquote(last.Text.Trim('\''));
+
+        // the field in T0.Name or dbo.T0.Name, but not the end of an expression like T0.A + T0.B
+        if (previous?.Text == ".")
+        {
+            var start = column.Count - 1;
+            while (start >= 2 && column[start - 1].Text == ".")
+                start -= 2;
+            return start <= 0 ? SqlSyntax.Unquote(last.Text) : "";
+        }
 
         // a field without a table alias, or an alias without the AS, but not the end of an expression like A + B
         if (last.Type == TSQLTokenType.Identifier && previous?.Type != TSQLTokenType.Operator)

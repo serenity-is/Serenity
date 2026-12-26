@@ -156,6 +156,28 @@ public partial class ServerTypingsGenerator
             GetLazyLoadIncludeFor(type) != null;
     }
 
+    /// <summary>
+    /// Keeps the name of the file for a type whose code has another name than the type, e.g. CustomerService for a
+    /// CustomerEndpoint, so that a type with that name gets another one.
+    /// </summary>
+    private void ReserveFileName(TypeDefinition type)
+    {
+        var baseTypes = type.EnumerateBaseClasses().ToArray();
+        var identifier = IsServiceEndpoint(baseTypes, type) ? GetControllerIdentifier(type) :
+            GetFormScriptAttribute(type) != null ? GetFormIdentifier(type, IsServiceRequest(baseTypes)) :
+            GetEditorTemplateAttribute(type, out _) != null ? GetEditorDefaultsIdentifier(type) : null;
+
+        if (identifier != null && identifier != type.Name)
+            scriptFileNames.Add(GetTypingFileNameFor(ScriptNamespaceFor(type), identifier));
+    }
+
+    private static string GetFormIdentifier(TypeDefinition type, bool isServiceRequest)
+    {
+        var name = type.Name;
+        return isServiceRequest && name.EndsWith(requestSuffix, StringComparison.Ordinal) ?
+            name[..^requestSuffix.Length] + "Form" : name;
+    }
+
     protected virtual void EnqueueInitialTypesFrom(TypeDefinition[] types)
     {
         foreach (var fromType in types)
@@ -171,6 +193,7 @@ public partial class ServerTypingsGenerator
 
             if (ShouldIncludeInitialType(fromType))
             {
+                ReserveFileName(fromType);
                 EnqueueType(fromType);
                 continue;
             }

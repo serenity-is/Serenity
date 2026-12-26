@@ -18,6 +18,8 @@ const VALUABLE_KINDS = new Set<ast.SyntaxKind>([
 ]);
 
 /** A name that the bundle imports from a module that is not a part of it. */
+const isTypeOnlyClause = (node: ast.Node): boolean => ast.isImportClause(node) && node.phaseModifier === ast.SyntaxKind.TypeKeyword;
+
 interface ImportRecord {
 	kind: 'named' | 'default' | 'namespace' | 'equals';
 	specifier: string;
@@ -324,7 +326,7 @@ export function bundle(input: BundleInput): string {
 	};
 
 	/** The specifiers of the external modules that a module exports everything of, directly or via its other files. */
-	const getExternalStars = (module: Symbol, visited = new Set<Symbol>()): ast.Node[] => {
+	const getExternalStars = (module: Symbol, visited = new Set<Symbol>()): Array<{ specifier: ast.Node; typeOnly: boolean }> => {
 		if (visited.has(module)) {
 			return [];
 		}
@@ -335,7 +337,10 @@ export function bundle(input: BundleInput): string {
 				return [];
 			}
 			const inlined = getInlinedModule(statement.moduleSpecifier);
-			return inlined ? getExternalStars(inlined, visited) : [statement.moduleSpecifier];
+			if (!inlined) {
+				return [{ specifier: statement.moduleSpecifier, typeOnly: statement.isTypeOnly }];
+			}
+			return getExternalStars(inlined, visited).map((x) => ({ ...x, typeOnly: x.typeOnly || statement.isTypeOnly }));
 		});
 	};
 
@@ -402,11 +407,11 @@ export function bundle(input: BundleInput): string {
 		if (!file || classify(file) === 'inlined') {
 			return undefined;
 		}
-		const star = getExternalStars(module).find((specifier) => {
+		const star = getExternalStars(module).find(({ specifier }) => {
 			const external = symbolAt(specifier);
 			return external && checker.getExportsOfModule(external).some((x) => x.name === name);
 		});
-		return star && addImport('named', textOf(star), name, localName, symbol);
+		return star && addImport('named', textOf(star.specifier), name, localName, symbol);
 	};
 
 	// ---- modules that are used as a whole --------------------------------------
@@ -654,18 +659,46 @@ export function bundle(input: BundleInput): string {
 	};
 
 	// ---- entry exports ---------------------------------------------------------
-	const externalStars = [...new Set(getExternalStars(entrySymbol).map(textOf))];
-	const exports: Array<{ name: string; target: Target }> = [];
+	const externalStars = new Map<string, { typeOnly: boolean }>();
+	for (const { specifier, typeOnly } of getExternalStars(entrySymbol)) {
+		const existing = externalStars.get(textOf(specifier));
+		externalStars.set(textOf(specifier), { typeOnly: typeOnly && existing?.typeOnly !== false });
+	}
+	const exports: Array<{ name: string; target: Target; typeOnly: boolean }> = [];
 	if (hasExportEquals(entrySourceFile)) {
 		fail(entrySourceFile.statements.find((x) => ast.isExportAssignment(x))!, '`export =` is not supported.');
 	}
+	/** Whether a class, or another value, is only exported as a type, e.g. `export type { Foo }`. */
+	const isTypeOnlyExport = (symbol: Symbol): boolean => {
+		if (!(symbol.flags & SymbolFlags.Alias) || !(resolveAlias(symbol).flags & SymbolFlags.Value)) {
+			return false;
+		}
+		const visited = new Set<Symbol>();
+		let current: Symbol | undefined = symbol;
+		while (current && current.flags & SymbolFlags.Alias && !visited.has(current)) {
+			visited.add(current);
+			for (const declaration of current.declarations) {
+				const node = declaration.resolve(project);
+				if (!node || classify(node.getSourceFile()) !== 'inlined') {
+					continue;
+				}
+				if ((ast.isExportSpecifier(node) && (node.isTypeOnly || (node.parent.parent as ast.ExportDeclaration).isTypeOnly))
+					|| (ast.isImportSpecifier(node) && (node.isTypeOnly || isTypeOnlyClause(node.parent.parent)))
+					|| (ast.isImportClause(node) && isTypeOnlyClause(node))) {
+					return true;
+				}
+			}
+			current = checker.getImmediateAliasedSymbol(current) ?? undefined;
+		}
+		return false;
+	};
 	for (const exp of entryExports) {
 		// the bundle has an `export * from` for the ones of the external modules
 		const file = symbolSourceFile(exp);
 		if (file && classify(file) !== 'inlined') {
 			continue;
 		}
-		exports.push({ name: exp.name, target: getTarget(exp, exp.declarations[0]?.resolve(project) ?? entrySourceFile) });
+		exports.push({ name: exp.name, target: getTarget(exp, exp.declarations[0]?.resolve(project) ?? entrySourceFile), typeOnly: isTypeOnlyExport(exp) });
 	}
 
 	lap('collect entry exports');
@@ -762,7 +795,9 @@ export function bundle(input: BundleInput): string {
 		return groupBySymbol.get(symbol);
 	};
 
-	for (const { name, target } of exports) {
+	/** The ones that the entry only exports as a type, so their statements have no `export`. */
+	const typeOnlyGroups = new Set<NameGroup>();
+	for (const { name, target, typeOnly } of exports) {
 		if (target.kind === 'local') {
 			const group = getGroup(target.symbol);
 			if (!group) {
@@ -770,6 +805,9 @@ export function bundle(input: BundleInput): string {
 					`The export "${name}" is not supported, as it is not a declaration at the top level of a file.`);
 			}
 			group!.exportedNames.add(name);
+			if (typeOnly) {
+				typeOnlyGroups.add(group!);
+			}
 		}
 	}
 
@@ -792,6 +830,23 @@ export function bundle(input: BundleInput): string {
 		};
 		visit(statement);
 		return names;
+	};
+
+	/** Whether a name means something else where a node is, e.g. a type parameter of its function. */
+	const isHidden = (node: ast.Node, statement: ast.Node, name: string): boolean => {
+		const has = (x: ast.Node): boolean => (ast.isTypeParameterDeclaration(x) || ast.isParameterDeclaration(x))
+			&& ast.isIdentifier(x.name) && x.name.text === name;
+		const infers = (x: ast.Node): boolean => (ast.isInferTypeNode(x) && has(x.typeParameter)) || x.forEachChild((y) => infers(y) || undefined) === true;
+		for (let parent = node.parent; parent; parent = parent.parent) {
+			if (parent.forEachChild((x) => (has(x) || (ast.isModuleBlock(parent) && x !== statement && getNameNodes(x).some((y) => y.text === name))) || undefined)
+				|| (ast.isConditionalTypeNode(parent) && infers(parent.extendsType))) {
+				return true;
+			}
+			if (parent === statement) {
+				break;
+			}
+		}
+		return false;
 	};
 
 	const takenNames = new Map<string, NameGroup | undefined>();
@@ -957,7 +1012,6 @@ export function bundle(input: BundleInput): string {
 			edits.push({ start: position, end: position, text: ` ${own[0].finalName}` });
 		}
 
-		let hiddenNames: Set<string> | undefined;
 		for (const { node, target, start, prefix, suffix, required } of references.get(statement) ?? []) {
 			const name = getFinalName(target);
 			if (name === undefined) {
@@ -971,8 +1025,7 @@ export function bundle(input: BundleInput): string {
 			if (text === sourceFile.text.slice(from, node.getEnd())) {
 				continue;
 			}
-			hiddenNames ??= getInnerNames(statement);
-			if (hiddenNames.has(name)) {
+			if (isHidden(node, statement, name)) {
 				fail(node, `"${node.getText(sourceFile)}" is "${name}" in the bundle, which means something else here. Rename one of them.`);
 			}
 			edits.push({ start: from, end: node.getEnd(), text });
@@ -1058,7 +1111,7 @@ export function bundle(input: BundleInput): string {
 		// a statement keeps `export` if the entry exports all of its names as they are, else they are in the
 		// export block; `exportReferencedTypes` also exports the other types
 		const own = groupsByStatement.get(st)!;
-		const keepExport = (own.length !== 0 && own.every((x) => x.exportedNames.has(x.finalName)))
+		const keepExport = (own.length !== 0 && own.every((x) => x.exportedNames.has(x.finalName) && !typeOnlyGroups.has(x)))
 			|| (isTypeStatement && options.exportReferencedTypes && !exports.some((x) => x.name === own[0].finalName));
 		if (keepExport) {
 			own.forEach((x) => exportedGroups.add(x));
@@ -1084,20 +1137,20 @@ export function bundle(input: BundleInput): string {
 
 	// export block: the names that are not exported by their statements
 	const exportEntries: string[] = [];
-	for (const { name, target } of exports) {
+	for (const { name, target, typeOnly } of exports) {
 		const local = getFinalName(target);
 		if (local === name && target.kind === 'local' && exportedGroups.has(getGroup(target.symbol)!)) {
 			continue;
 		}
-		exportEntries.push(local === name ? name : `${local} as ${isIdentifierName(name) ? name : JSON.stringify(name)}`);
+		exportEntries.push((typeOnly ? 'type ' : '') + (local === name ? name : `${local} as ${isIdentifierName(name) ? name : JSON.stringify(name)}`));
 	}
 	lap('export block');
 	if (exportEntries.length) {
 		parts.push(`export {\n\t${[...new Set(exportEntries)].sort().join(',\n\t')},\n};`);
 	}
 
-	if (externalStars.length) {
-		parts.push(externalStars.map((x) => `export * from '${x}';`).join('\n'));
+	if (externalStars.size) {
+		parts.push([...externalStars].map(([x, { typeOnly }]) => `export ${typeOnly ? 'type ' : ''}* from '${x}';`).join('\n'));
 	}
 
 	parts.push('export {};');

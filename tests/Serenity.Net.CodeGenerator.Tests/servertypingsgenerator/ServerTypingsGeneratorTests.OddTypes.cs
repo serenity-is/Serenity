@@ -54,6 +54,25 @@ namespace Serenity.CodeGeneration
         }
 
         [Fact]
+        public void Rows_With_The_Same_Name_Have_One_Name_For_The_Interface_And_The_Class()
+        {
+            var files = CreateGenerator(typeof(UsesSameRows)).Run().ToList();
+            var code = Assert.Single(files, x => x.Filename == "OddTypes/OddOuterB_SameRow.ts").Text;
+
+            Assert.Contains("export interface OddOuterB_SameRow {", code);
+            Assert.Contains("export abstract class OddOuterB_SameRow {", code);
+            Assert.Contains("fieldsProxy<OddOuterB_SameRow>()", code);
+        }
+
+        [Fact]
+        public void A_Type_With_The_Name_Of_A_Service_Gets_Another_File()
+        {
+            var files = CreateGenerator(typeof(OddService), typeof(OddEndpoint)).Run().ToList();
+            Assert.Contains("export namespace OddService", Assert.Single(files, x => x.Filename == "OddTypes/OddService.ts").Text);
+            Assert.Contains("export interface OddService_ {", Assert.Single(files, x => x.Filename == "OddTypes/OddService_.ts").Text);
+        }
+
+        [Fact]
         public void Collections_And_System_Types_Are_Mapped()
         {
             var code = GenerateOdd("OddMembers.ts", typeof(OddMembers));
@@ -142,9 +161,37 @@ namespace ServerTypingsTest.OddTypes
     [ScriptInclude]
     public class OddDerived : OddPaged<int> { }
 
-    public class OddOuterA { public class Item { public int A { get; set; } } }
+    public class OddOuterA
+    {
+        public class Item { public int A { get; set; } }
 
-    public class OddOuterB { public class Item { public int B { get; set; } } }
+        public class SameRow : Row<SameRow.RowFields>
+        {
+            public int? A { get => fields.A[this]; set => fields.A[this] = value; }
+            public class RowFields : RowFieldsBase { public Int32Field A; }
+        }
+    }
+
+    public class OddOuterB
+    {
+        public class Item { public int B { get; set; } }
+
+        public class SameRow : Row<SameRow.RowFields>
+        {
+            public int? B { get => fields.B[this]; set => fields.B[this] = value; }
+            public class RowFields : RowFieldsBase { public Int32Field B; }
+        }
+    }
+
+    [ScriptInclude]
+    public class UsesSameRows
+    {
+        public OddOuterA.SameRow First { get; set; }
+        public OddOuterB.SameRow Second { get; set; }
+    }
+
+    [ScriptInclude]
+    public class OddService { public int Own { get; set; } }
 
     [ScriptInclude]
     public class UsesOddTypes

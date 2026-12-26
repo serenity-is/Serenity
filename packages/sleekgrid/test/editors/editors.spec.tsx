@@ -266,6 +266,19 @@ describe('IntegerCellEdit', () => {
 // ---------------------------------------------------------------------------
 
 describe('FloatCellEdit', () => {
+    it("reads all the forms of a number, and refuses a very long text quickly", () => {
+        const editor = new FloatCellEdit(makeArgs());
+        const input = (editor as any)._input as HTMLInputElement;
+        for (const [text, valid] of [["5", true], ["5.", true], [".5", true], ["-1.25e3", true], ["1.2.3", false], [".", false], ["1x", false]] as const) {
+            input.value = text;
+            expect([text, editor.validate().valid]).toEqual([text, valid]);
+        }
+        input.value = "1".repeat(200000) + "x";
+        const start = performance.now();
+        expect(editor.validate().valid).toBe(false);
+        expect(performance.now() - start).toBeLessThan(1000);
+    });
+
     afterEach(() => {
         FloatCellEdit.AllowEmptyValue = false;
         FloatCellEdit.DefaultDecimalPlaces = null as any;

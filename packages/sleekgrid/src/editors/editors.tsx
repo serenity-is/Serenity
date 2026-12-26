@@ -126,7 +126,7 @@ export class TextCellEdit extends BaseCellEdit {
 /** Reads a text as a number, and gives `NaN` unless the whole text is one. */
 function parseWholeNumber(text: string): number {
     text = text?.trim();
-    return text && /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(text) ? Number(text) : NaN;
+    return text && /^[+-]?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(text) ? Number(text) : NaN;
 }
 
 /**

@@ -105,6 +105,21 @@ public static partial class ExcelFormatConverter
                     sb.Append('"').Append(pattern.AsSpan(i + 1, end - i - 1)).Append('"');
                 i = end;
             }
+            else if (c == '\\')
+            {
+                // the character after it is shown as it is in both
+                if (i + 1 < pattern.Length)
+                    sb.Append(c).Append(pattern[++i]);
+            }
+            else if (c == '[')
+            {
+                // a section of Excel, e.g. a locale or a color
+                var end = pattern.IndexOf(']', i);
+                if (end < 0)
+                    end = pattern.Length - 1;
+                sb.Append(pattern.AsSpan(i, end - i + 1));
+                i = end;
+            }
             else if (c == 't')
             {
                 while (i + 1 < pattern.Length && pattern[i + 1] == 't')

@@ -3,6 +3,26 @@ namespace Serenity.CodeGenerator;
 public partial class TSTypeListerASTTests
 {
     [Theory]
+    [InlineData("export { SomeEditor };", true)]
+    [InlineData("export type { SomeEditor };", false)]
+    [InlineData("export { type SomeEditor };", false)]
+    public void A_Class_That_Is_Only_Exported_As_A_Type_Is_Not_Exported(string export, bool expected)
+    {
+        var fileSystem = new MockFileSystem();
+        var file = root + "Modules/SomeEditor.ts";
+        fileSystem.CreateDirectory(fileSystem.GetDirectoryName(file));
+        fileSystem.WriteAllText(file, "class SomeEditor { static [Symbol.typeInfo] = this.registerClass(\"MyApp.SomeEditor\"); }\n" + export);
+
+        var tl = new TSTypeListerAST(fileSystem, tsConfigDir: root, tsConfig: new TSConfig
+        {
+            CompilerOptions = new TSConfig.CompilerConfig { Module = "ES2015" }
+        });
+        tl.AddInputFile(file);
+
+        Assert.Equal(expected, tl.ExtractTypes().Any(x => x.Name == "SomeEditor"));
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void Type_Declared_In_A_File_Comes_Before_The_Same_Type_Re_Exported_By_Another(bool pageFirst)

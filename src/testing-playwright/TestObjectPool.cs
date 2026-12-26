@@ -20,9 +20,19 @@ public class TestObjectPool<T> : IDisposable, ITestObjectPool<T> where T : class
     private bool disposed;
     // the pooled and leased ones, and the ones that are being created
     private int totalItems;
+    private int maxSize = int.MaxValue;
 
     /// <summary>The most objects that exist at a time.</summary>
-    public int MaxSize { get; set; } = int.MaxValue;
+    /// <exception cref="ArgumentOutOfRangeException">The value is not positive, so a lease would wait forever.</exception>
+    public int MaxSize
+    {
+        get => maxSize;
+        set
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value);
+            maxSize = value;
+        }
+    }
 
     /// <summary>How long a lease waits for an object. Zero, the default, is without a limit.</summary>
     public TimeSpan LeaseTimeout { get; set; } = TimeSpan.Zero;

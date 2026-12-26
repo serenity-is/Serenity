@@ -116,6 +116,29 @@ namespace ApplicationMetadataTest
         }
     }
 
+    [Route("Services/AppMeta/OwnRoute/[action]")]
+    public class OwnRouteEndpoint : ServiceEndpoint
+    {
+        [Route("~/Services/AppMeta/Other/List")]
+        public ListResponse<OwnRouteRow> List(IDbConnection connection, ListRequest request) => null!;
+    }
+
+    // in the default schema of a user, like the tables of Oracle
+    [TableName("AppMetaOwnRoute")]
+    public class OwnRouteRow : Row<OwnRouteRow.RowFields>
+    {
+        public string OwnProp
+        {
+            get { return fields.OwnProp[this]; }
+            set { fields.OwnProp[this] = value; }
+        }
+
+        public class RowFields : RowFieldsBase
+        {
+            public StringField OwnProp;
+        }
+    }
+
     public class PropsRow : Row<PropsRow.RowFields>
     {
         [Origin("jLink", "OrigProp")]

@@ -60,6 +60,13 @@ public class EmailSendOptions
     public IList<EmailRecipient>? Recipients { get; set; }
 
     /// <summary>
+    /// Called with the message and the error of each recipient that a message sent <see cref="EmailDeliveryMode.Individually"/>
+    /// could not be sent to, while others got theirs. When nobody gets it, the error is thrown instead. The email queue, which
+    /// sends it later, doesn't call it.
+    /// </summary>
+    public Action<MimeKit.MimeMessage, Exception>? Failed { get; set; }
+
+    /// <summary>
     /// The records the message is about.
     /// </summary>
     public IList<EmailAssociation>? Associations { get; set; }

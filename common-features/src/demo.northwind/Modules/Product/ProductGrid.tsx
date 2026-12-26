@@ -69,10 +69,11 @@ export class ProductGrid<P = {}> extends EntityGrid<ProductRow, P> {
 
     protected override initEntityDialog(itemType: string, dialog: Widget<any>) {
         super.initEntityDialog(itemType, dialog);
-        // the changes of a product that is deleted in its dialog can't be saved anymore
+        // the changes of a product that is deleted in its dialog can't be saved anymore, and the ones of a product that is
+        // saved there would replace what was just saved
         dialog.element.on("ondatachange", (e: any) => {
             const info: DataChangeInfo = e.operationType ? e : e.originalEvent;
-            if (info?.operationType === "delete") {
+            if (info?.operationType === "delete" || info?.operationType === "update") {
                 delete this.pendingChanges[info.entityId];
                 this.setSaveButtonState();
             }

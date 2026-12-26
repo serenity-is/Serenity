@@ -1435,12 +1435,14 @@ public class TSTypeListerAST
 
         foreach (var statement in sourceFile.Statements ?? [])
         {
-            if (statement is not ExportDeclaration { ModuleSpecifier: null, ExportClause: NamedExports { Elements: { } elements } })
+            // a type export has no value that an import could use
+            if (statement is not ExportDeclaration { IsTypeOnly: false, ModuleSpecifier: null,
+                ExportClause: NamedExports { Elements: { } elements } })
                 continue;
 
             foreach (var element in elements)
             {
-                if (element.Name is Identifier { Text: { } name } &&
+                if (!element.IsTypeOnly && element.Name is Identifier { Text: { } name } &&
                     (element.PropertyName is null || element.PropertyName.Text == name))
                     (names ??= new(StringComparer.Ordinal)).Add(name);
             }

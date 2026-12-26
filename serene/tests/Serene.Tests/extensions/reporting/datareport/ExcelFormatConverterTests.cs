@@ -55,6 +55,12 @@ public class ExcelFormatConverterTests
     [InlineData("h:mm tt", "h:mm AM/PM")]
     [InlineData("HH:mm:ss.fff", "HH:mm:ss.000")]
     [InlineData("d 'of' MMMM", "d \"of\" MMMM")]
+    [InlineData("[$-F800]dddd, mmmm dd, yyyy", "[$-F800]dddd, mmmm dd, yyyy")]
+    [InlineData("[$-F400]h:mm:ss AM/PM", "[$-F400]h:mm:ss AM/PM")]
+    [InlineData("[Red]yyyy-MM-ddTHH", "[Red]yyyy-MM-dd\"T\"HH")]
+    [InlineData("yyyy-MM-dd\\THH:mm", "yyyy-MM-dd\\THH:mm")]
+    [InlineData("HH\\hmm\\", "HH\\hmm")]
+    [InlineData("[yyyy", "[yyyy")]
     [InlineData("yyyy-MM-ddTHH:mm:ss.fffZ", "yyyy-MM-dd\"T\"HH:mm:ss.000\"Z\"")]
     public void Converts_The_Formats_Of_Dates(string format, string expected)
     {

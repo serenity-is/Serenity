@@ -406,10 +406,13 @@ public class MigrationUtilsTests
         // the names of the others stay
         Assert.Equal("Orders_RowVersion_CV_TRG", nameOf(MigrationUtils.GetConcurrencyVersionTriggerSql(serverType, "Orders", "RowVersion", false, "Id")));
 
-        // also the one that an older version created
+        // also the one that an older version created, where the statement can tell that it is of this table
         var drop = MigrationUtils.GetDropConcurrencyVersionTriggerSql(serverType, "CustomerContactPersonAddresses", "RowVersion", null);
         Assert.Contains(first, drop);
-        Assert.Contains("CustomerContactPersonAddresses", drop);
+        if (serverType is "SqlServer" or "Postgres")
+            Assert.Contains("CustomerContactPersonAddresses", drop);
+        else
+            Assert.DoesNotContain("CustomerContactPersonAddresses", drop);
     }
 
     [Fact]

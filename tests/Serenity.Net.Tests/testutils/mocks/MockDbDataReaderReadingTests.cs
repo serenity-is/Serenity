@@ -49,6 +49,7 @@ public class MockDbDataReaderReadingTests
     [InlineData("SELECT T0.Id, COUNT(*), T0.Name FROM T T0", "Id||Name")]
     [InlineData("SELECT NULL, Id FROM T", "|Id")]
     [InlineData("SELECT 1, A + B, Id FROM T", "||Id")]
+    [InlineData("SELECT T0.A + T0.B, dbo.T0.Id FROM T T0", "|Id")]
     [InlineData("SELECT MAX(T0.Id) FROM T T0", "")]
     [InlineData("SELECT COALESCE(A, B) Foo, C Bar FROM T", "Foo|Bar")]
     [InlineData("SELECT T0.Id AS [Id], T0.[Full Name] FROM T T0", "Id|Full Name")]

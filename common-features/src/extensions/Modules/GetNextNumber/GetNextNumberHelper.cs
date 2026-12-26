@@ -13,6 +13,11 @@ public static class GetNextNumberHelper
     private const int LastValues = 100;
 
     /// <summary>
+    /// How many more values are looked at with each query when none of the last ones is a number.
+    /// </summary>
+    private const int MoreValues = 1000;
+
+    /// <summary>
     /// Gets the next number for the specified field based on the request prefix and length.
     /// </summary>
     /// <remarks>
@@ -33,19 +38,30 @@ public static class GetNextNumberHelper
         if (request.Length < prefix.Length || request.Length > MaxLength)
             throw DataValidation.ArgumentOutOfRange(nameof(request.Length), localizer: null);
 
-        IEnumerable<string?> GetValues(BaseCriteria criteria) => connection.Query<string?>(new SqlQuery()
+        // without the spaces that a column with a fixed size adds
+        List<string> GetValues(BaseCriteria criteria, int skip = 0, int take = LastValues) => [.. connection.Query<string?>(new SqlQuery()
             .From(field.Fields)
             .Select(field.Expression, "Value")
             .Where(criteria)
             .OrderBy(field.Expression, desc: true)
-            .Take(LastValues));
+            .Skip(skip)
+            .Take(take)).Select(x => (x ?? "").TrimEnd(' '))];
 
         // null when there is none
-        long? GetLastNumber(BaseCriteria criteria, int minLength) => GetValues(criteria)
-            .Where(x => x != null && x.Length >= minLength && x.Length > prefix.Length)
-            .Select(x => long.TryParse(x.AsSpan(prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out var number) &&
-                number < long.MaxValue ? number : (long?)null)
-            .Max();
+        long? GetLastNumber(BaseCriteria criteria, int minLength)
+        {
+            for (int skip = 0, take = LastValues; ; skip += take, take = MoreValues)
+            {
+                var values = GetValues(criteria, skip, take);
+                var last = values
+                    .Where(x => x.Length >= minLength && x.Length > prefix.Length)
+                    .Select(x => long.TryParse(x.AsSpan(prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out var number) &&
+                        number < long.MaxValue ? number : (long?)null)
+                    .Max();
+                if (last != null || values.Count < take)
+                    return last;
+            }
+        }
 
         var last = GetLastNumber(
             field.StartsWith(prefix) &&

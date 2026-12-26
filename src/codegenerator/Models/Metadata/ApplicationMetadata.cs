@@ -51,12 +51,32 @@ public class ApplicationMetadata : IApplicationMetadata
                             git?.GenericArguments()?.Count > 0)
                         {
                             var rowType = git.GenericArguments[0]?.FullNameOf();
-                            if (rowType != null)
-                                RowTypeToListRoute[rowType] = route + "/List";
+                            if (rowType != null && GetActionRoute(method, route) is { } listRoute)
+                                RowTypeToListRoute[rowType] = listRoute;
                         }
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Gets the route of the list action, whose own route replaces the one of the controller when it starts with ~/ or /.
+        /// </summary>
+        private static string? GetActionRoute(MethodDefinition method, string controllerRoute)
+        {
+            var own = method.GetAttributes().Where(x => x.AttributeType()?.NamespaceOf() == "Microsoft.AspNetCore.Mvc")
+                .Select(x => (Name: x.AttributeType().Name, Template: x.ConstructorArguments()?.FirstOrDefault().Value as string))
+                .FirstOrDefault(x => x.Name is "RouteAttribute" or "HttpPostAttribute" or "HttpGetAttribute" &&
+                    !string.IsNullOrEmpty(x.Template)).Template;
+            if (own is null)
+                return controllerRoute + "/List";
+
+            var isRooted = own.StartsWith("~/", StringComparison.Ordinal) || own.StartsWith('/');
+            // [Route("...[controller]")] etc. is left to the application, which finds the service itself
+            if (own.Contains('[', StringComparison.Ordinal) || !isRooted)
+                return null;
+
+            return own[(own[0] == '~' ? 2 : 1)..];
         }
 
         protected override void AppendMappedType(TypeReference? memberType, string? codeNamespace)
@@ -122,6 +142,10 @@ public class ApplicationMetadata : IApplicationMetadata
                 return rowByTablename[tablename] = metadata = new EntityModelRowMetadata(model);
         }
 
+        // a row without a schema, for a table that the database gives the schema of while it has no default one, e.g. Oracle
+        List<Func<RowMetadata>> withoutSchema = [];
+        var tableOnly = string.IsNullOrEmpty(DefaultSchema) && tablename.Contains('.', StringComparison.Ordinal) ? ParseSchemaAndName(tablename, out _) : null;
+
         foreach (var type in scanner.RowTypes)
         {
             var attr = type.GetAttributes().FirstOrDefault(x =>
@@ -139,8 +163,13 @@ public class ApplicationMetadata : IApplicationMetadata
 
             if (attr != null)
             {
-                if (IsEqualIgnoreCase(tablename, attr?.ConstructorArguments?.FirstOrDefault().Value as string))
+                var attrName = attr?.ConstructorArguments?.FirstOrDefault().Value as string;
+                if (IsEqualIgnoreCase(tablename, attrName))
                     return createRowMetadata();
+
+                if (tableOnly != null && !string.IsNullOrEmpty(attrName) && !attrName.Contains('.', StringComparison.Ordinal) &&
+                    string.Equals(tableOnly, SqlSyntax.Unquote(attrName), StringComparison.OrdinalIgnoreCase))
+                    withoutSchema.Add(createRowMetadata);
 
                 continue;
             }
@@ -152,6 +181,9 @@ public class ApplicationMetadata : IApplicationMetadata
             if (IsEqualIgnoreCase(tablename, name))
                 return createRowMetadata();
         }
+
+        if (withoutSchema.Count == 1)
+            return withoutSchema[0]();
 
         rowByTablename[tablename] = null;
         return null;

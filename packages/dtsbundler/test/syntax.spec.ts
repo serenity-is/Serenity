@@ -197,6 +197,35 @@ const api = new API({});
         expect(dts).toContain("f(a: Foo): Array<Foo>;");
     });
 
+    it("keeps what is only exported as a type a type", () => {
+        const dts = bundle({
+            "index.ts": 'export type * from "ext"; export type { A } from "./a"; import type { B } from "./a"; export { B }; export { C } from "./a"; ' +
+                'export type { Def } from "./b"; export type { I } from "./a";',
+            "a.ts": "export class A { a = 1 } export class B { b = 1 } export class C { c = 1 } export interface I { i: 1 }",
+            "b.ts": 'export { default as Def } from "ext";'
+        });
+        expect(dts).toContain("export type * from 'ext';");
+        expect(dts).toContain("export declare class C");
+        expect(dts).toContain("export interface I");
+        expect(compile(dts, 'import { A, B, C, Foo, Def, I } from "./bundle"; const a: A = null!, b: B = null!, f: Foo = null!, d: Def = null!, i: I = null!; new C();')).toBe("");
+        for (const name of ["A", "B", "Def"])
+            expect(compile(dts, `import { ${name} } from "./bundle"; new ${name}();`)).toContain("cannot be used as a value");
+    });
+
+    it("exports a package only as types if all of its exports are types", () => {
+        const dts = bundle({ "index.ts": 'export type * from "./a"; export * from "./b";', "a.ts": 'export * from "ext"; export * from "ext2";', "b.ts": 'export * from "ext";' });
+        expect(dts).toContain("export * from 'ext';");
+        expect(dts).toContain("export type * from 'ext2';");
+    });
+
+    it("only looks for names that hide another one around a reference", () => {
+        const dts = bundle({
+            "index.ts": 'import { Foo as Bar } from "ext"; export interface Api { get(): Bar; set(Foo: string): void; map<Foo>(x: Foo): Foo; }'
+        });
+        expect(dts).toContain("get(): Foo;");
+        expect(compile(dts, 'import { Api } from "./bundle"; const s: string = (null! as Api).get().e;')).toBe("");
+    });
+
     it.each<[string, Record<string, string>, string, string]>([
         ["export =", { "index.ts": "class A { x = 1; } export = A;" }, "`export =` is not supported", "export = A;"],
         ["a JSON file", { "index.ts": 'import d from "./x.json"; export const y: typeof d = d;', "x.json": '{ "a": 1 }' },

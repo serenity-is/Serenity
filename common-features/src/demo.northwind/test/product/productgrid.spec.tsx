@@ -84,15 +84,17 @@ describe("ProductGrid", () => {
         grid.destroy();
     });
 
-    it("forgets the changes of a product that is deleted in its dialog", async () => {
+    it("forgets the changes of a product that is deleted or saved in its dialog", async () => {
         const grid = await setupGrid();
         const dialog = await new ProductDialog({}).initAsync();
         grid["initEntityDialog"](grid["getItemType"](), dialog);
         grid["pendingChanges"] = { 1: { UnitPrice: 5 }, 2: { UnitPrice: 6 } };
-        corelib.Fluent.trigger(dialog.domNode, "ondatachange", { operationType: "update", entityId: 2 });
+        corelib.Fluent.trigger(dialog.domNode, "ondatachange", { operationType: "create", entityId: 3 });
         expect(Object.keys(grid["pendingChanges"])).toEqual(["1", "2"]);
         corelib.Fluent.trigger(dialog.domNode, "ondatachange", { operationType: "delete", entityId: 1 });
         expect(Object.keys(grid["pendingChanges"])).toEqual(["2"]);
+        corelib.Fluent.trigger(dialog.domNode, "ondatachange", { operationType: "update", entityId: 2 });
+        expect(grid["pendingChanges"]).toEqual({});
         // the grid refreshes itself in a timer
         await new Promise(resolve => setTimeout(resolve));
         dialog.destroy();

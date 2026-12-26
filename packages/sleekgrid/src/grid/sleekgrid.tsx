@@ -1551,9 +1551,17 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         const refs = this._refs;
         this._signalsDisposers?.forEach(d => d?.());
         this._signalsDisposers = [];
-        // they are not in the canvases anymore
-        this._postProcessCleanupQueue?.forEach(entry =>
-            [entry.cellNode, entry.rowNodeS, entry.rowNodeC, entry.rowNodeE].forEach(node => node && this.removeContentNode(node)));
+        // they are not in the canvases anymore, and the cells that wait for the cleanup of their column get it now
+        this._postProcessCleanupQueue?.splice(0).forEach(entry => {
+            const column = entry.cellNode != null ? this._cols?.[entry.columnIdx] : null;
+            try {
+                column?.asyncPostRenderCleanup?.(entry.cellNode, entry.rowIdx, column);
+            }
+            catch (e) {
+                console.warn(e);
+            }
+            [entry.cellNode, entry.rowNodeS, entry.rowNodeC, entry.rowNodeE].forEach(node => node && this.removeContentNode(node));
+        });
         const canvasNodes = getAllCanvasNodes(refs);
         if (this._jQuery)
             this._jQuery(canvasNodes).off("draginit dragstart dragend drag");

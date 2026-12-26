@@ -407,7 +407,7 @@ public class EntityModelFactory : IEntityModelFactory
                     // or an underscore, e.g. password_hash
                     passwordFields.Contains(unprefixed.Replace("_", "", StringComparison.Ordinal),
                         StringComparer.OrdinalIgnoreCase) ||
-                    (HasSecretName(unprefixed) && !includeForeignFields.Contains(foreignField.FieldName)))
+                    ((HasSecretName(unprefixed) || HasSecretName(foreignField.FieldName)) && !includeForeignFields.Contains(foreignField.FieldName)))
                     continue;
 
                 if (foreignSelection == GeneratorConfig.FieldSelection.None &&
@@ -611,6 +611,9 @@ public class EntityModelFactory : IEntityModelFactory
     private static bool HasSecretName(string fieldName)
     {
         return fieldName.Contains("password", StringComparison.OrdinalIgnoreCase) ||
+            // the ones that rows don't return, which only know the name of the column, and not SupplierApiKey
+            RowFieldsBase.PotentiallySensitiveFieldNames.Contains(fieldName) ||
+            RowFieldsBase.PotentiallySensitiveFieldNames.Contains(fieldName.Replace("_", "", StringComparison.Ordinal)) ||
             (Inflector.Inflector.Titleize(fieldName) ?? "").Split(' ')
                 .Any(x => secretWords.Contains(x, StringComparer.OrdinalIgnoreCase));
     }

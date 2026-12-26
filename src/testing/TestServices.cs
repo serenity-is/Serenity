@@ -14,7 +14,17 @@ public static partial class TestServices
         finally
         {
             // not Dispose, as it throws when a service only has DisposeAsync
-            serviceProvider.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            // and without the synchronization context, as a service that waits for it would never end here
+            var context = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(null);
+            try
+            {
+                serviceProvider.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(context);
+            }
         }
     }
 

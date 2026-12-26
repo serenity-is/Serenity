@@ -892,7 +892,7 @@ export type GridLayoutRefs = {
  * Generates computed visibility signals, bounded pinning/frozen counters and live getters/setters on `refs.config`.
  * @returns Object containing `signals` and `refs` wired for mutual recalculation.
  */
-export declare function createGridSignalsAndRefs(): {
+declare function createGridSignalsAndRefs(): {
     signals: GridSignals;
     refs: GridLayoutRefs;
 };
@@ -4806,6 +4806,7 @@ export declare class RowSelectionModel implements GridPlugin, SelectionModel {
 
 export {
 	SleekGrid as Grid,
+	type createGridSignalsAndRefs,
 };
 
 export {};

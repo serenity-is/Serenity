@@ -71,15 +71,16 @@ describe("build", () => {
 
         it.each([true, false])("gives the output the new name after a change of case, with writeIfChanged %s", async (writeIfChanged) => {
             write("Modules/foo/aPage.ts", "console.log(1)");
-            await build({ ...silent, writeIfChanged, sourcemap: false });
+            await build({ ...silent, writeIfChanged, sourcemap: false, compress: { gzip: true, brotli: true } });
 
             renameSync("Modules/foo", "Modules/temp");
             renameSync("Modules/temp", "Modules/Foo");
             renameSync("Modules/Foo/aPage.ts", "Modules/Foo/temp.ts");
             renameSync("Modules/Foo/temp.ts", "Modules/Foo/APage.ts");
-            await build({ ...silent, writeIfChanged, sourcemap: false });
+            await build({ ...silent, writeIfChanged, sourcemap: false, compress: { gzip: true, brotli: true } });
 
-            expect(filesIn("wwwroot/esm")).toEqual(["Modules/Foo/APage.js", "build.esm-manifest"]);
+            expect(filesIn("wwwroot/esm").filter(x => x.startsWith("Modules")))
+                .toEqual(["Modules/Foo/APage.js", ...(writeIfChanged ? ["Modules/Foo/APage.js.br", "Modules/Foo/APage.js.gz"] : [])]);
         });
     });
 

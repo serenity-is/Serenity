@@ -1,4 +1,4 @@
-import { afterEach, beforeEach } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
 
 // A message of the page, e.g. the error of a service call, is shown with alert() when there is no Bootstrap or jQuery UI, as in the
 // tests. jsdom only logs "Not implemented" for it, which nobody sees, so a test that shows one it doesn't expect fails here instead.
@@ -8,8 +8,11 @@ if (typeof window !== "undefined") {
     const unexpected = message => { alerts.push(String(message)); };
     window.alert = unexpected;
 
-    // a spec may not restore its spy
-    beforeEach(() => { window.alert = unexpected; });
+    // a spec may replace it and not put it back, but the mock that it set for all of its tests, e.g. in beforeAll, stays
+    beforeEach(() => {
+        if (!vi.isMockFunction(window.alert))
+            window.alert = unexpected;
+    });
 
     afterEach(() => {
         const shown = alerts;

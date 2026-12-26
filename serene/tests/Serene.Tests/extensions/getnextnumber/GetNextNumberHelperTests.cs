@@ -114,4 +114,14 @@ public class GetNextNumberHelperTests
         Assert.Equal(3, response.Number);
         Assert.Equal("S", response.Serial);
     }
+
+    [Fact]
+    public void GetNextNumber_Reads_The_Values_Of_A_Column_With_A_Fixed_Size()
+    {
+        using var connection = new MockDbConnection()
+            .OnDbCommandExecuteReader(_ => new MockDbDataReader(new { Value = "AB0005    " }));
+
+        Assert.Equal("AB0006", GetNextNumberHelper.GetNextNumber(connection,
+            new GetNextNumberRequest { Prefix = "AB", Length = 6 }, TestRow.Fields.Serial).Serial);
+    }
 }

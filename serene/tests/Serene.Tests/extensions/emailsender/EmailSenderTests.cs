@@ -268,4 +268,72 @@ public class EmailSenderTests
                 Warnings++;
         }
     }
+
+    /// <summary>A sender without options that fails for the addresses of a test.</summary>
+    private sealed class FailingSender(Func<string, int, Exception?> fail) : IEmailSender
+    {
+        private readonly Dictionary<string, int> tries = [];
+
+        public List<string> Sent { get; } = [];
+        public int Tries => tries.Values.Sum();
+
+        public void Send(MimeMessage message, bool skipQueue = false)
+        {
+            var address = message.To.Mailboxes.Single().Address;
+            tries[address] = tries.GetValueOrDefault(address) + 1;
+            if (fail(address, tries[address]) is { } error)
+                throw error;
+            Sent.Add(address);
+        }
+    }
+
+    private static List<string> SendIndividually(IEmailSender sender, params string[] to)
+    {
+        var failed = new List<string>();
+        sender.Send(CreateSmtpMessage(to), new EmailSendOptions
+        {
+            DeliveryMode = EmailDeliveryMode.Individually,
+            Failed = (message, error) => failed.Add(message.To.Mailboxes.Single().Address)
+        });
+        return failed;
+    }
+
+    [Fact]
+    public void The_Recipients_That_Do_Not_Get_An_Email_Are_Told()
+    {
+        using var server = new TestSmtpServer();
+        Assert.Equal(["refused@example.com"], SendIndividually(CreateSmtpSender(server.Port),
+            "a@example.com", "refused@example.com", "b@example.com"));
+        Assert.Equal(["a@example.com", "b@example.com"], server.Accepted);
+    }
+
+    [Fact]
+    public void Any_Error_Of_A_Recipient_Does_Not_Keep_The_Others_From_Getting_Theirs()
+    {
+        var sender = new FailingSender((address, _) => address[0] == 'x' ? new FormatException() : null);
+        Assert.Equal(["x@example.com"], SendIndividually(sender, "x@example.com", "a@example.com", "b@example.com"));
+        Assert.Equal(["a@example.com", "b@example.com"], sender.Sent);
+    }
+
+    [Fact]
+    public void A_Lost_Connection_Is_Tried_Once_More_After_Others_Got_The_Email()
+    {
+        var sender = new FailingSender((address, tries) => address[0] == 'x' && tries == 1 ? new System.Net.Sockets.SocketException() : null);
+        Assert.Empty(SendIndividually(sender, "a@example.com", "x@example.com", "b@example.com"));
+        Assert.Equal(["a@example.com", "b@example.com", "x@example.com"], sender.Sent);
+    }
+
+    [Fact]
+    public void A_Mail_Server_That_Is_Away_Is_Not_Tried_For_Each_Recipient()
+    {
+        string[] to = [.. Enumerable.Range(0, 20).Select(x => $"a{x}@example.com")];
+        var sender = new FailingSender((_, _) => new System.Net.Sockets.SocketException());
+        Assert.Throws<System.Net.Sockets.SocketException>(() => SendIndividually(sender, to));
+        Assert.Equal(1, sender.Tries);
+
+        // it goes away after the first one, which must not get it again
+        sender = new FailingSender((address, _) => address == to[0] ? null : new System.Net.Sockets.SocketException());
+        Assert.Equal(to[1..], SendIndividually(sender, to));
+        Assert.Equal(3, sender.Tries);
+    }
 }

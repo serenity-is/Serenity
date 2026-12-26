@@ -537,7 +537,9 @@ public partial class ServerTypingsGenerator
     {
         sb.AppendLine();
         cw.Indented($"export abstract class ");
-        sb.Append(rowType.Name);
+        // the same as the one of the interface, which gets another one when two rows have the same name
+        var name = ScriptNameFor(rowType);
+        sb.Append(name);
 
         string export = "static readonly ";
 
@@ -571,8 +573,8 @@ public partial class ServerTypingsGenerator
                 var getLookup = ImportFromCorelib("getLookup");
                 var getLookupAsync = ImportFromCorelib("getLookupAsync");
                 cw.IndentedLine("/** [DEPRECATED] use getLookupAsync instead */");
-                cw.IndentedLine($"static getLookup() {{ return {getLookup}<{rowType.Name}>({sq(meta.LookupKey)}) }}");
-                cw.IndentedLine($"static async getLookupAsync() {{ return {getLookupAsync}<{rowType.Name}>({sq(meta.LookupKey)}) }}");
+                cw.IndentedLine($"static getLookup() {{ return {getLookup}<{name}>({sq(meta.LookupKey)}) }}");
+                cw.IndentedLine($"static async getLookupAsync() {{ return {getLookupAsync}<{name}>({sq(meta.LookupKey)}) }}");
                 sb.AppendLine();
             }
 
@@ -587,7 +589,7 @@ public partial class ServerTypingsGenerator
             sb.AppendLine();
 
             var fieldsProxy = ImportFromCorelib("fieldsProxy");
-            cw.IndentedLine($"static readonly Fields = {fieldsProxy}<{rowType.Name}>();");
+            cw.IndentedLine($"static readonly Fields = {fieldsProxy}<{name}>();");
         });
     }
 }

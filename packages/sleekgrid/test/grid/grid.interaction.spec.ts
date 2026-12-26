@@ -522,6 +522,33 @@ describe("SleekGrid interaction behavior", () => {
         vi.useRealTimers();
     });
 
+    it("runs the cleanup of the cells that wait for it when it is destroyed", () => {
+        vi.useFakeTimers();
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => { });
+        const nodes: HTMLElement[] = [];
+        const cleanup = vi.fn((node: any, row: number) => { if (row === 0) throw new Error("first"); nodes.push(node); });
+        const { grid } = makeGrid([{ first: "a", second: "b" }, { first: "c", second: "d" }], {
+            enableAsyncPostRender: true,
+            enableAsyncPostRenderCleanup: true,
+            asyncPostRenderDelay: 0,
+            asyncPostCleanupDelay: 1000
+        }, [
+            { ...baseColumns[0], asyncPostRender: (node: any) => { node.dataset.done = "1"; }, asyncPostRenderCleanup: cleanup },
+            { ...baseColumns[1] }
+        ]);
+        vi.advanceTimersByTime(100);
+        grid.invalidateRows([0, 1]);
+        expect(cleanup).not.toHaveBeenCalled();
+        grid.destroy();
+        expect(cleanup.mock.calls.map(x => x[1]).sort()).toEqual([0, 1]);
+        expect(nodes.map(x => x.dataset.done)).toEqual(["1"]);
+        expect(warn).toHaveBeenCalledOnce();
+        vi.runAllTimers();
+        expect(cleanup).toHaveBeenCalledTimes(2);
+        warn.mockRestore();
+        vi.useRealTimers();
+    });
+
     it("covers scrollTo and scrollRowIntoView paging", () => {
         vi.useFakeTimers();
         const data = Array.from({ length: 80 }, (_, i) => ({ first: `a${i}`, second: `b${i}` }));

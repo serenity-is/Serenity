@@ -792,13 +792,55 @@ public static class MigrationUtils
             migration.IsFirebird() ? "Firebird" :
             migration.IsSqlite() ? "Sqlite" : null;
 
-        if (serverType != null)
-            IfDatabaseType(migration, serverType).Execute.Sql(GetDropConcurrencyVersionTriggerSql(serverType, table, column, schema));
+        if (serverType == null)
+            return;
+
+        IfDatabaseType(migration, serverType).Execute.Sql(GetDropConcurrencyVersionTriggerSql(serverType, table, column, schema));
+
+        // these two can't tell in the statement whose trigger it is
+        var oldName = MakeConcurrencyVersionTriggerName(table, column, serverType: null);
+        if (serverType is "MySql" or "Sqlite" && oldName != MakeConcurrencyVersionTriggerName(table, column, serverType))
+            IfDatabaseType(migration, serverType).Execute.WithConnection((connection, transaction) =>
+                DropOldTriggerOfTable(connection, transaction, serverType, table, oldName));
+    }
+
+    /// <summary>
+    /// Drops the trigger that an older version created for a table with a long name, if there is one and it is not of another table
+    /// whose name starts the same.
+    /// </summary>
+    private static void DropOldTriggerOfTable(System.Data.IDbConnection connection, System.Data.IDbTransaction transaction,
+        string serverType, string table, string name)
+    {
+        using var find = connection.CreateCommand();
+        find.Transaction = transaction;
+        find.CommandText = serverType == "MySql" ?
+            "SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME = @name AND LOWER(EVENT_OBJECT_TABLE) = LOWER(@table)" :
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND LOWER(name) = LOWER(@name) AND LOWER(tbl_name) = LOWER(@table)";
+        foreach (var (key, value) in new[] { ("@name", name), ("@table", table) })
+        {
+            var parameter = find.CreateParameter();
+            parameter.ParameterName = key;
+            parameter.Value = value;
+            find.Parameters.Add(parameter);
+        }
+
+        if (System.Convert.ToInt64(find.ExecuteScalar(), CultureInfo.InvariantCulture) == 0)
+            return;
+
+        using var drop = connection.CreateCommand();
+        drop.Transaction = transaction;
+        drop.CommandText = serverType == "MySql" ? $"DROP TRIGGER `{name}`" : $"DROP TRIGGER \"{name}\"";
+        drop.ExecuteNonQuery();
     }
 
     /// <summary>
     /// Generates the SQL statements that drop the concurrency version trigger for the given database type.
     /// </summary>
+    /// <remarks>
+    /// An older version may have given the trigger of a table with a long name the name that the one of another table has too. It is
+    /// only dropped when it is of this table, which the statements can't tell in MySQL and SQLite, so they leave it, while
+    /// <see cref="DropConcurrencyVersionTrigger"/> looks for it.
+    /// </remarks>
     /// <param name="serverType">The server type, e.g. SqlServer, Postgres, MySql, Oracle, Firebird or Sqlite.</param>
     /// <param name="table">The table name.</param>
     /// <param name="column">The version column name.</param>
@@ -814,11 +856,12 @@ public static class MigrationUtils
             // a trigger is in the schema of its table
             "SqlServer" => names.Length == 1 ? $"DROP TRIGGER {Quote(name, schema, '[', ']')};" :
                 string.Join("\n", names.Select(x => Quote(x, schema, '[', ']')).Select(x =>
-                    $"IF OBJECT_ID(N'{x.Replace("'", "''", StringComparison.Ordinal)}', N'TR') IS NOT NULL DROP TRIGGER {x};")),
+                    $"IF EXISTS (SELECT 1 FROM sys.triggers WHERE object_id = OBJECT_ID(N'{x.Replace("'", "''", StringComparison.Ordinal)}', N'TR') AND " +
+                    $"parent_id = OBJECT_ID(N'{Quote(table, schema, '[', ']').Replace("'", "''", StringComparison.Ordinal)}')) DROP TRIGGER {x};")),
             "Postgres" => string.Join(" ", names.Select(x => $"DROP TRIGGER {(names.Length == 1 ? "" : "IF EXISTS ")}\"{x}\" ON {Quote(table, schema, '"', '"')};" +
                 (x == name ? $" DROP FUNCTION IF EXISTS {x}_FN();" : ""))),
-            "MySql" => string.Join("\n", names.Select(x => $"DROP TRIGGER IF EXISTS `{x}`;")),
-            "Sqlite" => string.Join("\n", names.Select(x => $"DROP TRIGGER IF EXISTS \"{x}\";")),
+            "MySql" => $"DROP TRIGGER IF EXISTS `{name}`;",
+            "Sqlite" => $"DROP TRIGGER IF EXISTS \"{name}\";",
             _ => $"DROP TRIGGER \"{name}\";"
         };
     }

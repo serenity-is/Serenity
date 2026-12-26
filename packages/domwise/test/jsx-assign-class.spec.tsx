@@ -138,6 +138,32 @@ describe("assignClass", () => {
         expect(element.classList.contains("b")).toBe(true);
     });
 
+    it("reads a list of a generator only once", () => {
+        const classes = function* () { yield "a"; yield ["b"]; yield busy; };
+        const busy = signal<any>(false);
+        const list = classes();
+        assignClass(element, list);
+        expect(element.className).toBe("a b");
+        busy.value = "busy";
+        expect(element.className).toBe("a b busy");
+        assignClass(element, "c", list);
+        expect(element.className).toBe("c");
+    });
+
+    it("doesn't give a class again that other code removed, when a signal in the list changes", () => {
+        const busy = signal<any>(false);
+        for (const cls of [["panel collapsed", busy], { panel: true, collapsed: true, busy }]) {
+            busy.value = false;
+            const node = document.createElement("div");
+            assignClass(node, cls);
+            node.classList.remove("collapsed");
+            busy.value = "busy";
+            expect(node.className).toBe("panel busy");
+            busy.value = false;
+            expect(node.className).toBe("panel");
+        }
+    });
+
     it("splits whitespace-separated class strings", () => {
         assignClass(element, "btn\n  btn-primary");
         expect(element.classList.contains("btn")).toBe(true);

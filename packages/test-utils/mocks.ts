@@ -157,7 +157,8 @@ export function unmockFetch() {
 function getResponseHeader(info: MockFetchInfo, name: string): string {
     name = name?.toLowerCase();
     const headers = info?.responseHeaders ?? {};
-    return headers[Object.keys(headers).find(x => x.toLowerCase() === name)];
+    // the last one, as a test may add its own next to the default one with another casing
+    return headers[Object.keys(headers).reverse().find(x => x.toLowerCase() === name)];
 }
 
 class JsonResponse {

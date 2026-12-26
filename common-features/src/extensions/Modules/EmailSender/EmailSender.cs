@@ -88,25 +88,75 @@ public class EmailSender(IWebHostEnvironment host, IOptions<SmtpSettings> settin
             expandedMessages[0].MessageId = uid.ToString("N") + "@" +
                 (expandedMessages[0].From.Mailboxes.FirstOrDefault()?.Domain.TrimToNull() ?? "localhost");
 
-        Exception? refused = null;
-        var sent = 0;
-        foreach (var expanded in expandedMessages)
+        SendAll(expandedMessages, x => SendDirect(x, skipQueue), options, logger);
+    }
+
+    /// <summary>
+    /// Sends the messages of an email one by one. When one can't be sent, the others still are, and an error is only thrown when
+    /// none was, as the ones that got theirs would get it again when the email is sent again.
+    /// </summary>
+    internal static void SendAll(IReadOnlyCollection<MimeMessage> messages, Action<MimeMessage> send, EmailSendOptions options,
+        ILogger? logger)
+    {
+        // null when it is sent
+        Exception? trySend(MimeMessage message)
         {
             try
             {
-                SendDirect(expanded, skipQueue);
-                sent++;
+                send(message);
+                return null;
             }
-            catch (SmtpCommandException ex) when (expandedMessages.Count > 1 && ex.ErrorCode == SmtpErrorCode.RecipientNotAccepted)
+            catch (Exception ex) when (messages.Count > 1)
             {
-                // the others should get theirs
-                logger?.LogError(ex, "The mail server refused the recipient of an email");
-                refused ??= ex;
+                return ex;
             }
         }
 
-        if (sent == 0 && refused != null)
-            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(refused);
+        var sent = 0;
+        var down = 0;
+        var failed = new List<(MimeMessage Message, Exception Error)>();
+        foreach (var message in messages)
+        {
+            // the mail server is not there anymore, and each try may take until its timeout
+            if (down > 1)
+            {
+                failed.Add((message, failed[^1].Error));
+                continue;
+            }
+
+            if (trySend(message) is not { } error)
+            {
+                sent++;
+                down = 0;
+                continue;
+            }
+
+            down = IsConnectionError(error) ? down + 1 : 0;
+            failed.Add((message, error));
+            if (down > 0 && sent == 0)
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(error);
+        }
+
+        if (failed.Count == 0)
+            return;
+
+        if (sent == 0)
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(failed[0].Error);
+
+        foreach (var (message, first) in failed)
+        {
+            var error = first;
+            // once more, when it is sure that it was not sent, and it may be another time
+            if (down <= 1 && (IsConnectionError(error) || error is SmtpCommandException { StatusCode: < (SmtpStatusCode)500 }))
+            {
+                if (trySend(message) is not { } again)
+                    continue;
+                error = again;
+            }
+
+            logger?.LogError(error, "An email could not be sent to one of its recipients, while others got it");
+            options.Failed?.Invoke(message, error);
+        }
     }
 
     private void SetDefaultFrom(MimeMessage message)
