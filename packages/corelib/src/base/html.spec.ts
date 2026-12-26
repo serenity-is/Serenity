@@ -561,6 +561,27 @@ describe("getReturnUrl", () => {
             }
     });
 
+    it.each([
+        ["?returnUrl=/page#run/Sales?params=%7B%22A%22%3A1%7D", "/page#run/Sales?params=%7B%22A%22%3A1%7D"],
+        ["?returnUrl=/page%3Fa=1#edit/12", "/page?a=1#edit/12"],
+        // the routes of the dialogs of the login page
+        ["?returnUrl=/page#edit/12/+/!1", "/page#edit/12"],
+        ["?returnUrl=/page#!1", "/page"],
+        ["?returnUrl=/page#", "/page"],
+        // it has its own
+        ["?returnUrl=/page%23edit/1#edit/2", "/page#edit/1"],
+        ["?returnUrl=/page#a//b", "/page"],
+        ["#edit/12", null]
+    ])("keeps the hash of the link that redirected to the page: %s", (address, expected) => {
+        const oldLocation = getWindowLocation().href;
+        if (changeJSDOMURL("http://localhost/" + address))
+            try {
+                expect(getReturnUrl()).toBe(expected ?? Config.defaultReturnUrl());
+            } finally {
+                changeJSDOMURL(oldLocation);
+            }
+    });
+
     it("returns defaultReturnUrl if returnUrl from query string is unsafe", () => {
         const oldLocation = getWindowLocation().href;
         if (changeJSDOMURL("http://localhost?returnUrl=http://unsafe.com"))

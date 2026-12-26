@@ -102,6 +102,16 @@
 - Fix lists of `InMemoryListService` failing for a filter with a UTC date, and for very large numbers and `NaN` (Pro.Extensions).
 - `MaxConcurrentPages` of `PuppeteerHtmlToPdf` now also limits the browsers when `KeepBrowserOpen` is off. A browser that was not unpacked completely is downloaded again (Pro.Extensions).
 - Fix `PageHeight` doing nothing without a page size in Puppeteer. A `HeaderHtmlUrl` or `FooterHtmlUrl` that is the address of a page, which was printed as text, is now an error (Pro.Extensions).
+- Fix the part of a link after `#` being lost when the user has to sign in first, e.g. `#edit/12`, so the page opened without the record. `getReturnUrl` now keeps it (Corelib).
+- Fix **Add Meetings to the Series** using the old day and time after the following meetings were moved (Pro.Apps).
+- Fix pasted pictures missing in the printed minutes and the PDF of a meeting. Emails have *[picture]* in place of them (Pro.Apps).
+- Meetings have indexes now, so their lists and the conflict warnings are much faster when there are many (Pro.Apps).
+- When a meeting is moved to another time, the people who replied are asked again whether they come, except who moves it (Pro.Apps).
+- Fix a meeting of a series that was made longer alone losing its length, and a cancelled one coming back at the old time, after the others are changed (Pro.Apps).
+- Fix minutes typed while they are being saved getting lost, and a second cancellation of a meeting replacing the reason of the first (Pro.Apps).
+- Fix **Send Updates** sending no email to attendees without a user when that kind of notification is turned off. The settings are now only for users (Pro.Apps).
+- Whoever assigns an action of a meeting is told when that user can't see the meeting (Pro.Apps).
+- `MeetingAgendaEditor` now loads its items when it is opened, as other service lookups do. `IBusinessUnitSaveHandler` lost its empty `Test` method (Pro.Apps).
 
 ## 10.23.0 (2026-12-25)
 

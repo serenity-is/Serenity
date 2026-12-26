@@ -88,9 +88,9 @@ public static class UserTextsFile
                 return;
             }
             // somebody reads the file at the moment, which Windows doesn't allow to replace then
-            catch (Exception ex) when (attempt < 20 && (ex is IOException or UnauthorizedAccessException))
+            catch (Exception ex) when (attempt < 100 && (ex is IOException or UnauthorizedAccessException))
             {
-                Thread.Sleep(25);
+                Thread.Sleep(Math.Min(10 * attempt, 50));
             }
         }
     }

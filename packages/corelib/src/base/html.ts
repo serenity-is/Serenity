@@ -251,8 +251,17 @@ export function isSafeReturnUrl(url: string): boolean {
     }
 }
 
+/** The hash of the address without the routes that the router adds for the dialogs of this page, e.g. `!1`. */
+function getPageHash(): string {
+    const parts = getWindowLocation().hash.replace(/^#/, "").split("/+/");
+    const dialog = parts.findIndex(x => x.startsWith("!"));
+    const hash = (dialog < 0 ? parts : parts.slice(0, dialog)).join("/+/");
+    return hash && "#" + hash;
+}
+
 /**
- * Retrieves the `returnUrl` from the current query string, falling back to application config.
+ * Retrieves the `returnUrl` from the current query string, falling back to application config. The hash of the address is
+ * added to one from the query string, unless it has its own, as a redirect to the login page keeps the hash of a link.
  * @param opt - Options controlling lookup behavior.
  * @param opt.queryOnly - When `true`, only the query string is checked; skips {@link Config.defaultReturnUrl}.
  * @param opt.ignoreUnsafe - When `true`, unsafe URLs are returned as-is; otherwise unsafe values are discarded (`null`).
@@ -273,6 +282,13 @@ export function getReturnUrl(opt?: {
     if (returnUrl && (!opt?.ignoreUnsafe)) {
         if (!isSafeReturnUrl(returnUrl))
             returnUrl = null;
+    }
+
+    if (returnUrl && !returnUrl.includes("#")) {
+        // the browser keeps the hash of the page that redirected here, e.g. #edit/12, which the server never sees
+        const hash = getPageHash();
+        if (hash && isSafeReturnUrl(returnUrl + hash))
+            returnUrl += hash;
     }
 
     if (!returnUrl && !opt?.queryOnly)

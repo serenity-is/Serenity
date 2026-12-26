@@ -907,7 +907,8 @@ export declare function parseQueryString(s?: string): Record<string, string>;
  */
 export declare function isSafeReturnUrl(url: string): boolean;
 /**
- * Retrieves the `returnUrl` from the current query string, falling back to application config.
+ * Retrieves the `returnUrl` from the current query string, falling back to application config. The hash of the address is
+ * added to one from the query string, unless it has its own, as a redirect to the login page keeps the hash of a link.
  * @param opt - Options controlling lookup behavior.
  * @param opt.queryOnly - When `true`, only the query string is checked; skips {@link Config.defaultReturnUrl}.
  * @param opt.ignoreUnsafe - When `true`, unsafe URLs are returned as-is; otherwise unsafe values are discarded (`null`).
