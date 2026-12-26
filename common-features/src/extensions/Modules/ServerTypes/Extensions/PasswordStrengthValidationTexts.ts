@@ -11,6 +11,7 @@ export const PasswordStrengthValidationTexts: {
         readonly NoColumns: string;
         readonly NotAList: string;
         readonly NotAllowed: string;
+        readonly TooManyExports: string;
         readonly TooManyRows: string;
         readonly UnknownColumn: string;
         readonly UnknownColumns: string;
@@ -36,7 +37,14 @@ export const PasswordStrengthValidationTexts: {
     };
     readonly TooManyRequests: string;
     readonly UserPasswordNotChangeable: string;
+    UserPreference: {
+        asKey(): typeof PasswordStrengthValidationTexts.UserPreference;
+        asTry(): typeof PasswordStrengthValidationTexts.UserPreference;
+        readonly TooMany: string;
+        readonly ValueTooLong: string;
+    };
 } = /*#__PURE__*/ proxyTexts({}, 'Validation.', {
     ListExport: {},
-    PermissionGrant: {}
+    PermissionGrant: {},
+    UserPreference: {}
 }) as any;

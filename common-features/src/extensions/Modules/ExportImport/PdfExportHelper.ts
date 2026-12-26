@@ -242,10 +242,9 @@ export namespace PdfExportHelper {
                 doc.autoPrint();
 
             let output = options.output;
-            if (output == 'newwindow' || '_blank')
+            // the browsers don't open a data URL in the current window, so "window" is a new one too
+            if (output === 'newwindow' || output === '_blank' || output === 'window')
                 output = 'dataurlnewwindow';
-            else if (output == 'window')
-                output = 'datauri';
 
             doc.output(output);
         };

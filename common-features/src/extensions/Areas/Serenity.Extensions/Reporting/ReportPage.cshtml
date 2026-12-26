@@ -1,7 +1,9 @@
 @using Serenity.Extensions
 @model ReportTree
+@inject ITextLocalizer Localizer
 @{
-    ViewData["Title"] = "Reports";
+    var pageTitle = ReportDialogTexts.PageTitle.ToString(Localizer);
+    ViewData["Title"] = pageTitle;
 }
 
 @functions 
@@ -80,7 +82,7 @@ if (!category.SubCategories.IsEmptyOrNull() ||
 
 <div id="ReportPage" class="s-DataGrid">
     <div class="grid-title">
-        <div class="title-text">Reports</div>
+        <div class="title-text">@pageTitle</div>
     </div>
     <div class="grid-toolbar s-Toolbar clearfix">
         <div class="s-QuickSearchBar"><input /></div>

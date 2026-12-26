@@ -11,6 +11,7 @@ export const ChangePasswordValidationTexts: {
         readonly NoColumns: string;
         readonly NotAList: string;
         readonly NotAllowed: string;
+        readonly TooManyExports: string;
         readonly TooManyRows: string;
         readonly UnknownColumn: string;
         readonly UnknownColumns: string;
@@ -36,7 +37,14 @@ export const ChangePasswordValidationTexts: {
     };
     readonly TooManyRequests: string;
     readonly UserPasswordNotChangeable: string;
+    UserPreference: {
+        asKey(): typeof ChangePasswordValidationTexts.UserPreference;
+        asTry(): typeof ChangePasswordValidationTexts.UserPreference;
+        readonly TooMany: string;
+        readonly ValueTooLong: string;
+    };
 } = /*#__PURE__*/ proxyTexts({}, 'Validation.', {
     ListExport: {},
-    PermissionGrant: {}
+    PermissionGrant: {},
+    UserPreference: {}
 }) as any;

@@ -194,6 +194,44 @@ describe("BulkServiceAction execution", () => {
         expect(progress.title).toContain(BasicProgressDialogTexts.CancelTitle);
     });
 
+    it("ends when no records are left, even if fewer are counted", () => {
+        const action = new TestAction();
+        (action as any).batchSize = 2;
+        const done = vi.fn();
+        action.done = done;
+        vi.spyOn(action as any, "showResults").mockImplementation(() => { });
+        action.execute(["a", "b", "c"]);
+        (action as any).successCount++;
+        action["serviceCallCleanup"]();
+        expect(done).not.toHaveBeenCalled();
+        (action as any).successCount++;
+        action["serviceCallCleanup"]();
+        expect(action.batches).toEqual([["a", "b"], ["c"]]);
+        expect(done).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows the results when the progress dialog is closed before the end", async () => {
+        const warning = vi.spyOn(corelib, "notifySuccess").mockImplementation(() => { });
+        class RealDialogAction extends BulkServiceAction {
+            calls = 0;
+            protected override confirm(_: number, action: () => void) { action(); }
+            protected override executeForBatch() {
+                this.calls++;
+                setTimeout(() => {
+                    this.set_successCount(this.get_successCount() + 1);
+                    this.serviceCallCleanup();
+                }, 5);
+            }
+        }
+        const action = new RealDialogAction();
+        const done = new Promise<void>(resolve => action.done = resolve);
+        action.execute(["1", "2", "3", "4", "5"]);
+        action["progressDialog"].dialogClose();
+        await done;
+        expect(action.calls).toBe(1);
+        expect(warning).toHaveBeenCalledTimes(1);
+    });
+
     it("stops executing when queue is exhausted", () => {
         const action = new TestAction();
         (action as any).queue = [];

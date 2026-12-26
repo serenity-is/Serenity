@@ -70,4 +70,23 @@ public static class BehaviorProviderExtensions
             .OfType<TException>()
             .OrderBy(x => x is SqlErrors.HumanizeSqlExceptionBehavior);
     }
+
+    /// <summary>
+    /// Tells the <see cref="IRequestEndBehavior"/>s that the handler ends. It does nothing if the request failed before
+    /// any of the behaviors was called.
+    /// </summary>
+    /// <typeparam name="TBehavior">The type of the behaviors</typeparam>
+    /// <param name="behaviors">The behaviors of the handler, which might be wrapped</param>
+    /// <param name="handler">The handler</param>
+    /// <param name="succeeded">Whether the request is processed without an exception</param>
+    internal static void OnRequestEnd<TBehavior>(this Lazy<TBehavior[]> behaviors, object handler, bool succeeded)
+        where TBehavior : class
+    {
+        if (!behaviors.IsValueCreated)
+            return;
+
+        foreach (var behavior in behaviors.Value)
+            if (((behavior as IWrappedBehavior)?.WrappedBehavior ?? behavior) is IRequestEndBehavior endBehavior)
+                endBehavior.OnRequestEnd(handler, succeeded);
+    }
 }

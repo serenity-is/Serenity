@@ -7,6 +7,7 @@ export const ListExportTexts: {
     readonly NoColumns: string;
     readonly NotAList: string;
     readonly NotAllowed: string;
+    readonly TooManyExports: string;
     readonly TooManyRows: string;
     readonly UnknownColumn: string;
     readonly UnknownColumns: string;

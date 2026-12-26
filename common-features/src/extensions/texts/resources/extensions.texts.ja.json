@@ -14,6 +14,10 @@
   "Controls.PasswordStrength.Uppercase": "英大文字1文字（A–Z）",
   "Controls.PasswordStrength.Weak": "弱い",
   "Controls.PdfExport.PartialList": "リストは一度に最大 {0} 行までしか返さないため、{1} 行をエクスポートできません。フィルターを絞り込んで再試行してください。",
+  "Controls.ReportDialog.PageTitle": "レポート一覧",
+  "Controls.ReportDialog.Preview": "プレビュー",
+  "Controls.ReportDialog.Report": "レポート",
+  "Controls.ReportDialog.Run": "実行",
   "Db.Common.UserPreference.EntityPlural": "ユーザー設定",
   "Db.Common.UserPreference.EntitySingular": "ユーザー設定",
   "Db.Common.UserPreference.Name": "名前",
@@ -120,6 +124,7 @@
   "Validation.ListExport.NoColumns": "エクスポートする列を少なくとも 1 つ選択してください。",
   "Validation.ListExport.NotAList": "エクスポートできるのはリストのみです。",
   "Validation.ListExport.NotAllowed": "このリストはエクスポートできません。",
+  "Validation.ListExport.TooManyExports": "現在、準備中の大規模なエクスポートが多すぎます。1 分後にもう一度お試しください。",
   "Validation.ListExport.TooManyRows": "エクスポートに {0} 行を超える行があります。フィルターを絞り込んで再試行してください。",
   "Validation.ListExport.UnknownColumn": "リストにはエクスポートする列「{0}」がありません。",
   "Validation.ListExport.UnknownColumns": "「{0}」はエクスポート可能なリストではありません。",
@@ -139,5 +144,7 @@
   "Validation.PermissionGrant.UserNotHeld": "{0} にはあなたが付与できない権限があるため、そのアカウントを変更できません。",
   "Validation.PermissionGrant.UserSuperAdmin": "{0} のアカウントを変更できるのはスーパー管理者のみです。",
   "Validation.TooManyRequests": "試行回数が多すぎます。しばらく待ってからもう一度お試しください。",
-  "Validation.UserPasswordNotChangeable": "このユーザーのパスワードはこのアプリケーションで管理されていないため、ここでは変更できません。"
+  "Validation.UserPasswordNotChangeable": "このユーザーのパスワードはこのアプリケーションで管理されていないため、ここでは変更できません。",
+  "Validation.UserPreference.TooMany": "すでに {0} 件の設定があるため、この設定を保存できません。",
+  "Validation.UserPreference.ValueTooLong": "設定値が {0} 文字を超えているため、この設定を保存できません。"
 }

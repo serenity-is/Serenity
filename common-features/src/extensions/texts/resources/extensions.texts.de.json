@@ -14,6 +14,10 @@
   "Controls.PasswordStrength.Uppercase": "Ein Großbuchstabe (A–Z)",
   "Controls.PasswordStrength.Weak": "Schwach",
   "Controls.PdfExport.PartialList": "Die Liste gibt höchstens {0} Zeilen auf einmal zurück, daher können die {1} Zeilen nicht exportiert werden. Schränken Sie den Filter ein und versuchen Sie es erneut.",
+  "Controls.ReportDialog.PageTitle": "Berichte",
+  "Controls.ReportDialog.Preview": "Vorschau",
+  "Controls.ReportDialog.Report": "Bericht",
+  "Controls.ReportDialog.Run": "Ausführen",
   "Db.Common.UserPreference.EntityPlural": "Benutzereinstellungen",
   "Db.Common.UserPreference.EntitySingular": "Benutzereinstellung",
   "Db.Common.UserPreference.Name": "Name",
@@ -120,6 +124,7 @@
   "Validation.ListExport.NoColumns": "Wählen Sie mindestens eine Spalte zum Exportieren.",
   "Validation.ListExport.NotAList": "Nur eine Liste kann exportiert werden.",
   "Validation.ListExport.NotAllowed": "Diese Liste kann nicht exportiert werden.",
+  "Validation.ListExport.TooManyExports": "Derzeit werden zu viele große Exporte vorbereitet. Versuchen Sie es in einer Minute erneut.",
   "Validation.ListExport.TooManyRows": "Der Export enthält mehr als {0} Zeilen. Schränken Sie den Filter ein und versuchen Sie es erneut.",
   "Validation.ListExport.UnknownColumn": "Die Liste hat keine Spalte „{0}“ zum Exportieren.",
   "Validation.ListExport.UnknownColumns": "„{0}“ ist keine Liste, die exportiert werden kann.",
@@ -139,5 +144,7 @@
   "Validation.PermissionGrant.UserNotHeld": "Sie können das Konto von {0} nicht ändern, da es Berechtigungen hat, die Sie nicht erteilen können.",
   "Validation.PermissionGrant.UserSuperAdmin": "Nur ein Superadministrator kann das Konto von {0} ändern.",
   "Validation.TooManyRequests": "Zu viele Versuche. Bitte warten Sie einen Moment und versuchen Sie es erneut.",
-  "Validation.UserPasswordNotChangeable": "Das Passwort dieses Benutzers kann hier nicht geändert werden, da es nicht von dieser Anwendung verwaltet wird."
+  "Validation.UserPasswordNotChangeable": "Das Passwort dieses Benutzers kann hier nicht geändert werden, da es nicht von dieser Anwendung verwaltet wird.",
+  "Validation.UserPreference.TooMany": "Die Einstellung kann nicht gespeichert werden, da Sie bereits {0} Einstellungen haben.",
+  "Validation.UserPreference.ValueTooLong": "Die Einstellung kann nicht gespeichert werden, da sie mehr als {0} Zeichen enthält."
 }

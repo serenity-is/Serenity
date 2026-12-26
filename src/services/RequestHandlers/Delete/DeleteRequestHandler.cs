@@ -227,6 +227,21 @@ public class DeleteRequestHandler<TRow, TDeleteRequest, TDeleteResponse> :
         Request = request ?? throw new ArgumentNullException(nameof(request));
         Response = new TDeleteResponse();
 
+        var succeeded = false;
+        try
+        {
+            var response = ProcessCore(request);
+            succeeded = true;
+            return response;
+        }
+        finally
+        {
+            behaviors.OnRequestEnd(this, succeeded);
+        }
+    }
+
+    private TDeleteResponse ProcessCore(TDeleteRequest request)
+    {
         if (request.EntityId == null)
             throw DataValidation.RequiredError(nameof(request.EntityId), Localizer);
 

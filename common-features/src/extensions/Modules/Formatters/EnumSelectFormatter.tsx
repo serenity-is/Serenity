@@ -1,4 +1,4 @@
-import { Enum, EnumTypeRegistry, Formatter, formatterTypeInfo, htmlEncode, localText, registerType, SelectEditorTexts } from "@serenity-is/corelib";
+import { Enum, EnumTypeRegistry, Formatter, formatterTypeInfo, localText, registerType, SelectEditorTexts } from "@serenity-is/corelib";
 import { FormatterContext, FormatterResult } from "@serenity-is/sleekgrid";
 import { nsExtensions } from "../ServerTypes/Namespaces";
 
@@ -16,7 +16,7 @@ export class EnumSelectFormatter implements Formatter {
         return (
             <select>
                 {this.props.allowClear && <option value="">
-                    {htmlEncode(this.props.emptyItemText ?? SelectEditorTexts.EmptyItemText)}
+                    {this.props.emptyItemText ?? SelectEditorTexts.EmptyItemText}
                 </option>}
                 {Enum.getValues(enumType).map(x => {
                     const value = String(x);

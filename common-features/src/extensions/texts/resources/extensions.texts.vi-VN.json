@@ -14,6 +14,10 @@
   "Controls.PasswordStrength.Uppercase": "Một chữ cái viết hoa (A–Z)",
   "Controls.PasswordStrength.Weak": "Yếu",
   "Controls.PdfExport.PartialList": "Danh sách trả về tối đa {0} hàng mỗi lần, nên không thể xuất {1} hàng. Hãy thu hẹp bộ lọc và thử lại.",
+  "Controls.ReportDialog.PageTitle": "Báo cáo",
+  "Controls.ReportDialog.Preview": "Xem trước",
+  "Controls.ReportDialog.Report": "Báo cáo",
+  "Controls.ReportDialog.Run": "Chạy",
   "Db.Common.UserPreference.EntityPlural": "Tùy chọn người dùng",
   "Db.Common.UserPreference.EntitySingular": "Tùy chọn người dùng",
   "Db.Common.UserPreference.Name": "Tên",
@@ -120,6 +124,7 @@
   "Validation.ListExport.NoColumns": "Hãy chọn ít nhất một cột để xuất.",
   "Validation.ListExport.NotAList": "Chỉ danh sách mới xuất được.",
   "Validation.ListExport.NotAllowed": "Danh sách này không thể xuất.",
+  "Validation.ListExport.TooManyExports": "Hiện có quá nhiều tác vụ xuất dữ liệu lớn đang được chuẩn bị. Vui lòng thử lại sau một phút.",
   "Validation.ListExport.TooManyRows": "Bản xuất có hơn {0} hàng. Hãy thu hẹp bộ lọc và thử lại.",
   "Validation.ListExport.UnknownColumn": "Danh sách không có cột \"{0}\" để xuất.",
   "Validation.ListExport.UnknownColumns": "\"{0}\" không phải danh sách có thể xuất.",
@@ -139,5 +144,7 @@
   "Validation.PermissionGrant.UserNotHeld": "Bạn không thể thay đổi tài khoản của {0}, người có các quyền bạn không thể cấp.",
   "Validation.PermissionGrant.UserSuperAdmin": "Chỉ quản trị viên cấp cao mới có thể thay đổi tài khoản của {0}.",
   "Validation.TooManyRequests": "Quá nhiều lần thử. Vui lòng đợi một lúc rồi thử lại.",
-  "Validation.UserPasswordNotChangeable": "Không thể đổi mật khẩu của người dùng này tại đây vì ứng dụng này không quản lý mật khẩu đó."
+  "Validation.UserPasswordNotChangeable": "Không thể đổi mật khẩu của người dùng này tại đây vì ứng dụng này không quản lý mật khẩu đó.",
+  "Validation.UserPreference.TooMany": "Không thể lưu tùy chọn này vì bạn đã có {0} tùy chọn.",
+  "Validation.UserPreference.ValueTooLong": "Không thể lưu tùy chọn này vì giá trị của nó có hơn {0} ký tự."
 }

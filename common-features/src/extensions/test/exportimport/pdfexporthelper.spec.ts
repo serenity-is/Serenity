@@ -110,8 +110,8 @@ describe("PdfExportHelper", () => {
     });
 
     it("passes through other output types", () => {
-        PdfExportHelper.exportToPdf({ grid: makeDataGrid(), output: "blob" });
-        expect(FakeJsPDF.last.output).toHaveBeenCalledWith("dataurlnewwindow");
+        PdfExportHelper.exportToPdf({ grid: makeDataGrid(), output: "pdfobjectnewwindow" });
+        expect(FakeJsPDF.last.output).toHaveBeenCalledWith("pdfobjectnewwindow");
     });
 
     it("uses custom title, file name and column titles", () => {

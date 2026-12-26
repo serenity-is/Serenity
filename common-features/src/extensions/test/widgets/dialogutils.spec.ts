@@ -111,6 +111,47 @@ describe("DialogUtils.pendingChangesConfirmation", () => {
         expect(el.dataset.ackuntil).toBeTruthy();
     });
 
+    it("clicks the save button in the footer of the dialog", () => {
+        let onYes: () => void;
+        vi.spyOn(corelib, "confirmDialog").mockImplementation((_msg, yes) => {
+            onYes = yes;
+            return {} as any;
+        });
+        const button = document.createElement("div");
+        button.className = "tool-button save-and-close-button";
+        const node = document.createElement("div");
+        node.append(button);
+        const clickSpy = vi.spyOn(button, "click");
+
+        DialogUtils.pendingChangesConfirmation(el, () => true);
+        el.dispatchEvent(new Event("panelbeforeclose", { cancelable: true }));
+        vi.spyOn(corelib.Dialog, "getInstance").mockReturnValue({ getDialogNode: () => node } as any);
+        onYes();
+        expect(clickSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it("asks again when the dialog is still open after an answer, e.g. as the save failed", () => {
+        vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 26, 12) });
+        try {
+            let onYes: () => void;
+            const confirmSpy = vi.spyOn(corelib, "confirmDialog").mockImplementation((_msg, yes) => {
+                onYes = yes;
+                return {} as any;
+            });
+            DialogUtils.pendingChangesConfirmation(el, () => true);
+            el.dispatchEvent(new Event("panelbeforeclose", { cancelable: true }));
+            onYes();
+            vi.setSystemTime(new Date(2026, 11, 26, 12, 0, 5));
+            const e = new Event("panelbeforeclose", { cancelable: true });
+            el.dispatchEvent(e);
+            expect(confirmSpy).toHaveBeenCalledTimes(2);
+            expect(e.defaultPrevented).toBe(true);
+        }
+        finally {
+            vi.useRealTimers();
+        }
+    });
+
     it("onNo acknowledges and closes the dialog via instance", () => {
         let onNo: () => void;
         vi.spyOn(corelib, "confirmDialog").mockImplementation((_msg, _yes, opt: any) => {

@@ -21,13 +21,14 @@ public static class ExcelReportGenerator
     /// <param name="startRow">The starting row.</param>
     /// <param name="startCol">The starting column.</param>
     /// <param name="autoFitRows">The number of rows to auto-fit.</param>
+    /// <param name="utcTimeZone">The time zone to show UTC dates in, or null to write them as they are.</param>
     /// <returns>The generated Excel package bytes.</returns>
     public static byte[] GeneratePackageBytes(List<ReportColumn> columns, IList rows,
         string sheetName = "Page1", string tableName = "Table1", XLTableTheme? tableStyle = null,
-        int startRow = 1, int startCol = 1, int autoFitRows = 250)
+        int startRow = 1, int startCol = 1, int autoFitRows = 250, TimeZoneInfo? utcTimeZone = null)
     {
         using var package = GeneratePackage(columns, rows, sheetName, tableName, tableStyle,
-            startRow, startCol, autoFitRows);
+            startRow, startCol, autoFitRows, utcTimeZone);
         using var ms = new MemoryStream();
         package.SaveAs(ms);
         return ms.ToArray();
@@ -44,38 +45,19 @@ public static class ExcelReportGenerator
     /// <param name="startRow">The starting row.</param>
     /// <param name="startCol">The starting column.</param>
     /// <param name="autoFitRows">The number of rows to auto-fit.</param>
+    /// <param name="utcTimeZone">The time zone to show UTC dates in, or null to write them as they are.</param>
     /// <returns>The generated Excel workbook.</returns>
     public static XLWorkbook GeneratePackage(List<ReportColumn> columns, IList rows,
         string sheetName = "Page1", string tableName = "Table1", XLTableTheme? tableStyle = null,
-        int startRow = 1, int startCol = 1, int autoFitRows = 250)
+        int startRow = 1, int startCol = 1, int autoFitRows = 250, TimeZoneInfo? utcTimeZone = null)
     {
         var workbook = new XLWorkbook();
         var worksheet = workbook.Worksheets.Add(sheetName);
 
         PopulateSheet(worksheet, columns, rows, tableName, tableStyle,
-            startRow, startCol, autoFitRows);
+            startRow, startCol, autoFitRows, utcTimeZone);
 
         return workbook;
-    }
-
-    private static readonly Type[] DateTimeTypes =
-    [
-        typeof(DateTime),
-        typeof(DateTime?),
-        typeof(TimeSpan),
-        typeof(TimeSpan?)
-    ];
-
-    private static string FixFormatSpecifier(string format, Type? dataType)
-    {
-        if (string.IsNullOrEmpty(format))
-            return format;
-
-        if (format.Contains('f', StringComparison.Ordinal) &&
-            Array.IndexOf(DateTimeTypes, dataType) >= 0)
-            return format.Replace('f', '0');
-
-        return format;
     }
 
     /// <summary>
@@ -83,11 +65,14 @@ public static class ExcelReportGenerator
     /// </summary>
     private const int MaxTextLength = 32767;
 
+    private static readonly DateTime MinDate = new(1900, 1, 1);
+
     /// <summary>
     /// Replaces a value that a cell can't have, as otherwise a single one would make the whole export fail. A text that
-    /// is too long is cut, with an ellipsis at its end, and a number that is not finite is left empty.
+    /// is too long is cut, with an ellipsis at its end, and a number that is not finite is left empty. A date before 1900,
+    /// which Excel doesn't have, is written as text. A UTC date is converted to the time zone, if there is one.
     /// </summary>
-    private static object? FixCellValue(object? value)
+    private static object? FixCellValue(object? value, TimeZoneInfo? utcTimeZone)
     {
         switch (value)
         {
@@ -101,8 +86,67 @@ public static class ExcelReportGenerator
             case float f when !float.IsFinite(f):
                 return null;
 
+            case DateTime date:
+                if (date.Kind == DateTimeKind.Utc && utcTimeZone != null)
+                    date = DateTime.SpecifyKind(TimeZoneInfo.ConvertTimeFromUtc(date, utcTimeZone), DateTimeKind.Unspecified);
+                return date >= MinDate ? date :
+                    date.ToString(date.TimeOfDay == TimeSpan.Zero ? "yyyy-MM-dd" : "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+
             default:
                 return value;
+        }
+    }
+
+    /// <summary>
+    /// Reads the values of the columns from the objects, whose types may be different.
+    /// </summary>
+    private sealed class ValueReader(List<ReportColumn> columns)
+    {
+        private readonly Dictionary<Type, Field?[]> fieldsByType = [];
+        private readonly Dictionary<Type, (TypeAccessor Accessor, bool[] Invalid)> accessorsByType = [];
+
+        public object? Get(object? obj, int index)
+        {
+            var name = columns[index].Name ?? "";
+            switch (obj)
+            {
+                case null:
+                    return null;
+
+                case IRow row:
+                    if (!fieldsByType.TryGetValue(obj.GetType(), out var fields))
+                        fieldsByType[obj.GetType()] = fields = [.. columns.Select(x => row.FindFieldByPropertyOrFieldName(x.Name))];
+                    return fields[index]?.AsObject(row);
+
+                case IDictionary<string, object> dictionary:
+                    return dictionary.TryGetValue(name, out var value) ? value : null;
+
+                case IDictionary dictionary:
+                    return dictionary.Contains(name) ? dictionary[name] : null;
+            }
+
+            if (!accessorsByType.TryGetValue(obj.GetType(), out var item))
+                accessorsByType[obj.GetType()] = item = CreateAccessor(obj);
+
+            return item.Invalid[index] ? null : item.Accessor[obj, name];
+        }
+
+        private (TypeAccessor, bool[]) CreateAccessor(object obj)
+        {
+            var accessor = TypeAccessor.Create(obj.GetType());
+            var invalid = new bool[columns.Count];
+            for (var c = 0; c < invalid.Length; c++)
+            {
+                try
+                {
+                    _ = accessor[obj, columns[c].Name];
+                }
+                catch
+                {
+                    invalid[c] = true;
+                }
+            }
+            return (accessor, invalid);
         }
     }
 
@@ -117,18 +161,16 @@ public static class ExcelReportGenerator
     /// <param name="startRow">The starting row.</param>
     /// <param name="startCol">The starting column.</param>
     /// <param name="autoFitRows">The number of rows to auto-fit.</param>
+    /// <param name="utcTimeZone">The time zone to show UTC dates in, or null to write them as they are.</param>
     public static void PopulateSheet(IXLWorksheet worksheet, List<ReportColumn> columns, IList rows,
         string tableName = "Table1", XLTableTheme? tableStyle = null,
-        int startRow = 1, int startCol = 1, int autoFitRows = 250)
+        int startRow = 1, int startCol = 1, int autoFitRows = 250, TimeZoneInfo? utcTimeZone = null)
     {
         ArgumentNullException.ThrowIfNull(columns);
 
         ArgumentNullException.ThrowIfNull(rows);
 
-        Field?[]? fields = null;
-        TypeAccessor? accessor = null;
-        bool[]? invalidProperty = null;
-
+        var reader = new ValueReader(columns);
         var colCount = columns.Count;
 
         int endCol = startCol + colCount - 1;
@@ -162,85 +204,17 @@ public static class ExcelReportGenerator
             worksheet.Cell(startRow, startCol + i).Value = columnNames[i];
         }
 
-        var dataList = new List<object[]>();
-        foreach (var obj in rows)
-        {
-            var data = new object[colCount];
-            var row = obj as IRow;
-            if (row != null)
-            {
-                if (fields == null)
-                {
-                    fields = new Field[colCount];
-                    for (var i = 0; i < columns.Count; i++)
-                    {
-                        var n = columns[i].Name;
-                        fields[i] = row.FindFieldByPropertyOrFieldName(n);
-                    }
-                }
-            }
-            else if (obj != null)
-            {
-                if (obj is IDictionary || obj is IDictionary<string, object>)
-                {
-                }
-                else if (accessor == null)
-                {
-                    accessor = TypeAccessor.Create(obj.GetType());
-                    invalidProperty = new bool[colCount];
-                    for (var c = 0; c < colCount; c++)
-                        try
-                        {
-                            if (accessor[obj, columns[c].Name] != null)
-                            {
-                            }
-                        }
-                        catch
-                        {
-                            invalidProperty[c] = true;
-                        }
-                }
-            }
-
-            for (var c = 0; c < colCount; c++)
-            {
-                if (row != null)
-                {
-                    var field = fields![c];
-                    if (field is not null)
-                        data[c] = field.AsObject(row)!;
-                }
-                else if (obj is IDictionary<string, object>)
-                {
-                    var n = columns[c].Name;
-                    var dict = obj as IDictionary<string, object>;
-                    if (dict!.TryGetValue(n ?? "", out object? v))
-                        data[c] = v!;
-                }
-                else if (obj is IDictionary)
-                {
-                    var n = columns[c].Name;
-                    var dict = obj as IDictionary;
-                    if (dict!.Contains(n ?? ""))
-                        data[c] = dict[n ?? ""]!;
-                }
-                else if (obj != null)
-                {
-                    if (invalidProperty != null && !invalidProperty[c])
-                        data[c] = accessor![obj, columns[c].Name ?? ""]!;
-                }
-            }
-
-            for (var c = 0; c < colCount; c++)
-                data[c] = FixCellValue(data[c])!;
-
-            dataList.Add(data);
-        }
-
         if (rows.Count > 0)
         {
             var dataRange = worksheet.Cell(startRow + 1, startCol);
-            dataRange.InsertData(dataList);
+            // the values are read as they are written, not to have all of them in memory twice
+            dataRange.InsertData(rows.Cast<object?>().Select(obj =>
+            {
+                var data = new object[colCount];
+                for (var c = 0; c < colCount; c++)
+                    data[c] = FixCellValue(reader.Get(obj, c), utcTimeZone)!;
+                return data;
+            }));
         }
 
         if (!string.IsNullOrEmpty(tableName))
@@ -268,8 +242,9 @@ public static class ExcelReportGenerator
         for (var i = startCol; i <= endCol; i++)
         {
             var column = columns[i - startCol];
-            if (!string.IsNullOrEmpty(column.Format))
-                worksheet.Column(i).Style.NumberFormat.Format = FixFormatSpecifier(column.Format, column.DataType);
+            var format = ExcelFormatConverter.Convert(column.Format, column.DataType ?? GetDataType(rows, reader, i - startCol));
+            if (!string.IsNullOrEmpty(format))
+                worksheet.Column(i).Style.NumberFormat.Format = format;
         }
 
         bool gdiErrors = false;
@@ -298,34 +273,10 @@ public static class ExcelReportGenerator
                     decorator.Background = null;
                     decorator.Foreground = null;
 
-                    object? value = null;
-                    if (obj is IRow row)
-                    {
-                        var field = fields![colNum - startCol];
-                        if (field is not null)
-                            value = field.AsObject(row);
-                    }
-                    else if (obj is IDictionary<string, object>)
-                    {
-                        var n = col.Name;
-                        if (obj is not IDictionary<string, object> dict || !dict.TryGetValue(n ?? "", out value))
-                            value = null;
-                    }
-                    else if (obj is IDictionary)
-                    {
-                        var n = col.Name;
-                        var dict = obj as IDictionary;
-                        if (dict!.Contains(n ?? ""))
-                            value = dict[n ?? ""];
-                    }
-                    else if (obj != null)
-                    {
-                        if (invalidProperty == null || !invalidProperty[colNum - startCol])
-                            value = accessor![obj, col.Name ?? ""];
-                    }
-                    else
+                    if (obj is null)
                         continue;
 
+                    var value = reader.Get(obj, colNum - startCol);
                     decorator.Value = value;
                     decorator.Decorate();
 
@@ -351,16 +302,21 @@ public static class ExcelReportGenerator
                         }
 
                         if (decorator.Format != null)
-                            cell.Style.NumberFormat.Format = FixFormatSpecifier(decorator.Format, col.DataType);
+                            cell.Style.NumberFormat.Format = ExcelFormatConverter.Convert(decorator.Format,
+                                decorator.Value?.GetType() ?? col.DataType) ?? "";
 
                         if (!Equals(decorator.Value, value))
-                            cell.SetValue(XLCellValue.FromObject(FixCellValue(decorator.Value)));
+                            cell.SetValue(XLCellValue.FromObject(FixCellValue(decorator.Value, utcTimeZone)));
                     }
                 }
             }
         }
     }
 
+    private static Type? GetDataType(IList rows, ValueReader reader, int column)
+    {
+        return rows.Cast<object?>().Take(100).Select(x => reader.Get(x, column)).FirstOrDefault(x => x != null)?.GetType();
+    }
 
     /// <summary>
     /// Converts the specified <see cref="XLCellValue"/> to its corresponding .NET object.

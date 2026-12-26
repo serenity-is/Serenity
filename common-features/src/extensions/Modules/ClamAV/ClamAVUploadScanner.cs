@@ -42,9 +42,17 @@ public class ClamAVUploadScanner(IOptionsMonitor<ClamAVSettings> options,
                 host = "localhost";
             var port = settings.Port;
 
-            var clam = new ClamClient(host, port);
+            var clam = new ClamClient(host, port) { MaxStreamSize = settings.MaxStreamSize };
 
-            var scanResult = Task.Run(() => clam.SendAndScanFileAsync(stream)).Result;
+            if (stream.CanSeek && stream.Length > settings.MaxStreamSize)
+                throw new ValidationError("UploadFileTooBig", null, string.Format(CultureInfo.CurrentCulture,
+                    FileUploadTexts.UploadFileTooBig.ToString(localizer), UploadFormatting.FileSizeDisplay((int)Math.Min(settings.MaxStreamSize, int.MaxValue))));
+
+            var timeout = settings.TimeoutSeconds > 0 ? TimeSpan.FromSeconds(settings.TimeoutSeconds) : Timeout.InfiniteTimeSpan;
+            using var cancellation = new CancellationTokenSource(timeout);
+            // the connection itself can't be cancelled, so the wait has the limit as well
+            var scanResult = Task.Run(() => clam.SendAndScanFileAsync(stream, cancellation.Token))
+                .WaitAsync(cancellation.Token).GetAwaiter().GetResult();
 
             switch (scanResult.Result)
             {

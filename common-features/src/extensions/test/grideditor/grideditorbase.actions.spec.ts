@@ -58,12 +58,15 @@ describe("GridEditorBase save and delete", () => {
     it("inserts a new item in disconnected mode", async () => {
         const editor = await new TestGridEditor({}).initAsync();
         editor["nextId"] = 1;
+        const changes: any[] = [];
+        corelib.Fluent.on(editor.domNode, "change", (e: any) => changes.push([e.operationType, e.entityId, e.entity?.name]));
         const response = await editor["save"]({ request: { Entity: { name: "New" } } } as any);
         const items = editor.view.getItems() as any[];
+        expect(changes).toEqual([["create", "`1", "New"]]);
         expect(items.length).toBe(1);
         expect(items[0].name).toBe("New");
         expect(items[0].id).toBe("`1");
-        expect(response).toEqual({ EntityId: undefined });
+        expect(response).toEqual({ EntityId: "`1" });
         editor.destroy();
     });
 
@@ -101,9 +104,12 @@ describe("GridEditorBase save and delete", () => {
         const editor = await new TestGridEditor({}).initAsync();
         editor.connectedMode = true;
         const opt: any = { request: { Entity: { name: "New" } } };
+        const changes: any[] = [];
+        corelib.Fluent.on(editor.domNode, "change", (e: any) => changes.push([e.operationType, e.entityId]));
         const response = await editor["save"](opt);
         expect(serviceCall).toHaveBeenCalled();
         expect(opt.service).toBe("Test/Entity/Create");
+        expect(changes).toEqual([["create", 7]]);
         expect(response).toEqual({ EntityId: 7 });
         editor.destroy();
     });
@@ -315,6 +321,19 @@ describe("GridEditorBase dialogs", () => {
 });
 
 describe("GridEditorBase connected mode and validation", () => {
+    it("shows the quick search only in connected mode", async () => {
+        class SearchEditor extends TestGridEditor {
+            protected override getQuickSearchFields() { return [{ name: "", title: "all" }]; }
+        }
+        const editor = await new SearchEditor({}).initAsync();
+        const bar = editor.domNode.querySelector<HTMLElement>(".s-QuickSearchBar");
+        editor.updateInterface();
+        expect(bar.hidden).toBe(true);
+        editor.connectedMode = true;
+        expect(bar.hidden).toBe(false);
+        editor.destroy();
+    });
+
     it("toggles connected mode and calls connectedModeChanged", async () => {
         const editor = await new TestGridEditor({}).initAsync();
         const changed = vi.spyOn(editor as any, "connectedModeChanged");

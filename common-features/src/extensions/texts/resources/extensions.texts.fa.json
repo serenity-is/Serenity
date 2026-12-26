@@ -14,6 +14,10 @@
   "Controls.PasswordStrength.Uppercase": "یک حرف بزرگ (A–Z)",
   "Controls.PasswordStrength.Weak": "ضعیف",
   "Controls.PdfExport.PartialList": "فهرست هر بار حداکثر {0} ردیف برمی‌گرداند، بنابراین ردیف‌های {1} قابل خروجی نیستند. فیلتر را محدودتر کنید و دوباره تلاش کنید.",
+  "Controls.ReportDialog.PageTitle": "گزارش‌ها",
+  "Controls.ReportDialog.Preview": "پیش‌نمایش",
+  "Controls.ReportDialog.Report": "گزارش",
+  "Controls.ReportDialog.Run": "اجرا",
   "Db.Common.UserPreference.EntityPlural": "ترجیحات کاربر",
   "Db.Common.UserPreference.EntitySingular": "ترجیح کاربر",
   "Db.Common.UserPreference.Name": "نام",
@@ -120,6 +124,7 @@
   "Validation.ListExport.NoColumns": "دست‌کم یک ستون برای خروجی انتخاب کنید.",
   "Validation.ListExport.NotAList": "فقط یک فهرست قابل خروجی است.",
   "Validation.ListExport.NotAllowed": "این فهرست قابل خروجی نیست.",
+  "Validation.ListExport.TooManyExports": "در حال حاضر تعداد زیادی خروجی حجیم در حال آماده‌سازی است. یک دقیقه دیگر دوباره تلاش کنید.",
   "Validation.ListExport.TooManyRows": "خروجی بیش از {0} ردیف دارد. فیلتر را محدودتر کنید و دوباره تلاش کنید.",
   "Validation.ListExport.UnknownColumn": "فهرست ستون \"{0}\" برای خروجی ندارد.",
   "Validation.ListExport.UnknownColumns": "\"{0}\" فهرستی قابل خروجی نیست.",
@@ -139,5 +144,7 @@
   "Validation.PermissionGrant.UserNotHeld": "نمی‌توانید حساب {0} را تغییر دهید، چون مجوزهایی دارد که شما نمی‌توانید اعطا کنید.",
   "Validation.PermissionGrant.UserSuperAdmin": "فقط یک ابرمدیر می‌تواند حساب {0} را تغییر دهد.",
   "Validation.TooManyRequests": "تلاش‌های بیش از حد. لطفاً کمی صبر کنید و دوباره تلاش کنید.",
-  "Validation.UserPasswordNotChangeable": "این برنامه رمز عبور این کاربر را مدیریت نمی‌کند، بنابراین نمی‌توان آن را اینجا تغییر داد."
+  "Validation.UserPasswordNotChangeable": "این برنامه رمز عبور این کاربر را مدیریت نمی‌کند، بنابراین نمی‌توان آن را اینجا تغییر داد.",
+  "Validation.UserPreference.TooMany": "این ترجیح ذخیره نمی‌شود، زیرا از قبل {0} ترجیح دارید.",
+  "Validation.UserPreference.ValueTooLong": "این ترجیح ذخیره نمی‌شود، زیرا بیش از {0} نویسه دارد."
 }

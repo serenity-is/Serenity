@@ -14,6 +14,10 @@
   "Controls.PasswordStrength.Uppercase": "Eén hoofdletter (A–Z)",
   "Controls.PasswordStrength.Weak": "Zwak",
   "Controls.PdfExport.PartialList": "De lijst geeft maximaal {0} rijen tegelijk terug, dus de {1} rijen kunnen niet worden geëxporteerd. Beperk het filter en probeer het opnieuw.",
+  "Controls.ReportDialog.PageTitle": "Rapporten",
+  "Controls.ReportDialog.Preview": "Voorbeeld",
+  "Controls.ReportDialog.Report": "Rapport",
+  "Controls.ReportDialog.Run": "Uitvoeren",
   "Db.Common.UserPreference.EntityPlural": "Gebruikersvoorkeuren",
   "Db.Common.UserPreference.EntitySingular": "Gebruikersvoorkeur",
   "Db.Common.UserPreference.Name": "Naam",
@@ -120,6 +124,7 @@
   "Validation.ListExport.NoColumns": "Kies minstens één kolom om te exporteren.",
   "Validation.ListExport.NotAList": "Alleen een lijst kan worden geëxporteerd.",
   "Validation.ListExport.NotAllowed": "Deze lijst kan niet worden geëxporteerd.",
+  "Validation.ListExport.TooManyExports": "Er worden momenteel te veel grote exports voorbereid. Probeer het over een minuut opnieuw.",
   "Validation.ListExport.TooManyRows": "De export bevat meer dan {0} rijen. Beperk het filter en probeer het opnieuw.",
   "Validation.ListExport.UnknownColumn": "De lijst heeft geen kolom \"{0}\" om te exporteren.",
   "Validation.ListExport.UnknownColumns": "\"{0}\" is geen lijst die kan worden geëxporteerd.",
@@ -139,5 +144,7 @@
   "Validation.PermissionGrant.UserNotHeld": "Je kunt het account van {0} niet wijzigen, omdat het machtigingen heeft die je niet kunt toekennen.",
   "Validation.PermissionGrant.UserSuperAdmin": "Alleen een superbeheerder kan het account van {0} wijzigen.",
   "Validation.TooManyRequests": "Te veel pogingen. Wacht even en probeer het opnieuw.",
-  "Validation.UserPasswordNotChangeable": "Het wachtwoord van deze gebruiker kan hier niet worden gewijzigd omdat deze toepassing het niet beheert."
+  "Validation.UserPasswordNotChangeable": "Het wachtwoord van deze gebruiker kan hier niet worden gewijzigd omdat deze toepassing het niet beheert.",
+  "Validation.UserPreference.TooMany": "De voorkeur kan niet worden opgeslagen omdat u al {0} voorkeuren hebt.",
+  "Validation.UserPreference.ValueTooLong": "De voorkeur kan niet worden opgeslagen omdat deze meer dan {0} tekens bevat."
 }

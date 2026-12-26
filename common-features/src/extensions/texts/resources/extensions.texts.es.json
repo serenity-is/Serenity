@@ -14,6 +14,10 @@
   "Controls.PasswordStrength.Uppercase": "Una letra mayúscula (A–Z)",
   "Controls.PasswordStrength.Weak": "Débil",
   "Controls.PdfExport.PartialList": "La lista devuelve como máximo {0} filas a la vez, así que las {1} filas no se pueden exportar. Estreche el filtro e inténtelo de nuevo.",
+  "Controls.ReportDialog.PageTitle": "Informes",
+  "Controls.ReportDialog.Preview": "Vista previa",
+  "Controls.ReportDialog.Report": "Informe",
+  "Controls.ReportDialog.Run": "Ejecutar",
   "Db.Common.UserPreference.EntityPlural": "Preferencias de usuario",
   "Db.Common.UserPreference.EntitySingular": "Preferencia de usuario",
   "Db.Common.UserPreference.Name": "Nombre",
@@ -120,6 +124,7 @@
   "Validation.ListExport.NoColumns": "Elija al menos una columna para exportar.",
   "Validation.ListExport.NotAList": "Solo se puede exportar una lista.",
   "Validation.ListExport.NotAllowed": "Esta lista no se puede exportar.",
+  "Validation.ListExport.TooManyExports": "En este momento se están preparando demasiadas exportaciones de gran tamaño. Vuelva a intentarlo en un minuto.",
   "Validation.ListExport.TooManyRows": "La exportación tiene más de {0} filas. Estreche el filtro e inténtelo de nuevo.",
   "Validation.ListExport.UnknownColumn": "La lista no tiene ninguna columna \"{0}\" para exportar.",
   "Validation.ListExport.UnknownColumns": "\"{0}\" no es una lista que se pueda exportar.",
@@ -139,5 +144,7 @@
   "Validation.PermissionGrant.UserNotHeld": "No puede cambiar la cuenta de {0}, que tiene permisos que usted no puede conceder.",
   "Validation.PermissionGrant.UserSuperAdmin": "Solo un superadministrador puede cambiar la cuenta de {0}.",
   "Validation.TooManyRequests": "Demasiados intentos. Espere un momento e inténtelo de nuevo.",
-  "Validation.UserPasswordNotChangeable": "No se puede cambiar aquí la contraseña de este usuario porque esta aplicación no la gestiona."
+  "Validation.UserPasswordNotChangeable": "No se puede cambiar aquí la contraseña de este usuario porque esta aplicación no la gestiona.",
+  "Validation.UserPreference.TooMany": "No se puede guardar la preferencia porque ya tiene {0} preferencias.",
+  "Validation.UserPreference.ValueTooLong": "No se puede guardar la preferencia porque tiene más de {0} caracteres."
 }

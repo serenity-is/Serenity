@@ -26,6 +26,11 @@ public class SmtpSettings
     /// </summary>
     public SecureSocketOptions SecureSocket { get; set; }
     /// <summary>
+    /// Has no effect. The templates had this setting before, so it is only here to warn who turned it on.
+    /// </summary>
+    [Obsolete("Use SecureSocket")]
+    public bool UseSsl { get; set; }
+    /// <summary>
     /// The username used to authenticate with the SMTP server.
     /// </summary>
     public string? Username { get; set; }

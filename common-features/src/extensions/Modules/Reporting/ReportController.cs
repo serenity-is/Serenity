@@ -1,6 +1,5 @@
 using Microsoft.Net.Http.Headers;
 using Serenity.Reporting;
-using System.Net;
 
 namespace Serenity.Extensions.Pages;
 
@@ -81,8 +80,9 @@ public class ReportController(IReportFactory reportFactory,
             ("Report_" + DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture))
             : result.FileName) + result.FileExtension;
 
-        Response.Headers[HeaderNames.ContentDisposition] = $"{(download ? "attachment" : "inline")};filename=" +
-            WebUtility.UrlEncode(downloadName);
+        var disposition = new ContentDispositionHeaderValue(download ? "attachment" : "inline");
+        disposition.SetHttpFileName(downloadName);
+        Response.Headers[HeaderNames.ContentDisposition] = disposition.ToString();
 
         return File(result.ContentBytes!, result.MimeType ??
             KnownMimeTypes.Get("_" + result.FileExtension));

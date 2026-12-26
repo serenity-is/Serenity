@@ -261,6 +261,21 @@ public class SaveRequestHandler<TRow, TSaveRequest, TSaveResponse> :
 
         Response = new TSaveResponse();
 
+        var succeeded = false;
+        try
+        {
+            var response = ProcessCore(request, requestType);
+            succeeded = true;
+            return response;
+        }
+        finally
+        {
+            behaviors.OnRequestEnd(this, succeeded);
+        }
+    }
+
+    private TSaveResponse ProcessCore(TSaveRequest request, SaveRequestType requestType)
+    {
         Row = ArgumentChecks.NotNull(request.Entity).Clone();
 
         if (requestType == SaveRequestType.Auto)

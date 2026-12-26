@@ -14,6 +14,10 @@
   "Controls.PasswordStrength.Uppercase": "Bir büyük harf (A–Z)",
   "Controls.PasswordStrength.Weak": "Zayıf",
   "Controls.PdfExport.PartialList": "Liste en fazla {0} satırı bir kerede döndürüyor, bu yüzden {1} satır dışa aktarılamaz. Filtreyi daraltıp yeniden deneyin.",
+  "Controls.ReportDialog.PageTitle": "Raporlar",
+  "Controls.ReportDialog.Preview": "Önizleme",
+  "Controls.ReportDialog.Report": "Rapor",
+  "Controls.ReportDialog.Run": "Çalıştır",
   "Db.Common.UserPreference.EntityPlural": "Kullanıcı Tercihleri",
   "Db.Common.UserPreference.EntitySingular": "Kullanıcı Tercihi",
   "Db.Common.UserPreference.Name": "Ad",
@@ -120,6 +124,7 @@
   "Validation.ListExport.NoColumns": "Dışa aktarmak için en az bir sütun seçin.",
   "Validation.ListExport.NotAList": "Yalnızca bir liste dışa aktarılabilir.",
   "Validation.ListExport.NotAllowed": "Bu liste dışa aktarılamaz.",
+  "Validation.ListExport.TooManyExports": "Şu anda çok sayıda büyük veri kümesi dışa aktarılmak üzere hazırlanıyor. Lütfen bir dakika sonra tekrar deneyin.",
   "Validation.ListExport.TooManyRows": "Dışa aktarmada {0} satırdan fazlası var. Filtreyi daraltıp yeniden deneyin.",
   "Validation.ListExport.UnknownColumn": "Listede dışa aktarılacak \"{0}\" sütunu yok.",
   "Validation.ListExport.UnknownColumns": "\"{0}\" dışa aktarılabilen bir liste değildir.",
@@ -139,5 +144,7 @@
   "Validation.PermissionGrant.UserNotHeld": "{0} kullanıcısının, sizin veremeyeceğiniz izinleri olduğu için hesabını değiştiremezsiniz.",
   "Validation.PermissionGrant.UserSuperAdmin": "{0} kullanıcısının hesabını yalnızca bir süper yönetici değiştirebilir.",
   "Validation.TooManyRequests": "Çok fazla deneme yaptınız. Lütfen bir süre bekleyip tekrar deneyin.",
-  "Validation.UserPasswordNotChangeable": "Bu kullanıcının şifresi bu uygulama tarafından yönetilmediği için burada değiştirilemez."
+  "Validation.UserPasswordNotChangeable": "Bu kullanıcının şifresi bu uygulama tarafından yönetilmediği için burada değiştirilemez.",
+  "Validation.UserPreference.TooMany": "Zaten {0} tercihiniz olduğu için bu tercih kaydedilemiyor.",
+  "Validation.UserPreference.ValueTooLong": "Tercih değeri {0} karakteri aştığı için kaydedilemiyor."
 }

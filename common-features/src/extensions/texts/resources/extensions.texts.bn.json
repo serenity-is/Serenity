@@ -14,6 +14,10 @@
   "Controls.PasswordStrength.Uppercase": "একটি বড় হাতের অক্ষর (A–Z)",
   "Controls.PasswordStrength.Weak": "দুর্বল",
   "Controls.PdfExport.PartialList": "তালিকাটি একবারে সর্বোচ্চ {0}টি সারি ফেরত দেয়, তাই {1}টি সারি রপ্তানি করা যায় না। ফিল্টার সংকুচিত করে আবার চেষ্টা করুন।",
+  "Controls.ReportDialog.PageTitle": "প্রতিবেদনসমূহ",
+  "Controls.ReportDialog.Preview": "পূর্বরূপ",
+  "Controls.ReportDialog.Report": "প্রতিবেদন",
+  "Controls.ReportDialog.Run": "চালান",
   "Db.Common.UserPreference.EntityPlural": "ব্যবহারকারীর পছন্দ",
   "Db.Common.UserPreference.EntitySingular": "ব্যবহারকারীর পছন্দ",
   "Db.Common.UserPreference.Name": "নাম",
@@ -120,6 +124,7 @@
   "Validation.ListExport.NoColumns": "রপ্তানি করতে অন্তত একটি কলাম বাছুন।",
   "Validation.ListExport.NotAList": "শুধু একটি তালিকা রপ্তানি করা যায়।",
   "Validation.ListExport.NotAllowed": "এই তালিকা রপ্তানি করা যায় না।",
+  "Validation.ListExport.TooManyExports": "এখন অনেক বেশি বড় আকারের রপ্তানি প্রস্তুত করা হচ্ছে। এক মিনিট পরে আবার চেষ্টা করুন।",
   "Validation.ListExport.TooManyRows": "রপ্তানিতে {0}টির বেশি সারি আছে। ফিল্টার সংকুচিত করে আবার চেষ্টা করুন।",
   "Validation.ListExport.UnknownColumn": "তালিকায় রপ্তানির জন্য কোনো \"{0}\" কলাম নেই।",
   "Validation.ListExport.UnknownColumns": "\"{0}\" রপ্তানিযোগ্য তালিকা নয়।",
@@ -139,5 +144,7 @@
   "Validation.PermissionGrant.UserNotHeld": "আপনি {0}-এর অ্যাকাউন্ট পরিবর্তন করতে পারবেন না, যাঁর এমন অনুমতি আছে যা আপনি প্রদান করতে পারেন না।",
   "Validation.PermissionGrant.UserSuperAdmin": "কেবল একজন সুপার অ্যাডমিন {0}-এর অ্যাকাউন্ট পরিবর্তন করতে পারেন।",
   "Validation.TooManyRequests": "অনেকবার চেষ্টা করা হয়েছে। অনুগ্রহ করে কিছুক্ষণ অপেক্ষা করে আবার চেষ্টা করুন।",
-  "Validation.UserPasswordNotChangeable": "এই অ্যাপ্লিকেশনটি এই ব্যবহারকারীর পাসওয়ার্ড পরিচালনা করে না, তাই এখানে তা পরিবর্তন করা যায় না।"
+  "Validation.UserPasswordNotChangeable": "এই অ্যাপ্লিকেশনটি এই ব্যবহারকারীর পাসওয়ার্ড পরিচালনা করে না, তাই এখানে তা পরিবর্তন করা যায় না।",
+  "Validation.UserPreference.TooMany": "আপনার ইতিমধ্যে {0}টি পছন্দ থাকায় এই পছন্দটি সংরক্ষণ করা যাচ্ছে না।",
+  "Validation.UserPreference.ValueTooLong": "এই পছন্দটিতে {0}টির বেশি অক্ষর থাকায় এটি সংরক্ষণ করা যাচ্ছে না।"
 }

@@ -14,6 +14,10 @@
   "Controls.PasswordStrength.Uppercase": "Satu huruf besar (A–Z)",
   "Controls.PasswordStrength.Weak": "Lemah",
   "Controls.PdfExport.PartialList": "Daftar mengembalikan paling banyak {0} baris sekaligus, jadi {1} baris tidak dapat diekspor. Persempit filter dan coba lagi.",
+  "Controls.ReportDialog.PageTitle": "Laporan",
+  "Controls.ReportDialog.Preview": "Pratinjau",
+  "Controls.ReportDialog.Report": "Laporan",
+  "Controls.ReportDialog.Run": "Jalankan",
   "Db.Common.UserPreference.EntityPlural": "Preferensi Pengguna",
   "Db.Common.UserPreference.EntitySingular": "Preferensi Pengguna",
   "Db.Common.UserPreference.Name": "Nama",
@@ -120,6 +124,7 @@
   "Validation.ListExport.NoColumns": "Pilih setidaknya satu kolom untuk diekspor.",
   "Validation.ListExport.NotAList": "Hanya daftar yang dapat diekspor.",
   "Validation.ListExport.NotAllowed": "Daftar ini tidak dapat diekspor.",
+  "Validation.ListExport.TooManyExports": "Saat ini terlalu banyak ekspor berukuran besar yang sedang disiapkan. Coba lagi dalam satu menit.",
   "Validation.ListExport.TooManyRows": "Ekspor memiliki lebih dari {0} baris. Persempit filter dan coba lagi.",
   "Validation.ListExport.UnknownColumn": "Daftar tidak memiliki kolom \"{0}\" untuk diekspor.",
   "Validation.ListExport.UnknownColumns": "\"{0}\" bukan daftar yang dapat diekspor.",
@@ -139,5 +144,7 @@
   "Validation.PermissionGrant.UserNotHeld": "Anda tidak dapat mengubah akun {0}, yang memiliki izin yang tidak dapat Anda berikan.",
   "Validation.PermissionGrant.UserSuperAdmin": "Hanya super admin yang dapat mengubah akun {0}.",
   "Validation.TooManyRequests": "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.",
-  "Validation.UserPasswordNotChangeable": "Kata sandi pengguna ini tidak dapat diubah di sini karena tidak dikelola oleh aplikasi ini."
+  "Validation.UserPasswordNotChangeable": "Kata sandi pengguna ini tidak dapat diubah di sini karena tidak dikelola oleh aplikasi ini.",
+  "Validation.UserPreference.TooMany": "Preferensi tidak dapat disimpan karena Anda sudah memiliki {0} preferensi.",
+  "Validation.UserPreference.ValueTooLong": "Preferensi tidak dapat disimpan karena berisi lebih dari {0} karakter."
 }

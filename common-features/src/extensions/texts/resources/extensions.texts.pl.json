@@ -14,6 +14,10 @@
   "Controls.PasswordStrength.Uppercase": "Jedna wielka litera (A–Z)",
   "Controls.PasswordStrength.Weak": "Słabe",
   "Controls.PdfExport.PartialList": "Lista zwraca naraz co najwyżej {0} wierszy, więc {1} wierszy nie można wyeksportować. Zawęź filtr i spróbuj ponownie.",
+  "Controls.ReportDialog.PageTitle": "Raporty",
+  "Controls.ReportDialog.Preview": "Podgląd",
+  "Controls.ReportDialog.Report": "Raport",
+  "Controls.ReportDialog.Run": "Uruchom",
   "Db.Common.UserPreference.EntityPlural": "Preferencje użytkownika",
   "Db.Common.UserPreference.EntitySingular": "Preferencja użytkownika",
   "Db.Common.UserPreference.Name": "Nazwa",
@@ -120,6 +124,7 @@
   "Validation.ListExport.NoColumns": "Wybierz co najmniej jedną kolumnę do eksportu.",
   "Validation.ListExport.NotAList": "Eksportować można tylko listę.",
   "Validation.ListExport.NotAllowed": "Tej listy nie można wyeksportować.",
+  "Validation.ListExport.TooManyExports": "Trwa przygotowywanie zbyt wielu dużych eksportów. Należy spróbować ponownie za minutę.",
   "Validation.ListExport.TooManyRows": "Eksport zawiera więcej niż {0} wierszy. Zawęź filtr i spróbuj ponownie.",
   "Validation.ListExport.UnknownColumn": "Lista nie ma kolumny „{0}” do eksportu.",
   "Validation.ListExport.UnknownColumns": "„{0}” nie jest listą, którą można wyeksportować.",
@@ -139,5 +144,7 @@
   "Validation.PermissionGrant.UserNotHeld": "Nie można zmienić konta użytkownika {0}, ponieważ ma on uprawnienia, których nie wolno Państwu nadawać.",
   "Validation.PermissionGrant.UserSuperAdmin": "Tylko superadministrator może zmienić konto {0}.",
   "Validation.TooManyRequests": "Zbyt wiele prób. Poczekaj chwilę i spróbuj ponownie.",
-  "Validation.UserPasswordNotChangeable": "Nie można tutaj zmienić hasła tego użytkownika, ponieważ ta aplikacja nim nie zarządza."
+  "Validation.UserPasswordNotChangeable": "Nie można tutaj zmienić hasła tego użytkownika, ponieważ ta aplikacja nim nie zarządza.",
+  "Validation.UserPreference.TooMany": "Nie można zapisać preferencji, ponieważ liczba zapisanych preferencji wynosi już {0}.",
+  "Validation.UserPreference.ValueTooLong": "Nie można zapisać preferencji, ponieważ zawiera więcej niż {0} znaków."
 }

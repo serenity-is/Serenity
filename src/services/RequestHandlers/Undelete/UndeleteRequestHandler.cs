@@ -195,6 +195,21 @@ public class UndeleteRequestHandler<TRow, TUndeleteRequest, TUndeleteResponse> :
         Request = request ?? throw new ArgumentNullException(nameof(request));
         Response = new TUndeleteResponse();
 
+        var succeeded = false;
+        try
+        {
+            var response = ProcessCore(request);
+            succeeded = true;
+            return response;
+        }
+        finally
+        {
+            behaviors.OnRequestEnd(this, succeeded);
+        }
+    }
+
+    private TUndeleteResponse ProcessCore(TUndeleteRequest request)
+    {
         if (request.EntityId == null)
             throw DataValidation.RequiredError("EntityId", Localizer);
 

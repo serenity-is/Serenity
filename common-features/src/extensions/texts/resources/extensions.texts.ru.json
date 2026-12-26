@@ -14,6 +14,10 @@
   "Controls.PasswordStrength.Uppercase": "Одна заглавная буква (A–Z)",
   "Controls.PasswordStrength.Weak": "Низкая",
   "Controls.PdfExport.PartialList": "Список возвращает за раз не более {0} строк, поэтому {1} строк экспортировать нельзя. Сузьте фильтр и попробуйте снова.",
+  "Controls.ReportDialog.PageTitle": "Отчёты",
+  "Controls.ReportDialog.Preview": "Предпросмотр",
+  "Controls.ReportDialog.Report": "Отчёт",
+  "Controls.ReportDialog.Run": "Выполнить",
   "Db.Common.UserPreference.EntityPlural": "Пользовательские настройки",
   "Db.Common.UserPreference.EntitySingular": "Пользовательское предпочтение",
   "Db.Common.UserPreference.Name": "Имя",
@@ -120,6 +124,7 @@
   "Validation.ListExport.NoColumns": "Выберите хотя бы один столбец для экспорта.",
   "Validation.ListExport.NotAList": "Экспортировать можно только список.",
   "Validation.ListExport.NotAllowed": "Этот список нельзя экспортировать.",
+  "Validation.ListExport.TooManyExports": "Сейчас готовится слишком много больших выгрузок. Повторите попытку через минуту.",
   "Validation.ListExport.TooManyRows": "Экспорт содержит более {0} строк. Сузьте фильтр и попробуйте снова.",
   "Validation.ListExport.UnknownColumn": "У списка нет столбца «{0}» для экспорта.",
   "Validation.ListExport.UnknownColumns": "«{0}» — не список, который можно экспортировать.",
@@ -139,5 +144,7 @@
   "Validation.PermissionGrant.UserNotHeld": "Вы не можете изменить учётную запись {0}: у неё есть разрешения, которые вы не можете выдать.",
   "Validation.PermissionGrant.UserSuperAdmin": "Только супер администратор может изменить учётную запись {0}.",
   "Validation.TooManyRequests": "Слишком много попыток. Подождите немного и попробуйте снова.",
-  "Validation.UserPasswordNotChangeable": "Здесь нельзя изменить пароль этого пользователя, так как приложение им не управляет."
+  "Validation.UserPasswordNotChangeable": "Здесь нельзя изменить пароль этого пользователя, так как приложение им не управляет.",
+  "Validation.UserPreference.TooMany": "Не удалось сохранить предпочтение. Количество сохранённых предпочтений уже достигло {0}.",
+  "Validation.UserPreference.ValueTooLong": "Не удалось сохранить предпочтение, так как его значение содержит более {0} символов."
 }

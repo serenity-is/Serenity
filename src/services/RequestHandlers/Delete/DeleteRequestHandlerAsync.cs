@@ -232,6 +232,21 @@ public class DeleteRequestHandlerAsync<TRow, TDeleteRequest, TDeleteResponse> :
         Request = request ?? throw new ArgumentNullException(nameof(request));
         Response = new TDeleteResponse();
 
+        var succeeded = false;
+        try
+        {
+            var response = await ProcessCoreAsync(request, cancellationToken).ConfigureAwait(false);
+            succeeded = true;
+            return response;
+        }
+        finally
+        {
+            behaviors.OnRequestEnd(this, succeeded);
+        }
+    }
+
+    private async Task<TDeleteResponse> ProcessCoreAsync(TDeleteRequest request, CancellationToken cancellationToken)
+    {
         if (request.EntityId == null)
             throw DataValidation.RequiredError(nameof(request.EntityId), Localizer);
 

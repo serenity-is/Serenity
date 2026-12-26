@@ -15,6 +15,8 @@ public class EmailPersonalizer
     private readonly IEmailTemplate? subject;
     private readonly Dictionary<int, IEmailTemplate> parts = [];
 
+    private static readonly ParserOptions loadOptions = new() { MaxHeaderLength = 64 * 1024 * 1024 };
+
     /// <summary>
     /// Creates an instance for a message, which is copied, so it may be changed later.
     /// </summary>
@@ -100,7 +102,18 @@ public class EmailPersonalizer
     public MimeMessage Copy()
     {
         using var ms = new MemoryStream(source, writable: false);
-        return MimeMessage.Load(ms);
+        return Load(ms);
+    }
+
+    /// <summary>
+    /// Reads a message that was written before, whatever the length of its headers is. MimeKit refuses one that is longer than
+    /// 32 KB otherwise, which the recipients of a message to some hundred addresses are.
+    /// </summary>
+    /// <param name="stream">The stream of the message.</param>
+    public static MimeMessage Load(Stream stream)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+        return MimeMessage.Load(loadOptions, stream);
     }
 
     private static IEnumerable<TextPart> GetTextParts(MimeMessage message)

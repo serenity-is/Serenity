@@ -128,8 +128,8 @@ public static class MigrationUtils
                 "BIGINT" : "INT";
 
             IfDatabaseType(migration, "MySql").Execute.Sql(
-                $"ALTER TABLE `{(string.IsNullOrEmpty(builder.SchemaName) ? "" :
-                (builder.SchemaName + "."))}{builder.TableName}` MODIFY COLUMN `{builder.Column.Name}` {type} NOT NULL UNIQUE AUTO_INCREMENT;");
+                // FluentMigrator leaves out the schema for MySQL, which has none, when it creates the table
+                $"ALTER TABLE `{builder.TableName}` MODIFY COLUMN `{builder.Column.Name}` {type} NOT NULL UNIQUE AUTO_INCREMENT;");
 
             return syntax;
         }
@@ -517,7 +517,10 @@ public static class MigrationUtils
                 break;
             }
 
-        var catalog = cb[catalogKey] as string;
+        var catalog = cb.ContainsKey(catalogKey) ? cb[catalogKey] as string : null;
+        if (string.IsNullOrEmpty(catalog)) // the default database of the login, which exists
+            return;
+
         cb[catalogKey] = isPostgres ? "postgres" : null;
 
         using var serverConnection = sqlConnections.New(cb.ConnectionString,
@@ -558,13 +561,14 @@ public static class MigrationUtils
         {
             try
             {
-                var filename = Path.Combine(Path.Combine(contentRoot, "App_Data"), catalog!);
+                var filename = Path.Combine(Path.Combine(contentRoot, "App_Data"), catalog);
                 Directory.CreateDirectory(Path.GetDirectoryName(filename)!);
 
                 // an attached database keeps its options, COLLATE and CONTAINMENT can't be used with FOR ATTACH
-                command = string.Format(CultureInfo.InvariantCulture, @"CREATE DATABASE [{0}]{2} ON PRIMARY (Name = N'{0}', FILENAME = '{1}.mdf') " +
-                    "LOG ON (NAME = N'{0}_log', FILENAME = '{1}.ldf')",
-                    catalog, filename, File.Exists(filename + ".mdf") ? "" : containment);
+                command = string.Format(CultureInfo.InvariantCulture, @"CREATE DATABASE [{3}]{2} ON PRIMARY (Name = N'{0}', FILENAME = N'{1}.mdf') " +
+                    "LOG ON (NAME = N'{0}_log', FILENAME = N'{1}.ldf')",
+                    catalog.Replace("'", "''", StringComparison.Ordinal), filename.Replace("'", "''", StringComparison.Ordinal),
+                    File.Exists(filename + ".mdf") ? "" : containment, catalog.Replace("]", "]]", StringComparison.Ordinal));
 
                 if (File.Exists(filename + ".mdf"))
                     command += " FOR ATTACH";
@@ -580,7 +584,10 @@ public static class MigrationUtils
             }
         }
 
-        command = string.Format(CultureInfo.InvariantCulture, createDatabaseQuery, catalog);
+        command = string.Format(CultureInfo.InvariantCulture, createDatabaseQuery,
+            isPostgres ? catalog.Replace("\"", "\"\"", StringComparison.Ordinal) :
+            isMySql ? catalog.Replace("`", "``", StringComparison.Ordinal) :
+            catalog.Replace("]", "]]", StringComparison.Ordinal));
         if (collation is not null)
             command += isPostgres ? " " + GetPostgresLocaleOptions(collation, cs.Dialect) : " COLLATE " + collation;
 
@@ -777,23 +784,51 @@ public static class MigrationUtils
         ArgumentException.ThrowIfNullOrEmpty(table);
         ArgumentException.ThrowIfNullOrEmpty(column);
 
-        var name = MakeConcurrencyVersionTriggerName(table, column);
+        var serverType =
+            migration.IsSqlServer() ? "SqlServer" :
+            migration.IsPostgres() ? "Postgres" :
+            migration.IsMySql() ? "MySql" :
+            migration.IsOracle() ? "Oracle" :
+            migration.IsFirebird() ? "Firebird" :
+            migration.IsSqlite() ? "Sqlite" : null;
 
-        if (migration.IsSqlServer())
-            IfDatabaseType(migration, "SqlServer").Execute.Sql($"DROP TRIGGER [{name}];");
-        else if (migration.IsPostgres())
-            IfDatabaseType(migration, "Postgres").Execute.Sql($"DROP TRIGGER \"{name}\" ON {Quote(table, schema, '"', '"')}; DROP FUNCTION IF EXISTS {name}_FN();");
-        else if (migration.IsMySql())
-            IfDatabaseType(migration, "MySql").Execute.Sql($"DROP TRIGGER IF EXISTS `{name}`;");
-        else if (migration.IsOracle())
-            IfDatabaseType(migration, "Oracle").Execute.Sql($"DROP TRIGGER \"{name}\";");
-        else if (migration.IsFirebird())
-            IfDatabaseType(migration, "Firebird").Execute.Sql($"DROP TRIGGER \"{name}\";");
-        else if (migration.IsSqlite())
-            IfDatabaseType(migration, "Sqlite").Execute.Sql($"DROP TRIGGER IF EXISTS \"{name}\";");
+        if (serverType != null)
+            IfDatabaseType(migration, serverType).Execute.Sql(GetDropConcurrencyVersionTriggerSql(serverType, table, column, schema));
     }
 
-    private static string MakeConcurrencyVersionTriggerName(string table, string column)
+    /// <summary>
+    /// Generates the SQL statements that drop the concurrency version trigger for the given database type.
+    /// </summary>
+    /// <param name="serverType">The server type, e.g. SqlServer, Postgres, MySql, Oracle, Firebird or Sqlite.</param>
+    /// <param name="table">The table name.</param>
+    /// <param name="column">The version column name.</param>
+    /// <param name="schema">The schema of the table, or null for the default one.</param>
+    public static string GetDropConcurrencyVersionTriggerSql(string serverType, string table, string column, string? schema)
+    {
+        var name = MakeConcurrencyVersionTriggerName(table, column, serverType);
+        // the trigger of a table with a long name has another name if it was created by an older version
+        string[] names = [.. new[] { name, MakeConcurrencyVersionTriggerName(table, column, serverType: null) }.Distinct()];
+
+        return serverType switch
+        {
+            // a trigger is in the schema of its table
+            "SqlServer" => names.Length == 1 ? $"DROP TRIGGER {Quote(name, schema, '[', ']')};" :
+                string.Join("\n", names.Select(x => Quote(x, schema, '[', ']')).Select(x =>
+                    $"IF OBJECT_ID(N'{x.Replace("'", "''", StringComparison.Ordinal)}', N'TR') IS NOT NULL DROP TRIGGER {x};")),
+            "Postgres" => string.Join(" ", names.Select(x => $"DROP TRIGGER {(names.Length == 1 ? "" : "IF EXISTS ")}\"{x}\" ON {Quote(table, schema, '"', '"')};" +
+                (x == name ? $" DROP FUNCTION IF EXISTS {x}_FN();" : ""))),
+            "MySql" => string.Join("\n", names.Select(x => $"DROP TRIGGER IF EXISTS `{x}`;")),
+            "Sqlite" => string.Join("\n", names.Select(x => $"DROP TRIGGER IF EXISTS \"{x}\";")),
+            _ => $"DROP TRIGGER \"{name}\";"
+        };
+    }
+
+    /// <summary>
+    /// Makes the name of the trigger, with 30 characters at most, as older Oracle versions allow. A longer name ends with a
+    /// hash, as two tables would otherwise get the same one, except for Oracle and Firebird, and when the server type is
+    /// null, which gives the name of the older versions.
+    /// </summary>
+    private static string MakeConcurrencyVersionTriggerName(string table, string column, string? serverType)
     {
         var name = (table + "_" + column + "_CV_TRG")
             .Replace(" ", "_", StringComparison.Ordinal)
@@ -801,7 +836,15 @@ public static class MigrationUtils
             .Replace("[", "", StringComparison.Ordinal)
             .Replace("]", "", StringComparison.Ordinal)
             .Replace("`", "", StringComparison.Ordinal);
-        return name.Length > 30 ? name[..30] : name;
+        if (name.Length <= 30)
+            return name;
+
+        if (serverType is null || serverType.StartsWith("Oracle", StringComparison.OrdinalIgnoreCase) ||
+            serverType.StartsWith("Firebird", StringComparison.OrdinalIgnoreCase))
+            return name[..30];
+
+        var hash = System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(name));
+        return name[..17] + "_" + System.Convert.ToHexString(hash, 0, 4) + "_TRG";
     }
 
     private static string Quote(string name, string? schema, char open, char close)
@@ -882,7 +925,7 @@ public static class MigrationUtils
         ArgumentException.ThrowIfNullOrEmpty(column);
         ArgumentException.ThrowIfNullOrEmpty(idField);
 
-        var name = MakeConcurrencyVersionTriggerName(table, column);
+        var name = MakeConcurrencyVersionTriggerName(table, column, serverType);
 
         // int columns wrap around (like the common SQL Server audit triggers), long simply increments
         string Increment(string x) => isLong

@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 namespace Serenity.Localization;
 
@@ -27,7 +28,7 @@ namespace Serenity.Localization;
 /// application is run from, which is the project folder of it when it is run from there, e.g. with
 /// <c>dotnet run --project YourProject.Web</c>, or from its folder with <c>dotnet YourProject.Web.dll json-texts</c>.
 /// </param>
-public abstract class BaseJsonTextsGenerator(string? projectFolder = null)
+public abstract partial class BaseJsonTextsGenerator(string? projectFolder = null)
 {
 
     /// <summary>
@@ -166,8 +167,8 @@ public abstract class BaseJsonTextsGenerator(string? projectFolder = null)
 
                 allLanguageIds.Add(langID);
 
-                var langTexts = JSON.Parse<SortedDictionary<string, string?>>(File.ReadAllText(jsonPath).Trim());
-                foreach (var langText in langTexts!)
+                var langTexts = ReadTexts(jsonPath);
+                foreach (var langText in langTexts)
                 {
                     if (!string.IsNullOrEmpty(langText.Value))
                         fallbackTranslation[(langText.Key, langID)] = langText.Value;
@@ -183,8 +184,7 @@ public abstract class BaseJsonTextsGenerator(string? projectFolder = null)
             if (!File.Exists(oldBaseFile))
                 continue;
 
-            foreach (var (key, value) in JSON.Parse<SortedDictionary<string, string?>>(
-                File.ReadAllText(oldBaseFile).Trim())!)
+            foreach (var (key, value) in ReadTexts(oldBaseFile))
             {
                 if (key != "__comment__" && !string.IsNullOrEmpty(value))
                     oldTexts[key] = value;
@@ -200,7 +200,7 @@ public abstract class BaseJsonTextsGenerator(string? projectFolder = null)
             var typeSource = new DefaultTypeSource([target.Assembly]);
             registry.AddBaseTexts(typeSource);
 
-            var baseTexts = new SortedDictionary<string, string>();
+            var baseTexts = new SortedDictionary<string, string>(StringComparer.InvariantCulture);
             foreach (var text in registry.GetAllTexts(false))
                 if (text.Key.LanguageId == LocalText.InvariantLanguageID)
                     baseTexts[text.Key.Key] = text.Value!;
@@ -229,8 +229,7 @@ public abstract class BaseJsonTextsGenerator(string? projectFolder = null)
                 if (string.IsNullOrEmpty(langID))
                     continue;
 
-                foreach (var (key, value) in JSON.Parse<SortedDictionary<string, string?>>(
-                    File.ReadAllText(jsonPath).Trim())!)
+                foreach (var (key, value) in ReadTexts(jsonPath))
                 {
                     if (string.IsNullOrEmpty(value) || currentKeys.Contains(key) ||
                         !oldTexts.TryGetValue(key, out var oldText))
@@ -292,7 +291,7 @@ public abstract class BaseJsonTextsGenerator(string? projectFolder = null)
                 if (langID is null)
                     continue;
 
-                var langTexts = JSON.Parse<SortedDictionary<string, string?>>(File.ReadAllText(jsonPath).Trim())!;
+                var langTexts = ReadTexts(jsonPath);
 
                 foreach (var key in langTexts.Keys.ToArray())
                 {
@@ -312,7 +311,7 @@ public abstract class BaseJsonTextsGenerator(string? projectFolder = null)
                             langTexts[key] = translation;
                         else if (!string.IsNullOrEmpty(langID) && baseTexts[key] is string text &&
                             findRenamed(key, langID, text) is string renamed &&
-                            Enumerable.Range(0, 3).All(n => !text.Contains("{" + n + "}") || renamed.Contains("{" + n + "}")))
+                            HasPlaceholdersOf(renamed, text))
                             langTexts[key] = renamed;
                         else
                             langTexts[key] = null;
@@ -351,15 +350,26 @@ public abstract class BaseJsonTextsGenerator(string? projectFolder = null)
     protected virtual bool ShouldResetTranslation(string key, string translation, string? text)
     {
         // a translation that lost the placeholders of the text would show them wrong
-        for (var i = 0; i < 3; i++)
-        {
-            var placeholder = "{" + i + "}";
-            if (text?.Contains(placeholder, StringComparison.Ordinal) == true &&
-                !translation.Contains(placeholder, StringComparison.Ordinal))
-                return true;
-        }
+        return !HasPlaceholdersOf(translation, text);
+    }
 
-        return false;
+    [GeneratedRegex(@"\{(\d+)(?:,-?\d+)?(?::[^{}]*)?\}", RegexOptions.CultureInvariant)]
+    private static partial Regex PlaceholderRegex();
+
+    /// <summary>Whether a translation has all the placeholders of a text, e.g. {0} or {1:n2}.</summary>
+    private static bool HasPlaceholdersOf(string translation, string? text)
+    {
+        static IEnumerable<string> indexes(string? x) => PlaceholderRegex().Matches(x ?? "").Select(m => m.Groups[1].Value);
+        return !indexes(text).Except(indexes(translation)).Any();
+    }
+
+    /// <summary>
+    /// Reads a JSON file of texts, in an order that doesn't depend on the language of the computer, so that the same texts
+    /// give the same file everywhere.
+    /// </summary>
+    private static SortedDictionary<string, string?> ReadTexts(string path)
+    {
+        return new(JSON.Parse<Dictionary<string, string?>>(File.ReadAllText(path).Trim())!, StringComparer.InvariantCulture);
     }
 
     /// <summary>

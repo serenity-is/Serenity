@@ -65,6 +65,7 @@ export abstract class GridEditorBase<TEntity, P = {}> extends EntityGrid<TEntity
         const request = opt.request as SaveRequest<TEntity>;
         let id = request.EntityId ?? this.itemId(request.Entity);
         let row = request.Entity;
+        const isNew = id == null;
 
         let response: SaveResponse;
         if (this.connectedMode) {
@@ -89,8 +90,8 @@ export abstract class GridEditorBase<TEntity, P = {}> extends EntityGrid<TEntity
 
             row = deepClone(row);
 
-            if (id == null) {
-                (row as any)[this.getIdProperty()] = this.getNextId();
+            if (isNew) {
+                id = (row as any)[this.getIdProperty()] = this.getNextId();
             }
             else {
                 const existing = this.view.getItemById(id);
@@ -103,7 +104,7 @@ export abstract class GridEditorBase<TEntity, P = {}> extends EntityGrid<TEntity
                 return;
 
             const items = this.view.getItems().slice();
-            if (id == null) {
+            if (isNew) {
                 items.push(row);
             }
             else {
@@ -117,7 +118,7 @@ export abstract class GridEditorBase<TEntity, P = {}> extends EntityGrid<TEntity
         }
 
         this.element.trigger("change", { 
-            operationType: id == null ? "create" : "update", 
+            operationType: isNew ? "create" : "update", 
             entityId: id,
             entity: row
         } satisfies Partial<DataChangeInfo>);
@@ -362,7 +363,7 @@ export abstract class GridEditorBase<TEntity, P = {}> extends EntityGrid<TEntity
 
         this.element.toggleClass("connected-mode", !!this.connectedMode);
         this.toolbar?.setActionHidden(CommonActionKeys.Refresh, !this.connectedMode, "connected-mode");
-        this.byId("QuickSearchInput").closest("s-QuickSearchBar").toggle(!!this.connectedMode);
+        this.byId("QuickSearchInput").closest(".s-QuickSearchBar").toggle(!!this.connectedMode);
     }
 
     /**

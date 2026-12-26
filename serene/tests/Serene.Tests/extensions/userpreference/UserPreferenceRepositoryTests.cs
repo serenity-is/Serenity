@@ -70,7 +70,7 @@ public class UserPreferenceRepositoryTests
     public void Update_Inserts_When_Update_Affects_No_Rows()
     {
         var calls = 0;
-        using var connection = new MockDbConnection().InterceptExecuteNonQuery(_ =>
+        using var connection = new MockDbConnection().OnDbCommandExecuteScalar(_ => 0).InterceptExecuteNonQuery(_ =>
         {
             calls++;
             return new OptionalValue<long?>(calls == 1 ? 0 : 1);
@@ -91,7 +91,7 @@ public class UserPreferenceRepositoryTests
     public void Update_Retries_Update_When_Insert_Throws()
     {
         var calls = 0;
-        using var connection = new MockDbConnection().InterceptExecuteNonQuery(_ =>
+        using var connection = new MockDbConnection().OnDbCommandExecuteScalar(_ => 0).InterceptExecuteNonQuery(_ =>
         {
             calls++;
             if (calls == 2)
@@ -114,7 +114,7 @@ public class UserPreferenceRepositoryTests
     public void Update_Rethrows_When_Insert_And_Retry_Fail()
     {
         var calls = 0;
-        using var connection = new MockDbConnection().InterceptExecuteNonQuery(_ =>
+        using var connection = new MockDbConnection().OnDbCommandExecuteScalar(_ => 0).InterceptExecuteNonQuery(_ =>
         {
             calls++;
             if (calls == 2)

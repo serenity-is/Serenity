@@ -29,6 +29,8 @@ namespace Serenity.Reporting;
 /// the script. Optional for <c>info</c>.</item>
 /// <item><c>fileName</c>: the name of the file, without its extension; optional.</item>
 /// <item><c>header</c>: <c>false</c> for a CSV without the line of the titles; optional.</item>
+/// <item><c>timeZone</c>: the time zone of the user, e.g. <c>Europe/Istanbul</c>, that the UTC dates of an Excel file are
+/// written in; optional. The one of the request is used when it is not given.</item>
 /// </list>
 /// The columns, in their order, are the <see cref="ListRequest.ExportColumns"/> of the request, or all the columns
 /// of the columns type when it has none. The columns whose <see cref="ReadPermissionAttribute"/> the user doesn't have are
@@ -179,6 +181,10 @@ public class ListExportFilter(IOptions<ListExportOptions> options, ListExportCol
         string contentType;
         if (format == "xlsx")
         {
+            var timeZone = Get("timeZone") is { Length: > 0 } id ? id : request.TimeZone?.Trim();
+            if (!string.IsNullOrEmpty(timeZone) && TimeZoneInfo.TryFindSystemTimeZoneById(timeZone, out var zone))
+                context.HttpContext.Items[DataReportExcelRenderer.TimeZoneItemKey] = zone;
+
             bytes = services.GetRequiredService<IExcelExporter>().Export(entities, columns!);
             contentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
         }

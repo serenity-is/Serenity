@@ -25,4 +25,15 @@ public class ClamAVSettings
     /// Port to connect to, default is 3310
     /// </summary>
     public int Port { get; set; } = 3310;
+
+    /// <summary>
+    /// The largest file to scan in bytes, default is 100 MB. A larger file is refused. The StreamMaxLength setting of
+    /// the ClamAV server, which is also 100 MB by default, has to be at least the same.
+    /// </summary>
+    public long MaxStreamSize { get; set; } = 100 * 1024 * 1024;
+
+    /// <summary>
+    /// How many seconds a scan can take, default is 60. A file whose scan takes longer is refused. Zero or less is no limit.
+    /// </summary>
+    public int TimeoutSeconds { get; set; } = 60;
 }

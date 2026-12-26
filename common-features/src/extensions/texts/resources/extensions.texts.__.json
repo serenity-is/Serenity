@@ -15,6 +15,10 @@
   "Controls.PasswordStrength.Uppercase": "An uppercase letter (A–Z)",
   "Controls.PasswordStrength.Weak": "Weak",
   "Controls.PdfExport.PartialList": "The list returns at most {0} rows at once, so the {1} rows can't be exported. Narrow the filter and try again.",
+  "Controls.ReportDialog.PageTitle": "Reports",
+  "Controls.ReportDialog.Preview": "Preview",
+  "Controls.ReportDialog.Report": "Report",
+  "Controls.ReportDialog.Run": "Run",
   "Db.Common.UserPreference.EntityPlural": "User Preferences",
   "Db.Common.UserPreference.EntitySingular": "User Preference",
   "Db.Common.UserPreference.Name": "Name",
@@ -121,6 +125,7 @@
   "Validation.ListExport.NoColumns": "Choose at least one column to export.",
   "Validation.ListExport.NotAList": "Only a list can be exported.",
   "Validation.ListExport.NotAllowed": "This list can't be exported.",
+  "Validation.ListExport.TooManyExports": "Too many large exports are being prepared at the moment. Please try again in a minute.",
   "Validation.ListExport.TooManyRows": "The export has more than {0} rows. Narrow the filter and try again.",
   "Validation.ListExport.UnknownColumn": "The list has no column \"{0}\" to export.",
   "Validation.ListExport.UnknownColumns": "\"{0}\" is not a list that can be exported.",
@@ -140,5 +145,7 @@
   "Validation.PermissionGrant.UserNotHeld": "You can't change the account of {0}, who has permissions that you can't grant.",
   "Validation.PermissionGrant.UserSuperAdmin": "Only a super admin can change the account of {0}.",
   "Validation.TooManyRequests": "Too many attempts. Please wait a while and try again.",
-  "Validation.UserPasswordNotChangeable": "The password of this user can't be changed here, as it isn't managed by this application."
+  "Validation.UserPasswordNotChangeable": "The password of this user can't be changed here, as it isn't managed by this application.",
+  "Validation.UserPreference.TooMany": "The preference can't be saved, as you already have {0} preferences.",
+  "Validation.UserPreference.ValueTooLong": "The preference can't be saved, as it has more than {0} characters."
 }

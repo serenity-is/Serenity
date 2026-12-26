@@ -8,6 +8,10 @@ export namespace DialogUtils {
         const el = isArrayLike(element) ? element[0] : element;
         if (!el)
             return;
+
+        // the dialog doesn't ask again while it closes after an answer
+        const acknowledge = () => { el.dataset.ackuntil = (new Date().getTime() + 1000).toString(); };
+
         Dialog.onClose(el, (result, e: Event) => {
 
             if (result === "save-and-close" || result === "save" || result === "delete" || result === "done" ||
@@ -21,12 +25,15 @@ export namespace DialogUtils {
             e.stopImmediatePropagation();
             confirmDialog(DialogUtilsTexts.PendingChangesConfirmation,
                 () => {
-                    el.dataset.ackuntil = "" + new Date().getTime() + 1000;
-                    el.querySelector<HTMLElement>('div.save-and-close-button')?.click()
+                    acknowledge();
+                    // the save button can be in the footer of the dialog, which is outside of its content
+                    const selector = '.save-and-close-button';
+                    (el.querySelector<HTMLElement>(selector) ??
+                        Dialog.getInstance(el)?.getDialogNode?.()?.querySelector<HTMLElement>(selector))?.click();
                 },
                 {
                     onNo: function () {
-                        el.dataset.ackuntil = "" + new Date().getTime() + 1000;
+                        acknowledge();
                         Dialog.getInstance(el)?.close(result);
                     }
                 });

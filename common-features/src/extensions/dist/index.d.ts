@@ -20,6 +20,7 @@ export declare class BasicProgressDialog<P = {}> extends BaseDialog<P> {
     }[];
     protected getDialogOptions(): DialogOptions;
     protected initDialog(): void;
+    protected onDialogClose(result?: string): void;
     protected renderContents(): any;
 }
 export declare class BulkServiceAction {
@@ -259,7 +260,9 @@ export declare class EnumSelectFormatter implements Formatter {
 export declare class SingleLineTextFormatter implements Formatter {
     static [Symbol.typeInfo]: FormatterTypeInfo<"Serenity.Extensions.">;
     format(ctx: FormatterContext): FormatterResult;
+    /** Gets the text of a value that may have HTML in it, in a single line. The text is HTML encoded. */
     static formatValue(value: string): string;
+    private static toText;
 }
 export declare abstract class GridEditorDialog<TEntity, P = {}> extends EntityDialog<TEntity, P> {
     static [Symbol.typeInfo]: ClassTypeInfo<"Serenity.Extensions.">;
@@ -529,6 +532,7 @@ export declare const AccountRateLimitTexts: {
         readonly NoColumns: string;
         readonly NotAList: string;
         readonly NotAllowed: string;
+        readonly TooManyExports: string;
         readonly TooManyRows: string;
         readonly UnknownColumn: string;
         readonly UnknownColumns: string;
@@ -554,6 +558,12 @@ export declare const AccountRateLimitTexts: {
     };
     readonly TooManyRequests: string;
     readonly UserPasswordNotChangeable: string;
+    UserPreference: {
+        asKey(): typeof AccountRateLimitTexts.UserPreference;
+        asTry(): typeof AccountRateLimitTexts.UserPreference;
+        readonly TooMany: string;
+        readonly ValueTooLong: string;
+    };
 };
 export declare const AccountSetupTexts: {
     asKey(): typeof AccountSetupTexts;
@@ -612,6 +622,7 @@ export declare const ChangePasswordValidationTexts: {
         readonly NoColumns: string;
         readonly NotAList: string;
         readonly NotAllowed: string;
+        readonly TooManyExports: string;
         readonly TooManyRows: string;
         readonly UnknownColumn: string;
         readonly UnknownColumns: string;
@@ -637,6 +648,12 @@ export declare const ChangePasswordValidationTexts: {
     };
     readonly TooManyRequests: string;
     readonly UserPasswordNotChangeable: string;
+    UserPreference: {
+        asKey(): typeof ChangePasswordValidationTexts.UserPreference;
+        asTry(): typeof ChangePasswordValidationTexts.UserPreference;
+        readonly TooMany: string;
+        readonly ValueTooLong: string;
+    };
 };
 export interface DialogAddon {
     Key?: string;
@@ -707,6 +724,14 @@ export declare const ExtensionsTexts: {
             asKey(): typeof ExtensionsTexts.Controls.PdfExport;
             asTry(): typeof ExtensionsTexts.Controls.PdfExport;
             readonly PartialList: string;
+        };
+        ReportDialog: {
+            asKey(): typeof ExtensionsTexts.Controls.ReportDialog;
+            asTry(): typeof ExtensionsTexts.Controls.ReportDialog;
+            readonly PageTitle: string;
+            readonly Preview: string;
+            readonly Report: string;
+            readonly Run: string;
         };
     };
     Db: {
@@ -854,6 +879,7 @@ export declare const ExtensionsTexts: {
             readonly NoColumns: string;
             readonly NotAList: string;
             readonly NotAllowed: string;
+            readonly TooManyExports: string;
             readonly TooManyRows: string;
             readonly UnknownColumn: string;
             readonly UnknownColumns: string;
@@ -879,6 +905,12 @@ export declare const ExtensionsTexts: {
         };
         readonly TooManyRequests: string;
         readonly UserPasswordNotChangeable: string;
+        UserPreference: {
+            asKey(): typeof ExtensionsTexts.Validation.UserPreference;
+            asTry(): typeof ExtensionsTexts.Validation.UserPreference;
+            readonly TooMany: string;
+            readonly ValueTooLong: string;
+        };
     };
 };
 export interface ForgotPasswordForm {
@@ -950,6 +982,7 @@ export declare const PasswordStrengthValidationTexts: {
         readonly NoColumns: string;
         readonly NotAList: string;
         readonly NotAllowed: string;
+        readonly TooManyExports: string;
         readonly TooManyRows: string;
         readonly UnknownColumn: string;
         readonly UnknownColumns: string;
@@ -975,6 +1008,12 @@ export declare const PasswordStrengthValidationTexts: {
     };
     readonly TooManyRequests: string;
     readonly UserPasswordNotChangeable: string;
+    UserPreference: {
+        asKey(): typeof PasswordStrengthValidationTexts.UserPreference;
+        asTry(): typeof PasswordStrengthValidationTexts.UserPreference;
+        readonly TooMany: string;
+        readonly ValueTooLong: string;
+    };
 };
 export declare const PdfExportTexts: {
     asKey(): typeof PdfExportTexts;
@@ -1006,6 +1045,14 @@ export declare const PermissionGrantTexts: {
     readonly SuperAdminUsername: string;
     readonly UserNotHeld: string;
     readonly UserSuperAdmin: string;
+};
+export declare const ReportDialogTexts: {
+    asKey(): typeof ReportDialogTexts;
+    asTry(): typeof ReportDialogTexts;
+    readonly PageTitle: string;
+    readonly Preview: string;
+    readonly Report: string;
+    readonly Run: string;
 };
 export interface ResetPasswordForm {
     NewPassword: PasswordEditor;
@@ -1154,6 +1201,12 @@ export declare namespace UserPreferenceService {
         readonly Retrieve: "Extensions/UserPreference/Retrieve";
     };
 }
+export declare const UserPreferenceTexts: {
+    asKey(): typeof UserPreferenceTexts;
+    asTry(): typeof UserPreferenceTexts;
+    readonly TooMany: string;
+    readonly ValueTooLong: string;
+};
 export interface ListExportInfoResponse extends ServiceResponse {
     TotalCount?: number;
     MaxRows?: number;
@@ -1167,6 +1220,7 @@ export declare const ListExportTexts: {
     readonly NoColumns: string;
     readonly NotAList: string;
     readonly NotAllowed: string;
+    readonly TooManyExports: string;
     readonly TooManyRows: string;
     readonly UnknownColumn: string;
     readonly UnknownColumns: string;

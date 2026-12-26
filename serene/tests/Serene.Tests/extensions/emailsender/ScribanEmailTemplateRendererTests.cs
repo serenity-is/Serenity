@@ -91,6 +91,14 @@ public class ScribanEmailTemplateRendererTests
     }
 
     [Fact]
+    public void A_Long_Template_Is_Complete_And_Too_Long_Values_Are_An_Error()
+    {
+        var template = new ScribanEmailTemplateRenderer().Parse(new string('x', 1_500_000) + "{{ Name }}</html>", EmailTemplateFormat.Html);
+        Assert.EndsWith("xJane</html>", template.Render(new Dictionary<string, object?> { ["Name"] = "Jane" }));
+        Assert.Throws<EmailTemplateException>(() => template.Render(new Dictionary<string, object?> { ["Name"] = new string('y', 2_000_000) }));
+    }
+
+    [Fact]
     public void Escape_Keeps_Template_Text_As_It_Is()
     {
         var escaped = ScribanEmailTemplateRenderer.Escape("Product {{ DisplayName }}");

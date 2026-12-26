@@ -1,4 +1,5 @@
 import { Attributes, BaseDialog, PropertyGrid, WidgetProps, faIcon, resolveUrl, serviceCall, nowOrThen, commonIcons, type ToolButton } from "@serenity-is/corelib";
+import { ReportDialogTexts } from "../ServerTypes/Extensions/ReportDialogTexts";
 import { nsExtensions } from "../ServerTypes/Namespaces";
 import { ReportRetrieveResult } from "../ServerTypes/Reporting";
 import { ReportHelper } from "./ReportHelper";
@@ -95,13 +96,13 @@ export class ReportDialog<P extends ReportDialogOptions = ReportDialogOptions> e
     protected override getToolbarButtons(): ToolButton[] {
         return [
             {
-                title: 'Preview',
+                title: ReportDialogTexts.Preview,
                 action: 'print-preview',
                 cssClass: 'print-preview-button',
                 onClick: () => this.executeReport('_blank', null, false)
             },
             {
-                title: 'Run',
+                title: ReportDialogTexts.Run,
                 action: 'run',
                 cssClass: 'run-button',
                 icon: commonIcons.print,

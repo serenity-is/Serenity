@@ -5,8 +5,21 @@ namespace Serenity.Extensions.Repositories;
 /// <summary>
 /// Repository for managing user preferences.
 /// </summary>
-public class UserPreferenceRepository(IRequestContext context) : BaseRepository(context)
+/// <param name="context">The request context.</param>
+/// <param name="options">The limits, or null for the default ones.</param>
+public class UserPreferenceRepository(IRequestContext context, UserPreferenceOptions? options) : BaseRepository(context)
 {
+    private readonly UserPreferenceOptions options = options ?? new();
+
+    /// <summary>
+    /// Creates an instance with the default limits.
+    /// </summary>
+    /// <param name="context">The request context.</param>
+    public UserPreferenceRepository(IRequestContext context)
+        : this(context, null)
+    {
+    }
+
     /// <summary>
     /// Gets the id of the current user, converted to the type of the user ID field, or null when the user has no identifier,
     /// e.g. when not logged in, as preferences are kept per user.
@@ -25,7 +38,7 @@ public class UserPreferenceRepository(IRequestContext context) : BaseRepository(
     /// <param name="request">The update request.</param>
     /// <returns>The save response.</returns>
     /// <exception cref="ValidationError">The current user has no identifier, e.g. is not logged in, so the preference
-    /// would be no one's.</exception>
+    /// would be no one's, or the preference is over one of the limits.</exception>
     public SaveResponse Update(IUnitOfWork uow, UserPreferenceUpdateRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -49,11 +62,26 @@ public class UserPreferenceRepository(IRequestContext context) : BaseRepository(
             return new SaveResponse();
         }
 
+        if (options.MaxValueLength > 0 && request.Value.Length > options.MaxValueLength)
+            throw new ValidationError("PreferenceTooLong", nameof(request.Value), string.Format(CultureInfo.CurrentCulture,
+                UserPreferenceTexts.ValueTooLong.ToString(Context.Localizer), options.MaxValueLength));
+
         if (new SqlUpdate(fld.TableName)
                 .Set(fld.Value, request.Value)
                 .Where(criteria)
                 .Execute(uow.Connection, ExpectedRows.ZeroOrOne) == 0)
         {
+            if (options.MaxCountPerUser > 0 &&
+                uow.Connection.Count<MyRow>(fld.UserId == new ValueCriteria(userId)) >= options.MaxCountPerUser)
+                throw new ValidationError("TooManyPreferences", null, string.Format(CultureInfo.CurrentCulture,
+                    UserPreferenceTexts.TooMany.ToString(Context.Localizer), options.MaxCountPerUser));
+
+            // an error ends the transaction in Postgres, so the retry below needs a point to go back to
+            const string savepoint = "user_preference_insert";
+            var useSavepoint = uow.Connection.GetDialect().ServerType.StartsWith("Postgres", StringComparison.OrdinalIgnoreCase);
+            if (useSavepoint)
+                uow.Connection.Execute("SAVEPOINT " + savepoint);
+
             try
             {
                 new SqlInsert(fld.TableName)
@@ -67,6 +95,9 @@ public class UserPreferenceRepository(IRequestContext context) : BaseRepository(
             {
                 // retry update in case a race condition resulted in
                 // unique index violation during insert
+                if (useSavepoint)
+                    uow.Connection.Execute("ROLLBACK TO SAVEPOINT " + savepoint);
+
                 if (new SqlUpdate(fld.TableName)
                     .Set(fld.Value, request.Value)
                     .Where(criteria)

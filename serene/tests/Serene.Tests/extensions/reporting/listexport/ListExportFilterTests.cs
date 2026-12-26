@@ -202,6 +202,22 @@ public class ListExportFilterTests
         Assert.Equal(2, executed.HttpContext.Items[ListExportFilter.RowCountItemKey]);
     }
 
+    [Theory]
+    [InlineData("format=xlsx&columns=Test.Items&timeZone=Asia/Tokyo", "Europe/Istanbul", 9)]
+    [InlineData("format=xlsx&columns=Test.Items", "Europe/Istanbul", 3)]
+    [InlineData("format=xlsx&columns=Test.Items&timeZone=Unknown/Zone", null, null)]
+    [InlineData("format=xlsx&columns=Test.Items", null, null)]
+    public async Task Gives_The_Time_Zone_Of_The_User_To_The_Excel_Renderer(string header, string? requestZone, int? hours)
+    {
+        var setup = new Setup { Header = header };
+        setup.Request!.TimeZone = requestZone;
+        var executed = await setup.RunAsync();
+
+        Assert.IsType<FileContentResult>(executed.Result);
+        var zone = executed.HttpContext.Items[DataReportExcelRenderer.TimeZoneItemKey] as TimeZoneInfo;
+        Assert.Equal(hours, zone?.BaseUtcOffset.Hours);
+    }
+
     [Fact]
     public async Task Asks_The_List_For_All_The_Records_Up_To_The_Limit_And_The_Columns_Of_The_Export()
     {

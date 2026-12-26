@@ -6,6 +6,7 @@ describe("ReportHelper", () => {
     afterEach(() => vi.restoreAllMocks());
 
     it("creates a tool button with defaults", () => {
+        corelib.addLocalText({ "Controls.ReportDialog.Report": "Report" });
         const button = ReportHelper.createToolButton({ reportKey: "R" });
         expect(button.title).toBe("Report");
         expect(button.cssClass).toBe("print-button");

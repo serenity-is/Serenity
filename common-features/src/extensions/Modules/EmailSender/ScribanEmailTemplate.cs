@@ -9,12 +9,17 @@ namespace Serenity.Extensions;
 /// </summary>
 internal sealed class ScribanEmailTemplate(Template template, EmailTemplateFormat format) : IEmailTemplate
 {
+    /// <summary>The most characters that the values can add to the text of a template.</summary>
+    internal const int MaxValuesLength = 1_000_000;
+
     private readonly Template template = template ?? throw new ArgumentNullException(nameof(template));
 
     public string Render(IReadOnlyDictionary<string, object?> values, CultureInfo? culture = null)
     {
         ArgumentNullException.ThrowIfNull(values);
 
+        // it is for all of the output, with the text of the template
+        var limit = MaxValuesLength + template.Page.Span.Length;
         var context = new ScribanEmailTemplateContext(format == EmailTemplateFormat.Html)
         {
             StrictVariables = true,
@@ -22,7 +27,7 @@ internal sealed class ScribanEmailTemplate(Template template, EmailTemplateForma
             LoopLimit = 1000,
             RecursiveLimit = 20,
             ObjectRecursionLimit = 20,
-            LimitToString = 100_000,
+            LimitToString = limit,
             TemplateLoader = null
         };
 
@@ -38,7 +43,10 @@ internal sealed class ScribanEmailTemplate(Template template, EmailTemplateForma
         context.PushCulture(culture ?? CultureInfo.InvariantCulture);
         try
         {
-            return template.Render(context);
+            var result = template.Render(context);
+            // the rest is left out without an error
+            return result.Length < limit ? result : throw new EmailTemplateException(string.Create(CultureInfo.InvariantCulture,
+                $"The result of the email template is too long, its values can have at most {MaxValuesLength} characters."));
         }
         catch (ScriptRuntimeException ex)
         {

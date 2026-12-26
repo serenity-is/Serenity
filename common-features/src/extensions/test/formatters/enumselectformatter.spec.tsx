@@ -53,6 +53,11 @@ describe("EnumSelectFormatter", () => {
         expect(options.map(x => x.textContent)).toStrictEqual(["Taslak", "Son", "Something Else"]);
     });
 
+    it("shows the text of the empty item as it is", () => {
+        const select = new EnumSelectFormatter({ enumKey: "TestEnum", emptyItemText: "R&D <none>" }).format({ value: 1 } as any) as HTMLElement;
+        expect(select.querySelector("option").textContent).toBe("R&D <none>");
+    });
+
     it("omits clear option when allowClear is false", () => {
         const select = new EnumSelectFormatter({ enumKey: "TestEnum", allowClear: false }).format({ value: 1 } as any) as HTMLElement;
         const options = Array.from(select.querySelectorAll("option"));

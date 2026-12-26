@@ -14,6 +14,10 @@
   "Controls.PasswordStrength.Uppercase": "Jedno velké písmeno (A–Z)",
   "Controls.PasswordStrength.Weak": "Slabé",
   "Controls.PdfExport.PartialList": "Seznam vrací nanejvýš {0} řádků najednou, takže řádky {1} nelze exportovat. Zúžte filtr a zkuste to znovu.",
+  "Controls.ReportDialog.PageTitle": "Sestavy",
+  "Controls.ReportDialog.Preview": "Náhled",
+  "Controls.ReportDialog.Report": "Sestava",
+  "Controls.ReportDialog.Run": "Spustit",
   "Db.Common.UserPreference.EntityPlural": "Uživatelské preference",
   "Db.Common.UserPreference.EntitySingular": "Uživatelská preference",
   "Db.Common.UserPreference.Name": "Jméno",
@@ -120,6 +124,7 @@
   "Validation.ListExport.NoColumns": "Vyberte alespoň jeden sloupec k exportu.",
   "Validation.ListExport.NotAList": "Exportovat lze pouze seznam.",
   "Validation.ListExport.NotAllowed": "Tento seznam nelze exportovat.",
+  "Validation.ListExport.TooManyExports": "Právě se připravuje příliš mnoho rozsáhlých exportů. Zkuste to znovu za minutu.",
   "Validation.ListExport.TooManyRows": "Export má více než {0} řádků. Zúžte filtr a zkuste to znovu.",
   "Validation.ListExport.UnknownColumn": "Seznam nemá sloupec „{0}“ k exportu.",
   "Validation.ListExport.UnknownColumns": "„{0}“ není seznam, který lze exportovat.",
@@ -139,5 +144,7 @@
   "Validation.PermissionGrant.UserNotHeld": "Nemůžete změnit účet {0}, který má oprávnění, jež nemůžete přidělit.",
   "Validation.PermissionGrant.UserSuperAdmin": "Pouze super administrátor může změnit účet {0}.",
   "Validation.TooManyRequests": "Příliš mnoho pokusů. Počkejte prosím chvíli a zkuste to znovu.",
-  "Validation.UserPasswordNotChangeable": "Heslo tohoto uživatele zde nelze změnit, protože ho tato aplikace nespravuje."
+  "Validation.UserPasswordNotChangeable": "Heslo tohoto uživatele zde nelze změnit, protože ho tato aplikace nespravuje.",
+  "Validation.UserPreference.TooMany": "Preferenci nelze uložit, protože už máte {0} preferencí.",
+  "Validation.UserPreference.ValueTooLong": "Preferenci nelze uložit, protože obsahuje více než {0} znaků."
 }

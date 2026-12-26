@@ -77,6 +77,22 @@ public class ReportControllerTests
     }
 
     [Fact]
+    public async Task Download_Keeps_Spaces_And_Letters_Of_The_File_Name()
+    {
+        var renderer = new FakeReportRenderer();
+        renderer.Result.FileName = "Sat\u0131\u015F Raporu 2026";
+        var controller = CreateController(new FakeReportFactory(), renderer, null, out var httpContext);
+
+        await controller.Download("Test", null!, "xlsx");
+
+        var disposition = Microsoft.Net.Http.Headers.ContentDispositionHeaderValue.Parse(
+            httpContext.Response.Headers.ContentDisposition.ToString());
+        Assert.Equal("attachment", disposition.DispositionType.Value);
+        Assert.Equal("Sat\u0131\u015F Raporu 2026.xlsx", disposition.FileNameStar.Value);
+        Assert.DoesNotContain("+", disposition.FileName.Value);
+    }
+
+    [Fact]
     public async Task Download_Returns_Attachment_File_Result()
     {
         var controller = CreateController(new FakeReportFactory(), new FakeReportRenderer(), null, out var httpContext);

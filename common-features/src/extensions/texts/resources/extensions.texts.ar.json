@@ -14,6 +14,10 @@
   "Controls.PasswordStrength.Uppercase": "حرف كبير (A–Z)",
   "Controls.PasswordStrength.Weak": "ضعيفة",
   "Controls.PdfExport.PartialList": "تُرجع القائمة {0} صف كحد أقصى في المرة الواحدة، لذا لا يمكن تصدير الصفوف {1}. ضيّق عامل التصفية وأعد المحاولة.",
+  "Controls.ReportDialog.PageTitle": "التقارير",
+  "Controls.ReportDialog.Preview": "معاينة",
+  "Controls.ReportDialog.Report": "تقرير",
+  "Controls.ReportDialog.Run": "تشغيل",
   "Db.Common.UserPreference.EntityPlural": "تفضيلات المستخدم",
   "Db.Common.UserPreference.EntitySingular": "تفضيل المستخدم",
   "Db.Common.UserPreference.Name": "اسم",
@@ -120,6 +124,7 @@
   "Validation.ListExport.NoColumns": "اختر عمودًا واحدًا على الأقل للتصدير.",
   "Validation.ListExport.NotAList": "يمكن تصدير قائمة فقط.",
   "Validation.ListExport.NotAllowed": "لا يمكن تصدير هذه القائمة.",
+  "Validation.ListExport.TooManyExports": "يجري حاليًا تحضير عدد كبير جدًا من عمليات التصدير الكبيرة. حاول مرة أخرى بعد دقيقة.",
   "Validation.ListExport.TooManyRows": "يحتوي التصدير على أكثر من {0} صف. ضيّق عامل التصفية وأعد المحاولة.",
   "Validation.ListExport.UnknownColumn": "القائمة ليس فيها عمود \"{0}\" للتصدير.",
   "Validation.ListExport.UnknownColumns": "\"{0}\" ليست قائمة قابلة للتصدير.",
@@ -139,5 +144,7 @@
   "Validation.PermissionGrant.UserNotHeld": "لا يمكنك تغيير حساب {0} لأنه يملك أذونات لا يمكنك منحها.",
   "Validation.PermissionGrant.UserSuperAdmin": "لا يمكن إلا لمسؤول أعلى تغيير حساب {0}.",
   "Validation.TooManyRequests": "محاولات كثيرة جدًا. يُرجى الانتظار قليلًا ثم المحاولة مرة أخرى.",
-  "Validation.UserPasswordNotChangeable": "لا يمكن تغيير كلمة مرور هذا المستخدم هنا لأن هذا التطبيق لا يديرها."
+  "Validation.UserPasswordNotChangeable": "لا يمكن تغيير كلمة مرور هذا المستخدم هنا لأن هذا التطبيق لا يديرها.",
+  "Validation.UserPreference.TooMany": "لا يمكن حفظ التفضيل لأن لديك بالفعل {0} تفضيلًا.",
+  "Validation.UserPreference.ValueTooLong": "لا يمكن حفظ التفضيل لأن عدد أحرفه يتجاوز {0}."
 }

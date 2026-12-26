@@ -38,7 +38,8 @@ export class BasicProgressDialog<P = {}> extends BaseDialog<P> {
     }
 
     public set title(value: string) {
-        this.dialogTitle = value;
+        if (this.domNode) // it may be closed before the action ends
+            this.dialogTitle = value;
     }
 
     declare public cancelTitle: string;
@@ -62,6 +63,9 @@ export class BasicProgressDialog<P = {}> extends BaseDialog<P> {
     protected override getDialogOptions() {
         const opt = super.getDialogOptions();
         opt.width = 600;
+        // the user stops the action with the cancel button, which waits for the active requests
+        opt.closeButton = false;
+        opt.closeOnEscape = false;
         return opt;
     }
 
@@ -69,6 +73,13 @@ export class BasicProgressDialog<P = {}> extends BaseDialog<P> {
         super.initDialog();
         const close = this.domNode.closest('.ui-dialog')?.querySelector('.ui-dialog-titlebar-close') as HTMLElement;
         close && (close.hidden = true);
+    }
+
+    protected override onDialogClose(result?: string) {
+        // if it is closed in another way, e.g. with the back button of the browser, the action stops as well
+        if (result !== "done")
+            this.cancelled = true;
+        super.onDialogClose(result);
     }
 
     protected override renderContents(): any {

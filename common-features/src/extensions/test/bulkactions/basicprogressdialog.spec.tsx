@@ -87,6 +87,31 @@ describe("BasicProgressDialog", () => {
         dlg.destroy();
     });
 
+    it("has no close button and doesn't close with Esc, as it ends with the action", () => {
+        const dlg = new BasicProgressDialog({});
+        expect(dlg["getDialogOptions"]()).toMatchObject({ closeButton: false, closeOnEscape: false });
+        dlg.destroy();
+    });
+
+    it("is cancelled when it is closed before the action ends, and can still be updated", async () => {
+        const dlg = await new BasicProgressDialog({}).initAsync();
+        dlg.dialogOpen();
+        dlg.max = 5;
+        dlg.dialogClose();
+        expect(dlg.cancelled).toBe(true);
+        await new Promise(resolve => setTimeout(resolve, 5));
+        expect(dlg.domNode).toBeFalsy();
+        expect(() => { dlg.title = "Title"; dlg.value = 1; dlg.dialogClose("done"); }).not.toThrow();
+    });
+
+    it("is not cancelled when the action ends", async () => {
+        const dlg = await new BasicProgressDialog({}).initAsync();
+        dlg.dialogOpen();
+        dlg.dialogClose("done");
+        expect(dlg.cancelled).toBeFalsy();
+        await new Promise(resolve => setTimeout(resolve, 5));
+    });
+
     it("cancels the dialog through the cancel button text", () => {
         const dlg = new BasicProgressDialog({});
         const inst = Dialog.getInstance(dlg.element);

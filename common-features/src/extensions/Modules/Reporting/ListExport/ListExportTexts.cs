@@ -27,6 +27,9 @@ public static class ListExportTexts
     /// <summary>The columns of the export are of another list than the one that is called.</summary>
     public static readonly LocalText ColumnsOfAnotherList = "The columns \"{0}\" are not of this list.";
 
+    /// <summary>Other large exports are being written, and none ended in time.</summary>
+    public static readonly LocalText TooManyExports = "Too many large exports are being prepared at the moment. Please try again in a minute.";
+
     /// <summary>An export that has more rows than allowed.</summary>
     public static readonly LocalText TooManyRows = "The export has more than {0} rows. Narrow the filter and try again.";
 }

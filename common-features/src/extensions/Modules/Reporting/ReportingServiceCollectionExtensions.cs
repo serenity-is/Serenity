@@ -18,6 +18,7 @@ public static class ReportingServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        services.AddOptions<ExcelExportOptions>();
         services.TryAddSingleton<IDataReportExcelRenderer, DataReportExcelRenderer>();
         services.TryAddSingleton<IExcelExporter, ExcelExporter>();
     }

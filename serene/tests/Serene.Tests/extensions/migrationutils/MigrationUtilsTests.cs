@@ -367,6 +367,61 @@ public class MigrationUtilsTests
     }
 
     [Fact]
+    public void EnsureDatabase_Quotes_The_Name()
+    {
+        EnsureSqlServerProviderRegistered();
+        EnsureProviderRegistered("Npgsql", Npgsql.NpgsqlFactory.Instance);
+        Assert.Equal("CREATE DATABASE [my]]db]", CreateDatabaseCommand(SqlServer2012Dialect.Instance,
+            "Server=.;Database=my]db;Trusted_Connection=True;", "Microsoft.Data.SqlClient", null));
+        Assert.Equal("CREATE DATABASE \"my\"\"db\"", CreateDatabaseCommand(PostgresDialect.Instance,
+            "Host=localhost;Database='my\"db';Username=x", "Npgsql", null));
+    }
+
+    [Fact]
+    public void EnsureDatabase_Does_Nothing_Without_A_Database_Name()
+    {
+        EnsureSqlServerProviderRegistered();
+        using var connection = new MockDbConnection()
+            .OnDbCommandExecuteReader(_ => throw new InvalidOperationException())
+            .OnDbCommandExecuteNonQuery(_ => throw new InvalidOperationException());
+
+        MigrationUtils.EnsureDatabase(DefaultConnectionAttribute.Key, null!, new FakeSqlConnections(
+            new FakeConnectionString(SqlServer2012Dialect.Instance, "Server=.;Trusted_Connection=True;", "Microsoft.Data.SqlClient"), connection));
+    }
+
+    [Theory]
+    [InlineData("SqlServer")]
+    [InlineData("Postgres")]
+    [InlineData("MySql")]
+    [InlineData("Sqlite")]
+    public void Triggers_Of_Tables_With_Long_Names_Have_Their_Own_Names(string serverType)
+    {
+        static string nameOf(string sql) => System.Text.RegularExpressions.Regex.Match(sql, "TRIGGER [\\[\"`]([^\\]\"`]+)").Groups[1].Value;
+        var first = nameOf(MigrationUtils.GetConcurrencyVersionTriggerSql(serverType, "CustomerContactPersonAddresses", "RowVersion", false, "Id"));
+        var second = nameOf(MigrationUtils.GetConcurrencyVersionTriggerSql(serverType, "CustomerContactPersonAddressTypes", "RowVersion", false, "Id"));
+
+        Assert.NotEqual(first, second);
+        Assert.InRange(first.Length, 1, 30);
+        Assert.NotEqual("CustomerContactPersonAddresses", first);
+        // the names of the others stay
+        Assert.Equal("Orders_RowVersion_CV_TRG", nameOf(MigrationUtils.GetConcurrencyVersionTriggerSql(serverType, "Orders", "RowVersion", false, "Id")));
+
+        // also the one that an older version created
+        var drop = MigrationUtils.GetDropConcurrencyVersionTriggerSql(serverType, "CustomerContactPersonAddresses", "RowVersion", null);
+        Assert.Contains(first, drop);
+        Assert.Contains("CustomerContactPersonAddresses", drop);
+    }
+
+    [Fact]
+    public void Drops_The_Trigger_In_The_Schema_Of_The_Table_On_SqlServer()
+    {
+        Assert.Equal("DROP TRIGGER [app].[Orders_RowVersion_CV_TRG];",
+            MigrationUtils.GetDropConcurrencyVersionTriggerSql("SqlServer", "Orders", "RowVersion", "app"));
+        Assert.Equal("DROP TRIGGER [Orders_RowVersion_CV_TRG];",
+            MigrationUtils.GetDropConcurrencyVersionTriggerSql("SqlServer", "Orders", "RowVersion", null));
+    }
+
+    [Fact]
     public void EnsureDatabase_Creates_SqlServer_Database_With_Collation()
     {
         Assert.Equal("CREATE DATABASE [mydb] COLLATE Turkish_100_CI_AS",

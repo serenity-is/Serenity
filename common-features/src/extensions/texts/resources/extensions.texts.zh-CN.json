@@ -14,6 +14,10 @@
   "Controls.PasswordStrength.Uppercase": "一个大写字母（A–Z）",
   "Controls.PasswordStrength.Weak": "弱",
   "Controls.PdfExport.PartialList": "列表每次最多返回 {0} 行，因此无法导出 {1} 行。请缩小筛选条件后重试。",
+  "Controls.ReportDialog.PageTitle": "报表列表",
+  "Controls.ReportDialog.Preview": "预览",
+  "Controls.ReportDialog.Report": "报表",
+  "Controls.ReportDialog.Run": "运行",
   "Db.Common.UserPreference.EntityPlural": "用户偏好设置",
   "Db.Common.UserPreference.EntitySingular": "用户偏好",
   "Db.Common.UserPreference.Name": "名称",
@@ -120,6 +124,7 @@
   "Validation.ListExport.NoColumns": "请至少选择一列进行导出。",
   "Validation.ListExport.NotAList": "只能导出列表。",
   "Validation.ListExport.NotAllowed": "此列表无法导出。",
+  "Validation.ListExport.TooManyExports": "当前正在准备的大批量导出任务过多。请在一分钟后重试。",
   "Validation.ListExport.TooManyRows": "导出内容超过 {0} 行。请缩小筛选条件后重试。",
   "Validation.ListExport.UnknownColumn": "列表没有可导出的 \"{0}\" 列。",
   "Validation.ListExport.UnknownColumns": "\"{0}\" 不是可导出的列表。",
@@ -139,5 +144,7 @@
   "Validation.PermissionGrant.UserNotHeld": "{0} 拥有您无法授予的权限，因此无法更改其账户。",
   "Validation.PermissionGrant.UserSuperAdmin": "只有超级管理员才能更改 {0} 的账户。",
   "Validation.TooManyRequests": "尝试次数过多。请稍后再试。",
-  "Validation.UserPasswordNotChangeable": "此应用程序不管理该用户的密码，因此无法在此处更改该密码。"
+  "Validation.UserPasswordNotChangeable": "此应用程序不管理该用户的密码，因此无法在此处更改该密码。",
+  "Validation.UserPreference.TooMany": "您已有 {0} 项偏好设置，无法保存此项设置。",
+  "Validation.UserPreference.ValueTooLong": "此偏好设置的值超过 {0} 个字符，无法保存。"
 }

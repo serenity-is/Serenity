@@ -15,11 +15,13 @@ public class UserPreferenceEndpoint : ServiceEndpoint
     /// </summary>
     /// <param name="uow">The unit of work.</param>
     /// <param name="request">The update request.</param>
+    /// <param name="options">The limits.</param>
     /// <returns>The save response.</returns>
     [HttpPost]
-    public ServiceResponse Update(IUnitOfWork uow, UserPreferenceUpdateRequest request)
+    public ServiceResponse Update(IUnitOfWork uow, UserPreferenceUpdateRequest request,
+        [FromServices] IOptions<UserPreferenceOptions>? options = null)
     {
-        return new MyRepository(Context).Update(uow, request);
+        return new MyRepository(Context, options?.Value).Update(uow, request);
     }
 
     /// <summary>

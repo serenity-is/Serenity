@@ -27,6 +27,14 @@ export const ExtensionsTexts: {
             asTry(): typeof ExtensionsTexts.Controls.PdfExport;
             readonly PartialList: string;
         };
+        ReportDialog: {
+            asKey(): typeof ExtensionsTexts.Controls.ReportDialog;
+            asTry(): typeof ExtensionsTexts.Controls.ReportDialog;
+            readonly PageTitle: string;
+            readonly Preview: string;
+            readonly Report: string;
+            readonly Run: string;
+        };
     };
     Db: {
         asKey(): typeof ExtensionsTexts.Db;
@@ -173,6 +181,7 @@ export const ExtensionsTexts: {
             readonly NoColumns: string;
             readonly NotAList: string;
             readonly NotAllowed: string;
+            readonly TooManyExports: string;
             readonly TooManyRows: string;
             readonly UnknownColumn: string;
             readonly UnknownColumns: string;
@@ -198,11 +207,18 @@ export const ExtensionsTexts: {
         };
         readonly TooManyRequests: string;
         readonly UserPasswordNotChangeable: string;
+        UserPreference: {
+            asKey(): typeof ExtensionsTexts.Validation.UserPreference;
+            asTry(): typeof ExtensionsTexts.Validation.UserPreference;
+            readonly TooMany: string;
+            readonly ValueTooLong: string;
+        };
     };
 } = /*#__PURE__*/ proxyTexts({}, '', {
     Controls: {
         PasswordStrength: {},
-        PdfExport: {}
+        PdfExport: {},
+        ReportDialog: {}
     },
     Db: {
         Common: {
@@ -228,6 +244,7 @@ export const ExtensionsTexts: {
     },
     Validation: {
         ListExport: {},
-        PermissionGrant: {}
+        PermissionGrant: {},
+        UserPreference: {}
     }
 }) as any;

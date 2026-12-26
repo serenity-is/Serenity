@@ -1,4 +1,5 @@
 import { IconClassName, ToolButton, postToUrl } from "@serenity-is/corelib";
+import { ReportDialogTexts } from "../ServerTypes/Extensions/ReportDialogTexts";
 
 export interface ReportExecuteOptions {
     reportKey: string;
@@ -19,7 +20,7 @@ export namespace ReportHelper {
 
     export function createToolButton(options: ReportButtonOptions): ToolButton {
         return {
-            title: options.title ?? 'Report',
+            title: options.title ?? ReportDialogTexts.Report,
             cssClass: options.cssClass ?? 'print-button',
             icon: options.icon,
             onClick: () => {

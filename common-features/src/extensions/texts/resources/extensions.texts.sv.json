@@ -14,6 +14,10 @@
   "Controls.PasswordStrength.Uppercase": "En stor bokstav (A–Z)",
   "Controls.PasswordStrength.Weak": "Svag",
   "Controls.PdfExport.PartialList": "Listan returnerar högst {0} rader åt gången, så {1} raderna kan inte exporteras. Begränsa filtret och försök igen.",
+  "Controls.ReportDialog.PageTitle": "Rapporter",
+  "Controls.ReportDialog.Preview": "Förhandsgranska",
+  "Controls.ReportDialog.Report": "Rapport",
+  "Controls.ReportDialog.Run": "Kör",
   "Db.Common.UserPreference.EntityPlural": "Användarinställningar",
   "Db.Common.UserPreference.EntitySingular": "Användarinställning",
   "Db.Common.UserPreference.Name": "Namn",
@@ -120,6 +124,7 @@
   "Validation.ListExport.NoColumns": "Välj minst en kolumn att exportera.",
   "Validation.ListExport.NotAList": "Endast en lista kan exporteras.",
   "Validation.ListExport.NotAllowed": "Den här listan kan inte exporteras.",
+  "Validation.ListExport.TooManyExports": "För många stora exporter förbereds just nu. Försök igen om en minut.",
   "Validation.ListExport.TooManyRows": "Exporten har fler än {0} rader. Begränsa filtret och försök igen.",
   "Validation.ListExport.UnknownColumn": "Listan har ingen kolumn \"{0}\" att exportera.",
   "Validation.ListExport.UnknownColumns": "\"{0}\" är inte en lista som kan exporteras.",
@@ -139,5 +144,7 @@
   "Validation.PermissionGrant.UserNotHeld": "Du kan inte ändra kontot för {0}, som har behörigheter du inte kan bevilja.",
   "Validation.PermissionGrant.UserSuperAdmin": "Endast en superadministratör kan ändra kontot för {0}.",
   "Validation.TooManyRequests": "För många försök. Vänta en stund och försök igen.",
-  "Validation.UserPasswordNotChangeable": "Det går inte att ändra användarens lösenord här eftersom det inte hanteras av det här programmet."
+  "Validation.UserPasswordNotChangeable": "Det går inte att ändra användarens lösenord här eftersom det inte hanteras av det här programmet.",
+  "Validation.UserPreference.TooMany": "Inställningen kan inte sparas eftersom du redan har {0} inställningar.",
+  "Validation.UserPreference.ValueTooLong": "Inställningen kan inte sparas eftersom den innehåller fler än {0} tecken."
 }

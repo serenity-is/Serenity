@@ -88,7 +88,9 @@ export class BulkServiceAction {
 
         this.progressDialog.title = title + ')';
         this.progressDialog.value = this.successCount + this.errorCount;
-        if (!this.progressDialog.cancelled && this.progressDialog.value < this.keys.length) {
+        // the counts can be less than the number of records, e.g. if a subclass counts batches
+        const hasMore = this.pendingRequests > 0 || !this.queue || this.queueIndex < this.queue.length;
+        if (!this.progressDialog.cancelled && this.progressDialog.value < this.keys.length && hasMore) {
             this.executeNextBatch();
         }
 

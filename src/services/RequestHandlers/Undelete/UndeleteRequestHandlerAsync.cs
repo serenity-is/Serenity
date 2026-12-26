@@ -195,6 +195,21 @@ public class UndeleteRequestHandlerAsync<TRow, TUndeleteRequest, TUndeleteRespon
         Request = request ?? throw new ArgumentNullException(nameof(request));
         Response = new TUndeleteResponse();
 
+        var succeeded = false;
+        try
+        {
+            var response = await ProcessCoreAsync(request, cancellationToken).ConfigureAwait(false);
+            succeeded = true;
+            return response;
+        }
+        finally
+        {
+            behaviors.OnRequestEnd(this, succeeded);
+        }
+    }
+
+    private async Task<TUndeleteResponse> ProcessCoreAsync(TUndeleteRequest request, CancellationToken cancellationToken)
+    {
         if (request.EntityId == null)
             throw DataValidation.RequiredError(nameof(request.EntityId), Localizer);
 

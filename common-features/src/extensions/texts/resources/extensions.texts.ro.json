@@ -14,6 +14,10 @@
   "Controls.PasswordStrength.Uppercase": "O literă mare (A–Z)",
   "Controls.PasswordStrength.Weak": "Slabă",
   "Controls.PdfExport.PartialList": "Lista returnează cel mult {0} rânduri o dată, așa că cele {1} rânduri nu pot fi exportate. Restricționați filtrul și încercați din nou.",
+  "Controls.ReportDialog.PageTitle": "Rapoarte",
+  "Controls.ReportDialog.Preview": "Previzualizare",
+  "Controls.ReportDialog.Report": "Raport",
+  "Controls.ReportDialog.Run": "Executare",
   "Db.Common.UserPreference.EntityPlural": "Preferințele utilizatorului",
   "Db.Common.UserPreference.EntitySingular": "Preferință a utilizatorului",
   "Db.Common.UserPreference.Name": "Nume",
@@ -120,6 +124,7 @@
   "Validation.ListExport.NoColumns": "Alegeți cel puțin o coloană de exportat.",
   "Validation.ListExport.NotAList": "Doar o listă poate fi exportată.",
   "Validation.ListExport.NotAllowed": "Această listă nu poate fi exportată.",
+  "Validation.ListExport.TooManyExports": "În prezent se pregătesc prea multe exporturi de mari dimensiuni. Încercați din nou peste un minut.",
   "Validation.ListExport.TooManyRows": "Exportul are mai mult de {0} rânduri. Restricționați filtrul și încercați din nou.",
   "Validation.ListExport.UnknownColumn": "Lista nu are o coloană „{0}” de exportat.",
   "Validation.ListExport.UnknownColumns": "„{0}” nu este o listă care poate fi exportată.",
@@ -139,5 +144,7 @@
   "Validation.PermissionGrant.UserNotHeld": "Nu puteți modifica contul lui {0}, care are permisiuni pe care nu le puteți acorda.",
   "Validation.PermissionGrant.UserSuperAdmin": "Doar un super administrator poate modifica contul lui {0}.",
   "Validation.TooManyRequests": "Prea multe încercări. Așteptați puțin și încercați din nou.",
-  "Validation.UserPasswordNotChangeable": "Parola acestui utilizator nu poate fi schimbată aici deoarece nu este gestionată de această aplicație."
+  "Validation.UserPasswordNotChangeable": "Parola acestui utilizator nu poate fi schimbată aici deoarece nu este gestionată de această aplicație.",
+  "Validation.UserPreference.TooMany": "Preferința nu poate fi salvată deoarece aveți deja {0} preferințe.",
+  "Validation.UserPreference.ValueTooLong": "Preferința nu poate fi salvată deoarece conține mai mult de {0} caractere."
 }

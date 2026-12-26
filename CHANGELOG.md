@@ -1,6 +1,25 @@
 ## Unreleased
 
+### Features
+- Excel files now have UTC dates in local time, like grids show them. List exports use the time zone of the user's browser, others the one in `ExcelExport:TimeZone`, or else of the server. Set `ExcelExport:ConvertUtcDates` to `false` to keep UTC (Serenity.Extensions).
+- New `ExcelExport:MaxParallelLargeExports` setting limits the large Excel files that are prepared at once to 4, as they need much memory. Others wait up to `LargeExportWaitSeconds` (Serenity.Extensions).
+- New `ClamAV:MaxStreamSize` setting, 100 MB instead of the fixed 25 MB, and `ClamAV:TimeoutSeconds`, 60 by default. Larger files get a clear message (Serenity.Extensions).
+- New `UserPreferences:MaxValueLength` and `UserPreferences:MaxCountPerUser` settings limit what a user can save, to 1,000 preferences of 1,000,000 characters by default (Serenity.Extensions).
+- The buttons of the report dialog, the default title of report buttons and the title of the reports page can be translated, with `Controls.ReportDialog.*` (Serenity.Extensions).
+
 ### Bugfixes
+- Fix security: `SingleLineTextFormatter` now handles HTML in cell texts safely. Please update soon if you use it for texts that users enter, or the Meeting module (Serenity.Extensions).
+- Fix standard formats like `n2`, `p0`, `c2`, `D` and `M` in Excel files, and exports failing for dates before 1900, which are now texts, and for lists with objects of different types (Serenity.Extensions).
+- Fix **Yes** in the unsaved changes question of a dialog not saving when the buttons are in the footer, and the question not coming back after the first time (Serenity.Extensions).
+- Fix closing the progress dialog of a bulk action leaving the action half done, and bulk actions that never ended in some cases. The dialog now closes only with its buttons (Serenity.Extensions).
+- Fix `GetNextNumber` suggesting used numbers when the number of digits grows, e.g. after `C9999`, or when some values are not numbers. Add a unique index to the field if two users may add records at once (Serenity.Extensions).
+- Fix the names of downloaded reports having `+` instead of spaces and codes instead of letters like `ü` (Serenity.Extensions).
+- Fix concurrency version triggers of two tables with long names getting the same name, and `DropConcurrencyVersionTrigger` ignoring the schema in SQL Server (Serenity.Extensions).
+- Fix `EnsureDatabase` for database names with quotes or brackets and for connection strings without a database, and `AutoIncrement` with a schema in MySQL (Serenity.Extensions).
+- Fix saving the same user preference twice at once failing in PostgreSQL (Serenity.Extensions).
+- Fix the quick search of a grid editor staying visible when it isn't connected, and the missing ID of a new row in its change event (Serenity.Extensions).
+- Fix `EnumSelectFormatter` showing `&` and `<` as `&amp;` and `&lt;`, and the `newwindow` output of `PdfExportHelper` (Serenity.Extensions).
+- `json-texts` now writes the texts in the same order on every computer, and resets translations that lost any placeholder, e.g. `{3}` or `{0:N2}` (Serenity.Extensions).
 - Fix security: wkhtmltopdf now sends the cookies of a report only to the host of its URL. If a header, footer or additional page on another host needs them, add `--cookie` with the name and value to `CustomArgs` (Serenity.Net.Web).
 - Fix wkhtmltopdf losing cookies whose value has a character that cookies can't have, e.g. a space or `ü` (Serenity.Net.Web).
 - Fix the *Product Excel Import* sample needing much memory for some files. It now reads only the first sheet. If you copied it to your project, take over `ExcelSheetReader.cs` and the changes of the endpoint (StartSharp).

@@ -14,6 +14,10 @@
   "Controls.PasswordStrength.Uppercase": "영문 대문자 한 자 (A–Z)",
   "Controls.PasswordStrength.Weak": "약함",
   "Controls.PdfExport.PartialList": "목록은 한 번에 최대 {0}행까지만 반환하므로 {1}행을 내보낼 수 없습니다. 필터를 좁혀 다시 시도하세요.",
+  "Controls.ReportDialog.PageTitle": "보고서 목록",
+  "Controls.ReportDialog.Preview": "미리 보기",
+  "Controls.ReportDialog.Report": "보고서",
+  "Controls.ReportDialog.Run": "실행",
   "Db.Common.UserPreference.EntityPlural": "사용자 환경 설정",
   "Db.Common.UserPreference.EntitySingular": "사용자 환경 설정",
   "Db.Common.UserPreference.Name": "이름",
@@ -120,6 +124,7 @@
   "Validation.ListExport.NoColumns": "내보낼 열을 하나 이상 선택하세요.",
   "Validation.ListExport.NotAList": "목록만 내보낼 수 있습니다.",
   "Validation.ListExport.NotAllowed": "이 목록은 내보낼 수 없습니다.",
+  "Validation.ListExport.TooManyExports": "현재 준비 중인 대용량 내보내기 작업이 너무 많습니다. 1분 후에 다시 시도하세요.",
   "Validation.ListExport.TooManyRows": "내보내기에 {0}개보다 많은 행이 있습니다. 필터를 좁혀 다시 시도하세요.",
   "Validation.ListExport.UnknownColumn": "목록에 내보낼 \"{0}\" 열이 없습니다.",
   "Validation.ListExport.UnknownColumns": "\"{0}\"은(는) 내보낼 수 있는 목록이 아닙니다.",
@@ -139,5 +144,7 @@
   "Validation.PermissionGrant.UserNotHeld": "{0}에게는 부여할 수 없는 권한이 있어 해당 계정을 변경할 수 없습니다.",
   "Validation.PermissionGrant.UserSuperAdmin": "슈퍼 관리자만 {0}의 계정을 변경할 수 있습니다.",
   "Validation.TooManyRequests": "시도가 너무 많습니다. 잠시 기다린 후 다시 시도하세요.",
-  "Validation.UserPasswordNotChangeable": "이 사용자의 비밀번호는 이 애플리케이션에서 관리하지 않으므로 여기에서 변경할 수 없습니다."
+  "Validation.UserPasswordNotChangeable": "이 사용자의 비밀번호는 이 애플리케이션에서 관리하지 않으므로 여기에서 변경할 수 없습니다.",
+  "Validation.UserPreference.TooMany": "이미 환경 설정이 {0}개 있어 이 환경 설정을 저장할 수 없습니다.",
+  "Validation.UserPreference.ValueTooLong": "환경 설정값이 {0}자를 초과하여 이 환경 설정을 저장할 수 없습니다."
 }

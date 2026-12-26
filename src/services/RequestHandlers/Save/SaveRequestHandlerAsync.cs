@@ -50,6 +50,22 @@ public class SaveRequestHandlerAsync<TRow, TSaveRequest, TSaveResponse> :
 
         Response = new TSaveResponse();
 
+        var succeeded = false;
+        try
+        {
+            var response = await ProcessCoreAsync(request, requestType, cancellationToken).ConfigureAwait(false);
+            succeeded = true;
+            return response;
+        }
+        finally
+        {
+            behaviors.OnRequestEnd(this, succeeded);
+        }
+    }
+
+    private async Task<TSaveResponse> ProcessCoreAsync(TSaveRequest request, SaveRequestType requestType,
+        CancellationToken cancellationToken)
+    {
         Row = ArgumentChecks.NotNull(request.Entity).Clone();
 
         if (requestType == SaveRequestType.Auto)

@@ -49,6 +49,19 @@ public static partial class TextKeys
             /// <summary>The list returns at most {0} rows at once, so the {1} rows can't be exported. Narrow the filter and try again.</summary>
             public const string PartialList = "Controls.PdfExport.PartialList";
         }
+
+        /// <summary>The text keys under "Controls.ReportDialog".</summary>
+        public static partial class ReportDialog
+        {
+            /// <summary>Reports</summary>
+            public const string PageTitle = "Controls.ReportDialog.PageTitle";
+            /// <summary>Preview</summary>
+            public const string Preview = "Controls.ReportDialog.Preview";
+            /// <summary>Report</summary>
+            public const string Report = "Controls.ReportDialog.Report";
+            /// <summary>Run</summary>
+            public const string Run = "Controls.ReportDialog.Run";
+        }
     }
 
     /// <summary>The text keys under "Db".</summary>
@@ -366,6 +379,8 @@ public static partial class TextKeys
             public const string NotAList = "Validation.ListExport.NotAList";
             /// <summary>This list can't be exported.</summary>
             public const string NotAllowed = "Validation.ListExport.NotAllowed";
+            /// <summary>Too many large exports are being prepared at the moment. Please try again in a minute.</summary>
+            public const string TooManyExports = "Validation.ListExport.TooManyExports";
             /// <summary>The export has more than {0} rows. Narrow the filter and try again.</summary>
             public const string TooManyRows = "Validation.ListExport.TooManyRows";
             /// <summary>The list has no column "{0}" to export.</summary>
@@ -391,6 +406,15 @@ public static partial class TextKeys
             public const string UserNotHeld = "Validation.PermissionGrant.UserNotHeld";
             /// <summary>Only a super admin can change the account of {0}.</summary>
             public const string UserSuperAdmin = "Validation.PermissionGrant.UserSuperAdmin";
+        }
+
+        /// <summary>The text keys under "Validation.UserPreference".</summary>
+        public static partial class UserPreference
+        {
+            /// <summary>The preference can't be saved, as you already have {0} preferences.</summary>
+            public const string TooMany = "Validation.UserPreference.TooMany";
+            /// <summary>The preference can't be saved, as it has more than {0} characters.</summary>
+            public const string ValueTooLong = "Validation.UserPreference.ValueTooLong";
         }
 
         /// <summary>Your token to reset your password is invalid or has expired!</summary>
