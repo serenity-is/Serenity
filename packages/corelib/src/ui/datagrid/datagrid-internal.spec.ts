@@ -82,6 +82,19 @@ describe("sleekGridOnSort", () => {
         expect(view.populate).toHaveBeenCalled();
     });
 
+    it("has no order after the sort of a grid that sorts by one column is cleared", () => {
+        const view = { populateLock: vi.fn(), populateUnlock: vi.fn(), seekToPage: 0, sortBy: ["A"], populate: vi.fn() } as any;
+        const grid = { getSortColumns: vi.fn(() => [] as any[]) };
+        for (const sortAsc of [false, undefined]) {
+            view.sortBy = ["A"];
+            sleekGridOnSort(view, { multiColumnSort: false, sortCol: { field: "A" }, sortAsc, grid } as any);
+            expect(view.sortBy).toEqual([]);
+        }
+        grid.getSortColumns.mockReturnValue([{ columnId: "A", sortAsc: false }]);
+        sleekGridOnSort(view, { multiColumnSort: false, sortCol: { field: "A" }, sortAsc: false, grid } as any);
+        expect(view.sortBy).toEqual(["A DESC"]);
+    });
+
     it("handles null sort col", () => {
         const view = { populateLock: vi.fn(), populateUnlock: vi.fn(), seekToPage: 0, sortBy: [], getLocalSort: vi.fn(() => false), sort: vi.fn(), populate: vi.fn() } as any;
         sleekGridOnSort(view, { multiColumnSort: true, sortCols: [{ sortCol: null, sortAsc: true }] } as any);

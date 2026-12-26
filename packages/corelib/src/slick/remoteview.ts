@@ -669,7 +669,11 @@ export class RemoteView<TItem = any> implements IRemoteView<TItem> {
 
     /** Makes the value of a group the same as the key of its group of the server, which are null and undefined for a missing one. */
     static groupKeyText(value: any): string {
-        return value == null || value === "undefined" || value === "null" ? "\u0002" : String(value);
+        if (value == null || value === "undefined" || value === "null")
+            return "\u0002";
+        // a date is the same with and without its milliseconds and time zone, which the rows have and the groups may not
+        const date = typeof value === "string" ? /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d*?)0*)?Z?$/.exec(value) : null;
+        return date ? date[1] + (date[2] ? "." + date[2] : "") : String(value);
     }
 
     /**

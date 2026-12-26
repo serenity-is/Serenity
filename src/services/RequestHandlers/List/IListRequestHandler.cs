@@ -51,6 +51,16 @@ public interface IListRequestHandler : IRequestHandler
     bool AllowFilterField(Field field) => AllowSelectField(field);
 
     /// <summary>
+    /// Gets the expression that the behaviors of the handler use for a field in place of its own, see
+    /// <see cref="IListMapFieldExpressionBehavior"/>, e.g. its translation. A behavior that adds the field to a query itself
+    /// needs to use it, so that it sees the same values as the list.
+    /// </summary>
+    /// <param name="field">Field</param>
+    /// <param name="query">The query to use the expression in</param>
+    /// <returns>The expression, or null for the one of the field</returns>
+    string? GetMappedExpression(IField field, SqlQuery query) => null;
+
+    /// <summary>
     /// Returns true if field should be selected based on ColumnSelection flags.
     /// </summary>
     /// <param name="field">Field</param>

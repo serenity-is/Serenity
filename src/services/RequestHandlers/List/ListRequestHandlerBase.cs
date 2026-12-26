@@ -56,6 +56,9 @@ public abstract class ListRequestHandlerBase<TRow, TListRequest, TListResponse>(
     /// <returns>Field itself or mapped field</returns>
     protected abstract string? MapFieldExpression(IField field, SqlQuery query);
 
+    /// <inheritdoc/>
+    string? IListRequestHandler.GetMappedExpression(IField field, SqlQuery query) => MapFieldExpression(field, query);
+
     /// <summary>
     /// Gets the native sort order, which includes name field by default,
     /// unless the row has [SortOrder] attributes.

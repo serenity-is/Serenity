@@ -128,6 +128,25 @@
 - Fix empty columns in the records behind a value of `PivotGrid` when you set `rows` to other columns, and add **Try Again** for when they can't be loaded (Pro.BusinessExtensions).
 - `PivotGrid` shows *Yes* and *No* and the titles of lazily loaded enums as labels, the distinct count of *(blank)*, and a message for a filter with too many values. A text among numbers no longer breaks the sum (Pro.BusinessExtensions).
 - Calls of the AI assistant that the provider refuses no longer use up the daily tokens, and small averages are no longer 0 (Pro.BusinessExtensions).
+- Fix security: the totals and groups of a list now use the same field expressions as its rows, e.g. the ones of `MapFieldExpression`. Your own `IListRequestHandler` can give them with the new `GetMappedExpression` (Pro.Extensions, Serenity.Net.Services).
+- Fix lists with a numeric `[NotMapped]` column, and with a numeric column from a subquery in SQL Server, not loading when the grid shows summaries (Pro.Extensions).
+- Fix averages in grids and dashboards failing in Oracle for numbers with many decimals and in PostgreSQL for `money` columns, large sums in Firebird, and grouped lists in MariaDB and MySQL before 8.0.12 (Pro.Extensions, Pro.Dashboards).
+- Fix the totals of groups by a date or a translated name being only the ones of the page (Pro.Extensions, Corelib).
+- Fix `GridEditController` saving a new row twice, losing what is typed while a save runs, and losing the changes of other rows when one is saved or deleted. Saves now run one after another (Pro.Extensions).
+- Fix `GridEditController` not saving changed rows in collapsed groups, `resetOnLoad: false` not keeping changes, and a click into a cell with a service lookup counting as a change (Pro.Extensions).
+- Fix infinite and virtual scrolling: unsaved cells are kept when more rows load, no rows are missing or repeated when others change the list, a sort that fails doesn't mix rows, and a page size limit of the server is respected (Pro.Extensions).
+- Fix **Asc** and **Desc** being swapped in the header menu of a column (Pro.Extensions).
+- Fix sorting with the header menu losing the text in an open cell, moving a column into the pinned ones not being saved, and the wrong move being disabled right to left (Pro.Extensions).
+- Fix clearing the sort of a grid with `multiColumnSort: false` sorting descending instead (Corelib).
+- Fix the query bar comparing UTC date and time columns with UTC days instead of the user's, and a time after a date being taken as a search word. It now shows an error (Pro.Extensions).
+- Fix header filters: the search finds `'` and `&`, the list opens at the right place in a scrolled dialog, `getFilterType` can disable a column, **Select All** doesn't hide new values, numbers are sorted as numbers, and Escape closes the list. Lists of thousands of values open much faster, with the first 500 shown (Pro.Extensions).
+- Fix **New** and the back button of the browser dropping unsaved changes in an `EntityGridDialog` with `autoSaveOnSwitch` or `autoSaveOnClose` (Pro.Extensions).
+- Fix cards showing rows that a filter in the browser hides, and links, buttons and inputs in a selectable card not working with the keyboard. Cards are only made while they are shown (Pro.Extensions).
+- Fix a summary that the user added staying after **Reset All Settings** or when a favorite view is loaded (Pro.Extensions).
+- Fix groups not following the sort direction of their column, and a group by a column whose ID isn't its field not being restored (Pro.Extensions).
+- Fix `autoSizeAllJustOnce` and `useExplicitWidths` of `AutoColumnWidthMixin` having no effect, and grids in row details changing the column widths of the outer grid (Pro.Extensions).
+- Fix `ClientGrid` sorting the array that you pass, and mixing up rows when two grids show the same objects (Pro.Extensions).
+- Fix grids with summaries leaving elements in the page after they are removed, and a hover card staying open after its row is gone (Pro.Extensions).
 
 ## 10.23.0 (2026-12-25)
 

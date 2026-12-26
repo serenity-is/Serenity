@@ -1068,6 +1068,17 @@ describe("RemoteView", () => {
             expect(requests[0].Aggregates).toEqual([{ Field: "value", Type: 1 }]);
         });
 
+        it("finds the group of a date that is written in another way", () => {
+            for (const [row, key, same] of [
+                ["2026-10-15T00:00:00.000", "2026-10-15T00:00:00", true],
+                ["2026-10-15T10:30:00.000Z", "2026-10-15T10:30:00Z", true],
+                ["2026-10-15T10:30:00.120", "2026-10-15T10:30:00.12", true],
+                ["2026-10-15T10:30:00.120", "2026-10-15T10:30:00.121", false],
+                ["2026-10-15", "2026-10-15T00:00:00", false]
+            ] as [string, string, boolean][])
+                expect(!!RemoteView.findServerGroup({ Groups: [{ Key: key, Count: 5 }] } as any, row)).toBe(same);
+        });
+
         it("doesn't ask for groups when a grouping is not by a field, or nothing is calculated for them", () => {
             expect(populate(create([{ getter: (item: any) => item.cat }]))[0].GroupBy).toBeUndefined();
 

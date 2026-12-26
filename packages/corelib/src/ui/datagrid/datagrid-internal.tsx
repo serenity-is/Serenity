@@ -132,11 +132,9 @@ export function sleekGridOnSort(this: void, view: IRemoteView<any>, p: ArgsSort)
                 sortBy.push((col.field ?? col.id) + (!!x.sortAsc ? '' : ' DESC'));
             }
         }
-        else {
+        // the sort is cleared, which the event tells as a descending one
+        else if (p.sortCol != null && (p.sortAsc || !p.grid?.getSortColumns || p.grid.getSortColumns().length)) {
             col = p.sortCol;
-            if (col == null) {
-                col = {};
-            }
             sortBy.push((col.field ?? col.id) + (!!p.sortAsc ? '' : ' DESC'));
         }
 
