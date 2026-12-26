@@ -103,10 +103,12 @@ describe('renderRow', () => {
         expect(args.sbCenter[0]).toBe('<div class="slick-row loading even" data-row="0">');
     });
 
-    it('adds the add-new-row css class for negative rows', () => {
-        const args = makeArgs({ item: null, row: -1, activeRow: -2, frozenPinned: { ...noPinned, frozenTopLast: -2 } });
+    it('adds the add-new-row css class for the row after the last one', () => {
+        const args = makeArgs({ item: null });
+        args.row = args.grid.getDataLength();
         renderRow(args);
-        expect(args.sbCenter[0]).toBe('<div class="slick-row loading even new-row" data-row="-1">');
+        expect(args.sbCenter[0]).toContain(' new-row"');
+        expect(args.sbCenter[0]).not.toContain('loading');
     });
 
     it('appends item metadata cssClasses', () => {

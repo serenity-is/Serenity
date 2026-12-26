@@ -33,6 +33,9 @@ export class AutoTooltips implements GridPlugin {
         this.options = Object.assign({}, AutoTooltips.defaults, options);
     }
 
+    /** Headers whose title was set here, as others may have a title of their own */
+    private titledHeaders = new WeakSet<HTMLElement>();
+
     /** Default option values. */
     public static readonly defaults: AutoTooltipsOptions = {
         enableForCells: true,
@@ -73,6 +76,9 @@ export class AutoTooltips implements GridPlugin {
         let node = this.grid.getCellNode(cell.row, cell.cell);
         if (!node)
             return;
+        // the formatter of the cell gave it a tooltip
+        if (node.getAttribute?.("tooltip"))
+            return;
         let text;
         if (!node.title || this.options.replaceExisting) {
             if (node.clientWidth < node.scrollWidth) {
@@ -96,7 +102,10 @@ export class AutoTooltips implements GridPlugin {
             if (!node)
                 return;
             const nameNode = node.querySelector<HTMLElement>(":scope > .slick-column-name") ?? node;
+            if (node.title && !this.titledHeaders.has(node))
+                return;
             node.title = nameNode.clientWidth < nameNode.scrollWidth ? (typeof column.name === "string" ? column.name : "") : "";
+            this.titledHeaders.add(node);
         }
     }
 

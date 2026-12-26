@@ -230,11 +230,18 @@ export function applyFormatterResultToCellNode(ctx: FormatterContext, fmtResult:
         }
 
         const oldTooltip = node.getAttribute('tooltip');
-        if (oldTooltip != null && ctx.tooltip != oldTooltip)
+        if (oldTooltip != null && ctx.tooltip != oldTooltip) {
             node.removeAttribute('tooltip');
+            if (node.title === oldTooltip)
+                node.removeAttribute('title');
+        }
 
-        if (ctx.tooltip !== undefined && oldTooltip != ctx.tooltip)
+        if (ctx.tooltip != null && ctx.tooltip !== "") {
+            // the title is the one the browser shows, and the other one tells that it is of the formatter
             node.setAttribute('tooltip', ctx.tooltip);
+            if (ctx.addAttrs?.title == null)
+                node.title = ctx.tooltip;
+        }
     }
 
     if (fmtResult == void 0)

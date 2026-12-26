@@ -1,3 +1,4 @@
+import { addDisposingListener } from "@serenity-is/domwise";
 import { describe, expect, it, vi } from "vitest";
 import {
     defaultEmptyNode,
@@ -6,6 +7,14 @@ import {
     defaultRemoveNode,
     simpleArrayEquals
 } from '../../src/grid/internal';
+
+/** Like the real one, it is a function that has `fn` */
+function fakeJQuery(calls: string[]): any {
+    return Object.assign((node: HTMLElement) => ({
+        empty: () => { calls.push("empty"); node.textContent = ""; },
+        remove: () => { calls.push("remove"); node.remove(); }
+    }), { fn: {} });
+}
 
 function makeNode(): HTMLElement {
     const node = document.createElement("div");
@@ -53,24 +62,14 @@ describe('defaultJQueryEmptyNode', () => {
         expect(document.body.contains(node)).toBe(true);
     });
 
-    it('uses the native path when this is a jQuery static (has .fn)', () => {
+    it('empties the node with jQuery, after the contents are disposed', () => {
         const node = makeNode();
-        const jqInstance = { empty: vi.fn(), remove: vi.fn() };
-        const jqStatic = (() => jqInstance) as any;
-        jqStatic.fn = {};
-        defaultJQueryEmptyNode.call(jqStatic, node);
+        const calls: string[] = [];
+        addDisposingListener(node, () => { calls.push("node"); });
+        addDisposingListener(node.firstElementChild, () => { calls.push("child"); });
+        defaultJQueryEmptyNode.call(fakeJQuery(calls), node);
+        expect(calls).toEqual(["child", "empty"]);
         expect(node.innerHTML).toBe("");
-        expect(jqInstance.empty).not.toHaveBeenCalled();
-    });
-
-    it('uses the jQuery instance path when this is callable without .fn', () => {
-        const node = makeNode();
-        const empty = vi.fn();
-        const jqInstance = (() => ({ empty, remove: vi.fn() })) as any;
-        defaultJQueryEmptyNode.call(jqInstance, node);
-        expect(empty).toHaveBeenCalled();
-        // native path is not taken
-        expect(node.innerHTML).not.toBe("");
     });
 });
 
@@ -85,24 +84,14 @@ describe('defaultJQueryRemoveNode', () => {
         expect(document.body.contains(node)).toBe(false);
     });
 
-    it('uses the native path when this is a jQuery static (has .fn)', () => {
+    it('removes the node with jQuery, after it and its contents are disposed', () => {
         const node = makeNode();
-        const jqInstance = { empty: vi.fn(), remove: vi.fn() };
-        const jqStatic = (() => jqInstance) as any;
-        jqStatic.fn = {};
-        defaultJQueryRemoveNode.call(jqStatic, node);
+        const calls: string[] = [];
+        addDisposingListener(node, () => { calls.push("node"); });
+        addDisposingListener(node.firstElementChild, () => { calls.push("child"); });
+        defaultJQueryRemoveNode.call(fakeJQuery(calls), node);
+        expect(calls).toEqual(["child", "node", "remove"]);
         expect(document.body.contains(node)).toBe(false);
-        expect(jqInstance.remove).not.toHaveBeenCalled();
-    });
-
-    it('uses the jQuery instance path when this is callable without .fn', () => {
-        const node = makeNode();
-        const remove = vi.fn();
-        const jqInstance = (() => ({ remove, empty: vi.fn() })) as any;
-        defaultJQueryRemoveNode.call(jqInstance, node);
-        expect(remove).toHaveBeenCalled();
-        // native path is not taken
-        expect(document.body.contains(node)).toBe(true);
     });
 });
 

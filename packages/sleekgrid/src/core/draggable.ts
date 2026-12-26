@@ -27,6 +27,11 @@ export interface DragItem extends DragPosition {
     deltaY: number;
     /** Current DOM element under the pointer during the drag. */
     dragTarget: HTMLElement;
+    /**
+     * Whether the drag ended without a drop, e.g. as the browser scrolls the page with the touch. Only clean up in
+     * `onDragEnd` then.
+     */
+    cancelled?: boolean;
 }
 
 /**
@@ -129,6 +134,8 @@ export function Draggable(options: DraggableOption): {
     let deltaX: number;
     let deltaY: number;
     let dragStarted: boolean;
+    let pressedWithButton: boolean;
+    let pressedByTouch: boolean;
 
     if (!containerElement) {
         containerElement = document.body;
@@ -157,6 +164,28 @@ export function Draggable(options: DraggableOption): {
             containerElement.removeEventListener('mousedown', userPressed);
             containerElement.removeEventListener('touchstart', userPressed);
         }
+        // also in the middle of a drag
+        removeDragListeners();
+    }
+
+    // on the document, as the button may be released outside of the window, which the body doesn't hear about
+    function addDragListeners() {
+        document.addEventListener('mousemove', userMoved);
+        document.addEventListener('touchmove', userMoved, { passive: true });
+        document.addEventListener('mouseup', userReleased);
+        document.addEventListener('touchend', userReleased, { passive: true });
+        document.addEventListener('touchcancel', userCancelled, { passive: true });
+        // some browsers go on sending the moves of a finger that scrolls, so the scrolling itself tells it
+        pressedByTouch && document.addEventListener('scroll', userCancelled, { passive: true, capture: true });
+    }
+
+    function removeDragListeners() {
+        document.removeEventListener('mousemove', userMoved);
+        document.removeEventListener('touchmove', userMoved);
+        document.removeEventListener('mouseup', userReleased);
+        document.removeEventListener('touchend', userReleased);
+        document.removeEventListener('touchcancel', userCancelled);
+        document.removeEventListener('scroll', userCancelled, { capture: true });
     }
 
     /** Do we want to prevent Drag events from happening (for example prevent onDrag when Ctrl key is pressed while dragging) */
@@ -173,7 +202,10 @@ export function Draggable(options: DraggableOption): {
     }
 
     function userPressed(event: MouseEvent | TouchEvent | KeyboardEvent) {
-        if (!preventDrag(event)) {
+        // only the main button drags
+        if (!preventDrag(event) && !(event as MouseEvent).button) {
+            pressedWithButton = !!(event as MouseEvent).buttons;
+            pressedByTouch = event.type === 'touchstart';
             element = event.target as HTMLElement;
             const targetEvent: MouseEvent | Touch = ((event as TouchEvent)?.touches?.[0] ?? event) as any;
 
@@ -184,27 +216,31 @@ export function Draggable(options: DraggableOption): {
                 const winScrollPos = windowScrollPosition();
                 startX = winScrollPos.left + targetEvent.clientX;
                 startY = winScrollPos.top + targetEvent.clientY;
-                deltaX = targetEvent.clientX - targetEvent.clientX;
-                deltaY = targetEvent.clientY - targetEvent.clientY;
-                dragData = Object.assign(dragData, { deltaX, deltaY, startX, startY, dragTarget: targetEvent.target });
+                deltaX = 0;
+                deltaY = 0;
+                dragData = Object.assign(dragData, { deltaX, deltaY, startX, startY, dragTarget: targetEvent.target, cancelled: false });
                 const result = executeDragCallbackWhenDefined(onDragInit, event, dragData);
 
                 if (result !== false) {
-                    document.body.addEventListener('mousemove', userMoved);
-                    document.body.addEventListener('touchmove', userMoved, { passive: true });
-                    document.body.addEventListener('mouseup', userReleased);
-                    document.body.addEventListener('touchend', userReleased, { passive: true });
-                    document.body.addEventListener('touchcancel', userReleased, { passive: true });
+                    addDragListeners();
                 }
             }
         }
     }
 
     function userMoved(event: MouseEvent | TouchEvent | KeyboardEvent) {
+        // the button was released somewhere that didn't tell, e.g. in a frame
+        if (pressedWithButton && event.type === 'mousemove' && (event as MouseEvent).buttons === 0) {
+            userCancelled(event);
+            return;
+        }
+
         if (!preventDrag(event)) {
             const targetEvent: MouseEvent | Touch = (event as TouchEvent)?.touches?.[0] ?? event as any;
-            deltaX = targetEvent.clientX - startX;
-            deltaY = targetEvent.clientY - startY;
+            // the start is a position in the page
+            const winScrollPos = windowScrollPosition();
+            deltaX = winScrollPos.left + targetEvent.clientX - startX;
+            deltaY = winScrollPos.top + targetEvent.clientY - startY;
 
             if (!dragStarted) {
                 dragData = Object.assign(dragData, { deltaX, deltaY, startX, startY, dragTarget: targetEvent.target });
@@ -217,12 +253,14 @@ export function Draggable(options: DraggableOption): {
         }
     }
 
+    /** Ends the drag without a drop, e.g. as the browser took over the touch to scroll the page */
+    function userCancelled(event: Event) {
+        dragData.cancelled = true;
+        userReleased(event as MouseEvent | TouchEvent);
+    }
+
     function userReleased(event: MouseEvent | TouchEvent) {
-        document.body.removeEventListener('mousemove', userMoved);
-        document.body.removeEventListener('touchmove', userMoved);
-        document.body.removeEventListener('mouseup', userReleased);
-        document.body.removeEventListener('touchend', userReleased);
-        document.body.removeEventListener('touchcancel', userReleased);
+        removeDragListeners();
 
         // trigger a dragEnd event only after dragging started and stopped
         if (dragStarted) {

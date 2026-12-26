@@ -439,3 +439,40 @@ describe("RowSelectionModel ranges API", () => {
         grid.destroy();
     });
 });
+
+describe("RowSelectionModel and its grid", () => {
+    it.each([true, false])("have the same rows after the only one is deselected with ctrl+click, cell navigation: %s", enableCellNavigation => {
+        const { grid, model } = setup(5, { enableCellNavigation, renderAllRows: true, renderAllCells: true });
+        fireClick(grid, 3, 1);
+        expect(grid.getSelectedRows()).toEqual([3]);
+        fireClick(grid, 3, 1, { ctrlKey: true });
+        expect(model.getSelectedRows()).toEqual([]);
+        expect(grid.getSelectedRows()).toEqual([]);
+        expect(grid.getCellNode(3, 1).classList.contains("selected")).toBe(false);
+        grid.destroy();
+    });
+
+    it("select one row with shift and the arrow keys when multiSelect is off", () => {
+        const { grid } = setup(8, { multiSelect: false });
+        grid.setActiveCell(3, 0);
+        fireKey(grid, 40, { shiftKey: true });
+        fireKey(grid, 40, { shiftKey: true });
+        expect(grid.getSelectedRows()).toEqual([3]);
+        grid.destroy();
+    });
+
+    it("go on after a handler fails", () => {
+        const { grid, model } = setup(8);
+        let fail = true;
+        grid.onSelectedRowsChanged.subscribe(() => {
+            if (fail) {
+                fail = false;
+                throw new Error("test");
+            }
+        });
+        expect(() => grid.setActiveCell(1, 0)).toThrow("test");
+        grid.setActiveCell(4, 0);
+        expect(model.getSelectedRows()).toEqual([4]);
+        grid.destroy();
+    });
+});

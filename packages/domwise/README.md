@@ -41,6 +41,7 @@ See [NOTICE.md](./NOTICE.md) for licensing information about used libraries.
   - [Function Components](#function-components)
   - [Class Components](#class-components)
 - [Flow Control](#flow-control)
+  - [Signals That Give Elements](#signals-that-give-elements)
   - [Show Component](#show-component)
 - [Fragments](#fragments)
 - [Shadow DOM](#shadow-dom)
@@ -552,6 +553,23 @@ const btnRef = createRef<MyButton>();
 ---
 
 ## Flow Control
+
+### Signals That Give Elements
+
+A signal can give an element, a text or a list, and DomWise replaces the old one in the page when the signal changes. Who cleans up the old one depends on what the signal gives:
+
+```tsx
+const user = signal({ name: "Ann" });
+const theme = signal("dark");
+
+// An element of its own is left alone, as the signal may give the same one again.
+<div>{computed(() => user.value.admin ? adminPanel : userPanel)}</div>
+
+// The contents of a list are cleaned up, so put an element that is created each time in a list.
+<div>{computed(() => [<Card name={user.value.name} class={theme} />])}</div>
+```
+
+Without the list, each old `Card` above would still follow `theme`.
 
 ### Show Component
 

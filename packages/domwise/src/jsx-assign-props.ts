@@ -169,6 +169,11 @@ export function assignProp(node: JSXElement, key: string, value: any, prev?: any
             return;
 
         case "spellcheck":
+            if (value == null) {
+                // not given, which is not the same as false
+                node.removeAttribute(key);
+                return;
+            }
             (node as HTMLElement).spellcheck = value === "" || value === true || value === "true" ? true : (value === false || value === "false") ? false : value;
             return;
 
@@ -305,7 +310,12 @@ export function assignProp(node: JSXElement, key: string, value: any, prev?: any
 }
 
 export function assignProps(node: JSXElement, props: Record<string, any>): void {
-    for (let [key, value] of Object.entries(props)) {
+    let entries = Object.entries(props);
+    // the browser corrects the value of e.g. a slider by its limits, so they have to be there before it
+    if (node instanceof window.HTMLInputElement && props.value != null)
+        entries = [...entries.filter(x => x[0] !== "value"), ...entries.filter(x => x[0] === "value")];
+
+    for (let [key, value] of entries) {
 
         key = mappedKeys.get(key) ?? key;
 

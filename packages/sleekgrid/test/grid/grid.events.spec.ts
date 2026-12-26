@@ -72,18 +72,24 @@ describe("SleekGrid events and interaction", () => {
         expect(leave).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ column: grid.getColumns()[0] }));
     });
 
-    it("forwards header mouse boundary events from inner header content", () => {
+    it("tells once that the mouse enters a header, as the browser does, and not for its contents", () => {
         const { grid } = createGrid();
         grids.push(grid);
-        const inner = grid.getHeaderColumn(0).querySelector(".slick-column-name") as HTMLElement;
+        const header = grid.getHeaderColumn(0);
+        const inner = header.querySelector(".slick-column-name") as HTMLElement;
         const enter = vi.fn();
         const leave = vi.fn();
         grid.onHeaderMouseEnter.subscribe(enter);
         grid.onHeaderMouseLeave.subscribe(leave);
 
-        inner.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
-        inner.dispatchEvent(new MouseEvent("mouseleave", { bubbles: true }));
+        // these events don't bubble in a browser
+        header.dispatchEvent(new MouseEvent("mouseenter"));
+        inner.dispatchEvent(new MouseEvent("mouseenter"));
+        inner.dispatchEvent(new MouseEvent("mouseleave"));
+        header.dispatchEvent(new MouseEvent("mouseleave"));
 
+        expect(enter).toHaveBeenCalledTimes(1);
+        expect(leave).toHaveBeenCalledTimes(1);
         expect(enter).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ column: grid.getColumns()[0] }));
         expect(leave).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ column: grid.getColumns()[0] }));
     });
@@ -224,7 +230,8 @@ describe("SleekGrid jQuery mouse boundary bindings", () => {
             this.find = () => this;
             this.filter = () => this;
             this.data = () => this;
-            this.empty = () => this;
+            this.empty = () => { el.textContent = ""; return this; };
+            this.remove = () => { el.remove(); return this; };
         }
         (MockJQuery as any).fn = {};
 

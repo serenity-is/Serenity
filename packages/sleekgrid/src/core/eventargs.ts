@@ -25,6 +25,10 @@ export interface ArgsDrag extends ArgsGrid {
     item: any;
     /** Visual helper element following the pointer during the drag. */
     helper: HTMLElement;
+    /** Element that was pressed, while the target of the events is the one under the pointer now. */
+    dragHandle?: HTMLElement;
+    /** For `onDragEnd`, whether the drag ended without a drop, so there is only something to clean up. */
+    cancelled?: boolean;
 }
 
 

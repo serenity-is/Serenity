@@ -5,6 +5,7 @@ import { mapBands, type GridLayoutRefs } from "../layouts/layout-refs";
 
 // shared across all grids on the page
 let maxSupportedCssHeight: number;  // browser's breaking point
+let maxSupportedCssHeightRatio: number;
 let scrollbarDimensions: { width: number, height: number };
 let scrollbarDimensionsRatio: number;
 
@@ -77,13 +78,18 @@ export function getInnerWidth(el: HTMLElement): number {
 
 /**
  * Returns the browser's maximum supported CSS height before virtual paging is required.
+ * Cached until `recalc` is set, or the device pixel ratio changes.
  * @param recalc - When `true`, forces re-computation.
  * @returns Maximum supported pixel height.
  */
 export function getMaxSupportedCssHeight(recalc?: boolean): number {
-    if (!recalc && maxSupportedCssHeight != null)
+    // Chrome and Safari limit the height in the pixels of the display, so it is less when the display is scaled or the
+    // page is zoomed in, while Firefox limits it in the pixels of CSS
+    const ratio = Math.max(1, (typeof window !== "undefined" && window.devicePixelRatio) || 1);
+    if (!recalc && maxSupportedCssHeight != null && maxSupportedCssHeightRatio === ratio)
         return maxSupportedCssHeight;
-    return (maxSupportedCssHeight = ((navigator.userAgent.toLowerCase().match(/gecko\//) ? 4000000 : 32000000)));
+    maxSupportedCssHeightRatio = ratio;
+    return (maxSupportedCssHeight = navigator.userAgent.toLowerCase().match(/gecko\//) ? 4000000 : Math.floor(32000000 / ratio));
 }
 
 /**

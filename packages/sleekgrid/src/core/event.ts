@@ -232,11 +232,9 @@ export class EventEmitter<TArgs = any, TEvent = {}> {
      * @param fn - Handler to remove; must be the exact function reference passed to {@link EventEmitter.subscribe}.
      */
     unsubscribe(fn: EventCallback<TArgs, TEvent>): void {
-        for (let i = this._handlers.length - 1; i >= 0; i--) {
-            if (this._handlers[i] === fn) {
-                this._handlers.splice(i, 1);
-            }
-        }
+        // a new list, as the current one may be the one that notify goes through
+        if (this._handlers.includes(fn))
+            this._handlers = this._handlers.filter(x => x !== fn);
     }
 
     /**
@@ -249,8 +247,12 @@ export class EventEmitter<TArgs = any, TEvent = {}> {
     notify(args?: TArgs, e?: TEvent, scope?: object): EventData<TArgs, TEvent> {
         const sed = new EventDataWrapper<TArgs, TEvent>(e, args);
         scope = scope || this;
-        for (let i = 0; i < this._handlers.length && !(sed.isPropagationStopped() || sed.isImmediatePropagationStopped()); i++) {
-            const returnValue = this._handlers[i].call(scope, sed, args);
+        const handlers = this._handlers;
+        for (let i = 0; i < handlers.length && !(sed.isPropagationStopped() || sed.isImmediatePropagationStopped()); i++) {
+            // removed by one of the handlers before it
+            if (handlers !== this._handlers && !this._handlers.includes(handlers[i]))
+                continue;
+            const returnValue = handlers[i].call(scope, sed, args);
             sed.addReturnValue(returnValue);
         }
         return sed as unknown as EventData<TArgs, TEvent>;

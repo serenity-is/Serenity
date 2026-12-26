@@ -31,6 +31,18 @@ function applyJQueryUIFixes($: any): boolean {
     })($.ui.dialog.prototype._createTitlebar);
 }
 
+/**
+ * Disposes the comments and texts directly in an element, which jQuery doesn't clean up as it only looks at elements.
+ * A signal in a fragment, a list or a `Show` has its subscription on a comment.
+ */
+function disposeCommentsAndTexts(element: Node) {
+    // the list is taken first, as a listener may change the contents
+    for (const child of Array.from(element?.childNodes ?? [])) {
+        if (child.nodeType !== Node.ELEMENT_NODE)
+            invokeDisposingListeners(child);
+    }
+}
+
 function applyCleanDataPatch($: any) {
     if (!$ || !$.fn || $.isMock)
         return;
@@ -48,6 +60,7 @@ function applyCleanDataPatch($: any) {
             for (i = 0; (element = cloned[i]) != null; i++) {
                 try {
                     invokeDisposingListeners(element);
+                    disposeCommentsAndTexts(element);
                     events = ($ as any)._data(element, "events");
                     if (events && events.disposing) {
                         let handlers = events.disposing;
@@ -67,6 +80,19 @@ function applyCleanDataPatch($: any) {
             orig(elements);
         };
     })(($ as any).cleanData);
+
+    // these don't tell cleanData about the element itself, as it stays, so its own comments and texts are not found there
+    for (const name of ["empty", "html"]) {
+        const orig = $.fn[name];
+        if (typeof orig !== "function")
+            continue;
+        $.fn[name] = function (this: ArrayLike<Node>, ...args: any[]) {
+            // html() and html(undefined) only read the contents
+            if (name === "empty" || args[0] !== undefined)
+                Array.from(this).forEach(disposeCommentsAndTexts);
+            return orig.apply(this, args);
+        };
+    }
 }
 
 function applyAjaxCSRFToken($: any) {
@@ -89,7 +115,8 @@ function applyAjaxCSRFToken($: any) {
  *   datepickers, Select2, CKEditor and modals; suppresses tabbable focusing in mobile
  *   view; injects a FontAwesome close icon into the title bar.
  * - **cleanData patch** — invokes {@link invokeDisposingListeners} and any `disposing`
- *   event handlers before the original `$.cleanData`, then polyfills `$.toJSON` /
+ *   event handlers before the original `$.cleanData`, also for the comments and texts that
+ *   jQuery removes with `remove`, `empty` and `html`, then polyfills `$.toJSON` /
  *   `$.parseJSON` when missing.
  * - **CSRF token hook** — registers a global `beforeSend` via `$.ajaxSetup` that
  *   attaches the `CSRF-TOKEN` cookie as `X-CSRF-TOKEN` on same-origin requests.

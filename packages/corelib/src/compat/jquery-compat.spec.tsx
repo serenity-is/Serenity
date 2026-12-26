@@ -1,4 +1,5 @@
-﻿import { afterEach, describe, expect, it, vi } from "vitest";
+﻿import { addDisposingListener, computed, signal } from "@serenity-is/domwise";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { jQueryPatch } from "./jquery-compat";
 import { isMobileView } from "./layout";
 
@@ -164,4 +165,56 @@ describe("jQuery Clean Data Patch", () => {
     });
 });
 
+describe("jQuery clean-up of comments and texts", () => {
+    /** Has the methods that clean up, which call cleanData with the elements that the real ones do */
+    function fakeJQuery() {
+        const $ = ((...els: Element[]) => Object.assign(Object.create($.fn), els, { length: els.length })) as any;
+        const each = (self: any, fn: (el: HTMLElement) => void) => { Array.from<HTMLElement>(self).forEach(fn); return self; };
+        const inside = (el: Element) => Array.from(el.querySelectorAll("*"));
+        $.cleanData = vi.fn();
+        $._data = vi.fn();
+        $.fn = {
+            remove() { return each(this, el => { $.cleanData([el, ...inside(el)]); el.remove(); }); },
+            empty() { return each(this, el => { $.cleanData(inside(el)); el.textContent = ""; }); },
+            html(value?: string) {
+                return value === undefined ? this[0].innerHTML : each(this, el => { $.cleanData(inside(el)); el.innerHTML = value; });
+            }
+        };
+        (window as any).jQuery = $;
+        jQueryPatch();
+        return $;
+    }
 
+    function setup() {
+        const $ = fakeJQuery();
+        const name = signal("Ann");
+        let runs = 0;
+        const text = computed(() => { runs++; return name.value; });
+        const el = <div><>Hello {text}</><p><>Dear {text}</></p></div> as HTMLElement;
+        const live = () => {
+            const before = runs;
+            name.value += "!";
+            return runs > before;
+        };
+        expect(live()).toBe(true);
+        // after the change, as it replaces the text
+        const disposed = vi.fn();
+        el.childNodes.forEach(x => addDisposingListener(x, disposed));
+        return { $, el, live, disposed, count: el.childNodes.length };
+    }
+
+    it.each([["remove", []], ["empty", []], ["html", ["new"]], ["html", [""]]] as [string, any[]][])("ends the signals in the element with %s", (method, args) => {
+        const { $, el, live, disposed, count } = setup();
+        $(el)[method](...args);
+        expect(disposed).toHaveBeenCalledTimes(count);
+        expect(live()).toBe(false);
+    });
+
+    it("leaves them when the HTML is only read", () => {
+        const { $, el, live, disposed } = setup();
+        expect($(el).html()).toContain("Hello");
+        $(el).html(undefined);
+        expect(disposed).not.toHaveBeenCalled();
+        expect(live()).toBe(true);
+    });
+});

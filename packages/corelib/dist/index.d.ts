@@ -7295,7 +7295,8 @@ export declare namespace ValidationHelper {
  *   datepickers, Select2, CKEditor and modals; suppresses tabbable focusing in mobile
  *   view; injects a FontAwesome close icon into the title bar.
  * - **cleanData patch** — invokes {@link invokeDisposingListeners} and any `disposing`
- *   event handlers before the original `$.cleanData`, then polyfills `$.toJSON` /
+ *   event handlers before the original `$.cleanData`, also for the comments and texts that
+ *   jQuery removes with `remove`, `empty` and `html`, then polyfills `$.toJSON` /
  *   `$.parseJSON` when missing.
  * - **CSRF token hook** — registers a global `beforeSend` via `$.ajaxSetup` that
  *   attaches the `CSRF-TOKEN` cookie as `X-CSRF-TOKEN` on same-origin requests.

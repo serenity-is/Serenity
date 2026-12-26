@@ -588,6 +588,10 @@ export interface ArgsDrag extends ArgsGrid {
     item: any;
     /** Visual helper element following the pointer during the drag. */
     helper: HTMLElement;
+    /** Element that was pressed, while the target of the events is the one under the pointer now. */
+    dragHandle?: HTMLElement;
+    /** For `onDragEnd`, whether the drag ended without a drop, so there is only something to clean up. */
+    cancelled?: boolean;
 }
 /** Payload for events that reference both a column and its DOM node. */
 export interface ArgsColumnNode extends ArgsColumn {
@@ -2612,6 +2616,11 @@ export interface DragItem extends DragPosition {
     deltaY: number;
     /** Current DOM element under the pointer during the drag. */
     dragTarget: HTMLElement;
+    /**
+     * Whether the drag ended without a drop, e.g. as the browser scrolls the page with the touch. Only clean up in
+     * `onDragEnd` then.
+     */
+    cancelled?: boolean;
 }
 /**
  * Logical start/end row/cell range accumulated during a drag (e.g. for column reordering).
@@ -2921,6 +2930,11 @@ export declare const FooterRow: ({ band, refs, signals }: {
     signals: Pick<GridSignals, "hideFooterRow" | "pinnedStartCols" | "pinnedEndCols">;
 }) => JSXElement;
 /**
+ * Attribute of an element that a formatter keeps and returns again for later drawings of its cell. The grid takes such
+ * an element out of a cell before it cleans up the contents of the cell, so its owner has to dispose it.
+ */
+export declare const keepNodeAttribute = "data-slick-keep";
+/**
  * Main virtualized grid implementation. Handles viewport layout, column
  * sizing, keyboard/cell navigation, editing, selection, and async post rendering.
  * Implements {@link ISleekGrid}.
@@ -2975,9 +2989,12 @@ export declare class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     private _initialized;
     private _jQuery;
     private _jumpinessCoefficient;
+    private _maxCssHeight;
     private _lastRenderTime;
     private _layout;
-    private _ignorePinChangeUntil;
+    /** Above zero while the columns are being changed, as the change itself takes care of the pinned columns */
+    private _changingColumns;
+    private _pinnedColsChanged;
     private _numberOfPages;
     /** Whether the canvas is being resized for the auto height, after the row count changed, see updateRowCount. */
     private _autoHeightResizing;
@@ -3278,6 +3295,12 @@ export declare class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
      * @param cell - Visible column index or column id.
      */
     getFooterRowColumn(cell: string | number): HTMLElement;
+    /**
+     * The column of a header or footer cell that is about to be replaced. By its id, as the index of the cell is the
+     * one it had among the columns that were shown before, so it may be the index of another column now, or of none,
+     * e.g. when its column was hidden.
+     */
+    private getColumnOfOldNode;
     private createColumnFooters;
     private createColumnHeaders;
     /** Creates a header row over the column headers for each level of the groups of the columns. */
@@ -3403,6 +3426,7 @@ export declare class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
      * Recomputes pinning, re-creates headers/footers, rebuilds CSS rules and re-renders.
      */
     invalidateColumns(): void;
+    private recreateColumns;
     /**
      * Returns current merged grid options.
      */
@@ -3546,6 +3570,10 @@ export declare class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     invalidateAllRows(): void;
     private queuePostProcessedRowForCleanup;
     private queuePostProcessedCellForCleanup;
+    /** Removes a row or cell after cleaning up its contents, other than the ones that are kept, see `keepNodeAttribute` */
+    private removeContentNode;
+    /** Empties a cell after cleaning up its contents, other than the ones that are kept, see `keepNodeAttribute` */
+    private emptyContentNode;
     private removeRowFromCache;
     /**
      * Invalidates specific view rows so they are re-rendered.
@@ -3688,6 +3716,8 @@ export declare class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
      * @param speed - Millisecond interval between toggles.
      */
     flashCell(row: number, cell: number, speed?: number): void;
+    /** Whether an event comes from another grid in a cell of this one, e.g. in the details of a row */
+    private isFromInnerGrid;
     private handleDragInit;
     private handleDragStart;
     private handleDrag;
@@ -3738,7 +3768,8 @@ export declare class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
      */
     getRowFromNode(rowNode: Element): number;
     /**
-     * Resolves `row`/`cell` for an event targeting a cell.
+     * Resolves `row`/`cell` for an event targeting a cell. For an event in another grid that is inside a cell of this
+     * one, it is the cell of this grid.
      * @param e - DOM event whose `target` lies inside the desired cell.
      */
     getCellFromEvent(e: any): {
@@ -4187,6 +4218,10 @@ export declare class TextCellEdit extends BaseCellEdit {
  * validates that the input is a valid integer.
  */
 export declare class IntegerCellEdit extends TextCellEdit {
+    /** When `true`, empty input is valid, and serializes to empty string rather than `0`. */
+    static AllowEmptyValue: boolean;
+    /** Reads the text of the editor. Returns `NaN` for a text that isn't a number. */
+    static parse: (text: string) => number;
     serializeValue(): any;
     validate(): ValidationResult;
 }
@@ -4195,8 +4230,15 @@ export declare class IntegerCellEdit extends TextCellEdit {
  * places via `column.editorFixedDecimalPlaces` or {@link FloatCellEdit.DefaultDecimalPlaces}.
  */
 export declare class FloatCellEdit extends TextCellEdit {
-    /** When `true`, empty input serializes to empty string rather than `0`. */
+    /** When `true`, empty input is valid, and serializes to empty string rather than `0`. */
     static AllowEmptyValue: boolean;
+    /**
+     * Reads the text of the editor. Returns `NaN` for a text that isn't a number. If you set it to read numbers in the
+     * format of a language, also set {@link FloatCellEdit.format}, as the editor shows the value with it.
+     */
+    static parse: (text: string) => number;
+    /** Shows a number in the editor, e.g. `1.5`. */
+    static format: (value: number, decimalPlaces: number | null) => string;
     /** Default number of fixed decimal places when the column does not specify `editorFixedDecimalPlaces`. `null` means no rounding. */
     static DefaultDecimalPlaces: number;
     /**
@@ -4618,6 +4660,8 @@ export declare class AutoTooltips implements GridPlugin {
      * @param options - Partial options merged with {@link AutoTooltips.defaults}.
      */
     constructor(options?: AutoTooltipsOptions);
+    /** Headers whose title was set here, as others may have a title of their own */
+    private titledHeaders;
     /** Default option values. */
     static readonly defaults: AutoTooltipsOptions;
     /**
@@ -4662,6 +4706,8 @@ export declare class RowMoveManager implements GridPlugin {
     private options;
     /** True while a drag is in progress. */
     private dragging;
+    /** Removes the elements that show where the rows go, while there are any. */
+    private removeProxies;
     private handler;
     /** Fired before the drop position is accepted; handlers may return `false` to reject the insertion point. */
     onBeforeMoveRows: EventEmitter<ArgsMoveRows>;

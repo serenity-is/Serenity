@@ -8,35 +8,25 @@ function isIterable(value: any): boolean {
     return isObject(value) && typeof value[Symbol.iterator] === "function";
 }
 
-function unsignalizePrevClass(prev: any): any {
-    if (prev == null)
-        return prev;
+/** The value of a class with the signals in it, at any level, replaced with their values */
+function unsignalizeClass(value: any): any {
+    if (isSignalLike(value))
+        return unsignalizeClass(value.peek());
 
-    if (isArrayLike(prev) || isIterable(prev)) {
-        prev = Array.from(prev).map(item => {
-            if (isSignalLike(item))
-                return item.peek();
-            if (isArrayLike(item) || isIterable(item))
-                return unsignalizePrevClass(item);
-            return item;
-        });
-    }
-    else if (isObject(prev)) {
-        prev = { ...prev };
-        Object.entries(prev).forEach(([key, val]) => {
-            if (isSignalLike(val))
-                prev[key] = val.peek();
-        });
-    }
+    if (isArrayLike(value) || isIterable(value))
+        return Array.from(value as ArrayLike<any>).map(unsignalizeClass);
 
-    return prev;
+    if (isObject(value))
+        return Object.fromEntries(Object.entries(value).map(([key, val]) => [key, isSignalLike(val) ? val.peek() : val]));
+
+    return value;
 }
 
 function clearPrevClass(node: JSXElement, prev?: any): void {
     if (prev == null || prev === false || prev === true)
         return;
 
-    prev = unsignalizePrevClass(prev);
+    prev = unsignalizeClass(prev);
 
     const prevClassNames = (className(prev) ?? "").split(/[\t\n\f\r ]+/);
     for (let cls of prevClassNames) {
@@ -55,45 +45,32 @@ export function assignClass(node: JSXElement, value?: any, prev?: any): void {
         return;
     }
 
-    prev = unsignalizePrevClass(prev);
-
     let owner: EventTarget | undefined;
+    let current: string | undefined;
 
-    if (isArrayLike(value) || isIterable(value)) {
-        value = Array.from(value).map(x => {
-            let val = x;
-            if (isSignalLike(x)) {
-                observeSignal(x, args => {
-                    if (args.isInitial) {
-                        val = args.newValue;
-                        return;
-                    }
-                    applyClassName(node, args.newValue, args.prevValue);
-                }, {
-                    lifecycleNode: owner ??= getScopedOwner(node, "class")
-                });
-            }
-            return val;
-        });
-    }
-    else if (isObject(value)) {
-        value = { ...value };
-        Object.entries(value).forEach(([key, val]) => {
-            if (isSignalLike(val)) {
-                observeSignal(val, args => {
-                    if (args.isInitial) {
-                        value[key] = args.newValue;
-                        return;
-                    }
-                    applyClassName(node, Boolean(args.newValue) && key, Boolean(args.prevValue) && key)
-                }, {
-                    lifecycleNode: owner ??= getScopedOwner(node, "class")
-                });
-            }
-        });
-    }
+    const observe = (item: any): void => {
+        if (isSignalLike(item)) {
+            observeSignal(item, args => {
+                if (args.isInitial || !args.hasChanged)
+                    return;
+                // from all of the items, as another one may give the class that this one doesn't give anymore
+                const next = className(unsignalizeClass(value)) ?? "";
+                applyClassName(node, next, current);
+                current = next;
+            }, {
+                lifecycleNode: owner ??= getScopedOwner(node, "class")
+            });
+        }
+        else if (isArrayLike(item) || isIterable(item))
+            Array.from(item as ArrayLike<any>).forEach(observe);
+        else if (isObject(item))
+            Object.values(item).forEach(x => isSignalLike(x) && observe(x));
+    };
 
-    applyClassName(node, value, prev);
+    observe(value);
+
+    current = className(unsignalizeClass(value)) ?? "";
+    applyClassName(node, current, unsignalizeClass(prev));
 }
 
 function applyClassName(node: JSXElement, value: any, prev?: any): void {

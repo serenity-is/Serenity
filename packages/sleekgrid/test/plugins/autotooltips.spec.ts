@@ -322,3 +322,35 @@ describe("AutoTooltips header mouse enter event handler", () => {
     });
 
 });
+
+describe("AutoTooltips and titles of others", () => {
+    it("leaves the tooltip of a formatter", () => {
+        const plugin = new AutoTooltips({ enableForCells: true });
+        const node = document.createElement("div");
+        node.title = "of the formatter";
+        node.setAttribute("tooltip", "of the formatter");
+        let handler: any;
+        plugin.init({ onMouseEnter: { subscribe: (x: any) => handler = x }, getCellFromEvent: () => ({ row: 0, cell: 0 }), getCellNode: () => node } as any);
+        handler({});
+        expect(node.title).toBe("of the formatter");
+    });
+
+    it("leaves the title that a header has, and only clears its own", () => {
+        const plugin = new AutoTooltips({ enableForCells: false, enableForHeaderCells: true });
+        let handler: any;
+        plugin.init({ onHeaderMouseEnter: { subscribe: (x: any) => handler = x } } as any);
+        const header = document.createElement("div");
+        header.className = "slick-header-column";
+        let scrollWidth = 200;
+        Object.defineProperty(header, "scrollWidth", { get: () => scrollWidth });
+        header.title = "help";
+        handler({ column: { name: "Name" }, target: header });
+        expect(header.title).toBe("help");
+        header.title = "";
+        handler({ column: { name: "Name" }, target: header });
+        expect(header.title).toBe("Name");
+        scrollWidth = 0;
+        handler({ column: { name: "Name" }, target: header });
+        expect(header.title).toBe("");
+    });
+});

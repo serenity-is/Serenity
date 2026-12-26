@@ -117,6 +117,7 @@ export function Show<TWhen>(props: {
     const contentDisposables = new WeakMap<object, object>();
     const contentAnchors = new WeakMap<object, EventTarget>();
     const contentNodes = new Set<object>();
+    const anchoredContents = new WeakMap<object, unknown[]>();
     let teardownNode: EventTarget | null = null;
 
     function disposeAll(): void {
@@ -143,6 +144,21 @@ export function Show<TWhen>(props: {
             addDisposingListener(teardownNode, disposeAll);
     }
 
+    /**
+     * Adds a comment to a content that has no node of its own, e.g. a text and a signal, so there is something that is
+     * disposed with the element Show is in. The same one for the same content, which is shown again.
+     */
+    function withAnchor(content: any): any {
+        if (!(isChildCollection(content) || isSignalLike(content)) || findAnchor(content))
+            return content;
+        let anchored = anchoredContents.get(content);
+        if (!anchored) {
+            anchored = [document.createComment(""), content];
+            anchoredContents.set(content, anchored);
+        }
+        return anchored;
+    }
+
     function getContent(whenValue: any): JSXElement {
         let content = whenValue ? props.children : props.fallback;
         const isFactory = typeof content === "function";
@@ -158,6 +174,8 @@ export function Show<TWhen>(props: {
             content = document.createTextNode(String(content));
             normalizedPrimitive = true;
         }
+        if (autoDispose && isSignalLike(props.when))
+            content = withAnchor(content);
         if (autoDispose && content != null && typeof content === "object") {
             // a fresh Text is produced for every primitive evaluation; keep it
             // out of the strong set so repeated switches don't accumulate

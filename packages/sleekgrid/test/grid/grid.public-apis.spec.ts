@@ -45,7 +45,9 @@ describe("SleekGrid public API behavior", () => {
         const arrayHost = document.createElement("div");
         document.body.append(arrayHost);
         const arrayLike = { 0: arrayHost, length: 1 } as ArrayLike<HTMLElement>;
-        expect(() => new SleekGrid(arrayLike, [], [], {})).toThrow();
+        const ofArrayLike = new SleekGrid(arrayLike, [], [], {});
+        grids.push(ofArrayLike);
+        expect(ofArrayLike.getContainerNode()).toBe(arrayHost);
         const preHeaderGrid = new SleekGrid(host, [], [], {
             createPreHeaderPanel: true,
             showPreHeaderPanel: false,

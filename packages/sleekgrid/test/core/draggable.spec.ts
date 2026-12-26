@@ -307,3 +307,96 @@ describe('Draggable', () => {
         });
     });
 });
+
+describe("Draggable, ends of a drag", () => {
+    function start(options: any = {}) {
+        const container = makeContainer();
+        const onDrag = vi.fn();
+        const ends: boolean[] = [];
+        const d = Draggable({ containerElement: container, onDrag, onDragEnd: (_, dd) => { ends.push(!!(dd as DragItem).cancelled); }, ...options });
+        return { container, onDrag, ends, d };
+    }
+
+    it("ends when the button is released outside of the window", () => {
+        const { container, onDrag, ends, d } = start();
+        fireMouse("mousedown", container, { buttons: 1 });
+        fireMouse("mousemove", document.body, { buttons: 1 });
+        fireMouse("mouseup", document.documentElement);
+        fireMouse("mousemove", document.body, { buttons: 1 });
+        expect(ends).toEqual([false]);
+        expect(onDrag).toHaveBeenCalledTimes(1);
+        d.destroy();
+    });
+
+    it("is cancelled when the mouse comes back without a pressed button", () => {
+        const { container, onDrag, ends, d } = start();
+        fireMouse("mousedown", container, { buttons: 1 });
+        fireMouse("mousemove", document.body, { buttons: 1 });
+        fireMouse("mousemove", document.body, { buttons: 0 });
+        fireMouse("mousemove", document.body, { buttons: 1 });
+        expect(ends).toEqual([true]);
+        expect(onDrag).toHaveBeenCalledTimes(1);
+
+        // the next one is not
+        fireMouse("mousedown", container, { buttons: 1 });
+        fireMouse("mousemove", document.body, { buttons: 1 });
+        fireMouse("mouseup", document.body);
+        expect(ends).toEqual([true, false]);
+        d.destroy();
+    });
+
+    it("is cancelled when the browser takes over the touch", () => {
+        const { container, ends, d } = start();
+        fireTouch("touchstart", container);
+        fireTouch("touchmove", document.body, 5, 5);
+        fireTouch("touchcancel", document.body);
+        expect(ends).toEqual([true]);
+        d.destroy();
+    });
+
+    it("is cancelled when the page scrolls with the touch, and not with the mouse", () => {
+        const { container, ends, d } = start();
+        fireTouch("touchstart", container);
+        fireTouch("touchmove", document.body, 5, 5);
+        container.dispatchEvent(new Event("scroll"));
+        fireTouch("touchmove", document.body, 5, 9);
+        fireTouch("touchend", document.body);
+        expect(ends).toEqual([true]);
+
+        fireMouse("mousedown", container, { buttons: 1 });
+        fireMouse("mousemove", document.body, { buttons: 1 });
+        container.dispatchEvent(new Event("scroll"));
+        fireMouse("mouseup", document.body);
+        expect(ends).toEqual([true, false]);
+        d.destroy();
+    });
+
+    it("doesn't start with the right button", () => {
+        const { container, onDrag, d } = start();
+        fireMouse("mousedown", container, { button: 2, buttons: 2 });
+        fireMouse("mousemove", document.body, { buttons: 2 });
+        expect(onDrag).not.toHaveBeenCalled();
+        d.destroy();
+    });
+
+    it("hears nothing after it is destroyed", () => {
+        const { container, onDrag, ends, d } = start();
+        fireMouse("mousedown", container, { buttons: 1 });
+        d.destroy();
+        fireMouse("mousemove", document.body, { buttons: 1 });
+        fireMouse("mouseup", document.body);
+        expect(onDrag).not.toHaveBeenCalled();
+        expect(ends).toEqual([]);
+    });
+
+    it("tells the distance also when the page is scrolled", () => {
+        vi.stubGlobal("scrollX", 100);
+        vi.stubGlobal("scrollY", 800);
+        const { container, onDrag, d } = start();
+        fireMouse("mousedown", container, { clientX: 10, clientY: 20 });
+        fireMouse("mousemove", document.body, { clientX: 15, clientY: 27 });
+        expect(onDrag.mock.calls[0][1]).toMatchObject({ deltaX: 5, deltaY: 7 });
+        d.destroy();
+        vi.unstubAllGlobals();
+    });
+});

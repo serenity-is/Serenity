@@ -23,7 +23,8 @@ export function renderRow<TItem>(this: void, args: RowRenderArgs<TItem>): void {
         (activeRow === row ? " active" : "") +
         (stripe ? " " + stripe : "");
 
-    if (item == null && row < 0)
+    // the row for adding records, which is after the others
+    if (item == null && row >= grid.getDataLength())
         rowCss += " " + grid.getOptions().addNewRowCssClass;
 
     const itemMetadata = data.getItemMetadata?.(row);

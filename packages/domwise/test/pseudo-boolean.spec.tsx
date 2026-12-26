@@ -94,7 +94,8 @@ describe("supports pseudo-boolean ('true', 'false') attribute values for some at
         expect((<input spellcheck>Test</input> as HTMLInputElement).spellcheck).toBe(true);
         expect((<input spellcheck="">Test</input> as HTMLInputElement).spellcheck).toBe(true);
         expect((<input spellcheck={true}>Test</input> as HTMLInputElement).spellcheck).toBe(true);
-        expect((<input spellcheck={null}>Test</input> as HTMLInputElement).spellcheck).toBe(null);
+        expect((<input spellcheck={null}>Test</input> as HTMLInputElement).spellcheck).not.toBe(false);
+        expect((<input spellcheck={undefined}>Test</input> as HTMLInputElement).hasAttribute("spellcheck")).toBe(false);
         expect((<input spellcheck="false">Test</input> as HTMLInputElement).spellcheck).toBe(false);
         expect((<input spellcheck={false}>Test</input> as HTMLInputElement).spellcheck).toBe(false);
     });

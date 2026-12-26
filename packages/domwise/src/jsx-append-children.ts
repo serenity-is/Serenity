@@ -41,6 +41,9 @@ function replaceNode(oldNode: Node, newNode: Node) {
 
 const fragmentEndNodes = new WeakMap<Comment, Comment>();
 
+// comments that keep the subscription of a signal in a fragment, which are made for each rendering of a value
+const signalAnchors = new WeakSet<Node>();
+
 function wrapFragment(fragment: DocumentFragment): Node {
     ++fragmentPlaceholderIdx;
     const start = document.createComment(placeholderPrefix + fragmentPlaceholderIdx);
@@ -60,8 +63,9 @@ function wrapAsNode(value: any): Node {
     if (value instanceof Node) {
         return value;
     }
-    if (isChildCollection(value)) {
-        // arrays / iterables / collections are expanded into a range so they
+    if (isChildCollection(value) || isSignalLike(value)) {
+        // arrays / iterables / collections, and signals that are the value of
+        // another one, e.g. a Show in a Show, are expanded into a range so they
         // can be replaced as a whole when the signal value changes
         const fragment = document.createDocumentFragment();
         appendChildren(fragment, value);
@@ -80,6 +84,8 @@ function disposeSubtree(node: Node | null | undefined) {
 
 function appendChildrenWithSignal(parent: Node, signal: SignalLike<any>) {
     let prevNode: Node;
+    // whether the value was a list or a signal, and not a fragment that came with signals of its own
+    let prevExpanded = false;
     // Values produced by an owning signal (e.g. Show) are reused or disposed by
     // their producer, so the renderer must not dispose the outgoing value.
     const disposeOutgoing = !(signal as any)[retainSignalValuesSymbol];
@@ -88,14 +94,17 @@ function appendChildrenWithSignal(parent: Node, signal: SignalLike<any>) {
     // comment that travels with the content into the real DOM instead, so the
     // subscription is still torn down when the host is disposed.
     const anchor = parent instanceof DocumentFragment ? document.createComment("") : null;
-    if (anchor)
+    if (anchor) {
+        signalAnchors.add(anchor);
         parent.appendChild(anchor);
+    }
     observeSignal(signal, (args) => {
         if (args.isInitial) {
             prevNode = wrapAsNode(args.newValue);
             const prevNodeNew = isFragmentWithPlaceholder(prevNode) ? prevNode.firstChild! : prevNode;
             appendChildren(parent, prevNode as any);
             prevNode = prevNodeNew ?? parent;
+            prevExpanded = !(args.newValue instanceof Node);
             return;
         }
 
@@ -121,6 +130,10 @@ function appendChildrenWithSignal(parent: Node, signal: SignalLike<any>) {
                 node.parentNode?.removeChild(node);
             if (disposeOutgoing)
                 toDispose = [prevNode, ...range];
+            else if (prevExpanded)
+                // the contents are of the producer, but the subscriptions of the signals among them are not, as a
+                // list is rendered again when it is shown again
+                toDispose = range.filter(x => signalAnchors.has(x));
         }
         // A direct element/node value is caller-owned and may be reused (e.g.
         // `computed(() => cond ? a : b)`), so it is deliberately not disposed.
@@ -130,6 +143,7 @@ function appendChildrenWithSignal(parent: Node, signal: SignalLike<any>) {
         const prevNodeNew = isFragmentWithPlaceholder(newNode) ? newNode.firstChild! : newNode;
         replaceNode(prevNode, newNode);
         prevNode = prevNodeNew ?? parent;
+        prevExpanded = !(args.newValue instanceof Node);
         if (toDispose) {
             for (const node of toDispose)
                 disposeSubtree(node);

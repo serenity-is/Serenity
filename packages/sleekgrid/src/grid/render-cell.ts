@@ -14,7 +14,8 @@ export function renderCell<TItem>(this: void, { activeCell, activeRow, cell, cel
     const cols = grid.getColumns();
     const column = cols[cell];
     let klass = "slick-cell" + (rtl ? " r" : " l") + cell + (rtl ? " l" : " r") + Math.min(cols.length - 1, cell + colspan - 1) +
-        (column.cssClass ? " " + column.cssClass : "");
+        (column.cssClass ? " " + column.cssClass : "") +
+        (column.behavior === "move" ? " slick-move-handle" : "");
 
     if (cell <= frozenPinned.pinnedStartLast)
         klass += ' frozen pinned-start';
@@ -74,7 +75,7 @@ export function renderCell<TItem>(this: void, { activeCell, activeRow, cell, cel
         if (attrs != null) {
             const ks = [];
             for (const k in attrs) {
-                sb.push(k + '="' + escapeHtml(attrs[k]) + '"');
+                sb.push(' ' + k + '="' + escapeHtml(attrs[k]) + '"');
                 ks.push(k);
             }
             sb.push(' data-fmtatt="' + escapeHtml(ks.join(',')) + '"');
@@ -82,7 +83,7 @@ export function renderCell<TItem>(this: void, { activeCell, activeRow, cell, cel
 
         const toolTip = ctx.tooltip;
         if (toolTip != null && toolTip.length)
-            sb.push('tooltip="' + escapeHtml(toolTip) + '"');
+            sb.push(' tooltip="' + escapeHtml(toolTip) + '"' + (attrs?.title == null ? ' title="' + escapeHtml(toolTip) + '"' : ''));
 
         if (fmtResult != null && !(fmtResult instanceof Node))
             sb.push('>' + fmtResult + '</div>');

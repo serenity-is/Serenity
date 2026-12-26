@@ -7,6 +7,21 @@
 - Fix date editors taking a text that starts with a T, e.g. `Tomorrow`, as empty instead of showing a message (Corelib).
 - Fix a service lookup sorting by the wrong field if its name ends with `Desc` or `Asc`, e.g. `ItemDesc`, when it sorts the items in the browser (Corelib).
 - Fix the browser getting slow when a very long number, date or sort text is read (Corelib).
+- Fix grid cells showing `&` and `<` as `&amp;` and `&lt;` after a cell of the row is edited or updated (@serenity-is/sleekgrid).
+- Fix dragging rows: the row you press is the one that moves, also near its border. It follows a finger on a column with `behavior: "move"`, a swipe elsewhere only scrolls, and a drag ends when you release the button outside the window. If you handle `onDragEnd` yourself, only clean up when `cancelled` is set (@serenity-is/sleekgrid).
+- Fix the end of very long lists being out of reach on scaled displays and zoomed pages (@serenity-is/sleekgrid).
+- Fix keyboard navigation in grids: right to left the grid scrolls with the active cell, Ctrl+Home and Ctrl+End keep the active column, and the active row no longer hides behind frozen rows (@serenity-is/sleekgrid).
+- Fix pinned columns missing their headers when a grid is shown right after its columns are set, and `setOptions({ frozenColumns })` doing nothing (@serenity-is/sleekgrid).
+- Fix a click in a grid inside a row, e.g. in row details, also activating a cell of the outer grid and taking the focus from the editor (@serenity-is/sleekgrid).
+- Fix closing a grid discarding what is being typed in another one (@serenity-is/sleekgrid).
+- Fix the elements of formatters staying in memory after their row is scrolled out of view. If your formatter keeps an element and returns it again, set the `data-slick-keep` attribute (`keepNodeAttribute`) on it (@serenity-is/sleekgrid, Pro.Extensions).
+- Fix grids in pages with jQuery not cleaning up the jQuery events and widgets of cells they remove (@serenity-is/sleekgrid).
+- Fix signals in fragments, lists and `Show` staying subscribed when jQuery removes them with `remove`, `empty` or `html` (Corelib).
+- Fix row selection: Ctrl+click deselects the only selected row, Shift and the arrow keys select one row when `multiSelect` is off, and `getSelectedRows` tells the rows that a handler of `onSelectedRowsChanged` selects. Large selections are much faster (@serenity-is/sleekgrid).
+- Fix `FloatCellEdit` and `IntegerCellEdit` taking `1,5` as 1. They now show a message for a text that isn't a number, accept empty with `AllowEmptyValue`, and have a `parse` you can set (@serenity-is/sleekgrid).
+- Fix `onCellChange` not telling the row, tooltips of formatters never showing, header tooltips missing without jQuery, and several smaller problems of grids (@serenity-is/sleekgrid).
+- Fix a `Show` in a `Show`, signals inside nested class lists, and subscriptions that stayed after a `Show` with texts and signals was removed (@serenity-is/domwise).
+- Fix sliders getting a wrong value when `value` is written before `max`, `spellcheck={undefined}` turning it off, and a `select` with an empty signal showing nothing (@serenity-is/domwise).
 
 ## 10.23.0 (2026-12-25)
 

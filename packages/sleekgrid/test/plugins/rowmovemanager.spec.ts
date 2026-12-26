@@ -238,3 +238,84 @@ describe("RowMoveManager destroy", () => {
         endDrag(grid);
     });
 });
+
+describe("RowMoveManager, the row that is moved", () => {
+    function moves(manager: RowMoveManager) {
+        const moved: ArgsMoveRows[] = [];
+        manager.onMoveRows.subscribe((_e, args) => moved.push(args));
+        return moved;
+    }
+
+    function fireTouch(type: string, target: EventTarget, pageY: number) {
+        const ev = new Event(type, { bubbles: true, cancelable: true });
+        const touch = { clientX: 10, clientY: pageY, pageX: 10, pageY };
+        Object.defineProperty(ev, "touches", { value: type === "touchend" || type === "touchcancel" ? [] : [touch] });
+        target.dispatchEvent(ev);
+    }
+
+    it("is the one that was pressed, when the first move is already over another one", () => {
+        const { grid, manager } = setup();
+        const moved = moves(manager);
+        startDrag(grid, 1);
+        moveDrag(grid, 65, 2);
+        moveDrag(grid, 150, 5);
+        endDrag(grid, 5);
+        expect(moved).toEqual([{ rows: [1], insertBefore: 5 }]);
+    });
+
+    it("is moved when the first move is over a column that doesn't move rows", () => {
+        const { grid, manager } = setup(10, { renderAllCells: true });
+        grid.getColumns()[1].behavior = undefined;
+        const moved = moves(manager);
+        startDrag(grid, 1, 0);
+        moveDrag(grid, 150, 1, 1);
+        endDrag(grid, 5);
+        expect(moved).toEqual([{ rows: [1], insertBefore: 5 }]);
+    });
+
+    it("follows a finger", () => {
+        const { grid, manager } = setup();
+        const moved = moves(manager);
+        fireTouch("touchstart", grid.getCellNode(1, 0), 45);
+        fireTouch("touchmove", grid.getCellNode(1, 0), 150);
+        fireTouch("touchend", grid.getCellNode(1, 0), 150);
+        expect(moved).toEqual([{ rows: [1], insertBefore: 5 }]);
+    });
+
+    it("stays when the browser scrolls with the finger", () => {
+        const { grid, manager } = setup();
+        const moved = moves(manager);
+        fireTouch("touchstart", grid.getCellNode(1, 0), 45);
+        fireTouch("touchmove", grid.getCellNode(1, 0), 150);
+        expect(grid.getCanvasNode().querySelector(".slick-row-move-proxy")).toBeTruthy();
+        fireTouch("touchcancel", grid.getCellNode(1, 0), 150);
+        expect(moved).toEqual([]);
+        expect(grid.getCanvasNode().querySelector(".slick-row-move-proxy, .slick-row-move-guide")).toBeNull();
+    });
+
+    it("stays when a drag before it had a place, and this one has none", () => {
+        const { grid, manager } = setup();
+        const moved = moves(manager);
+        startDrag(grid, 1);
+        moveDrag(grid, 150);
+        endDrag(grid);
+        startDrag(grid, 1);
+        fireMouse("mousemove", grid.getCellNode(1, 0), { clientX: 10, clientY: 10, pageY: NaN });
+        endDrag(grid);
+        expect(moved.length).toBe(1);
+    });
+
+    it("leaves nothing in the grid when the plugin is removed meanwhile", () => {
+        const { grid, manager } = setup();
+        startDrag(grid);
+        moveDrag(grid, 75);
+        grid.unregisterPlugin(manager);
+        expect(grid.getCanvasNode().querySelector(".slick-row-move-proxy, .slick-row-move-guide")).toBeNull();
+    });
+
+    it("has a handle that a finger drags instead of scrolling, only in a column for that", () => {
+        const { grid } = setup(3, {}, {}, "move");
+        expect(grid.getCellNode(1, 0).classList.contains("slick-move-handle")).toBe(true);
+        expect(setup(3).grid.getCellNode(1, 0).classList.contains("slick-move-handle")).toBe(false);
+    });
+});

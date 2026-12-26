@@ -26,6 +26,7 @@ function prefixKey(prefix: string, key: string) {
 let isUnitlessNumber = /*#__PURE__*/ (() => {
     let rec: Record<string, number> = {
         animationIterationCount: 0,
+        aspectRatio: 0,
         borderImageOutset: 0,
         borderImageSlice: 0,
         borderImageWidth: 0,
@@ -55,6 +56,7 @@ let isUnitlessNumber = /*#__PURE__*/ (() => {
         opacity: 0,
         order: 0,
         orphans: 0,
+        scale: 0,
         tabSize: 0,
         widows: 0,
         zIndex: 0,

@@ -10,6 +10,8 @@ export interface RowMoveManagerOptions {
 }
 
 interface RowMoveManagerDragData {
+    dragHandle?: HTMLElement,
+    cancelled?: boolean,
     selectedRows: number[],
     selectionProxy: HTMLDivElement,
     guide: HTMLDivElement,
@@ -39,6 +41,8 @@ export class RowMoveManager implements GridPlugin {
     declare private options: RowMoveManagerOptions;
     /** True while a drag is in progress. */
     declare private dragging: boolean;
+    /** Removes the elements that show where the rows go, while there are any. */
+    private removeProxies: () => void = null;
     private handler = new EventSubscriber();
     /** Fired before the drop position is accepted; handlers may return `false` to reject the insertion point. */
     onBeforeMoveRows: EventEmitter<ArgsMoveRows> = new EventEmitter<ArgsMoveRows>();
@@ -76,6 +80,8 @@ export class RowMoveManager implements GridPlugin {
      */
     destroy(): void {
         this.handler?.unsubscribeAll();
+        this.dragging = false;
+        this.removeProxies?.();
     }
 
     private handleDragInit(e: EventData<{}, UIEvent>) {
@@ -84,7 +90,10 @@ export class RowMoveManager implements GridPlugin {
     }
 
     private handleDragStart(e: EventData<{}, UIEvent>, dd: RowMoveManagerDragData) {
-        let cell = this.grid.getCellFromEvent(e);
+        // the cell that was pressed, as the first move may already be over another row or column
+        const cell = this.grid.getCellFromEvent(dd.dragHandle ? { target: dd.dragHandle } : e);
+        if (!cell)
+            return false;
 
         if (this.options.cancelEditOnDrag && this.grid.getEditorLock().isActive()) {
             this.grid.getEditorLock().cancelCurrentEdit();
@@ -116,7 +125,14 @@ export class RowMoveManager implements GridPlugin {
         g.style = `position: absolute; z-index: 9998; width: ${canvas.clientWidth}px; height: ${rowHeight}px; top: -1000px`;
         g.className = 'slick-row-move-guide';
 
+        this.removeProxies = () => {
+            this.removeProxies = null;
+            sp.remove();
+            g.remove();
+        };
+
         dd.insertBefore = -1;
+        dd.canMove = false;
     }
 
     private handleDrag(e: EventData<{}, UIEvent>, dd: RowMoveManagerDragData) {
@@ -130,7 +146,11 @@ export class RowMoveManager implements GridPlugin {
         let docElem = document.documentElement;
         let canvasTop = box.top + window.scrollY - docElem.clientTop;
 
-        let top = (e as any).pageY - canvasTop;
+        // an event of a finger has the position in its touches
+        const top = ((e as any).touches?.[0] ?? e as any).pageY - canvasTop;
+        if (!Number.isFinite(top))
+            return;
+
         dd.selectionProxy.style.top = (top - 5) + 'px';
 
         let insertBefore = Math.max(0, Math.min(Math.round(top / this.grid.getOptions().rowHeight), this.grid.getDataLength()));
@@ -159,10 +179,9 @@ export class RowMoveManager implements GridPlugin {
         this.dragging = false;
         e.stopImmediatePropagation();
 
-        dd.guide.remove();
-        dd.selectionProxy.remove();
+        this.removeProxies?.();
 
-        if (dd.canMove) {
+        if (dd.canMove && !dd.cancelled) {
             let eventData = {
                 rows: dd.selectedRows,
                 insertBefore: dd.insertBefore

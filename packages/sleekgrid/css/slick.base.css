@@ -420,6 +420,11 @@
   white-space: nowrap;
 }
 
+/* the handle of the rows that are moved, which a finger drags instead of scrolling the list */
+.slick-cell.slick-move-handle {
+  touch-action: none;
+}
+
 .slick-row {
   position: absolute;
   width: 100%;

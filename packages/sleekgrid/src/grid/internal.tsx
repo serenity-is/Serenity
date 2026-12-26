@@ -40,6 +40,9 @@ export interface CachedRow {
 
     // Elements returned from formatters for cells in cellRenderQueue.
     cellRenderContent: (Element | DocumentFragment)[];
+
+    // Whether the row has elements of a formatter or a post renderer, which are cleaned up when the row is removed.
+    hasContentNodes?: boolean;
 }
 
 /**
@@ -65,6 +68,40 @@ export interface PostProcessCleanupEntry {
 }
 
 /**
+ * Attribute of an element that a formatter keeps and returns again for later drawings of its cell. The grid takes such
+ * an element out of a cell before it cleans up the contents of the cell, so its owner has to dispose it.
+ */
+export const keepNodeAttribute = "data-slick-keep";
+
+/**
+ * Takes the elements that their formatter keeps, see {@link keepNodeAttribute}, out of a row or a cell.
+ * @param node - Row or cell that is going to be removed or emptied.
+ */
+export function detachKeptNodes(node: HTMLElement): void {
+    if (!node?.firstElementChild)
+        return;
+    const selector = `[${keepNodeAttribute}]`;
+    const kept = Array.from(node.querySelectorAll(selector));
+    // not the ones inside another one, e.g. of a grid in the details of a row
+    kept.filter(x => !kept.some(y => y !== x && y.contains(x))).forEach(x => x.remove());
+}
+
+/**
+ * The elements an event passed on its way up, from its target. A handler may have replaced the target meanwhile, so
+ * they are taken from the event while it is dispatched.
+ * @param e - DOM event, an event of the grid, or any object with a `target`.
+ */
+export function getEventPath(e: any): HTMLElement[] {
+    const path = (e?.nativeEvent ?? e?.originalEvent ?? e)?.composedPath?.();
+    if (path?.length)
+        return path;
+    const result: HTMLElement[] = [];
+    for (let el = e?.target as HTMLElement; el; el = el.parentElement)
+        result.push(el);
+    return result;
+}
+
+/**
  * Default DOM remover that invokes `domwise` disposing listeners before `remove()`.
  * @param node - Element to remove.
  */
@@ -87,27 +124,34 @@ export const defaultEmptyNode = (node: HTMLElement): void => {
 }
 
 /**
- * jQuery-aware empty helper; falls back to {@link defaultEmptyNode} when jQuery is unavailable.
+ * jQuery-aware empty helper, which also cleans up the event handlers, data and widgets of jQuery in the node; falls
+ * back to {@link defaultEmptyNode} when jQuery is unavailable.
  * @param node - Element to empty.
  */
 export function defaultJQueryEmptyNode(this: { (node: HTMLElement): { empty: () => void }, fn: any }, node: HTMLElement): void {
     if (!node)
         return;
-    if (!this || this.fn)
-        defaultEmptyNode(node);
-    else
+    if (typeof this === "function") {
+        // jQuery only knows about these listeners when corelib tells it
+        invokeDisposingListeners(node, { descendants: true, excludeSelf: true });
         this(node).empty();
+    }
+    else
+        defaultEmptyNode(node);
 }
 
 /**
- * jQuery-aware remover; falls back to {@link defaultRemoveNode} when jQuery is unavailable.
+ * jQuery-aware remover, which also cleans up the event handlers, data and widgets of jQuery in the node; falls back to
+ * {@link defaultRemoveNode} when jQuery is unavailable.
  * @param node - Element to remove.
  */
 export function defaultJQueryRemoveNode(this: { (node: HTMLElement): { remove: () => void }, fn: any }, node: HTMLElement): void {
     if (!node)
         return;
-    if (!this || this.fn)
-        defaultRemoveNode(node);
-    else
+    if (typeof this === "function") {
+        invokeDisposingListeners(node, { descendants: true });
         this(node).remove();
+    }
+    else
+        defaultRemoveNode(node);
 }

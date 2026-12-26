@@ -3,7 +3,7 @@ import { preClickClassName } from "../core/base";
 import { CellRange } from "../core/cellrange";
 import { columnDefaults, initColumnProps, type Column, type ColumnMetadata, type ColumnSort, type ItemMetadata } from "../core/column";
 import { resolveForceFitLimits, resolveMinGridWidth } from "../core/column-fit";
-import { Draggable, type DragPosition } from "../core/draggable";
+import { Draggable, type DragItem, type DragPosition } from "../core/draggable";
 import type { EditCommand, EditController, Editor, EditorClass, EditorFactory, Position, RowCell } from "../core/editing";
 import { EditorLock } from "../core/editing";
 import { EventEmitter, type EventData } from "../core/event";
@@ -17,7 +17,7 @@ import type { IGroupTotals } from "../core/group";
 import { type IDataView } from "../core/idataview";
 import type { GridLayoutInfo, ISleekGrid } from "../core/isleekgrid";
 import type { SelectionModel } from "../core/selection-model";
-import { addCssClass, escapeHtml, parsePx, removeCssClass } from "../core/util";
+import { addCssClass, parsePx, removeCssClass } from "../core/util";
 import type { ViewportInfo } from "../core/viewportinfo";
 import type { ViewRange } from "../core/viewrange";
 import { BasicLayout } from "../layouts/basic-layout";
@@ -28,7 +28,7 @@ import { autosizeColumns, fitColumnsWithLimits, setupColumnResize } from "./colu
 import { columnSortHandler, sortToDesiredOrderAndKeepRest } from "./column-sorting";
 import { addListener, removeListener, triggerGridEvent } from "./event-utils";
 import { getHeaderGroupDepth, getHeaderGroupSpans } from "./header-groups";
-import { defaultEmptyNode, defaultJQueryEmptyNode, defaultJQueryRemoveNode, defaultRemoveNode, PostProcessCleanupEntry, simpleArrayEquals, type CachedRow } from "./internal";
+import { defaultEmptyNode, defaultJQueryEmptyNode, defaultJQueryRemoveNode, defaultRemoveNode, detachKeptNodes, getEventPath, PostProcessCleanupEntry, type CachedRow } from "./internal";
 import type { RowCellRenderArgs } from "./render-args";
 import { renderCell } from "./render-cell";
 import { renderRow } from "./render-row";
@@ -90,9 +90,12 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     declare private _initialized: boolean;
     declare private _jQuery: any;
     declare private _jumpinessCoefficient: number;
+    declare private _maxCssHeight: number;
     declare private _lastRenderTime: number;
     declare private _layout: LayoutEngine;
-    private _ignorePinChangeUntil: number = 0;
+    /** Above zero while the columns are being changed, as the change itself takes care of the pinned columns */
+    private _changingColumns: number = 0;
+    private _pinnedColsChanged: boolean = false;
     declare private _numberOfPages: number;
     /** Whether the canvas is being resized for the auto height, after the row count changed, see updateRowCount. */
     declare private _autoHeightResizing: boolean;
@@ -254,7 +257,7 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         else if (typeof container === "string")
             this._container = document.querySelector(container);
         else if (container.length)
-            container = container[0];
+            this._container = container[0];
 
         if (this._container == null) {
             throw new Error("SleekGrid requires a valid container, " + container + " does not exist in the DOM.");
@@ -305,9 +308,10 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
             }
         };
         const pinnedStartEndChanged = () => {
-            if (this._initialized && this._ignorePinChangeUntil <= new Date().getTime()) {
+            if (this._changingColumns > 0)
+                this._pinnedColsChanged = true;
+            else if (this._initialized)
                 this.invalidateColumns();
-            }
         };
         this._signalsDisposers.push(observeSignal(signals.frozenTopRows, frozenTopBottomChanged));
         this._signalsDisposers.push(observeSignal(signals.frozenBottomRows, frozenTopBottomChanged));
@@ -470,8 +474,9 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
                     scrollTicking = true;
 
                     window.requestAnimationFrame(() => {
-                        this.handleScroll();
                         scrollTicking = false;
+                        // the grid may be destroyed since
+                        this._refs && this.handleScroll();
                     });
                 }
             });
@@ -505,10 +510,10 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
                 }
                 else {
                     // need to reimplement this similar to jquery events
-                    this._on(hs, "mouseenter", e => (e.target as HTMLElement).closest(".slick-header-column") &&
-                        boundThis.handleHeaderMouseEnter(e));
-                    this._on(hs, "mouseleave", e => (e.target as HTMLElement).closest(".slick-header-column") &&
-                        boundThis.handleHeaderMouseLeave(e));
+                    this._on(hs, "mouseenter", e => (e.target as HTMLElement)?.classList?.contains("slick-header-column") &&
+                        boundThis.handleHeaderMouseEnter(e), { capture: true });
+                    this._on(hs, "mouseleave", e => (e.target as HTMLElement)?.classList?.contains("slick-header-column") &&
+                        boundThis.handleHeaderMouseLeave(e), { capture: true });
                 }
             }
 
@@ -1085,11 +1090,20 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         return band.footerRowCols?.children.item(cell - band.cellOffset) as HTMLDivElement;
     }
 
+    /**
+     * The column of a header or footer cell that is about to be replaced. By its id, as the index of the cell is the
+     * one it had among the columns that were shown before, so it may be the index of another column now, or of none,
+     * e.g. when its column was hidden.
+     */
+    private getColumnOfOldNode(node: HTMLElement): Column<TItem> {
+        return this.getColumnById(node.dataset.id) ?? this.getColumnFromNode(node);
+    }
+
     private createColumnFooters(): void {
         this._mapBands(band => band.footerRowCols).forEach(frc => {
             frc.querySelectorAll(".slick-footerrow-column")
                 .forEach((el) => {
-                    const columnDef = this.getColumnFromNode(el);
+                    const columnDef = this.getColumnOfOldNode(el as HTMLElement);
                     if (columnDef) {
                         this._trigger(this.onBeforeFooterRowCellDestroy, {
                             node: el as HTMLElement,
@@ -1110,6 +1124,7 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
 
             const footerRowCell = <div class={"slick-footerrow-column l" + i + " r" + i} /> as HTMLElement;
             footerRowCell.dataset.c = i.toString();
+            footerRowCell.dataset.id = m.id;
             this._jQuery && this._jQuery(footerRowCell).data("column", m);
 
             if (m.footerCssClass)
@@ -1130,9 +1145,7 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         this._mapBands(band => band.headerCols).forEach(hc => {
             hc.querySelectorAll(".slick-header-column")
                 .forEach((el) => {
-                    // by its id, as the index of the cell is the one it had among the columns that were shown before,
-                    // so it may be the index of another column now, or of none, e.g. when its column was hidden
-                    const columnDef = this.getColumnById((el as HTMLElement).dataset.id) ?? this.getColumnFromNode(el);
+                    const columnDef = this.getColumnOfOldNode(el as HTMLElement);
                     if (columnDef) {
                         this._trigger(this.onBeforeHeaderCellDestroy, {
                             node: el as HTMLElement,
@@ -1149,7 +1162,7 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         this._mapBands(band => band.headerRowCols).forEach(hrc => {
             hrc.querySelectorAll(".slick-headerrow-column")
                 .forEach((el) => {
-                    const columnDef = this.getColumnFromNode(el);
+                    const columnDef = this.getColumnOfOldNode(el as HTMLElement);
                     if (columnDef) {
                         this._trigger(this.onBeforeHeaderRowCellDestroy, {
                             node: el as HTMLElement,
@@ -1202,7 +1215,7 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
                 if (!headerRowColsNode)
                     continue;
                 const headerRowCell = headerRowColsNode.appendChild(
-                    <div class={"slick-headerrow-column l" + i + " r" + i} data-c={i} /> as HTMLElement);
+                    <div class={"slick-headerrow-column l" + i + " r" + i} data-c={i} data-id={m.id} /> as HTMLElement);
                 this._jQuery?.(headerRowCell).data("column", m);
                 this._trigger(this.onHeaderRowCellRendered, { node: headerRowCell, column: m });
             }
@@ -1297,8 +1310,34 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         this.sortableColInstances?.forEach(x => x.destroy());
         let columnScrollTimer: number = null;
 
-        let canDragScroll;
+        let canDragScroll: boolean;
+        let columnScroll: () => void = null;
         const hasPinnedCols = this.hasPinnedCols();
+
+        const stopColumnScroll = () => {
+            clearInterval(columnScrollTimer);
+            columnScrollTimer = null;
+        };
+
+        // scrolls while the dragged column is at one of the edges of the columns that scroll, or beyond it
+        const edgeSize = 20;
+        const scrollAtEdge = (pageX: number) => {
+            const viewport = this._refs && this.getScrollContainerX();
+            if (!canDragScroll || !viewport || pageX == null) {
+                stopColumnScroll();
+                return;
+            }
+            const left = SleekGrid.offset(viewport)!.left;
+            const scroll = pageX > left + viewport.clientWidth - edgeSize ? bindThis(this).scrollColumnsRight :
+                pageX < left + edgeSize ? bindThis(this).scrollColumnsLeft : null;
+            if (scroll !== columnScroll || !columnScrollTimer) {
+                stopColumnScroll();
+                if (columnScroll = scroll)
+                    columnScrollTimer = setInterval(() => this._refs ? scroll() : stopColumnScroll(), 100);
+            }
+        };
+        const columnDragOver = (e: MouseEvent) => scrollAtEdge(e.pageX);
+
         const sortableOptions: any = {
             animation: 50,
             direction: 'horizontal',
@@ -1315,25 +1354,15 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
                 canDragScroll = !hasPinnedCols ||
                     SleekGrid.offset(e.item)!.left > SleekGrid.offset(this.getScrollContainerX())!.left;
 
-                if (canDragScroll && e.originalEvent && e.originalEvent.pageX > this._container.clientWidth) {
-                    if (!(columnScrollTimer)) {
-                        columnScrollTimer = setInterval(bindThis(this).scrollColumnsLeft, 100);
-                    }
-                } else if (canDragScroll && e.originalEvent && e.originalEvent.pageX < SleekGrid.offset(this.getScrollContainerX())!.left) {
-                    if (!(columnScrollTimer)) {
-                        columnScrollTimer = setInterval(bindThis(this).scrollColumnsRight, 100);
-                    }
-                } else {
-                    clearInterval(columnScrollTimer);
-                    columnScrollTimer = null;
-                }
+                scrollAtEdge(e.originalEvent?.pageX);
+                document.addEventListener("dragover", columnDragOver, { signal: this._eventDisposer?.signal });
                 this._container.classList.add('slick-column-reordering');
             },
             onEnd: (e: MouseEvent & { item: any; originalEvent: MouseEvent; }) => {
                 const cancel = false;
                 this._container.classList.remove('slick-column-reordering');
-                clearInterval(columnScrollTimer);
-                columnScrollTimer = null;
+                document.removeEventListener("dragover", columnDragOver);
+                stopColumnScroll();
                 if (cancel || !this.getEditorLock()?.commitCurrentEdit()) {
                     return;
                 }
@@ -1479,7 +1508,15 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
      * Clears all `on*` emitters and instance-owned properties.
      */
     destroy(): void {
-        this.getEditorLock().cancelCurrentEdit();
+        // the lock may be shared with other grids, whose edits are left alone
+        const editorLock = this.getEditorLock();
+        if (editorLock?.isActive(this._editController))
+            editorLock.cancelCurrentEdit();
+
+        clearTimeout(this._hRender);
+        clearTimeout(this._hEditorLoader);
+        clearTimeout(this._hPostRender);
+        clearTimeout(this._hPostRenderCleanup);
 
         this._trigger(this.onBeforeDestroy);
 
@@ -1514,6 +1551,9 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         const refs = this._refs;
         this._signalsDisposers?.forEach(d => d?.());
         this._signalsDisposers = [];
+        // they are not in the canvases anymore
+        this._postProcessCleanupQueue?.forEach(entry =>
+            [entry.cellNode, entry.rowNodeS, entry.rowNodeC, entry.rowNodeE].forEach(node => node && this.removeContentNode(node)));
         const canvasNodes = getAllCanvasNodes(refs);
         if (this._jQuery)
             this._jQuery(canvasNodes).off("draginit dragstart dragend drag");
@@ -1624,9 +1664,11 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         for (let i = 0, cols = this._cols, colCount = cols.length, diff = this._headerColumnWidthDiff; i < colCount; i++) {
             h = this.getHeaderColumn(i);
             if (h) {
-                const target = cols[i].width - diff;
-                if (h.offsetWidth !== target) {
-                    h.style.width = target + 'px'
+                // compared with the width that was set, as measuring each header after the one before it is changed
+                // makes the browser calculate the layout of the page again for each of them
+                const target = (cols[i].width - diff) + 'px';
+                if (h.style.width !== target) {
+                    h.style.width = target;
                 }
             }
         }
@@ -1689,7 +1731,7 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     private handleSelectedRangesChanged = (e: EventData, ranges: CellRange[]): void => {
         const previousSelectedRows = this._selectedRows.slice(0); // shallow copy previously selected rows for later comparison
         this._selectedRows = [];
-        let hash: any = Object.create(null), cols = this._cols;
+        const hash: any = Object.create(null), cols = this._cols;
         for (let i = 0; i < ranges.length; i++) {
             for (let j = ranges[i].fromRow; j <= ranges[i].toRow; j++) {
                 if (!hash[j]) {  // prevent duplicates
@@ -1709,10 +1751,12 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
 
         this.setCellCssStyles(this._options.selectedCellCssClass, hash);
 
-        if (!simpleArrayEquals(previousSelectedRows, this._selectedRows)) {
+        const previousSet = new Set(previousSelectedRows), selectedSet = new Set(this._selectedRows);
+        const newSelectedAdditions = this._selectedRows.filter(i => !previousSet.has(i));
+        const newSelectedDeletions = previousSelectedRows.filter(i => !selectedSet.has(i));
+
+        if (newSelectedAdditions.length || newSelectedDeletions.length) {
             const caller = e && (e as any).detail && (e as any).detail.caller || 'click';
-            const newSelectedAdditions = this._selectedRows.filter(i => previousSelectedRows.indexOf(i) < 0);
-            const newSelectedDeletions = previousSelectedRows.filter(i => this._selectedRows.indexOf(i) < 0);
 
             this._trigger(this.onSelectedRowsChanged, {
                 rows: this.getSelectedRows(),
@@ -1721,25 +1765,6 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
                 changedSelectedRows: newSelectedAdditions,
                 changedUnselectedRows: newSelectedDeletions
             }, e);
-        }
-
-        this._selectedRows = [];
-        hash = Object.create(null), cols = this._cols;
-        for (let i = 0; i < ranges.length; i++) {
-            for (let j = ranges[i].fromRow; j <= ranges[i].toRow; j++) {
-                if (!hash[j]) {  // prevent duplicates
-                    this._selectedRows.push(j);
-                    hash[j] = Object.create(null);
-                }
-                for (let k = ranges[i].fromCell; k <= ranges[i].toCell; k++) {
-                    if (this.canCellBeSelected(j, k)) {
-                        const cid = cols[k].id;
-                        if (!isPollutingKey(j as any) && !isPollutingKey(cid)) {
-                            hash[j][cid] = this._options.selectedCellCssClass;
-                        }
-                    }
-                }
-            }
         }
     }
 
@@ -1783,7 +1808,13 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         }
 
         this.handleFrozenColsOption(cols, this._options);
-        cols = this._layout.reorderViewColumns?.(cols, this._refs) ?? cols;
+        this._changingColumns++;
+        try {
+            cols = this._layout.reorderViewColumns?.(cols, this._refs) ?? cols;
+        }
+        finally {
+            this._changingColumns--;
+        }
 
         this._postRenderActive = this._options.enableAsyncPostRender ?? false;
         this._postCleanupActive = this._options.enableAsyncPostRenderCleanup ?? false;
@@ -1798,7 +1829,13 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
 
         this._cols = cols;
         this._colById = colById;
-        this._refs.config.colCount = cols.length;
+        this._changingColumns++;
+        try {
+            this._refs.config.colCount = cols.length;
+        }
+        finally {
+            this._changingColumns--;
+        }
     }
 
     /** Set the initial columns, also calls initColumnProps unless opt.initProps is false */
@@ -1916,21 +1953,37 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         this.updateViewCols();
         this.updateViewColLeftRight();
         if (this._initialized) {
-            this._ignorePinChangeUntil = new Date().getTime() + 100;
-            this.adjustPinnedColsLimit();
-            this.updateViewColLeftRight();
-            this.setOverflow();
-            this.invalidateAllRows();
-            this.createColumnHeaders();
-            this.createColumnFooters();
-            this.updateGrandTotals();
-            this.removeCssRules();
-            this.createCssRules();
-            this.resizeCanvas();
-            this.updateCanvasWidth(true);
-            this.handleScroll({ forceSync: true });
+            this._changingColumns++;
+            try {
+                this.adjustPinnedColsLimit();
+                // the size of the grid is measured on the way, so the number of the columns that can be pinned may
+                // change after the headers were created for another one, e.g. when the grid got its size just now
+                for (let i = 0; i < 3; i++) {
+                    this._pinnedColsChanged = false;
+                    this.recreateColumns();
+                    if (!this._pinnedColsChanged)
+                        break;
+                }
+            }
+            finally {
+                this._changingColumns--;
+            }
             this.getSelectionModel()?.refreshSelections?.();
         }
+    }
+
+    private recreateColumns(): void {
+        this.updateViewColLeftRight();
+        this.setOverflow();
+        this.invalidateAllRows();
+        this.createColumnHeaders();
+        this.createColumnFooters();
+        this.updateGrandTotals();
+        this.removeCssRules();
+        this.createCssRules();
+        this.resizeCanvas();
+        this.updateCanvasWidth(true);
+        this.handleScroll({ forceSync: true });
     }
 
     /**
@@ -1962,6 +2015,9 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
 
         this.prepareForOptionsChange();
 
+        // the options are changed below, and the object is the one of the caller
+        args = Object.assign({}, args);
+
         if (args.groupingPanel && !this._options.groupingPanel)
             this.createGroupingPanel();
         else if (args.groupingPanel != void 0 && !args.groupingPanel && this._groupingPanel)
@@ -1971,7 +2027,8 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
             this.setColumnHeaderVisibility(args.showColumnHeader);
         }
 
-        if (this._options.enableAddRow !== args.enableAddRow) {
+        const addRowChange = "enableAddRow" in args && !args.enableAddRow !== !this._options.enableAddRow;
+        if (addRowChange) {
             this.invalidateRow(this.getDataLength());
         }
 
@@ -1988,7 +2045,10 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         // a grid without a cursor has no active cell, and the one it had would stay marked otherwise
         if ("enableCellNavigation" in args && !args.enableCellNavigation && this._activeCellNode)
             this.resetActiveCell();
-        this.handleFrozenColsOption(this._cols, args);
+
+        // taken from the options when the columns are set again, see updateViewCols
+        const frozenColumnsChange = args.frozenColumns != null;
+        delete args.frozenColumns;
         this._layout.afterSetOptions(args);
 
         // the panes are measured again for the place of the scrollbar, and the rows rendered again for their filler
@@ -2003,6 +2063,14 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
 
         if (args.columns && !suppressColumnSet) {
             this.setColumns(args.columns ?? this._allCols);
+        }
+        else if (frozenColumnsChange) {
+            this.invalidateColumns();
+        }
+
+        // the row for adding records needs its room at the end
+        if (addRowChange) {
+            this.updateRowCount();
         }
 
         if (!suppressSetOverflow) {
@@ -2537,6 +2605,20 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         cellnode.remove(); // cleanup should be handled by postprocess
     }
 
+    /** Removes a row or cell after cleaning up its contents, other than the ones that are kept, see `keepNodeAttribute` */
+    private removeContentNode(node: HTMLElement): void {
+        if (!node)
+            return;
+        detachKeptNodes(node);
+        this._removeNode(node);
+    }
+
+    /** Empties a cell after cleaning up its contents, other than the ones that are kept, see `keepNodeAttribute` */
+    private emptyContentNode(node: HTMLElement): void {
+        detachKeptNodes(node);
+        this._emptyNode(node);
+    }
+
     private removeRowFromCache(row: number): void {
         const cacheEntry = this._rowsCache[row];
         if (!cacheEntry) {
@@ -2547,9 +2629,13 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
             this.queuePostProcessedRowForCleanup(cacheEntry, row);
         }
         else {
-            cacheEntry.rowNodeS?.remove();
-            cacheEntry.rowNodeC?.remove();
-            cacheEntry.rowNodeE?.remove();
+            for (const node of [cacheEntry.rowNodeS, cacheEntry.rowNodeC, cacheEntry.rowNodeE]) {
+                // only the elements of formatters and post renderers have something to clean up
+                if (cacheEntry.hasContentNodes)
+                    this.removeContentNode(node);
+                else
+                    node?.remove();
+            }
         }
 
         delete this._rowsCache[row];
@@ -2609,12 +2695,12 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         const ctx = this.getFormatterContext(row, cell);
         if (ctx.item) {
             fmtResult = this.getFormatter(row, ctx.column)(ctx);
-            if (typeof fmtResult === "string" && fmtResult.length) {
-                fmtResult = (ctx.sanitizer ?? escapeHtml)(fmtResult);
-            }
         }
-        this._emptyNode(cellNode);
+        this.emptyContentNode(cellNode);
+        // sanitizes the result if it is rendered as HTML, and it is text otherwise
         applyFormatterResultToCellNode(ctx, fmtResult, cellNode);
+        if (fmtResult instanceof Node && this._rowsCache[row])
+            this._rowsCache[row].hasContentNodes = true;
     }
 
     /**
@@ -2763,6 +2849,10 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
 
         const dataLengthIncludingAddNew = this.getDataLengthIncludingAddNew();
         const scrollCanvas = this._refs.main.canvas.body;
+        const maxCssHeight = getMaxSupportedCssHeight();
+        // the pages are of another size when the page is zoomed, and the place in the list should stay
+        const oldPosition = this._maxCssHeight != null && this._maxCssHeight !== maxCssHeight ? this._scrollTop + this._pageOffset : null;
+        this._maxCssHeight = maxCssHeight;
         const oldH = Math.round(parsePx(getComputedStyle(scrollCanvas).height));
 
         let numberOfRows = dataLengthIncludingAddNew + (this._options.leaveSpaceForNewRows ? this._viewportInfo.numVisibleRows - 1 : 0);
@@ -2802,14 +2892,14 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
             this.resetActiveCell();
         }
 
-        if (vpi.virtualHeight < getMaxSupportedCssHeight()) {
+        if (vpi.virtualHeight < maxCssHeight) {
             // just one page
             vpi.realScrollHeight = this._pageHeight = vpi.virtualHeight;
             this._numberOfPages = 1;
             this._jumpinessCoefficient = 0;
         } else {
             // break into pages
-            vpi.realScrollHeight = getMaxSupportedCssHeight();
+            vpi.realScrollHeight = maxCssHeight;
             this._pageHeight = vpi.realScrollHeight / 100;
             this._numberOfPages = Math.floor(vpi.virtualHeight / this._pageHeight);
             this._jumpinessCoefficient = (vpi.virtualHeight - vpi.realScrollHeight) / (this._numberOfPages - 1);
@@ -2822,7 +2912,9 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
 
         const oldScrollTopInRange = (this._scrollTop + this._pageOffset <= vpi.virtualHeight - tempViewportH);
 
-        if (vpi.virtualHeight == 0 || this._scrollTop == 0) {
+        if (oldPosition > 0) {
+            this.scrollTo(oldPosition);
+        } else if (vpi.virtualHeight == 0 || this._scrollTop == 0) {
             this._page = this._pageOffset = 0;
         } else if (oldScrollTopInRange) {
             // maintain virtual position
@@ -3004,7 +3096,7 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
             if (this._postCleanupActive && this._postProcessedRows[row] && this._postProcessedRows[row][cellToRemove]) {
                 this.queuePostProcessedCellForCleanup(node, cellToRemove, row);
             } else {
-                node && this._removeNode(node);
+                this.removeContentNode(node);
             }
 
             delete cacheEntry.cellColSpans[cellToRemove];
@@ -3098,8 +3190,10 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
             while ((columnIdx = cacheEntry.cellRenderQueue.pop()) != null) {
                 const element = cacheEntry.cellRenderContent.pop();
                 node = x.lastElementChild as HTMLElement;
-                if (element instanceof Node)
+                if (element instanceof Node) {
                     node.appendChild(element);
+                    cacheEntry.hasContentNodes = true;
+                }
 
                 if (columnIdx <= pinnedStartLast) {
                     cacheEntry.rowNodeS.appendChild(node);
@@ -3199,8 +3293,10 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
             cache.rowNodeE && (cache.rowNodeE.style.top = rowTop);
             if (row === this._hoverRow)
                 this.toggleRowClass(row, "hover", true);
-            if (cache.cellRenderContent.some(x => x instanceof Node))
+            if (cache.cellRenderContent.some(x => x instanceof Node)) {
+                cache.hasContentNodes = true;
                 this.ensureCellNodesInRowsCache(row);
+            }
         }
 
         if (needToReselectCell) {
@@ -3560,6 +3656,7 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
                     if (m.asyncPostRender || m.asyncPostRenderCleanup) {
                         const node = cacheEntry.cellNodesByColumnIdx[columnIdx];
                         if (node) {
+                            cacheEntry.hasContentNodes = true;
                             m.asyncPostRender && m.asyncPostRender(node, row, this.getDataItem(row), m, processedStatus === 'C');
                         }
                     }
@@ -3582,15 +3679,15 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
             // loop through all queue members with this groupID
             while (this._postProcessCleanupQueue.length > 0 && this._postProcessCleanupQueue[0].groupId == groupId) {
                 const entry = this._postProcessCleanupQueue.shift();
-                entry.rowNodeS?.remove();
-                entry.rowNodeC?.remove();
-                entry.rowNodeE?.remove();
+                this.removeContentNode(entry.rowNodeS);
+                this.removeContentNode(entry.rowNodeC);
+                this.removeContentNode(entry.rowNodeE);
                 if (entry.cellNode != null) {
                     const column = cols[entry.columnIdx];
                     if (column && column.asyncPostRenderCleanup) {
                         column.asyncPostRenderCleanup(entry.cellNode, entry.rowIdx, column);
-                        this._removeNode(entry.cellNode);
                     }
+                    this.removeContentNode(entry.cellNode);
                 }
             }
 
@@ -3715,7 +3812,21 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     //////////////////////////////////////////////////////////////////////////////////////////////
     // Interactivity
 
+    /** Whether an event comes from another grid in a cell of this one, e.g. in the details of a row */
+    private isFromInnerGrid(e: Event): boolean {
+        for (const el of getEventPath(e)) {
+            if (el === this._container)
+                return false;
+            if (el.classList?.contains("slick-container"))
+                return true;
+        }
+        return false;
+    }
+
     private handleDragInit(e: UIEvent, dd: DragPosition): boolean {
+        if (this.isFromInnerGrid(e))
+            return false;
+
         const cell = this.getCellFromEvent(e);
         if (!cell || !this.cellExists(cell.row, cell.cell)) {
             return false;
@@ -3738,7 +3849,8 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     }
 
     private handleDragStart(e: DragEvent, dd: DragPosition): boolean {
-        const cell = this.getCellFromEvent(e);
+        // the cell that was pressed, as the first move may already be over another one
+        const cell = this.getCellFromEvent({ target: (dd as DragItem).dragHandle ?? e.target });
         if (!cell || !this.cellExists(cell.row, cell.cell)) {
             return false;
         }
@@ -3761,6 +3873,10 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     }
 
     private handleKeyDown(e: KeyboardEvent): void {
+        // the keys that choose a word while typing e.g. Japanese are not for the grid
+        if ((e.isComposing ?? (e as any).originalEvent?.isComposing) || this.isFromInnerGrid(e))
+            return;
+
         const sge = this._trigger(this.onKeyDown, { row: this._activeRow, cell: this._activeCell }, e);
         let handled = sge.isImmediatePropagationStopped();
 
@@ -3849,7 +3965,8 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
                     handled = true;
                 }
             } else if (e.key === "Tab" && e.shiftKey && !e.ctrlKey && !e.altKey) {
-                handled = this.navigatePrev();
+                if (this._options.enableTabKeyNavigation)
+                    handled = this.navigatePrev();
             }
         }
 
@@ -3886,7 +4003,9 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     }
 
     private handleClick(e: MouseEvent): void {
-        if (!this._currentEditor) {
+        // the inner grid has the focus and the active cell, but the click is still in a cell of this one
+        const inner = this.isFromInnerGrid(e);
+        if (!this._currentEditor && !inner) {
             // if this click resulted in some cell child node getting focus,
             // don't steal it back - keyboard events will still bubble up
             // IE9+ seems to default DIVs to tabIndex=0 instead of -1, so check for cell clicks directly.
@@ -3909,7 +4028,7 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
             return;
         }
 
-        if (this.canCellBeActive(cell.row, cell.cell)) {
+        if (!inner && this.canCellBeActive(cell.row, cell.cell)) {
             if (!this.getEditorLock().isActive() || this.getEditorLock().commitCurrentEdit()) {
 
                 const preClickModeOn = (e.target && (e.target as HTMLElement).classList.contains(preClickClassName));
@@ -3945,7 +4064,7 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
             return;
         }
 
-        if (this._options.editable) {
+        if (this._options.editable && !this.isFromInnerGrid(e)) {
             this.gotoCell(cell.row, cell.cell, true);
         }
     }
@@ -3975,10 +4094,14 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     }
 
     private handleMouseEnter(e: Event): void {
+        if (this.isFromInnerGrid(e))
+            return;
         this._trigger(this.onMouseEnter, {}, e);
     }
 
     private handleMouseLeave(e: Event): void {
+        if (this.isFromInnerGrid(e))
+            return;
         this._trigger(this.onMouseLeave, {}, e);
     }
 
@@ -4090,12 +4213,21 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     }
 
     /**
-     * Resolves `row`/`cell` for an event targeting a cell.
+     * Resolves `row`/`cell` for an event targeting a cell. For an event in another grid that is inside a cell of this
+     * one, it is the cell of this grid.
      * @param e - DOM event whose `target` lies inside the desired cell.
      */
     getCellFromEvent(e: any): { row: number; cell: number; } {
         let row, cell;
-        const cellEl = (e.target as HTMLElement).closest(".slick-cell") as HTMLElement;
+        let cellEl: HTMLElement;
+        for (const el of getEventPath(e)) {
+            if (el === this._container)
+                break;
+            if (el.classList?.contains("slick-container"))
+                cellEl = null; // it was a cell of a grid in a cell
+            else if (!cellEl && el.classList?.contains("slick-cell"))
+                cellEl = el;
+        }
         if (!cellEl) {
             return null;
         }
@@ -4123,15 +4255,13 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
             return null;
         }
 
-        const cols = this._cols, { pinnedStartLast, pinnedEndFirst } = this._refs;
+        const cols = this._cols;
         const y1 = this.getRowTop(row);
         const y2 = y1 + this._options.rowHeight - 1;
         let x1 = 0;
-        for (let i = 0; i < cell; i++) {
+        // each of the pinned bands has a canvas of its own
+        for (let i = this.getBandRefsForCell(cell).cellOffset; i < cell; i++) {
             x1 += cols[i].width;
-            if (i === pinnedStartLast + 1 || i === pinnedEndFirst) {
-                x1 = 0;
-            }
         }
         const x2 = x1 + cols[cell].width;
 
@@ -4195,23 +4325,29 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
      * @param cell - Target visible cell index.
      */
     scrollColumnIntoView(cell: number): void {
+        const { pinnedStartLast, pinnedEndFirst } = this._refs;
+        if (cell <= pinnedStartLast || cell >= pinnedEndFirst)
+            return;
+
         this.internalScrollColumnIntoView(this._colLeft[cell], this._colRight[cell]);
     }
 
     private internalScrollColumnIntoView(left: number, right: number): void {
 
-        const scrollRight = this._scrollLeft + parsePx(getComputedStyle(this.getScrollContainerX()).width) -
+        // from the start of the columns, as the browser counts it with a minus right to left
+        const scrollStart = Math.abs(this._scrollLeft);
+        const scrollRight = scrollStart + parsePx(getComputedStyle(this.getScrollContainerX()).width) -
             (this._viewportInfo.hasVScroll ? this._scrollDims.width : 0);
 
         let target;
-        if (left < this._scrollLeft)
+        if (left < scrollStart)
             target = left;
         else if (right > scrollRight)
             target = Math.min(left, right - this.getScrollContainerX().clientWidth);
         else
             return;
 
-        this.getScrollContainerX().scrollLeft = target;
+        this.getScrollContainerX().scrollLeft = this._options.rtl ? -target : target;
         this.handleScroll();
         this.render();
     }
@@ -4357,6 +4493,16 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         // cancel pending async call if there is one
         clearTimeout(this._hEditorLoader);
 
+        if (this._currentEditor) {
+            // it is edited already, so only another editor needs a new one
+            if (!editor) {
+                this._currentEditor.focus?.();
+                return;
+            }
+            if (!this.getEditorLock().commitCurrentEdit() || !this._activeCellNode)
+                return;
+        }
+
         if (!this.isCellPotentiallyEditable(this._activeRow, this._activeCell)) {
             return;
         }
@@ -4378,7 +4524,7 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
 
         // don't clear the cell if a custom editor is passed through
         if (!editor && !useEditor.suppressClearOnEdit) {
-            this._activeCellNode.innerHTML = "";
+            this.emptyContentNode(this._activeCellNode);
         }
 
         const itemMetadata = (this._data as IDataView).getItemMetadata?.(this._activeRow) as ItemMetadata;
@@ -4506,14 +4652,13 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
      */
     scrollRowIntoView(row: number, doPaging?: boolean): void {
 
-        const { frozenTopLast } = this._refs;
         if (!this.isFrozenRow(row)) {
 
             const viewportScrollH = Math.round(parsePx(getComputedStyle(this.getScrollContainerY()).height));
 
-            const rowNumber = frozenTopLast >= 0 ? (row - frozenTopLast + 1) : row;
+            // the rows that are frozen at the top have a pane of their own, see getRowTop
+            const rowNumber = row - this._refs.frozenTopRows;
 
-            // if frozen row on top subtract number of frozen row
             const rowAtTop = rowNumber * this._options.rowHeight;
             const rowAtBottom = (rowNumber + 1) * this._options.rowHeight
                 - viewportScrollH
@@ -4537,7 +4682,8 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
      * @param row - Target row.
      */
     scrollRowToTop(row: number): void {
-        this.scrollTo(row * this._options.rowHeight);
+        // the rows that are frozen at the top have a pane of their own, see getRowTop
+        this.scrollTo((row - this._refs.frozenTopRows) * this._options.rowHeight);
         this.render();
     }
 
@@ -4566,6 +4712,9 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
             }
 
             if (prevCell != null) {
+                // the cell is not drawn when its column is out of view
+                if (!this.getCellNode(row, prevCell))
+                    this.scrollCellIntoView(row, prevCell);
                 this.setActiveCellInternal(this.getCellNode(row, prevCell));
                 this._activePosX = prevActivePosX;
             } else {
@@ -4618,7 +4767,7 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         else if (row >= dataLength)
             row = dataLength - 1;
 
-        this.scrollCellIntoView(row, 0, true);
+        this.scrollRowIntoView(row, true);
 
         if (this._options.enableCellNavigation && this._activeRow != null) {
             let cell = 0, prevCell = null;
@@ -4630,12 +4779,16 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
             }
 
             if (prevCell != null) {
+                // the column that stays active, which may be out of view
+                this.scrollCellIntoView(row, prevCell);
                 this.setActiveCellInternal(this.getCellNode(row, prevCell));
                 this._activePosX = prevActivePosX;
             }
             else
                 this.resetActiveCell();
         }
+        else
+            this.scrollCellIntoView(row, 0);
 
         return true;
     }
@@ -5014,8 +5167,8 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
                                 this.editor.applyValue(item, this.serializedValue);
                                 self.updateRow(this.row);
                                 self._trigger(self.onCellChange, {
-                                    row: this.activeRow,
-                                    cell: self._activeCell,
+                                    row: this.row,
+                                    cell: this.cell,
                                     item: item
                                 });
                             },
@@ -5023,8 +5176,8 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
                                 this.editor.applyValue(item, this.prevSerializedValue);
                                 self.updateRow(this.row);
                                 self._trigger(self.onCellChange, {
-                                    row: this.activeRow,
-                                    cell: self._activeCell,
+                                    row: this.row,
+                                    cell: this.cell,
                                     item: item
                                 });
                             }

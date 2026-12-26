@@ -76,7 +76,9 @@ export function jsx(tag: any, props?: { children?: ComponentChildren, [key: stri
             const value = isSignalLike(rawValue) ? rawValue.peek()
                 : isPropHook(rawValue) ? (rawValue as any)()
                     : rawValue;
-            if (node.multiple && Array.isArray(value)) {
+            if (value == null) {
+                // the browser selects the first option, as it does without a value
+            } else if (node.multiple && Array.isArray(value)) {
                 const values = value.map((v) => String(v));
                 node
                     .querySelectorAll("option")

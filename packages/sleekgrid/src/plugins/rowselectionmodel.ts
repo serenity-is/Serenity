@@ -89,8 +89,12 @@ export class RowSelectionModel implements GridPlugin, SelectionModel {
         return (function() {
             if (!this.inHandler) {
                 this.inHandler = true;
-                handler.apply(this, arguments);
-                this.inHandler = false;
+                try {
+                    handler.apply(this, arguments);
+                }
+                finally {
+                    this.inHandler = false;
+                }
             }
         }).bind(this);
     }
@@ -154,6 +158,9 @@ export class RowSelectionModel implements GridPlugin, SelectionModel {
         if (!(e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && (which == 38 || which == 40)))
             return;
 
+        if (!this.grid.getOptions().multiSelect)
+            return;
+
         const selectedRows = this.getSelectedRows();
         selectedRows.sort((x, y) => x - y);
 
@@ -178,8 +185,7 @@ export class RowSelectionModel implements GridPlugin, SelectionModel {
 
         if (active >= 0 && active < this.grid.getDataLength()) {
             this.grid.scrollRowIntoView(active);
-            this.ranges = this.rowsToRanges(getRowsRange(top, bottom));
-            this.setSelectedRanges(this.ranges);
+            this.setSelectedRanges(this.rowsToRanges(getRowsRange(top, bottom)));
         }
 
         e.preventDefault();
@@ -248,8 +254,7 @@ export class RowSelectionModel implements GridPlugin, SelectionModel {
         }
 
         this.anchorRow = cell.row;
-        this.ranges = this.rowsToRanges(selection);
-        this.setSelectedRanges(this.ranges);
+        this.setSelectedRanges(this.rowsToRanges(selection));
         e.stopImmediatePropagation();
 
         return true;

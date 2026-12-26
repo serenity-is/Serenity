@@ -79,7 +79,11 @@ abstract class BaseCellEdit {
      * @returns `true` if the value has changed.
      */
     isValueChanged(): boolean {
-        return (!(this._input.value === "" && this._defaultValue == null)) && (this._input.value != this._defaultValue);
+        const value = this._input.value;
+        // an empty text equals zero otherwise
+        if (value === "")
+            return this._defaultValue != null && this._defaultValue !== "";
+        return value != this._defaultValue;
     }
 
     /**
@@ -119,18 +123,32 @@ export class TextCellEdit extends BaseCellEdit {
     }
 }
 
+/** Reads a text as a number, and gives `NaN` unless the whole text is one. */
+function parseWholeNumber(text: string): number {
+    text = text?.trim();
+    return text && /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(text) ? Number(text) : NaN;
+}
+
 /**
  * Integer editor extending {@link TextCellEdit}. Serializes to `number` and
  * validates that the input is a valid integer.
  */
 export class IntegerCellEdit extends TextCellEdit {
 
+    /** When `true`, empty input is valid, and serializes to empty string rather than `0`. */
+    static AllowEmptyValue = false;
+    /** Reads the text of the editor. Returns `NaN` for a text that isn't a number. */
+    static parse: (text: string) => number = parseWholeNumber;
+
     serializeValue(): any {
-        return parseInt(this._input.value, 10) || 0;
+        if (IntegerCellEdit.AllowEmptyValue && !this._input.value.trim())
+            return '';
+        return IntegerCellEdit.parse(this._input.value) || 0;
     }
 
     validate(): ValidationResult {
-        if (isNaN(parseInt(this._input.value, 10))) {
+        if (!(IntegerCellEdit.AllowEmptyValue && !this._input.value.trim()) &&
+            !Number.isInteger(IntegerCellEdit.parse(this._input.value))) {
             return {
                 valid: false,
                 msg: "Please enter a valid integer"
@@ -147,8 +165,16 @@ export class IntegerCellEdit extends TextCellEdit {
  */
 export class FloatCellEdit extends TextCellEdit {
 
-    /** When `true`, empty input serializes to empty string rather than `0`. */
+    /** When `true`, empty input is valid, and serializes to empty string rather than `0`. */
     static AllowEmptyValue = false;
+    /**
+     * Reads the text of the editor. Returns `NaN` for a text that isn't a number. If you set it to read numbers in the
+     * format of a language, also set {@link FloatCellEdit.format}, as the editor shows the value with it.
+     */
+    static parse: (text: string) => number = parseWholeNumber;
+    /** Shows a number in the editor, e.g. `1.5`. */
+    static format: (value: number, decimalPlaces: number | null) => string = (value, decimalPlaces) =>
+        decimalPlaces != null ? value.toFixed(decimalPlaces) : String(value);
     /** Default number of fixed decimal places when the column does not specify `editorFixedDecimalPlaces`. `null` means no rounding. */
     static DefaultDecimalPlaces: number = null;
 
@@ -168,12 +194,8 @@ export class FloatCellEdit extends TextCellEdit {
     loadValue(item: any): void {
         this._defaultValue = item[this._args.column.field] ?? "";
 
-        const decPlaces = this.getDecimalPlaces();
-        if (decPlaces !== null
-            && (this._defaultValue || this._defaultValue === 0)
-            && (this._defaultValue as any).toFixed) {
-            this._defaultValue = (this._defaultValue as any).toFixed(decPlaces);
-        }
+        if (typeof this._defaultValue === "number")
+            this._defaultValue = FloatCellEdit.format(this._defaultValue, this.getDecimalPlaces());
 
         this._input.value = this._defaultValue;
         this._input.defaultValue = this._defaultValue;
@@ -181,7 +203,7 @@ export class FloatCellEdit extends TextCellEdit {
     }
 
     serializeValue(): any {
-        let rtn = parseFloat(this._input.value) as any;
+        let rtn = FloatCellEdit.parse(this._input.value) as any;
         if (FloatCellEdit.AllowEmptyValue) {
             if (!rtn && rtn !== 0)
                 rtn = '';
@@ -200,7 +222,8 @@ export class FloatCellEdit extends TextCellEdit {
     }
 
     validate(): ValidationResult {
-        if (isNaN(parseFloat(this._input.value))) {
+        if (!(FloatCellEdit.AllowEmptyValue && !this._input.value.trim()) &&
+            !Number.isFinite(FloatCellEdit.parse(this._input.value))) {
             return {
                 valid: false,
                 msg: "Please enter a valid number"
@@ -469,6 +492,10 @@ export class LongTextCellEdit extends BaseCellEdit {
      * @param e - Keyboard event from the textarea.
      */
     handleKeyDown(e: KeyboardEvent): void {
+        // the keys that choose a word while typing e.g. Japanese
+        if (e.isComposing)
+            return;
+
         if (e.key === "Enter" && e.ctrlKey && !e.shiftKey) {
             this.save();
         } else if (e.key === "Esc" || e.key == "Escape") {

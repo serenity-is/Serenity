@@ -802,3 +802,74 @@ describe('Editors namespace', () => {
         expect(Editors.LongText).toBe(LongTextCellEdit);
     });
 });
+
+describe("texts of the number editors", () => {
+    function edit(type: any, text: string, value: any = 5) {
+        const editor = new type(makeArgs());
+        editor.loadValue({ field1: value });
+        editor._input.value = text;
+        return editor;
+    }
+
+    afterEach(() => {
+        FloatCellEdit.AllowEmptyValue = false;
+        IntegerCellEdit.AllowEmptyValue = false;
+    });
+
+    it.each(["1,5", "1.234,56", "12abc", "", " ", "1.2.3", "0x10", "Infinity", "-"])("FloatCellEdit refuses '%s'", text => {
+        expect(edit(FloatCellEdit, text).validate().valid).toBe(false);
+    });
+
+    it.each([["1.5", 1.5], [" -2 ", -2], ["+3", 3], [".5", 0.5], ["7.", 7], ["1e3", 1000], ["0", 0]])("FloatCellEdit reads '%s'", (text, value) => {
+        const editor = edit(FloatCellEdit, text);
+        expect(editor.validate().valid).toBe(true);
+        expect(editor.serializeValue()).toBe(value);
+    });
+
+    it.each(["1,234", "1.5", "12abc", ""])("IntegerCellEdit refuses '%s'", text => {
+        expect(edit(IntegerCellEdit, text).validate().valid).toBe(false);
+    });
+
+    it.each([["12", 12], ["-3", -3], ["1e3", 1000], ["5.0", 5]])("IntegerCellEdit reads '%s'", (text, value) => {
+        const editor = edit(IntegerCellEdit, text);
+        expect(editor.validate().valid).toBe(true);
+        expect(editor.serializeValue()).toBe(value);
+    });
+
+    it.each([FloatCellEdit, IntegerCellEdit])("can be empty when that is allowed", type => {
+        type.AllowEmptyValue = true;
+        const editor = edit(type, "", 0);
+        expect(editor.isValueChanged()).toBe(true);
+        expect(editor.validate().valid).toBe(true);
+        expect(editor.serializeValue()).toBe("");
+        expect(edit(type, "", null).isValueChanged()).toBe(false);
+    });
+
+    it("can be in the format of a language", () => {
+        const { parse, format } = FloatCellEdit;
+        try {
+            FloatCellEdit.parse = text => Number(text.replace(",", "."));
+            FloatCellEdit.format = (value, places) => (places != null ? value.toFixed(places) : String(value)).replace(".", ",");
+            const editor = edit(FloatCellEdit, "2,75", 1.5);
+            expect(editor._input.defaultValue).toBe("1,5");
+            expect(editor.validate().valid).toBe(true);
+            expect(editor.serializeValue()).toBe(2.75);
+        }
+        finally {
+            Object.assign(FloatCellEdit, { parse, format });
+        }
+    });
+});
+
+describe("LongTextCellEdit while a word is chosen", () => {
+    it("leaves the keys to the input method", () => {
+        const args = makeArgs({ position: { top: 0, left: 0 } });
+        const editor = new LongTextCellEdit(args);
+        const cancel = vi.spyOn(editor, "cancel");
+        editor.handleKeyDown(new KeyboardEvent("keydown", { key: "Escape", isComposing: true }));
+        expect(cancel).not.toHaveBeenCalled();
+        editor.handleKeyDown(new KeyboardEvent("keydown", { key: "Escape" }));
+        expect(cancel).toHaveBeenCalledTimes(1);
+        editor.destroy();
+    });
+});

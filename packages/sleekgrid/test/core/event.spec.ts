@@ -658,3 +658,29 @@ describe('keyCode', () => {
         expect((deprecatedWorkaround as any).keyCode.BACKSPACE).toBe(8);
     });
 });
+
+describe("EventEmitter, changes while it notifies", () => {
+    it("calls the next handler after one that removes itself, and not the ones that are removed", () => {
+        const event = new EventEmitter<any>();
+        const calls: string[] = [];
+        const once = () => { calls.push("once"); event.unsubscribe(once); event.unsubscribe(removed); };
+        const removed = () => { calls.push("removed"); };
+        event.subscribe(once);
+        event.subscribe(() => { calls.push("b"); });
+        event.subscribe(removed);
+        event.subscribe(() => { calls.push("c"); });
+        event.notify({});
+        expect(calls).toEqual(["once", "b", "c"]);
+        event.notify({});
+        expect(calls).toEqual(["once", "b", "c", "b", "c"]);
+    });
+
+    it("stops when a handler removes all of them", () => {
+        const event = new EventEmitter<any>();
+        const later: string[] = [];
+        event.subscribe(() => event.clear());
+        event.subscribe(() => { later.push("x"); });
+        event.notify({});
+        expect(later).toEqual([]);
+    });
+});
