@@ -115,12 +115,42 @@ public class ScriptCultureTests
     [InlineData(". ", ".")]
     [InlineData(" / ", "/")]
     [InlineData("-", "-")]
+    [InlineData("\u200F/", "/")]
     public void Constructor_Leaves_Out_The_Spaces_Of_The_DateSeparator(string separator, string expected)
     {
         var culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
         culture.DateTimeFormat.DateSeparator = separator;
 
         Assert.Equal(expected, new ScriptCulture(culture).DateSeparator);
+    }
+
+    [Theory]
+    [InlineData("ar-SA", "يناير", "ديسمبر")]
+    [InlineData("fa-IR", "ژانویه", "دسامبر")]
+    [InlineData("th-TH", "มกราคม", "ธันวาคม")]
+    public void Constructor_Uses_The_Gregorian_Calendar(string cultureName, string january, string december)
+    {
+        var info = new CultureInfo(cultureName);
+        var calendar = info.DateTimeFormat.Calendar;
+        var culture = new ScriptCulture(info);
+
+        Assert.Equal(january, culture.MonthNames[0]);
+        Assert.Equal(december, culture.MonthNames[11]);
+        Assert.DoesNotContain("g", culture.LongDateFormat);
+        Assert.DoesNotContain("g", culture.YearMonthFormat);
+        Assert.DoesNotContain("  ", culture.LongDateFormat);
+        Assert.Contains("MMMM", culture.LongDateFormat);
+        Assert.Equal("/", culture.DateSeparator);
+        // the culture itself is as it was
+        Assert.Same(calendar, info.DateTimeFormat.Calendar);
+    }
+
+    [Fact]
+    public void Constructor_Keeps_A_Quoted_Letter_Of_A_Pattern()
+    {
+        var info = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        info.DateTimeFormat.LongDatePattern = "d 'dag' MMMM yyyy g";
+        Assert.Equal("d 'dag' MMMM yyyy", new ScriptCulture(info).LongDateFormat);
     }
 
     [Fact]

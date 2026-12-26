@@ -20,23 +20,24 @@ public class ScriptCulture
     /// <param name="culture">The culture to read settings from.</param>
     public ScriptCulture(CultureInfo culture)
     {
-        var order = DateHelper.DateElementOrderFor(culture.DateTimeFormat.ShortDatePattern);
+        var dtf = GetGregorianFormat(culture);
+        var order = DateHelper.DateElementOrderFor(dtf.ShortDatePattern);
         DateOrder = DateHelper.DateOrderString(order);
         DateFormat = DateHelper.DefaultDateFormat(order);
         DateTimeFormat = DateHelper.DefaultDateTimeFormat(order);
         // the patterns of the culture itself, unlike the ones above, as they have words whose order differs by language
-        LongDateFormat = culture.DateTimeFormat.LongDatePattern;
-        MonthDayFormat = culture.DateTimeFormat.MonthDayPattern;
-        YearMonthFormat = culture.DateTimeFormat.YearMonthPattern;
-        // some cultures have a space after it, e.g. ". " in Korean and Hungarian, which is not a part of what a user types
-        var dateSeparator = culture.DateTimeFormat.DateSeparator?.Trim();
+        LongDateFormat = RemoveEra(dtf.LongDatePattern);
+        MonthDayFormat = RemoveEra(dtf.MonthDayPattern);
+        YearMonthFormat = RemoveEra(dtf.YearMonthPattern);
+        // some cultures have a space after it, e.g. ". " in Korean and Hungarian, or a mark for the direction of the text that is
+        // not seen, e.g. in Arabic, which are not a part of what a user types
+        var dateSeparator = string.Concat((dtf.DateSeparator ?? "").Where(c => char.GetUnicodeCategory(c) != UnicodeCategory.Format)).Trim();
         DateSeparator = string.IsNullOrEmpty(dateSeparator) ?
-            DateTime.Now.ToString("yy/MM/dd", culture.DateTimeFormat)[2].ToString() :
+            DateTime.Now.ToString("yy/MM/dd", dtf)[2].ToString() :
             dateSeparator;
         DecimalSeparator = culture.NumberFormat.NumberDecimalSeparator;
         GroupSeparator = culture.NumberFormat.NumberGroupSeparator;
 
-        var dtf = culture.DateTimeFormat;
         AmDesignator = dtf.AMDesignator;
         PmDesignator = dtf.PMDesignator;
         TimeSeparator = dtf.TimeSeparator;
@@ -51,6 +52,28 @@ public class ScriptCulture
         ShortMonthGenitiveNames = dtf.AbbreviatedMonthGenitiveNames.SequenceEqual(dtf.AbbreviatedMonthNames) ?
             null : dtf.AbbreviatedMonthGenitiveNames;
     }
+
+    /// <summary>
+    /// Gets the date format with the Gregorian calendar, as the dates in scripts are always in that. The default calendar of some
+    /// cultures is another one, e.g. in Saudi Arabia, Iran and Thailand, and has other months.
+    /// </summary>
+    private static DateTimeFormatInfo GetGregorianFormat(CultureInfo culture)
+    {
+        var format = culture.DateTimeFormat;
+        if (format.Calendar is GregorianCalendar ||
+            culture.OptionalCalendars.OfType<GregorianCalendar>().FirstOrDefault() is not { } calendar)
+            return format;
+
+        format = (DateTimeFormatInfo)format.Clone();
+        format.Calendar = calendar;
+        return format;
+    }
+
+    /// <summary>
+    /// Removes the era from a pattern, e.g. "A.D.", which the scripts don't format, but not a letter in quotes.
+    /// </summary>
+    private static string RemoveEra(string pattern) =>
+        Regex.Replace(pattern, @"('[^']*'|\\.)|\s*g+", "$1").Trim();
 
     /// <summary>
     /// Gets or sets the date year-month-day ordering, e.g. <c>d/M/y</c>.

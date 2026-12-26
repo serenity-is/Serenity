@@ -149,7 +149,8 @@
 - Fix `ClientGrid` sorting the array that you pass, and mixing up rows when two grids show the same objects (Pro.Extensions).
 - Fix grids with summaries leaving elements in the page after they are removed, and a hover card staying open after its row is gone (Pro.Extensions).
 - Fix the orders page of the Northwind sample showing a *Not shipped* badge in the rows of groups, and "0 orders" after more rows of an infinite scroll load (StartSharp).
-- Fix date editors not reading their own dates in Korean, Hungarian, Slovak, Slovenian, Croatian and Bosnian, so records with a date could not be saved. Dates show as `2025.02.22` there, without the spaces, which you can still type (Serenity.Net.Web, Corelib).
+- Fix date editors not reading their own dates in Arabic, Korean, Hungarian, Slovak, Slovenian, Croatian and Bosnian, so records with a date could not be saved. Dates show without spaces there, e.g. `2025.02.22`, and you can still type them (Serenity.Net.Web, Corelib).
+- Fix the names of the months being the ones of another calendar in the browser for Arabic (Saudi Arabia) and Persian. `ScriptCulture` now always uses the Gregorian calendar, like the dates in scripts (Serenity.Net.Web).
 - Fix a range picked from the list of `DateRangeEditor` being saved as another one with the same days, e.g. *This Year* as *Last 12 Months* in December (Pro.Extensions).
 - Fix the calendar of a read only `DateRangeEditor` opening, and a text that isn't a range being saved as empty. It now shows a message (Pro.Extensions).
 - Fix `ColorEditor` saving a text that isn't a color as empty. It now takes hex colors without `#`, shows a message for others, and keeps a saved text like `red` until it is changed (Pro.Extensions).

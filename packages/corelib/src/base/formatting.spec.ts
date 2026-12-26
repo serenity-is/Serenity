@@ -103,6 +103,7 @@ describe("splitDateString", () => {
         expect(formatting.splitDateString("2025. 02. 22")).toEqual(["2025", "02", "22"]);
         expect(formatting.splitDateString("2025. 02. 22.")).toEqual(["2025", "02", "22"]);
         expect(formatting.splitDateString("22.02.2025.")).toEqual(["22", "02", "2025"]);
+        expect(formatting.splitDateString("22\u200f/02\u200f/2025")).toEqual(["22", "02", "2025"]);
         expect(formatting.splitDateString("1.2.3.4")).toEqual(["1", "2", "3", "4"]);
     });
 

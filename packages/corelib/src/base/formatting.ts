@@ -1025,7 +1025,8 @@ export function parseDate(s: string, dateOrder?: string): Date {
  * @returns An array of substrings split by `"/"`, `"."`, `"-"`, or `"\"` (whichever appears first), or a single-element array when none of those separators is present.
  */
 export function splitDateString(s: string): string[] {
-    s = s?.trim();
+    // the marks for the direction of the text are not seen, and can come with a text that is copied or formatted in Arabic
+    s = s?.replace(/[\u061c\u200e\u200f]/g, "").trim();
     if (!s?.length)
         return null;
     const separator = ["/", ".", "-", "\\"].find(x => s.indexOf(x) >= 0);
