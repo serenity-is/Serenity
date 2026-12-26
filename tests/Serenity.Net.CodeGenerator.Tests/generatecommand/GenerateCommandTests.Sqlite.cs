@@ -76,7 +76,11 @@ public partial class GenerateCommandTests
         var dialogPath = projectDir + "/Modules/MyTable/MyTableDialog.tsx";
         Assert.True(fileSystem.FileExists(rowPath));
         var dialog = fileSystem.ReadAllText(dialogPath);
-        Assert.Contains("from \"../ServerTypes/\"", dialog, StringComparison.Ordinal);
+        // there is no index file for the types that are not in a module
+        Assert.Contains("import { MyTableRow } from \"../ServerTypes/MyTableRow\"", dialog, StringComparison.Ordinal);
+        Assert.True(fileSystem.FileExists(projectDir + "/Modules/ServerTypes/MyTableRow.ts"));
+        Assert.Contains("registerClass(\"My.\")", dialog, StringComparison.Ordinal);
+        Assert.Matches(@"namespace My\s*[;{]", fileSystem.ReadAllText(rowPath));
     }
 
     [Theory]

@@ -4,13 +4,13 @@ public partial class ServerTypingsGenerator
 {
     protected void GeneratePermissionKeys(TypeDefinition type)
     {
-        GeneratePermissionKeysFor(type);
+        GeneratePermissionKeysFor(type, ScriptNameFor(type));
     }
 
-    protected void GeneratePermissionKeysFor(TypeDefinition type)
+    private void GeneratePermissionKeysFor(TypeDefinition type, string name)
     {
         cw.Indented("export namespace ");
-        sb.Append(type.Name);
+        sb.Append(name);
         cw.InBrace(delegate
         {
             foreach (var fi in type.FieldsOf().Where(x =>
@@ -19,7 +19,7 @@ public partial class ServerTypingsGenerator
                 x.FieldType().FullNameOf() == "System.String"))
             {
                 cw.Indented("export const ");
-                sb.Append(fi.Name);
+                sb.Append(JSSyntaxRules.ToConstantName(fi.Name));
                 sb.Append(" = ");
                 sb.Append((fi.Constant() as string).ToDoubleQuoted());
                 sb.AppendLine(";");
@@ -30,11 +30,11 @@ public partial class ServerTypingsGenerator
 
             foreach (var nested in type.NestedTypes())
             {
-                if (TypingsUtils.GetAttr(type, "Serenity.ComponentModel", "TransformIgnoreAttribute") != null)
+                if (TypingsUtils.GetAttr(nested, "Serenity.ComponentModel", "TransformIgnoreAttribute") != null)
                     continue;
 
                 sb.AppendLine();
-                GeneratePermissionKeysFor(nested);
+                GeneratePermissionKeysFor(nested, JSSyntaxRules.ToConstantName(nested.Name));
             }
         });
     }

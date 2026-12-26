@@ -84,9 +84,14 @@
   <Target Name="SetSergenTransformArgs">
     <ItemGroup>
       <SergenGlobalUsing Include="@(Using)" Condition="'%(Using.Static)' != 'true'" />
+      <_SergenWebPackage Include="@(PackageReference)" Condition="'%(Identity)' == 'Serenity.Net.Web'" />
+      <_SergenGeneratorProperty Include="@(CompilerVisibleProperty)" Condition="'%(Identity)' == 'SourceGeneratorTransform'" />
     </ItemGroup>
     <PropertyGroup>
-      <SergenTransformArgs>-p &quot;$(ProjectFileName)&quot; -prop:Configuration=$(Configuration) -prop:AssemblyName=&quot;$(AssemblyName)&quot; -prop:ESMAssetBasePath=&quot;$(ESMAssetBasePath)&quot; -prop:Nullable=&quot;$(Nullable)&quot; --globalusings &quot;@(SergenGlobalUsing->'%(Identity)=%(Alias)')&quot; -prop:OutDir=&quot;$(OutDir.Trim('\').Replace("\", "/"))&quot; -prop:RootNamespace=$(RootNamespace) -prop:TargetFramework=$(TargetFramework)</SergenTransformArgs>
+      <_SergenUsesSourceGenerators>false</_SergenUsesSourceGenerators>
+      <_SergenUsesSourceGenerators Condition="'@(_SergenGeneratorProperty)' != '' And '$(SourceGeneratorTransform)' != 'false'">true</_SergenUsesSourceGenerators>
+      <!-- sergen starts MSBuild to read the values that are not passed here, which takes longer than the rest of its work -->
+      <SergenTransformArgs>-p &quot;$(ProjectFileName)&quot; -prop:Configuration=$(Configuration) -prop:AssemblyName=&quot;$(AssemblyName)&quot; -prop:ESMAssetBasePath=&quot;$(ESMAssetBasePath)&quot; -prop:Nullable=&quot;$(Nullable)&quot; --globalusings &quot;@(SergenGlobalUsing->'%(Identity)=%(Alias)')&quot; -prop:OutDir=&quot;$(OutDir.Trim('\').Replace("\", "/"))&quot; -prop:RootNamespace=$(RootNamespace) -prop:TargetFramework=$(TargetFramework) -prop:DotNetSergen=&quot;$(DotNetSergen.Replace('&quot;', ''))&quot; -prop:SerenityWebVersion=&quot;@(_SergenWebPackage->'%(Version)')&quot; -prop:UsesSourceGenerators=$(_SergenUsesSourceGenerators)</SergenTransformArgs>
     </PropertyGroup>
     <Message Importance="normal" Text="Transform Arguments: $(SergenTransformArgs)"/>
   </Target>

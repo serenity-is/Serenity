@@ -232,7 +232,9 @@ public static partial class TypingsUtils
     public static bool IsGenericInstanceType(this TypeDefinition typeSymbol, out GenericInstanceType? originalDefinition)
     {
         if (typeSymbol is GenericInstanceType nt &&
-            nt.IsGenericType && !nt.TypeArguments.Any(x => x.TypeKind == TypeKind.TypeParameter))
+            nt.TypeArguments.Length > 0 &&
+            // the type itself, whose arguments are its own parameters, unlike a List<T> in a generic type
+            !SymbolEqualityComparer.Default.Equals(nt, nt.OriginalDefinition))
         {
             originalDefinition = nt.OriginalDefinition;
             return true;

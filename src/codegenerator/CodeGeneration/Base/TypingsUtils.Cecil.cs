@@ -40,7 +40,38 @@ public static partial class TypingsUtils
 
     public static TypeReference ElementType(this TypeReference type)
     {
-        return type.GetElementType();
+        // GetElementType goes down to the innermost one, e.g. string for string[][], and Nullable for int?[]
+        return type is Mono.Cecil.ArrayType arrayType ? arrayType.ElementType : type.GetElementType();
+    }
+
+    /// <summary>
+    /// Replaces the parameters of a generic type in the type of one of its members with its type arguments
+    /// </summary>
+    /// <param name="type">The type of the member, e.g. List of T.</param>
+    /// <param name="arguments">The type arguments, or null when the declaring type isn't generic.</param>
+    public static TypeReference SubstituteTypeParameters(TypeReference type, IList<TypeReference>? arguments)
+    {
+        if (arguments is null || arguments.Count == 0 || type is null)
+            return type!;
+
+        switch (type)
+        {
+            case Mono.Cecil.GenericParameter { Type: Mono.Cecil.GenericParameterType.Type } parameter
+                when parameter.Position < arguments.Count:
+                return arguments[parameter.Position];
+
+            case Mono.Cecil.ArrayType arrayType:
+                return new Mono.Cecil.ArrayType(SubstituteTypeParameters(arrayType.ElementType, arguments), arrayType.Rank);
+
+            case GenericInstanceType instance:
+                var result = new GenericInstanceType(instance.ElementType);
+                foreach (var argument in instance.GenericArguments)
+                    result.GenericArguments.Add(SubstituteTypeParameters(argument, arguments));
+                return result;
+
+            default:
+                return type;
+        }
     }
 
     private static readonly ConcurrentDictionary<(string, string), List<TypeReference>> BaseClassCache = [];

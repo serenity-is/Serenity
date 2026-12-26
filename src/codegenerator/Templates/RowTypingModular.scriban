@@ -9,10 +9,10 @@ export abstract class {{RowClassName}} {%{{}%}{{if Identity}}
     static readonly nameProperty = '{{NameField}}';{{end}}
     static readonly localTextPrefix = '{{ModuleDot}}{{ClassName}}';
 
-    static readonly deletePermission = '{{Permission}}';
-    static readonly insertPermission = '{{Permission}}';
-    static readonly readPermission = '{{Permission}}';
-    static readonly updatePermission = '{{Permission}}';
+    static readonly deletePermission = {{PermissionScriptLiteral}};
+    static readonly insertPermission = {{PermissionScriptLiteral}};
+    static readonly readPermission = {{PermissionScriptLiteral}};
+    static readonly updatePermission = {{PermissionScriptLiteral}};
 
     static readonly Fields = {{IMPORTFROMCORELIB "fieldsProxy"}}<{{RowClassName}}>();
 }

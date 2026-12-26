@@ -53,6 +53,12 @@ public partial class ServerTypingsGenerator
                 return;
             }
 
+            if (name == "Char")
+            {
+                sb.Append("string");
+                return;
+            }
+
             if (name == "Boolean")
             {
                 sb.Append("boolean");
@@ -70,6 +76,7 @@ public partial class ServerTypingsGenerator
         if (isSystem &&
             name == "DateTime" ||
             name == "DateOnly" ||
+            isSystem && (name is "TimeOnly" or "Uri") ||
             name == "TimeSpan" ||
             name == "DateTimeOffset" ||
             name == "Guid")
@@ -122,17 +129,27 @@ public partial class ServerTypingsGenerator
             genericInstanceType.ElementType() is { } elementType &&
                 elementType.NamespaceOf() == "System.Collections.Generic")
         {
-            if (elementType.MetadataName() is "List`1" or "HashSet`1" or "IList`1" or "IEnumerable`1" or "ISet`1")
+            if (elementType.MetadataName() is "List`1" or "HashSet`1" or "IList`1" or "IEnumerable`1" or "ISet`1" or
+                "ICollection`1" or "IReadOnlyCollection`1" or "IReadOnlyList`1" or "IReadOnlySet`1" or "SortedSet`1")
             {
                 AppendMappedType(genericInstanceType.GenericArguments()[0], codeNamespace);
                 sb.Append("[]");
                 return;
             }
 
-            if (elementType.MetadataName() is "Dictionary`2" or "IDictionary`2")
+            if (elementType.MetadataName() is "Dictionary`2" or "IDictionary`2" or
+                "IReadOnlyDictionary`2" or "SortedDictionary`2")
             {
                 sb.Append("{ [key: ");
-                AppendMappedType(genericInstanceType.GenericArguments()[0], codeNamespace);
+                var keyType = genericInstanceType.GenericArguments()[0];
+                if (TypingsUtils.GetEnumTypeFrom(keyType) is { } keyEnum)
+                {
+                    // the keys are the names of the values in JSON, and TypeScript has no enum keys
+                    EnqueueType(keyEnum.Resolve());
+                    sb.Append("string");
+                }
+                else
+                    AppendMappedType(keyType, codeNamespace);
                 sb.Append("]: ");
                 AppendMappedType(genericInstanceType.GenericArguments()[1], codeNamespace);
                 sb.Append(" }");

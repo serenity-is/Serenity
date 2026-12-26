@@ -10,7 +10,7 @@ public partial class ServerTypingsGenerator
     {
         var codeNamespace = ScriptNamespaceFor(type);
 
-        var identifier = type.Name;
+        var identifier = ScriptNameFor(type);
         var referencedTypeKeys = new HashSet<(string group, string key)>();
         var referencedTypeAliases = new List<(string group, string alias)>();
 
@@ -86,7 +86,7 @@ public partial class ServerTypingsGenerator
             sb.AppendLine("';");
 
             var fieldsProxy = ImportFromCorelib("fieldsProxy");
-            cw.IndentedLine($"static readonly Fields = {fieldsProxy}<{type.Name}>();");
+            cw.IndentedLine($"static readonly Fields = {fieldsProxy}<{identifier}>();");
 
             foreach (var item in publicProperties)
             {
@@ -109,15 +109,16 @@ public partial class ServerTypingsGenerator
                 if (formatterTypeKey is null)
                     continue;
 
+                var formatterIndex = referencedTypeAliases.Count;
+                TryReferenceEnumType(item.PropertyType(), basedOnField?.PropertyType(), referencedTypeKeys, referencedTypeAliases);
+
                 if (!referencedTypeKeys.Add(("Formatter", formatterTypeKey)))
                     continue;
 
                 var formatterScriptType = FindTypeInLookup(modularFormatterTypeByKey, formatterTypeKey, "Formatter", containingAssembly: null);
                 if (formatterScriptType != null &&
                     formatterScriptType.Module != "@serenity-is/corelib")
-                    referencedTypeAliases.Add(("Formatter", ReferenceScriptType(formatterScriptType)));
-
-                TryReferenceEnumType(item.PropertyType(), basedOnField?.PropertyType(), referencedTypeKeys, referencedTypeAliases);
+                    referencedTypeAliases.Insert(formatterIndex, ("Formatter", ReferenceScriptType(formatterScriptType)));
             }
         });
 

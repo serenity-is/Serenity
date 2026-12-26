@@ -598,7 +598,8 @@ public class TSTypeListerAST
                         if (module.StartsWith(".", StringComparison.OrdinalIgnoreCase))
                             module = ResolveModule(id.Text, sourceFile.FileName, false)?.ModuleName ?? module;
 
-                        return module + ":" + nameIdentifier.Text + functionSuffix;
+                        // import { LookupEditorBase as Base }
+                        return module + ":" + (element.PropertyName?.Text ?? nameIdentifier.Text) + functionSuffix;
                     }
                 }
             }
@@ -1323,13 +1324,23 @@ public class TSTypeListerAST
             }
         }
 
+        var exportedNames = GetExportListNames(sourceFile!);
+
+        bool isExported(INode node, INode? name)
+        {
+            return sourceFile.IsDeclarationFile || HasExportModifier(node) ||
+                exportedNames?.Contains(GetText(name) ?? "") == true;
+        }
+
         foreach (var node in EnumerateTypesAndModules(sourceFile!.Statements))
         {
             switch (node.Kind)
             {
                 case SyntaxKind.ClassDeclaration:
                     var klass = node as ClassDeclaration;
-                    if (sourceFile.IsDeclarationFile || HasExportModifier(node))
+
+                    // export default class { } has no name that others can use
+                    if (klass!.Name is not null && isExported(node, klass.Name))
                     {
                         var exportedType = ClassToExternalType(klass!);
                         result.Add(exportedType);
@@ -1338,7 +1349,7 @@ public class TSTypeListerAST
 
                 case SyntaxKind.EnumDeclaration:
                     var enumDec = node as EnumDeclaration;
-                    if (sourceFile.IsDeclarationFile || HasExportModifier(node))
+                    if (isExported(node, enumDec!.Name))
                     {
                         var exportedType = EnumToExternalType(enumDec!);
                         result.Add(exportedType);
@@ -1349,7 +1360,7 @@ public class TSTypeListerAST
                 case SyntaxKind.InterfaceDeclaration:
                     var intf = node as InterfaceDeclaration;
 
-                    if (sourceFile.IsDeclarationFile || HasExportModifier(node))
+                    if (isExported(node, intf!.Name))
                     {
                         var exportedType = InterfaceToExternalType(intf!);
                         result.Add(exportedType);
@@ -1360,7 +1371,7 @@ public class TSTypeListerAST
                     if (node is not TypeAliasDeclaration typeAlias ||
                         typeAlias.Type is null ||
                         typeAlias.TypeParameters?.Count > 0 || // can't handle yet
-                        (!sourceFile.IsDeclarationFile && !HasExportModifier(node)))
+                        !isExported(node, typeAlias.Name))
                         break;
 
                     {
@@ -1387,6 +1398,30 @@ public class TSTypeListerAST
         AddLazyEnumRegistrations(sourceFile.Statements, result);
 
         return result;
+    }
+
+    /// <summary>
+    /// Gets the names in the lists like <c>export { MyEditor };</c> of a file, or null when there are none. One that is
+    /// exported with another name is left out, as others can't import it with its own name.
+    /// </summary>
+    static HashSet<string>? GetExportListNames(SourceFile sourceFile)
+    {
+        HashSet<string>? names = null;
+
+        foreach (var statement in sourceFile.Statements ?? [])
+        {
+            if (statement is not ExportDeclaration { ModuleSpecifier: null, ExportClause: NamedExports { Elements: { } elements } })
+                continue;
+
+            foreach (var element in elements)
+            {
+                if (element.Name is Identifier { Text: { } name } &&
+                    (element.PropertyName is null || element.PropertyName.Text == name))
+                    (names ??= new(StringComparer.Ordinal)).Add(name);
+            }
+        }
+
+        return names;
     }
 
     /// <summary>

@@ -67,6 +67,35 @@ public partial class DoctorCommandTests
                 Version.Parse(latest)));
     }
 
+    [Fact]
+    public void Missing_Module_Options_Of_TsConfig_Are_Told()
+    {
+        var (command, env) = CreateCommand();
+        env.TsConfigCompilerOptions.Remove("module");
+        env.TsConfigCompilerOptions.Remove("moduleResolution");
+
+        command.Run();
+
+        Assert.Contains(env.Console.WriteCalls, x => x.message?.Contains("'esnext' (it is not set)", StringComparison.Ordinal) == true);
+        Assert.Contains(env.Console.WriteCalls, x => x.message?.Contains("'bundler' (it is not set)", StringComparison.Ordinal) == true);
+    }
+
+    [Fact]
+    public void Packages_Are_Compared_With_The_Version_Of_Serenity_Net_Web()
+    {
+        var (command, env) = CreateCommand();
+        foreach (var key in env.MsBuildPackageReferences.Keys.ToArray())
+            env.MsBuildPackageReferences[key] = "9.1.2";
+        env.MsBuildPackageReferences["Serenity.Assets"] = "9.1.1";
+
+        command.Run();
+
+        var message = Assert.Single(env.Console.WriteCalls, x =>
+            x.message?.Contains("does not match version of the package", StringComparison.Ordinal) == true).message;
+        Assert.Contains("version (9.1.2)", message);
+        Assert.Contains("Serenity.Assets (9.1.1)", message);
+    }
+
     private class MockEnv
     {
         public static readonly string SergenVersion = typeof(DoctorCommand).Assembly.GetName().Version.ToString();

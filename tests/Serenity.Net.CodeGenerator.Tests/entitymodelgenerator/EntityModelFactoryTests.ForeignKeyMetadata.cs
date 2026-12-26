@@ -46,7 +46,7 @@ public partial class EntityModelFactoryTests
     }
 
     [Fact]
-    public void Default_Route_Uses_Relative_Service_Editor_Argument()
+    public void Default_Route_Needs_No_Service_Editor_Service_Argument()
     {
         var inputs = new CustomerEntityInputs
         {
@@ -58,10 +58,8 @@ public partial class EntityModelFactoryTests
         var cityId = Assert.Single(model.Fields, x => x.PropertyName == CityId);
         var editor = Assert.Single(cityId.AttributeList,
             a => a.TypeName == "Serenity.ComponentModel.ServiceLookupEditor");
-        Assert.Equal(2, editor.Arguments.Length);
-        var service = Assert.IsType<RawCode>(editor.Arguments[1]).Code;
-        Assert.Contains("TestModule/City/List", service);
-        Assert.DoesNotContain("~/", service);
+        Assert.Single(editor.Arguments);
+        Assert.IsType<TypeOfRef>(editor.Arguments[0]);
     }
 
     [Fact]
@@ -77,8 +75,8 @@ public partial class EntityModelFactoryTests
         var cityId = Assert.Single(model.Fields, x => x.PropertyName == CityId);
         var editor = Assert.Single(cityId.AttributeList,
             a => a.TypeName == "Serenity.ComponentModel.ServiceLookupEditor");
-        Assert.Single(editor.Arguments);
-        Assert.IsType<TypeOfRef>(editor.Arguments[0]);
+        Assert.Equal(2, editor.Arguments.Length);
+        Assert.Equal("Service = \"Other/City/List\"", Assert.IsType<RawCode>(editor.Arguments[1]).Code);
     }
 
     [Fact]
@@ -94,8 +92,8 @@ public partial class EntityModelFactoryTests
         var cityId = Assert.Single(model.Fields, x => x.PropertyName == CityId);
         var editor = Assert.Single(cityId.AttributeList,
             a => a.TypeName == "Serenity.ComponentModel.ServiceLookupEditor");
-        Assert.Single(editor.Arguments);
-        Assert.IsType<TypeOfRef>(editor.Arguments[0]);
+        Assert.Equal(2, editor.Arguments.Length);
+        Assert.Equal("Service = \"~/Special/City/List\"", Assert.IsType<RawCode>(editor.Arguments[1]).Code);
     }
 
     [Fact]

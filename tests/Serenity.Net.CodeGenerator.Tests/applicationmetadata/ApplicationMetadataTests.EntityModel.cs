@@ -49,7 +49,7 @@ namespace Serenity.CodeGenerator
             Assert.False(row.HasLookupScriptAttribute);
             Assert.Equal("ZOuid", row.IdProperty);
             Assert.Equal("ZOname", row.NameProperty);
-            Assert.Equal("Services/Orders/Ord", row.ListServiceRoute);
+            Assert.Equal("Services/Orders/Ord/List", row.ListServiceRoute);
         }
 
         [Fact]

@@ -6,12 +6,12 @@
 {{USING "System.ComponentModel"}}
 
 {{NAMESPACE ModuleNamespace}}{{capture block~}}
-[ConnectionKey("{{ConnectionKey}}"){{if Module}}, Module("{{Module}}"){{end}}, TableName({{SchemaAndTableLiteral}})]
+[ConnectionKey({{ConnectionKeyLiteral}}){{if Module}}, Module("{{Module}}"){{end}}, TableName({{SchemaAndTableLiteral}})]
 [DisplayText("{{Title}}"), InstanceName("{{Title}}"){{if EnableGenerateFields}}, GenerateFields{{end}}]
-[ReadPermission("{{Permission}}")]
-[ModifyPermission("{{Permission}}")]
+[ReadPermission({{PermissionLiteral}})]
+[ModifyPermission({{PermissionLiteral}})]
 {{~if ServiceLookupPermission~}}
-[ServiceLookupPermission("{{ServiceLookupPermission}}")]
+[ServiceLookupPermission({{ServiceLookupPermissionLiteral}})]
 {{~end~}}
 public sealed{{if EnableGenerateFields || EnableRowTemplates}} partial{{end}} class {{RowClassName}} : {{TYPEREFLIST RowBaseClassAndInterfaceList}}
 {   {{~if DeclareJoinConstants && !Joins.empty?~}}

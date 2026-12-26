@@ -262,24 +262,41 @@ public class EntityModelFactory : IEntityModelFactory
             usedPropertyNames.Add(propertyName);
         }
 
+        // the key and the name can be the same field, e.g. when the key is a text code
+        static void addEditLink(EntityField f)
+        {
+            const string editLink = "Serenity.ComponentModel.EditLink";
+            if (!f.ColAttributeList.Any(x => x.TypeName == editLink))
+                f.ColAttributeList.Add(new(editLink));
+        }
+
+        IRowMetadata? getForeignRow(EntityField f)
+        {
+            return inputs.Application?.GetRowByTablename(ForeignTableNameFor(f));
+        }
+
+        var usedJoinNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
         foreach (var fieldInfo in fieldInfos)
         {
             var tableField = ToEntityField(fieldInfo, prefix, includeFlags: true, nullableRefTypes: inputs.NullableRefTypes);
 
             if (tableField.PropertyName == model.IdField)
             {
-                tableField.ColAttributeList.Add(new("Serenity.ComponentModel.EditLink"));
+                addEditLink(tableField);
                 tableField.ColAttributeList.Add(new("Serenity.ComponentModel.DisplayText", new NamedArg("TextKey", "Db.Shared.RecordId")));
                 tableField.ColAttributeList.Add(new("Serenity.ComponentModel.AlignRight"));
-                tableField.OmitInForm = true;
+                // a key that the database gives is not in the form, any other must be entered by the user, except
+                // a Guid, which nobody types
+                tableField.OmitInForm = fieldInfo.IsIdentity || tableField.FieldType == "Guid";
             }
 
             makeUniquePropertyName(tableField);
 
             if (tableField.Name == className && tableField.FieldType == "String")
             {
-                model.NameField = tableField.Name;
-                tableField.ColAttributeList.Add(new AttributeTypeRef("Serenity.ComponentModel.EditLink"));
+                model.NameField = tableField.PropertyName;
+                addEditLink(tableField);
             }
 
             model.Fields.Add(tableField);
@@ -291,7 +308,7 @@ public class EntityModelFactory : IEntityModelFactory
             if (fld != null)
             {
                 model.NameField = fld.PropertyName;
-                fld.ColAttributeList.Add(new("Serenity.ComponentModel.EditLink"));
+                addEditLink(fld);
             }
         }
 
@@ -318,10 +335,15 @@ public class EntityModelFactory : IEntityModelFactory
             if (entityJoin.Name.EndsWith("Id", StringComparison.Ordinal) || entityJoin.Name.EndsWith("ID", StringComparison.Ordinal))
                 entityJoin.Name = entityJoin.Name[0..^2];
 
+            // e.g. the columns UserId and User_ID
+            var joinName = entityJoin.Name;
+            for (var i = 1; !usedJoinNames.Add(entityJoin.Name); i++)
+                entityJoin.Name = joinName + i;
+
             tableField.ForeignJoinAlias = entityJoin.Alias;
             entityJoin.SourceField = tableField.PropertyName;
 
-            var pkRow = inputs.Application?.GetRowByTablename(tableField.PKTable!);
+            var pkRow = getForeignRow(tableField);
             var pkNameProperty = pkRow?.NameProperty;
             string? pkNameFieldName = null;
             if (pkRow != null && pkNameProperty != null &&
@@ -378,10 +400,14 @@ public class EntityModelFactory : IEntityModelFactory
                 if (foreignField.FieldName.Equals(foreignKeyInfo.PKColumn, StringComparison.OrdinalIgnoreCase))
                     continue;
 
+                // also without the prefix of its table, e.g. Usr_PasswordHash
+                var unprefixed = foreignField.FieldName[foreignPrefixLength..];
                 if (removeForeignFields.Contains(foreignField.FieldName) ||
-                    // also with the prefix of its table or an underscore, e.g. Usr_PasswordHash or password_hash
-                    passwordFields.Contains(foreignField.FieldName[foreignPrefixLength..].Replace("_", "", StringComparison.Ordinal),
-                        StringComparer.OrdinalIgnoreCase))
+                    removeForeignFields.Contains(unprefixed) ||
+                    // or an underscore, e.g. password_hash
+                    passwordFields.Contains(unprefixed.Replace("_", "", StringComparison.Ordinal),
+                        StringComparer.OrdinalIgnoreCase) ||
+                    (HasSecretName(unprefixed) && !includeForeignFields.Contains(foreignField.FieldName)))
                     continue;
 
                 if (foreignSelection == GeneratorConfig.FieldSelection.None &&
@@ -412,7 +438,8 @@ public class EntityModelFactory : IEntityModelFactory
                 viewField.AttributeList.Add(new("Serenity.ComponentModel.DisplayText",
                     viewField.Title));
 
-                viewField.Expression = entityJoin.Alias + ".[" + viewField.Name + "]";
+                viewField.Expression = entityJoin.Alias + ".[" +
+                    viewField.Name.Replace("]", "]]", StringComparison.Ordinal) + "]";
 
                 var originProp = pkRow?.GetTableField(foreignField.FieldName);
                 if (originProp != null)
@@ -427,6 +454,7 @@ public class EntityModelFactory : IEntityModelFactory
                 {
                     object expr = model.DeclareJoinConstants ?
                         new RawCode("$" + ("{" + entityJoin.Alias + "}.[" + viewField.Name
+                            .Replace("]", "]]", StringComparison.Ordinal)
                             .Replace("{", "{{", StringComparison.Ordinal)
                             .Replace("}", "}}", StringComparison.Ordinal) + "]").ToDoubleQuoted()) :
                         (viewField.Expression!);
@@ -463,9 +491,7 @@ public class EntityModelFactory : IEntityModelFactory
             bool pkPropertyIsId = false;
             if (!inputs.SkipForeignKeys && !string.IsNullOrEmpty(tableField.PKTable))
             {
-                var pkTable = string.IsNullOrEmpty(tableField.PKSchema) ? tableField.PKTable! :
-                    ("[" + tableField.PKSchema + "].[" + tableField.PKTable + "]");
-                pkRow = inputs.Application?.GetRowByTablename(pkTable);
+                pkRow = getForeignRow(tableField);
                 pkProperty = pkRow?.GetTableField(tableField.PKColumn!);
                 pkPropertyIsId = pkProperty != null && pkRow!.IdProperty == pkProperty.PropertyName;
 
@@ -477,7 +503,7 @@ public class EntityModelFactory : IEntityModelFactory
                         attrs.Add(new("Serenity.Data.Mapping.ForeignKey", new TypeOfRef(pkRow.FullName), tableField.PKColumn!));
                 }
                 else
-                    attrs.Add(new("Serenity.Data.Mapping.ForeignKey", pkTable, tableField.PKColumn!));
+                    attrs.Add(new("Serenity.Data.Mapping.ForeignKey", ForeignTableNameFor(tableField), tableField.PKColumn!));
 
                 object alias = model.DeclareJoinConstants ?
                     new RawCode(tableField.ForeignJoinAlias!) : tableField.ForeignJoinAlias!;
@@ -509,7 +535,7 @@ public class EntityModelFactory : IEntityModelFactory
                     if (!string.IsNullOrEmpty(route))
                     {
                         var defaultRoute = DefaultListServiceRoute(pkRow.FullName, pkRow.Module!);
-                        if (defaultRoute != route)
+                        if (defaultRoute == route)
                         {
                             attrs.Add(new("Serenity.ComponentModel.ServiceLookupEditor",
                                 new TypeOfRef(pkRow.FullName)));
@@ -570,11 +596,37 @@ public class EntityModelFactory : IEntityModelFactory
         return "Services/" + (string.IsNullOrEmpty(module) ? name : module.Replace('.', '/') + "/" + name) + "/List";
     }
 
+    private static string ForeignTableNameFor(EntityField field)
+    {
+        return string.IsNullOrEmpty(field.PKSchema) ? field.PKTable! :
+            ("[" + field.PKSchema + "].[" + field.PKTable + "]");
+    }
+
+    private static readonly string[] secretWords = ["hash", "hashed", "passwd", "pwd", "salt", "secret", "token"];
+
+    /// <summary>
+    /// Returns true for a column like HashedPassword, PasswordHashV2 or SecretKey, which should
+    /// not be returned by the list service of another table unless the user asks for it
+    /// </summary>
+    private static bool HasSecretName(string fieldName)
+    {
+        return fieldName.Contains("password", StringComparison.OrdinalIgnoreCase) ||
+            (Inflector.Inflector.Titleize(fieldName) ?? "").Split(' ')
+                .Any(x => secretWords.Contains(x, StringComparer.OrdinalIgnoreCase));
+    }
+
     private static string PropertyNameFor(string fieldName)
     {
         // the result is written into the code as it is, so only what an identifier can have is kept
-        return string.Concat(Inflector.Inflector.Titleize(fieldName)
+        var name = string.Concat(Inflector.Inflector.Titleize(fieldName)
             .Where(CodeGeneration.LocalTextKeyRules.IsIdentifierPart));
+
+        // a column with only symbols, e.g. #
+        if (name.Length == 0)
+            return "Field";
+
+        // e.g. 2ndName
+        return CodeGeneration.CSharpSyntaxRules.IsValidIdentifier(name, ignoreKeywords: true) ? name : "_" + name;
     }
 
     public static string IdentifierForTable(string tableName)

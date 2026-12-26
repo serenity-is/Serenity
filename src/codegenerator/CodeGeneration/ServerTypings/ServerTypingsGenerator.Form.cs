@@ -286,8 +286,9 @@ public partial class ServerTypingsGenerator
         }
         else
         {
-            var moduleName = GetTypingFileNameFor(ScriptNamespaceFor(enumType!), enumType!.Name);
-            referencedTypeAliases.Add(("Enum", AddModuleImport(moduleName, enumType.Name, external: false)));
+            var enumName = ScriptNameFor(enumType);
+            var moduleName = GetTypingFileNameFor(ScriptNamespaceFor(enumType), enumName);
+            referencedTypeAliases.Add(("Enum", AddModuleImport(moduleName, enumName, external: false)));
         }
     }
 

@@ -40,7 +40,7 @@ public class DotNetCorePathFinder
         "Microsoft.AspNetCore.All"
     ];
 
-    readonly Dictionary<string, DotNetCorePackageInfo> packages = null!;
+    readonly Dictionary<string, DotNetCorePackageInfo> packages;
     readonly HashSet<string> packageBasePaths = new(StringComparer.Ordinal);
     readonly string assemblyName;
     readonly string basePath;
@@ -71,6 +71,8 @@ public class DotNetCorePathFinder
         var depsJsonFileName = Path.Combine(basePath, $"{assemblyName}.deps.json");
         if (File.Exists(depsJsonFileName))
             packages = LoadPackageInfos(depsJsonFileName, targetFrameworkId).ToDictionary(i => i.Name);
+        else
+            packages = []; // e.g. when GenerateDependencyFile is false
 
         var lookupPaths = LookupPaths.Where(Directory.Exists).ToList();
         if (Directory.Exists("/usr/share/dotnet/sdk/NuGetFallbackFolder"))

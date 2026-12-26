@@ -259,7 +259,11 @@ public partial class GenerateCommand(IProjectFileInfo project, IGeneratorConsole
             else
                 Console.WriteLine(Texts.GenerateWithoutOutput);
         }
-        catch { }
+        catch (Exception ex)
+        {
+            Console.WriteLine(string.Format(CultureInfo.CurrentCulture, Texts.GenerateRowsError, ex.Message),
+                ConsoleColor.Yellow);
+        }
 
         // --no-interactive can't ask, so it refuses to replace anything unless
         // --overwrite said otherwise

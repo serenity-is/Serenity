@@ -75,24 +75,7 @@ public class EsmEntryPointsGenerator(IFileSystem fileSystem)
             return fileSystem.ChangeExtension(s, null).Replace('\\', '/');
         }
 
-        string normalizeParts(string s)
-        {
-            foreach (var character in s)
-            {
-                if (!char.IsLetterOrDigit(character) && character != '_')
-                    s = s.Replace(character, '_');
-            }
-
-            if (!char.IsLetter(s[0]) && s[0] != '_')
-                s = $"_{s}";
-
-            if (char.IsLetter(s[0]) && !char.IsUpper(s[0]))
-                s = char.ToUpper(s[0]) + s[1..];
-
-            return s;
-        }
-
-        files = [.. files.OrderBy(getStrippedName)];
+        files = [.. files.OrderBy(getStrippedName, StringComparer.InvariantCulture)];
 
         var cw = new CodeWriter
         {
@@ -109,10 +92,10 @@ public class EsmEntryPointsGenerator(IFileSystem fileSystem)
             cw.IndentedLine($"{(InternalAccess ? "internal" : "public")} static partial class ESM");
             cw.InBrace(() =>
             {
-                var firstParts = new HashSet<string>(files.Select(x => normalizeParts(getStrippedName(x).Split('/').First())));
-                var byShortName = files.ToLookup(x => normalizeParts(getStrippedName(x).Split('/').Last()))
-                    .OrderBy(x => x.Key)
-                    .Where(x => !firstParts.Contains(x.Key) &&
+                var firstParts = new HashSet<string>(files.Select(x => PathConstantNames.NormalizePart(getStrippedName(x).Split('/').First())));
+                var byShortName = files.ToLookup(x => PathConstantNames.NormalizePart(getStrippedName(x).Split('/').Last()))
+                    .OrderBy(x => x.Key, StringComparer.InvariantCulture)
+                    .Where(x => !firstParts.Contains(x.Key) && x.Key != "ESM" &&
                         x.Count() == 1);
 
                 foreach (var shortName in byShortName)
@@ -128,6 +111,7 @@ public class EsmEntryPointsGenerator(IFileSystem fileSystem)
 
                 var last = Array.Empty<string>();
                 var processed = new HashSet<string>();
+                var constantNames = new PathConstantNames("ESM", files.Select(getStrippedName));
 
                 bool constLine = false;
                 foreach (var file in files)
@@ -137,17 +121,7 @@ public class EsmEntryPointsGenerator(IFileSystem fileSystem)
                         continue;
 
                     processed.Add(name);
-                    var parts = name.Split(['/']);
-
-                    if (parts.Length == 0)
-                        continue;
-
-                    for (var i = 0; i < parts.Length; i++)
-                    {
-                        parts[i] = normalizeParts(parts[i]);
-                        if (i > 0 && parts[i - 1] == parts[i])
-                            parts[i] += "_";
-                    }
+                    var parts = constantNames.GetUniqueParts(name);
 
                     bool endOfBrace = false;
                     for (var i = last.Length; i > parts.Length; i--)

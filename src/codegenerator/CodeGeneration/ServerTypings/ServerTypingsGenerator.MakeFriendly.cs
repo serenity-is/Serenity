@@ -6,11 +6,7 @@ public partial class ServerTypingsGenerator
     {
         if (type.IsGenericInstanceType(out _))
         {
-            var name = type.Name;
-            var idx = name.IndexOf('`', StringComparison.Ordinal);
-            if (idx >= 0)
-                name = name[..idx];
-
+            var name = ScriptNameFor(type);
             sb.Append(name);
             sb.Append('<');
 
@@ -43,11 +39,7 @@ public partial class ServerTypingsGenerator
         else if (type.HasGenericParameters)
 #endif
         {
-            var name = type.Name;
-            var idx = name.IndexOf('`', StringComparison.Ordinal);
-            if (idx >= 0)
-                name = name[..idx];
-
+            var name = ScriptNameFor(type);
             sb.Append(name);
             sb.Append('<');
 
@@ -75,8 +67,9 @@ public partial class ServerTypingsGenerator
         }
         else
         {
-            sb.Append(type.Name);
-            return type.Name;
+            var name = ScriptNameFor(type);
+            sb.Append(name);
+            return name;
         }
     }
 
@@ -113,11 +106,18 @@ public partial class ServerTypingsGenerator
     protected virtual void MakeFriendlyReference(TypeReference type, string? codeNamespace)
     {
         var ns = ScriptNamespaceFor(type);
-        var name = type.Name ?? "";
-        var fullName = ShortenFullName(ns, name, codeNamespace!, GetAssemblyNameFor(type)!);
+        var assemblyName = GetAssemblyNameFor(type);
+        var name = assemblyName is { Length: > 0 } && assemblyNames.Contains(assemblyName) ?
+            ScriptNameFor(type) : (type.Name ?? "");
+        var fullName = ShortenFullName(ns, name, codeNamespace!, assemblyName!);
 
         if (!UnknownAnyObject.Contains(fullName) &&
+#if ISSOURCEGENERATOR
+            // also in the generic type itself, whose type arguments are its own parameters
+            type is INamedTypeSymbol { TypeArguments.Length: > 0 })
+#else
             type.IsGenericInstanceType(out _))
+#endif
         {
             var idx = fullName.IndexOf('`', StringComparison.Ordinal);
             if (idx >= 0)

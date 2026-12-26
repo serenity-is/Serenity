@@ -194,7 +194,8 @@ public partial class ServerTypingsGenerator
         responseType = method.ReturnType;
         if (responseType != null &&
             responseType.IsGenericInstanceType(out var originalDefinition) &&
-            originalDefinition?.FullNameOf().StartsWith("System.Threading.Tasks.Task`1", StringComparison.Ordinal) == true)
+            (originalDefinition?.FullNameOf().StartsWith("System.Threading.Tasks.Task`1", StringComparison.Ordinal) == true ||
+             originalDefinition?.FullNameOf().StartsWith("System.Threading.Tasks.ValueTask`1", StringComparison.Ordinal) == true))
         { 
 #if ISSOURCEGENERATOR
                 responseType = (responseType as INamedTypeSymbol)?.TypeArguments[0];
@@ -206,6 +207,7 @@ public partial class ServerTypingsGenerator
         if (responseType != null &&
             responseType.IsGenericInstanceType(out originalDefinition) &&
             (originalDefinition?.FullNameOf().StartsWith("Serenity.Services.Result`1", StringComparison.Ordinal) == true ||
+             originalDefinition?.FullNameOf().StartsWith("Microsoft.AspNetCore.Mvc.ActionResult`1", StringComparison.Ordinal) == true ||
              originalDefinition?.FullNameOf().StartsWith("Serenity.Services.ResultWithStatus`1", StringComparison.Ordinal) == true))
         {
 #if ISSOURCEGENERATOR
@@ -235,7 +237,12 @@ public partial class ServerTypingsGenerator
             route.ConstructorArguments()?.Count == 0 || route.ConstructorArguments()[0].Value is not string ?
             ("Services/HasNoRoute/" + controller.Name) : (route.ConstructorArguments()[0].Value as string ?? "");
 
-        url = url.Replace("[controller]", controller.Name[..^"Controller".Length]
+        // like ASP.NET Core, which only removes the Controller suffix
+        var controllerName = controller.Name;
+        if (controllerName.EndsWith("Controller", StringComparison.OrdinalIgnoreCase))
+            controllerName = controllerName[..^"Controller".Length];
+
+        url = url.Replace("[controller]", controllerName
 #if ISSOURCEGENERATOR
             );
 #else

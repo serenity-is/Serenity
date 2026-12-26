@@ -31,6 +31,19 @@ public partial class EntityCodeGeneratorTests
     }
 
     [Fact]
+    public void Run_GenerateUI_Does_Not_Duplicate_The_Navigation_Link_On_Second_Run()
+    {
+        var generator = Create(out var fs, out _, out _, out _, out var config);
+        config.GenerateUI = true;
+
+        generator.Run();
+        generator.Run();
+
+        var text = fs.ReadAllText("/app/Modules/TestModule/TestModuleNavigation.cs");
+        Assert.Equal(2, text.Split("NavigationLink(").Length);
+    }
+
+    [Fact]
     public void Run_GenerateUI_Does_Not_Duplicate_Usings_On_Repeated_Navigation()
     {
         var generator = Create(out var fs, out _, out _, out _, out var config);

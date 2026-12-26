@@ -12,7 +12,7 @@ public class ModularTSImporter(string? currentModule)
     protected string ImportFromTypes(string name)
     {
         if (string.IsNullOrEmpty(currentModule))
-            return AddExternalImport("../ServerTypes/", name);
+            return AddExternalImport("../ServerTypes/" + name, name);
 
         var modulePath = currentModule.Replace(".", "/");
         var moduleDepth = modulePath.Count(x => x == '/') + 1;

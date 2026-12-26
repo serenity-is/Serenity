@@ -32,7 +32,7 @@ public partial class ServerTypingsGenerator
         // like GenerateEnum, the identifier is appended to the code by MakeFriendlyName, after its prefix
         cw.Indented("export const ");
         var identifier = MakeFriendlyName(stringEnumType, codeNamespace);
-        var fullName = (string.IsNullOrEmpty(codeNamespace) ? "" : codeNamespace + ".") + identifier;
+        var fullName = (string.IsNullOrEmpty(codeNamespace) ? "" : codeNamespace + ".") + stringEnumType.Name;
         RegisterGeneratedType(codeNamespace, identifier, typeOnly: false);
 
         sb.AppendLine(" = {");

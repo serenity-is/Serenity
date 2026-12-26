@@ -41,6 +41,9 @@ public partial class ClientTypesGenerator
     {
         var options = GetOptionMembers(type);
 
+        // the key of the editor or formatter is a constant with this name
+        var usedNames = new HashSet<string>(StringComparer.Ordinal) { "Key" };
+
         foreach (var option in options.Values)
         {
             if (skip != null &&
@@ -62,6 +65,12 @@ public partial class ClientTypesGenerator
                 typeName = GetMemberTypeName(emo.Arguments[0].Type, out _);
             }
 
+            // e.g. 'data-x', which can't be a property, or ID when there is an option named id
+            var propertyName = TranslateJSPropertyName(optionName);
+            if (!CSharpSyntaxRules.IsValidIdentifier(propertyName, ignoreKeywords: true) ||
+                !usedNames.Add(propertyName))
+                continue;
+
             if (NullableRefTypes &&
                 !isValueType &&
                 typeName is { Length: > 0 } &&
@@ -74,7 +83,7 @@ public partial class ClientTypesGenerator
             cw.Indented("public ");
             sb.Append(typeName);
             sb.Append(' ');
-            sb.AppendLine(TranslateJSPropertyName(optionName));
+            sb.AppendLine(CSharpSyntaxRules.EscapeIfKeyword(propertyName));
 
             cw.InBrace(() =>
             {

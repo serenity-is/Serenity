@@ -123,7 +123,16 @@ public partial class ServerTypingsGenerator : CodeGeneratorBase
                 continue;
 #endif
 
-            GenerateCodeFor(typeDef);
+            try
+            {
+                GenerateCodeFor(typeDef);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // one type stops the generation of all, so the user should know which
+                throw new InvalidOperationException("Can't generate the server types of " + typeDef.FullNameOf() +
+                    ": " + ex.Message, ex);
+            }
         }
 
         GenerateCommonCode();
@@ -184,7 +193,7 @@ public partial class ServerTypingsGenerator : CodeGeneratorBase
         void add(Action<TypeDefinition> action, string? fileIdentifier = null)
         {
             var typeNamespace = ScriptNamespaceFor(type);
-            var name = fileIdentifier ?? type.Name;
+            var name = fileIdentifier ?? ScriptNameFor(type);
 
             action(type);
             var fileName = GetTypingFileNameFor(typeNamespace, name) + ".ts";
@@ -310,6 +319,8 @@ public partial class ServerTypingsGenerator : CodeGeneratorBase
         visited.Clear();
         lookupScripts.Clear();
         generatedTypes.Clear();
+        scriptNames.Clear();
+        scriptFileNames.Clear();
         generatedLazyEnums.Clear();
         annotationTypes.Clear();
         localTextKeys.Clear();

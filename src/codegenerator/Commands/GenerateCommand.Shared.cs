@@ -99,27 +99,39 @@ public partial class GenerateCommand
             };
         }
 
+        // not so nice fix for relative paths, e.g. sqlite etc., which are relative to the output folder
+        var baseDir = string.IsNullOrEmpty(projectDir) ? "." : projectDir;
+
         foreach (var name in config.GetAppSettingsFiles())
         {
             var path = fileSystem.Combine(projectDir, name);
-            if (fileSystem.FileExists(name))
+            if (fileSystem.FileExists(path))
             {
                 var appSettings = JSON.ParseTolerant<AppSettingsFormat>(fileSystem.ReadAllText(path).TrimToNull() ?? "{}");
                 if (appSettings?.Data != null)
                     foreach (var data in appSettings.Data)
                     {
-                        // not so nice fix for relative paths, e.g. sqlite etc.
-                        if (data.Value.ConnectionString!.Contains("../../..", StringComparison.Ordinal))
-                            data.Value.ConnectionString = data.Value
-                                .ConnectionString!.Replace("../../..", fileSystem.GetDirectoryName(csproj), StringComparison.Ordinal);
-                        else if (data.Value.ConnectionString!.Contains(@"..\..\..\", StringComparison.Ordinal))
-                            data.Value.ConnectionString = data.Value.ConnectionString.Replace(@"..\..\..\",
-                                fileSystem.GetDirectoryName(csproj), StringComparison.Ordinal);
+                        if (data.Value is null)
+                            continue;
 
-                        options[data.Key] = data.Value;
+                        // a file can change only some values of a connection, e.g. appsettings.machine.json the provider
+                        if (!options.TryGetValue(data.Key, out var entry))
+                            options[data.Key] = entry = new ConnectionStringEntry();
+
+                        if (!string.IsNullOrEmpty(data.Value.ConnectionString))
+                            entry.ConnectionString = data.Value.ConnectionString
+                                .Replace("../../..", baseDir, StringComparison.Ordinal)
+                                .Replace(@"..\..\..", baseDir, StringComparison.Ordinal);
+
+                        entry.ProviderName = data.Value.ProviderName.TrimToNull() ?? entry.ProviderName;
+                        entry.Dialect = data.Value.Dialect.TrimToNull() ?? entry.Dialect;
+                        entry.ServerVersion = data.Value.ServerVersion.TrimToNull() ?? entry.ServerVersion;
                     }
             }
         }
+
+        foreach (var key in options.Where(x => string.IsNullOrEmpty(x.Value.ConnectionString)).Select(x => x.Key).ToList())
+            options.Remove(key);
 
         return options;
     }

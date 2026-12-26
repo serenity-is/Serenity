@@ -286,7 +286,7 @@ public class ApplicationMetadata : IApplicationMetadata
 
         public bool HasLookupScriptAttribute => false;
 
-        public string? ListServiceRoute => "Services/" + model.ServiceBaseUrl;
+        public string? ListServiceRoute => "Services/" + model.ServiceBaseUrl + "/List";
 
         public string? IdProperty => model.IdField;
 

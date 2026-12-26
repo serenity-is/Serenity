@@ -23,27 +23,16 @@ public class ViewPathsGenerator(IFileSystem fileSystem,
         return name;
     }
 
-    static string NormalizeParts(string s)
+    static bool IsSpecialView(string name)
     {
-        foreach (var character in s)
-        {
-            if (!char.IsLetterOrDigit(character) && character != '_')
-                s = s.Replace(character, '_');
-        }
-
-        if (!char.IsLetter(s[0]) && s[0] != '_')
-            s = $"_{s}";
-
-        if (char.IsLetter(s[0]) && !char.IsUpper(s[0]))
-            s = char.ToUpper(s[0]) + s[1..];
-
-        return s;
+        return name.StartsWith("App_Code/", StringComparison.OrdinalIgnoreCase) ||
+            name.EndsWith("_ViewStart", StringComparison.OrdinalIgnoreCase) ||
+            name.EndsWith("_ViewImports", StringComparison.OrdinalIgnoreCase);
     }
-
 
     public void GenerateViews(CodeWriter cw, IEnumerable<string> files, string modifiers = "public")
     {
-        files = [.. files.OrderBy(GetStrippedName)];
+        files = [.. files.OrderBy(GetStrippedName, StringComparer.InvariantCulture)];
 
         var isPublic = modifiers == "public";
         var emitComments = isPublic && !OmitComments;
@@ -55,28 +44,17 @@ public class ViewPathsGenerator(IFileSystem fileSystem,
         {
             var last = Array.Empty<string>();
             var processed = new HashSet<string>(StringComparer.InvariantCultureIgnoreCase);
+            var constantNames = new PathConstantNames("Views", files.Select(GetStrippedName).Where(x => !IsSpecialView(x)));
 
             foreach (var file in files)
             {
                 var name = GetStrippedName(file);
-                if (name.StartsWith("App_Code/", StringComparison.OrdinalIgnoreCase) ||
-                    name.EndsWith("_ViewStart", StringComparison.OrdinalIgnoreCase) ||
-                    name.EndsWith("_ViewImports", StringComparison.OrdinalIgnoreCase) ||
+                if (IsSpecialView(name) ||
                     processed.Contains(name))
                     continue;
 
                 processed.Add(name);
-                var parts = name.Split(['/']);
-
-                if (parts.Length == 0)
-                    continue;
-
-                for (var i = 0; i < parts.Length; i++)
-                {
-                    parts[i] = NormalizeParts(parts[i]);
-                    if (i > 0 && parts[i - 1] == parts[i])
-                        parts[i] += "_";
-                }
+                var parts = constantNames.GetUniqueParts(name);
 
                 bool needLine = false;
 

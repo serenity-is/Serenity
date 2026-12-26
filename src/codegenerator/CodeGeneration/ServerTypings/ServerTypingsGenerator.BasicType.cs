@@ -31,7 +31,13 @@ public partial class ServerTypingsGenerator
             var jsonProperty = a != null ? (
                 TypingsUtils.FindAttr(a, "Newtonsoft.Json", "JsonPropertyAttribute") ??
                 TypingsUtils.FindAttr(a, "System.Text.Json.Serialization", "JsonPropertyNameAttribute")) : null;
-            if (jsonProperty != null &&
+            if (jsonProperty?.NamedArguments()?.FirstOrDefault(x => x.Name() == "PropertyName") is { } named &&
+                named.Name() == "PropertyName" &&
+                named.ArgumentValue() is string { Length: > 0 } propertyName)
+            {
+                memberName = propertyName;
+            }
+            else if (jsonProperty != null &&
                 jsonProperty.HasConstructorArguments())
             {
                 var arg = jsonProperty.ConstructorArguments.First();
@@ -42,7 +48,7 @@ public partial class ServerTypingsGenerator
                 }
             }
 
-            cw.Indented(memberName);
+            cw.Indented(JSSyntaxRules.ToMemberName(memberName));
             sb.Append("?: ");
             AppendMappedType(memberType, codeNamespace);
             sb.Append(';');
@@ -53,6 +59,31 @@ public partial class ServerTypingsGenerator
         }
 
         var current = type;
+
+#if !ISSOURCEGENERATOR
+        // the type arguments of the current base class, as the types of its members have the parameters in them. The
+        // symbols of a source generator have the arguments already
+        IList<TypeReference>? typeArguments = null;
+#endif
+
+        TypeReference memberType(TypeReference t)
+        {
+#if ISSOURCEGENERATOR
+            return t;
+#else
+            return TypingsUtils.SubstituteTypeParameters(t, typeArguments);
+#endif
+        }
+
+        TypeDefinition? nextBaseType()
+        {
+#if !ISSOURCEGENERATOR
+            typeArguments = (current.BaseType as GenericInstanceType)?.GenericArguments
+                .Select(x => TypingsUtils.SubstituteTypeParameters(x, typeArguments)).ToList();
+#endif
+            return current.BaseType?.Resolve();
+        }
+
         do
         {
             foreach (var field in current.FieldsOf())
@@ -64,7 +95,7 @@ public partial class ServerTypingsGenerator
                     TypingsUtils.FindAttr(field.GetAttributes(), "System.Text.Json.Serialization", "JsonIgnoreAttribute") != null)
                     continue;
 
-                handleMember(field.FieldType(), field.Name, field.GetAttributes());
+                handleMember(memberType(field.FieldType()), field.Name, field.GetAttributes());
             }
 
             foreach (var property in current.PropertiesOf())
@@ -77,11 +108,11 @@ public partial class ServerTypingsGenerator
                      TypingsUtils.FindAttr(property.GetAttributes(), "System.Text.Json.Serialization", "JsonIgnoreAttribute") != null))
                     continue;
 
-                handleMember(property.PropertyType(), property.Name, property.GetAttributes());
+                handleMember(memberType(property.PropertyType()), property.Name, property.GetAttributes());
                 continue;
             }
         }
-        while ((current = current.BaseType?.Resolve()) != null &&
+        while ((current = nextBaseType()) != null &&
             (baseClass == null || !TypingsUtils.IsAssignableFrom(current, baseClass)));
     }
 

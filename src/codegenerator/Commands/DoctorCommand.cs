@@ -264,6 +264,7 @@ public partial class DoctorCommand(IProjectFileInfo project, IGeneratorConsole c
         }
 
         Info("Serenity.Net.Web Version", serenityWebVersion.ToString());
+        serenityVersion = serenityWebVersion;
 
         foreach (var packageRef in metadata.Items.PackageReference)
         {
@@ -302,8 +303,6 @@ public partial class DoctorCommand(IProjectFileInfo project, IGeneratorConsole c
         {
             Warning("EPPlus package is replaced with ClosedXML since 8.8.0! Please remove the reference from your project if don't have a manual dependency.");
         }
-
-        serenityVersion = serenityWebVersion;
     }
 
     private Version GetNodeOrNpmVersion(bool npm)
@@ -534,14 +533,14 @@ public partial class DoctorCommand(IProjectFileInfo project, IGeneratorConsole c
             targetToken == null ||
             targetToken.GetValue<string>() != "esnext")
         {
-            Warning($"module option in tsconfig.json is recommended to be 'esnext' (it is {targetToken!.GetValue<string>()})!");
+            Warning($"module option in tsconfig.json is recommended to be 'esnext' (it is {targetToken?.ToString() ?? "not set"})!");
         }
 
         if (!compilerOptions.TryGetPropertyValue("moduleResolution", out targetToken) ||
             targetToken == null ||
             targetToken.GetValue<string>() != "bundler")
         {
-            Warning($"moduleResolution option in tsconfig.json is recommended to be 'bundler' (it is {targetToken!.GetValue<string>()})!");
+            Warning($"moduleResolution option in tsconfig.json is recommended to be 'bundler' (it is {targetToken?.ToString() ?? "not set"})!");
         }
     }
 

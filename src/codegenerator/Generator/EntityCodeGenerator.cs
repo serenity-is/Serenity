@@ -148,7 +148,9 @@ public class EntityCodeGenerator
                 }
             }
 
-            if (!lines.Any(x => x.Contains("MyPages." + model.ClassName + "Controller", StringComparison.Ordinal)))
+            // the page classes had a Controller suffix before
+            if (!lines.Any(x => x.Contains("MyPages." + model.ViewPageClassName + ")", StringComparison.Ordinal) ||
+                x.Contains("MyPages." + model.ClassName + "Controller)", StringComparison.Ordinal)))
             {
                 var insertIndex = lines.FindLastIndex(x => !string.IsNullOrWhiteSpace(x)) + 1;
                 foreach (var z in toInsert.Where(x => !string.IsNullOrWhiteSpace(x) &&

@@ -128,7 +128,7 @@ public class EntityModel
     /// </summary>
     public string RootNamespaceDotModule
     {
-        get { return RootNamespaceDot + (string.IsNullOrEmpty(Module) ? "" : Module); }
+        get { return string.IsNullOrEmpty(Module) ? (RootNamespace ?? "") : RootNamespaceDot + Module; }
     }
 
     /// <summary>
@@ -296,6 +296,26 @@ public class EntityModel
     /// as names in a database may contain quotes.
     /// </summary>
     public string SchemaAndTableLiteral => SchemaAndTable.ToDoubleQuoted();
+
+    /// <summary>
+    /// Gets the connection key as a C# string literal
+    /// </summary>
+    public string ConnectionKeyLiteral => ConnectionKey.ToDoubleQuoted();
+
+    /// <summary>
+    /// Gets the permission key as a C# string literal
+    /// </summary>
+    public string PermissionLiteral => Permission.ToDoubleQuoted();
+
+    /// <summary>
+    /// Gets the permission key as a TypeScript string literal
+    /// </summary>
+    public string PermissionScriptLiteral => Permission.ToSingleQuoted();
+
+    /// <summary>
+    /// Gets the service lookup permission as a C# string literal
+    /// </summary>
+    public string ServiceLookupPermissionLiteral => ServiceLookupPermission.ToDoubleQuoted();
         
     /// <summary>
     /// Gets the row base class and interfaces as a comma-separated string.

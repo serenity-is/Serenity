@@ -92,6 +92,9 @@ public static class Texts
     public const string GenerateWithoutOutput = "The project is not built, so the foreign keys to its existing rows use " +
         "table names instead of row types.";
 
+    public const string GenerateRowsError = "The existing rows of the project could not be read, so the foreign keys to them " +
+        "may use table names instead of row types: {0}";
+
     public const string GeneratedOnBuild = "The source generators of Pro.Coder generate the client types and view paths of this " +
         "project while it builds, so running this command could write duplicates of them.\n" +
         "Use 'dotnet build' to generate them. The servertypings command can still be run. " +

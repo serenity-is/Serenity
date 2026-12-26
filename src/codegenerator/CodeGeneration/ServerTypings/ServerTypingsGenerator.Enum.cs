@@ -118,9 +118,8 @@ public partial class ServerTypingsGenerator
         cw.Indented($"{registerEnum}(");
 
         sb.Append(identifier);
-        sb.Append(", '");
-        sb.Append(fullName);
-        sb.Append('\'');
+        sb.Append(", ");
+        sb.Append(fullName.ToSingleQuoted());
 
         var hasTextKeys = textKeys?.Count > 0;
         var hasTexts = texts?.Count > 0;
@@ -131,9 +130,9 @@ public partial class ServerTypingsGenerator
         {
             if (enumKey != fullName)
             {
-                sb.Append(", '");
-                sb.Append(enumKey);
-                sb.AppendLine("');");
+                sb.Append(", ");
+                sb.Append(enumKey.ToSingleQuoted());
+                sb.AppendLine(");");
             }
             else
                 sb.AppendLine(");");
@@ -151,9 +150,8 @@ public partial class ServerTypingsGenerator
             {
                 parts.Add(delegate
                 {
-                    cw.Indented("enumKey: '");
-                    sb.Append(enumKey);
-                    sb.Append('\'');
+                    cw.Indented("enumKey: ");
+                    sb.Append(enumKey.ToSingleQuoted());
                 });
             }
 
@@ -221,13 +219,13 @@ public partial class ServerTypingsGenerator
             (!x.HasCustomAttributes() ||
                 (TypingsUtils.FindAttr(x.GetAttributes(), "Serenity.ComponentModel", "IgnoreUIFieldAttribute") == null &&
                  TypingsUtils.FindAttr(x.GetAttributes(), "Serenity.ComponentModel", "TransformIgnoreAttribute") == null)))
-            .Select(x => (Field: x, Value: Convert.ToInt64(x.Constant()!, CultureInfo.InvariantCulture), Icon: GetEnumIconFor(x)))
+            .Select(x => (Field: x, Value: Convert.ToDecimal(x.Constant()!, CultureInfo.InvariantCulture), Icon: GetEnumIconFor(x)))
             .OrderBy(x => x.Value)
             .ToList();
 
         cw.Indented("export enum ");
         var identifier = MakeFriendlyName(enumType, codeNamespace);
-        var fullName = (string.IsNullOrEmpty(codeNamespace) ? "" : codeNamespace + ".") + identifier;
+        var fullName = (string.IsNullOrEmpty(codeNamespace) ? "" : codeNamespace + ".") + enumType.Name;
         RegisterGeneratedType(codeNamespace, identifier, typeOnly: false);
 
         cw.InBrace(delegate
@@ -283,7 +281,7 @@ public partial class ServerTypingsGenerator
             // the lister reads the file of the enum before it is generated, so the loader is told about it here
             generatedLazyEnums.Add((enumKey!, new ExternalType
             {
-                Module = GetTypingFileNameFor(codeNamespace, enumType.Name),
+                Module = GetTypingFileNameFor(codeNamespace, identifier),
                 Name = identifier,
                 IsEnum = true,
                 LazyLoadGroup = lazyLoadInclude as string

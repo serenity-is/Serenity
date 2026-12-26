@@ -182,10 +182,14 @@ public partial class ServerTypingsGenerator
 
     protected virtual bool EnqueueType(TypeDefinition type)
     {
-        if (visited.Contains(type.FullNameOf()))
+#if ISSOURCEGENERATOR
+        // the code is for Paged<T>, not for Paged<int>
+        type = type.OriginalDefinition;
+#endif
+
+        if (!visited.Add(GetTypeKey(type)))
             return false;
 
-        visited.Add(type.FullNameOf());
         generateQueue.Enqueue(type);
         return true;
     }

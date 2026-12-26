@@ -72,6 +72,10 @@ public class ProjectFileInfo(IFileSystem fileSystem, string projectFile,
     /// </summary>
     public bool UsesSourceGenerators()
     {
+        // the targets of Serenity.Net.Web know this while the project builds, so MSBuild isn't started for it
+        if (getPropertyArgument?.Invoke("UsesSourceGenerators") is { Length: > 0 } uses)
+            return string.Equals(uses.Trim(), "true", StringComparison.OrdinalIgnoreCase);
+
         var props = GetProjectProperties();
         var transform = getPropertyArgument?.Invoke("SourceGeneratorTransform") ?? props.SourceGeneratorTransform;
         if (string.Equals(transform?.Trim(), "false", StringComparison.OrdinalIgnoreCase))
@@ -88,17 +92,19 @@ public class ProjectFileInfo(IFileSystem fileSystem, string projectFile,
     /// <returns>The version, or null when the project references it as a project, or its version can't be read.</returns>
     public Version? GetSerenityWebVersion()
     {
-        var item = GetProjectMSBuildInfo().Items?.PackageReference?.FirstOrDefault(x =>
-            string.Equals(x.Identity, "Serenity.Net.Web", StringComparison.OrdinalIgnoreCase));
+        // empty when the project that builds references it as a project
+        var value = getPropertyArgument?.Invoke("SerenityWebVersion") ??
+            GetProjectMSBuildInfo().Items?.PackageReference?.FirstOrDefault(x =>
+                string.Equals(x.Identity, "Serenity.Net.Web", StringComparison.OrdinalIgnoreCase))?.Version;
 
-        return item?.Version != null && Version.TryParse(item.Version, out var version) ? version : null;
+        return value != null && Version.TryParse(value, out var version) ? version : null;
     }
 
     public string? GetEsmAssetBasePath()
     {
         if (esmAssetBasePath is null)
         {
-            if (getPropertyArgument?.Invoke("ESMAssetBasePath") is string s && !string.IsNullOrEmpty(s))
+            if (getPropertyArgument?.Invoke("ESMAssetBasePath") is string s)
                 esmAssetBasePath = s;
             else
             {
@@ -118,7 +124,7 @@ public class ProjectFileInfo(IFileSystem fileSystem, string projectFile,
     {
         if (nullable is null)
         {
-            if (getPropertyArgument?.Invoke("Nullable") is string s && !string.IsNullOrEmpty(s))
+            if (getPropertyArgument?.Invoke("Nullable") is string s)
                 nullable = s;
             else
             {
