@@ -10,6 +10,11 @@
 - New `BackgroundJobs:MaxRunsAtOncePerJob` setting limits the runs of a job with many schedules, e.g. scheduled reports, to 10 at the same time (Pro.Extensions).
 - New `EmailQueueJob:ServerDownLimitHours` setting. Emails now wait up to 72 hours when the mail server can't be reached, instead of failing after 15 minutes (Pro.Extensions).
 - New `SqlApplicationLock.TryGet` returns true, false, or null for databases without such locks. The documentation of `Get` was wrong: 0 means that the lock is taken for you (Pro.Extensions).
+- New `UserTextsFile` class reads and changes the files of the user translations safely, also when several users save at once (Serenity.Extensions).
+- New `Keys` option of the translation list lists only some texts. The Translations page uses it, so saving a text is much faster (Serenity.Extensions, Pro.Extensions).
+- New `CurrentDay` class tells reports the day of the time zone of their schedule. `DateRangeValue.Parse` uses it by default (Pro.Extensions).
+- `MiniChart` can draw a line for each of several `series` (Pro.Extensions).
+- New `signal` option of `PdfExportHelper.exportToPdf` stops an export (Serenity.Extensions).
 
 ### Bugfixes
 - Fix security: `SingleLineTextFormatter` now handles HTML in cell texts safely. Please update soon if you use it for texts that users enter, or the Meeting module (Serenity.Extensions).
@@ -69,12 +74,34 @@
 - Fix security: the email queue page hides more in sensitive emails, and no longer gives their attachments (Pro.Extensions).
 - The `SmtpSettings:UseSsl` setting of the templates never did anything, and now gives a warning. Use `SecureSocket`, e.g. `StartTls` or `SslOnConnect` (Serenity.Extensions, StartSharp, Serene).
 - Fix background jobs that keep their schedules in the database failing on PostgreSQL (Pro.Extensions).
+- Fix the email queue not working on Firebird since 10.10, and upgrades failing there when the `Mail` table has emails. A migration repairs the table and takes over these emails (Pro.Extensions).
 - Fix one background job with a wrong interval stopping all jobs, a job that crashes the server starting again for ever, and runs being repeated when their result could not be saved (Pro.Extensions).
 - Fix background jobs running twice with several servers in some cases, a stopped report being tried again as failed, and jobs with an interval often running late (Pro.Extensions).
 - Fix the background jobs page changing more than the switch when you turn a schedule off, losing older runs, and taking 1.5 hours as 1 (Pro.Extensions).
 - Fix mentioning the wrong user when you type fast and press Enter, and text typed while a note is saved getting lost (Pro.Extensions).
 - Fix the notifications looking empty when there are more, showing an old count, and failing when one record can't be read (Pro.Extensions).
 - The check for new notifications and saving notes with mentions are much faster with many notifications and users (Pro.Extensions).
+- Fix a translation being lost when two users save at the same time, and a server that stops during a save leaving a broken file. Serene has the same fix in `TranslationRepository.cs`, take it over if you use it (Pro.Extensions, Serene).
+- Fix the translation grid saving all texts instead of the changed ones, which removed what others saved meanwhile. If you have your own copy of `TranslationGrid.tsx`, take over the change (Pro.Extensions, Serene).
+- Fix texts counting as translated when only a fallback in another language has them, and the Languages page not loading with a language ID like `pt-br` (Pro.Extensions).
+- Fix the Translations page losing what you type during a save, showing a wrong language after a failed save, and putting an AI translation in the wrong text. An AI answer without a text is now an error (Pro.Extensions).
+- `LanguageSaveHandler` now refuses an ID like `pt-br`, and the AI translate buttons only show for users with the translation permission. Existing projects can take over both changes (StartSharp).
+- Fix scheduled reports using the day of the server for periods like *Last Month*, instead of the one in the time zone of the schedule (Pro.Extensions).
+- Fix a scheduled report going on without its filter after a parameter of the report is renamed or removed. It now fails, and tells the owner to check the parameters and save the schedule again (Pro.Extensions).
+- Fix scheduled reports using the language instead of the culture of the user for numbers, dates and weeks, and failing after the owner's email address changes (Pro.Extensions).
+- The link in the email of a scheduled report now opens it with the same parameters and days (Pro.Extensions).
+- Fix Excel files of reports having no values for the totals in programs that don't calculate, `#DIV/0!` for the average of no values, and failing for some table titles (Pro.Extensions).
+- Reports now show the same on the page, in PDF, Excel and CSV: enum columns have their titles, and cell decorators work in all of them. CSV files ignored decorators before (Pro.Extensions).
+- Fix `DateOnly` columns being texts in Excel files (Serenity.Extensions).
+- Fix line charts drawing only the first series, bars of negative values, charts without a `Kind`, and averages of whole numbers being shown without decimals (Pro.Extensions).
+- Fix the Reports page loading for ever after an error, **Send now** not showing the result, and **Clear** also clearing the recent reports of other pages (Pro.Extensions).
+- Fix the export dialog counting group rows, and saving the file after you cancel (Pro.Extensions).
+- Fix `SqlDistributedCache` mixing up keys that differ only in case in SQL Server and MySQL. The migration creates the table again there, so the cached values are lost once. An index makes cleaning the table fast in all databases, and its errors are now logged (Pro.Extensions).
+- Fix `SqlFileSystem` using twice the size of a file in memory, showing a file as empty while it is overwritten, and errors with the root folder, `?` in patterns and the encoding of `ReadAllText` (Pro.Extensions).
+- Fix `SqlFileSystem` failing in PostgreSQL, SQLite and Oracle, and when a folder with content is deleted in MySQL and Firebird. Fix `SqlDistributedCache` failing to read values in PostgreSQL (Pro.Extensions).
+- Fix lists of `InMemoryListService` failing for a filter with a UTC date, and for very large numbers and `NaN` (Pro.Extensions).
+- `MaxConcurrentPages` of `PuppeteerHtmlToPdf` now also limits the browsers when `KeepBrowserOpen` is off. A browser that was not unpacked completely is downloaded again (Pro.Extensions).
+- Fix `PageHeight` doing nothing without a page size in Puppeteer. A `HeaderHtmlUrl` or `FooterHtmlUrl` that is the address of a page, which was printed as text, is now an error (Pro.Extensions).
 
 ## 10.23.0 (2026-12-25)
 
