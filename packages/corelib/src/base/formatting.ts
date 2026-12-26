@@ -948,11 +948,13 @@ export function parseDate(s: string, dateOrder?: string): Date {
         return parseISODateTime(s);
     }
 
-    if (s.indexOf(' ') > 0 && s.indexOf(':') > s.indexOf(' ') + 1) {
-        const datePart = parseDate(s.substring(0, s.indexOf(' ')), dateOrder);
+    // the space before the time, as the date can have spaces too, e.g. "2025. 02. 22 10:15"
+    const timeAt = s.lastIndexOf(' ', s.indexOf(':'));
+    if (timeAt > 0 && s.indexOf(':') > timeAt + 1) {
+        const datePart = parseDate(s.substring(0, timeAt), dateOrder);
         if (!datePart || isNaN(datePart.valueOf()))
             return new Date(NaN);
-        return parseISODateTime(formatDate(datePart, 'yyyy-MM-dd') + 'T' + s.substring(s.indexOf(' ') + 1).trim());
+        return parseISODateTime(formatDate(datePart, 'yyyy-MM-dd') + 'T' + s.substring(timeAt + 1).trim());
     }
 
     let d: number, m: number, y: number, yearText: string;
@@ -1017,7 +1019,8 @@ export function parseDate(s: string, dateOrder?: string): Date {
 }
 
 /**
- * Splits a date string into its numeric parts using the first detected separator.
+ * Splits a date string into its numeric parts using the first detected separator. The spaces around the parts, and a dot
+ * at the end, are left out, as in "2025. 02. 22.", which is how some languages write a date.
  * @param s - String to split; trimmed before inspection. `null` / empty yields `null`.
  * @returns An array of substrings split by `"/"`, `"."`, `"-"`, or `"\"` (whichever appears first), or a single-element array when none of those separators is present.
  */
@@ -1025,14 +1028,11 @@ export function splitDateString(s: string): string[] {
     s = s?.trim();
     if (!s?.length)
         return null;
-    if (s.indexOf("/") >= 0)
-        return s.split("/");
-    else if (s.indexOf(".") >= 0)
-        return s.split(".");
-    else if (s.indexOf("-") >= 0)
-        return s.split("-");
-    else if (s.indexOf("\\") >= 0)
-        return s.split("\\");
-    else
+    const separator = ["/", ".", "-", "\\"].find(x => s.indexOf(x) >= 0);
+    if (!separator)
         return [s];
+    const parts = s.split(separator).map(x => x.trim());
+    if (separator === "." && parts.length === 4 && !parts[3])
+        parts.pop();
+    return parts;
 }

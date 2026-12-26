@@ -111,6 +111,18 @@ public class ScriptCultureTests
         Assert.Equal(expected, new ScriptCulture(culture).DateSeparator);
     }
 
+    [Theory]
+    [InlineData(". ", ".")]
+    [InlineData(" / ", "/")]
+    [InlineData("-", "-")]
+    public void Constructor_Leaves_Out_The_Spaces_Of_The_DateSeparator(string separator, string expected)
+    {
+        var culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        culture.DateTimeFormat.DateSeparator = separator;
+
+        Assert.Equal(expected, new ScriptCulture(culture).DateSeparator);
+    }
+
     [Fact]
     public void Properties_Are_Settable()
     {

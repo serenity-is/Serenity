@@ -99,6 +99,21 @@ describe("splitDateString", () => {
         expect(formatting.splitDateString("1-2-2029")).toEqual(["1", "2", "2029"]);
     });
 
+    it("leaves out the spaces around the parts and a dot at the end", async function () {
+        expect(formatting.splitDateString("2025. 02. 22")).toEqual(["2025", "02", "22"]);
+        expect(formatting.splitDateString("2025. 02. 22.")).toEqual(["2025", "02", "22"]);
+        expect(formatting.splitDateString("22.02.2025.")).toEqual(["22", "02", "2025"]);
+        expect(formatting.splitDateString("1.2.3.4")).toEqual(["1", "2", "3", "4"]);
+    });
+
+    it("lets a date with spaces be parsed, also with a time", async function () {
+        expect(formatting.parseDate("2025. 02. 22", "ymd")).toEqual(new Date(2025, 1, 22));
+        expect(formatting.parseDate("22. 2. 2025", "dmy")).toEqual(new Date(2025, 1, 22));
+        expect(formatting.parseDate("2025. 02. 22 10:15", "ymd")).toEqual(new Date(2025, 1, 22, 10, 15));
+        expect(formatting.parseDate("22/02/2025 10:15", "dmy")).toEqual(new Date(2025, 1, 22, 10, 15));
+        expect(formatting.parseDate("2025. 02. x", "ymd").valueOf()).toBeNaN();
+    });
+
     it("returns an array with the string if no known separators", async function () {
         expect(formatting.splitDateString("2")).toEqual(["2"]);
         expect(formatting.splitDateString("ab")).toEqual(["ab"]);

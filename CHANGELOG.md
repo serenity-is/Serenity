@@ -18,6 +18,7 @@
 - New `EmailClient:AllowedHosts` setting limits the mail servers that users can connect to. By default they can use any, also one in your network (Pro.EmailClient).
 - New `EmailClient:DemoLogin` setting. The **Demo Login** button of the email client is off by default now (Pro.EmailClient).
 - New `AIAssistant:UsageRetentionDays` setting deletes the token usage of the users after 400 days (Pro.BusinessExtensions).
+- New `ValidateTimeZoneAttribute` checks a time zone when it is saved. The **Business Time Zone** of the Work Log uses it, as a wrong one was ignored without a message (Pro.Extensions, Pro.Apps).
 
 ### Bugfixes
 - Fix security: `SingleLineTextFormatter` now handles HTML in cell texts safely. Please update soon if you use it for texts that users enter, or the Meeting module (Serenity.Extensions).
@@ -148,6 +149,22 @@
 - Fix `ClientGrid` sorting the array that you pass, and mixing up rows when two grids show the same objects (Pro.Extensions).
 - Fix grids with summaries leaving elements in the page after they are removed, and a hover card staying open after its row is gone (Pro.Extensions).
 - Fix the orders page of the Northwind sample showing a *Not shipped* badge in the rows of groups, and "0 orders" after more rows of an infinite scroll load (StartSharp).
+- Fix date editors not reading their own dates in Korean, Hungarian, Slovak, Slovenian, Croatian and Bosnian, so records with a date could not be saved. Dates show as `2025.02.22` there, without the spaces, which you can still type (Serenity.Net.Web, Corelib).
+- Fix a range picked from the list of `DateRangeEditor` being saved as another one with the same days, e.g. *This Year* as *Last 12 Months* in December (Pro.Extensions).
+- Fix the calendar of a read only `DateRangeEditor` opening, and a text that isn't a range being saved as empty. It now shows a message (Pro.Extensions).
+- Fix `ColorEditor` saving a text that isn't a color as empty. It now takes hex colors without `#`, shows a message for others, and keeps a saved text like `red` until it is changed (Pro.Extensions).
+- Fix a `WizardDialog` in a modal closing without asking, and one whose `getCancelMessage` returns null not closing. Its steps can be used with the keyboard, `reset` clears old messages, and `compactSteps` can be turned off (Pro.Extensions).
+- Fix the language, theme and user menus and the sidebar button not working with the keyboard (Pro.Extensions).
+- Fix the global search showing *Nothing found* and ignoring Enter when you type before it is ready, or when it can't be loaded (Pro.Extensions).
+- Fix the selected day and the arrows of the date picker being hard to see in dark themes (Pro.Extensions).
+- Fix the open form of an `EntityGridDialog` covering half of the grid (Pro.Extensions).
+- Column headers, tabs, placeholders and badges are easier to read in several themes. Themes based on Carbon can set the text color on the primary color with `--s-on-primary`, and on green and red with `--s-on-status` (Pro.Extensions).
+- Links in the Azure and Glassy themes now have the color of the theme. They had the blue of Bootstrap (Pro.Extensions).
+- Fix the email queue and audit log pages, and the arrow of open row details, in right to left languages (Pro.Extensions).
+- Fix `percentChange` for negative amounts, `formatChange` showing an arrow for a change that rounds to zero, `formatCompactMoney` showing `1,000K`, and `MiniBars` and `Sparkline` for negative values (Pro.Extensions).
+- Fix relative times staying old in a tab that was hidden for a while, a page failing for a link like `#view/100%`, and the days with events missing in the small month of `EventCalendar` after a refresh (Pro.Extensions).
+- Screen readers now read the state of the steps of `StatusTracker`, and the text of `[FormText]` with its input. Closing a `Callout` with the keyboard keeps the focus in the page (Pro.Extensions).
+- Removed styles that nothing used, e.g. `pages/emailclient.css`, and the jQuery UI date picker styles of `pages/dashboard.css` (Pro.Extensions).
 
 ## 10.23.0 (2026-12-25)
 

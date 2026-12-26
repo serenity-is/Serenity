@@ -28,9 +28,11 @@ public class ScriptCulture
         LongDateFormat = culture.DateTimeFormat.LongDatePattern;
         MonthDayFormat = culture.DateTimeFormat.MonthDayPattern;
         YearMonthFormat = culture.DateTimeFormat.YearMonthPattern;
-        DateSeparator = string.IsNullOrEmpty(culture.DateTimeFormat.DateSeparator) ?
+        // some cultures have a space after it, e.g. ". " in Korean and Hungarian, which is not a part of what a user types
+        var dateSeparator = culture.DateTimeFormat.DateSeparator?.Trim();
+        DateSeparator = string.IsNullOrEmpty(dateSeparator) ?
             DateTime.Now.ToString("yy/MM/dd", culture.DateTimeFormat)[2].ToString() :
-            culture.DateTimeFormat.DateSeparator;
+            dateSeparator;
         DecimalSeparator = culture.NumberFormat.NumberDecimalSeparator;
         GroupSeparator = culture.NumberFormat.NumberGroupSeparator;
 

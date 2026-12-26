@@ -407,7 +407,6 @@ td {
 .slick-pg-btn>span:before {
   font: normal 900 1rem "Font Awesome 5 Free";
   font-size: 21px;
-  color: var(--pager-btn);
   -webkit-font-smoothing: antialiased;
 }
 

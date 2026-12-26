@@ -3014,7 +3014,8 @@ export declare function parseISODateTime(s: string): Date;
  */
 export declare function parseDate(s: string, dateOrder?: string): Date;
 /**
- * Splits a date string into its numeric parts using the first detected separator.
+ * Splits a date string into its numeric parts using the first detected separator. The spaces around the parts, and a dot
+ * at the end, are left out, as in "2025. 02. 22.", which is how some languages write a date.
  * @param s - String to split; trimmed before inspection. `null` / empty yields `null`.
  * @returns An array of substrings split by `"/"`, `"."`, `"-"`, or `"\"` (whichever appears first), or a single-element array when none of those separators is present.
  */

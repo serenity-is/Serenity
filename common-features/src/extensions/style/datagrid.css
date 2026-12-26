@@ -16,7 +16,6 @@
 .panel-titlebar {
   font-size: 1.5rem;
   font-weight: 500;
-  font-family: var(--header-font);
   border: none;
   padding: 0;
   margin-bottom: 0.7rem;
