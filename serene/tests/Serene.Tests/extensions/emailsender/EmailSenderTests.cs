@@ -198,5 +198,74 @@ public class EmailSenderTests
                 System.IO.Directory.Delete(root, true);
         }
     }
-}
 
+    private static EmailSender CreateSmtpSender(int port) => new(CreateHost(CreateTempRoot()), Options.Create(new SmtpSettings
+    {
+        Host = "127.0.0.1",
+        Port = port,
+        SecureSocket = MailKit.Security.SecureSocketOptions.None,
+        From = "app@example.com"
+    }));
+
+    private static MimeMessage CreateSmtpMessage(params string[] to)
+    {
+        var message = new MimeMessage { Subject = "Test", Body = new TextPart("plain") { Text = "Test" } };
+        foreach (var address in to)
+            message.To.Add(MailboxAddress.Parse(address));
+        return message;
+    }
+
+    [Fact]
+    public void A_Refused_Recipient_Does_Not_Keep_The_Others_From_Getting_Theirs()
+    {
+        using var server = new TestSmtpServer();
+        CreateSmtpSender(server.Port).Send(CreateSmtpMessage("a@example.com", "refused@example.com", "b@example.com"),
+            new EmailSendOptions { DeliveryMode = EmailDeliveryMode.Individually });
+        Assert.Equal(["a@example.com", "b@example.com"], server.Accepted);
+    }
+
+    [Fact]
+    public void An_Email_Whose_Recipients_Are_All_Refused_Is_An_Error_But_Not_One_Of_The_Connection()
+    {
+        using var server = new TestSmtpServer();
+        var error = Assert.Throws<MailKit.Net.Smtp.SmtpCommandException>(() => CreateSmtpSender(server.Port).Send(
+            CreateSmtpMessage("refused1@example.com", "refused2@example.com"),
+            new EmailSendOptions { DeliveryMode = EmailDeliveryMode.Individually }));
+        Assert.False(EmailSender.IsConnectionError(error));
+    }
+
+    [Fact]
+    public void A_Mail_Server_That_Can_Not_Be_Reached_Is_A_Connection_Error()
+    {
+        int port;
+        using (var server = new TestSmtpServer())
+            port = server.Port;
+        var error = Record.Exception(() => CreateSmtpSender(port).Send(CreateSmtpMessage("a@example.com"), skipQueue: true));
+        Assert.True(EmailSender.IsConnectionError(error));
+    }
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void The_Old_UseSsl_Setting_Gives_A_Warning(bool useSsl, int warnings)
+    {
+        var logger = new WarningCounter();
+#pragma warning disable CS0618
+        _ = new EmailSender(CreateHost(CreateTempRoot()), Options.Create(new SmtpSettings { UseSsl = useSsl }), logger: logger);
+#pragma warning restore CS0618
+        Assert.Equal(warnings, logger.Warnings);
+    }
+
+    private sealed class WarningCounter : Microsoft.Extensions.Logging.ILogger<EmailSender>
+    {
+        public int Warnings { get; private set; }
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId,
+            TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (logLevel == Microsoft.Extensions.Logging.LogLevel.Warning)
+                Warnings++;
+        }
+    }
+}

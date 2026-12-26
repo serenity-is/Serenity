@@ -6,6 +6,10 @@
 - New `ClamAV:MaxStreamSize` setting, 100 MB instead of the fixed 25 MB, and `ClamAV:TimeoutSeconds`, 60 by default. Larger files get a clear message (Serenity.Extensions).
 - New `UserPreferences:MaxValueLength` and `UserPreferences:MaxCountPerUser` settings limit what a user can save, to 1,000 preferences of 1,000,000 characters by default (Serenity.Extensions).
 - The buttons of the report dialog, the default title of report buttons and the title of the reports page can be translated, with `Controls.ReportDialog.*` (Serenity.Extensions).
+- New `IRequestEndBehavior` for save, delete and undelete behaviors. It is called at the end of each request, also when a step without `OnException` fails (Serenity.Net.Services).
+- New `BackgroundJobs:MaxRunsAtOncePerJob` setting limits the runs of a job with many schedules, e.g. scheduled reports, to 10 at the same time (Pro.Extensions).
+- New `EmailQueueJob:ServerDownLimitHours` setting. Emails now wait up to 72 hours when the mail server can't be reached, instead of failing after 15 minutes (Pro.Extensions).
+- New `SqlApplicationLock.TryGet` returns true, false, or null for databases without such locks. The documentation of `Get` was wrong: 0 means that the lock is taken for you (Pro.Extensions).
 
 ### Bugfixes
 - Fix security: `SingleLineTextFormatter` now handles HTML in cell texts safely. Please update soon if you use it for texts that users enter, or the Meeting module (Serenity.Extensions).
@@ -41,6 +45,34 @@
 - Fix `onCellChange` not telling the row, tooltips of formatters never showing, header tooltips missing without jQuery, and several smaller problems of grids (@serenity-is/sleekgrid).
 - Fix a `Show` in a `Show`, signals inside nested class lists, and subscriptions that stayed after a `Show` with texts and signals was removed (@serenity-is/domwise).
 - Fix sliders getting a wrong value when `value` is written before `max`, `spellcheck={undefined}` turning it off, and a `select` with an empty signal showing nothing (@serenity-is/domwise).
+- Fix the audit log missing everything saved after a failed record, or one that was already deleted, in the same transaction, e.g. in an Excel import that skips bad rows (Pro.Extensions).
+- Fix the exception log not storing any errors in MySQL, and its page not opening in Firebird (Pro.Extensions).
+- Fix an error that the database refuses stopping the exception log, and others being counted again at each try. It is now dropped after three tries (Pro.Extensions).
+- Fix emails about new errors missing the ones whose email could not be sent, or that were stored late. If you have your own `IExceptionStore`, implement `KeepsNotified` and `SetNotified` for this (Pro.Extensions).
+- Fix old account events being imported into the audit log again and again after their retention, 90 days by default. Please update before March 2027 if you upgraded from a version before 10.11.0 (Pro.Extensions).
+- Fix the CSV export of the audit log failing with more than about 30,000 events (Pro.Extensions).
+- Fix the activity chart of the audit log showing nothing for the latest days when there are more than 100,000 events, wrong days around a daylight saving change, no events in Oracle and Firebird, and an error with filters in PostgreSQL (Pro.Extensions).
+- Saving a record with many lines sends far fewer commands for the audit log, e.g. 7 instead of 306 for an order with 50 lines (Pro.Extensions).
+- Fix an order line that is moved to another order missing in the history of the first order, names of related records missing in the audit log in Oracle and Firebird, and the person filter not listing everyone (Pro.Extensions).
+- Fix the search box of the exception log doing nothing after **Clear Filters**, an ignore with a limit changing when you edit its detail level, and rules for similar errors with long or multi-line messages (Pro.Extensions).
+- Fix rules of the exception log applying to other errors stored at the same time, and errors from before **Resolve** opening an issue again (Pro.Extensions).
+- Fix the exception log missing some errors: the same exception object in several requests, exceptions with two `StatusCode` properties, and errors just before the application stops. Old events are now also removed when the application restarts often (Pro.Extensions).
+- Fix security: the exception log no longer stores the one-time `code` of external sign-ins, and the values of changed settings no longer go to the application log (Pro.Extensions).
+- Fix a stored setting that no longer fits its type, e.g. a renamed enum value, making all settings of its class fail. It is now skipped with a warning. Settings are also validated on the server by their attributes, e.g. `[ValidateRange]` (Pro.Extensions).
+- Fix the idle timeout warning leaving timers behind that sign the user out several times, and typing in CKEditor not counting as activity (Pro.Extensions).
+- Fix queued emails to more than about 500 recipients never being sent, and personalized emails over 100,000 characters being cut (Pro.Extensions, Serenity.Extensions).
+- Fix queued emails being sent twice, failing for good or staying in *Sending* when the database or the server stops at the wrong moment (Pro.Extensions).
+- Fix one refused address keeping a scheduled report or an exception log email from its other recipients. Each recipient now gets an own email (Pro.Extensions).
+- Fix a slow mail server using up the database connections, copies and scheduled emails having an old date, **Pause queue** not stopping the current run, and the search missing emails (Pro.Extensions).
+- The `Body` column of new emails in `mail_Messages` is now empty, as `SerializedMessage` has the text too. If your own queries read it, load the message instead (Pro.Extensions).
+- Fix security: the email queue page hides more in sensitive emails, and no longer gives their attachments (Pro.Extensions).
+- The `SmtpSettings:UseSsl` setting of the templates never did anything, and now gives a warning. Use `SecureSocket`, e.g. `StartTls` or `SslOnConnect` (Serenity.Extensions, StartSharp, Serene).
+- Fix one background job with a wrong interval stopping all jobs, a job that crashes the server starting again for ever, and runs being repeated when their result could not be saved (Pro.Extensions).
+- Fix background jobs running twice with several servers in some cases, a stopped report being tried again as failed, and jobs with an interval often running late (Pro.Extensions).
+- Fix the background jobs page changing more than the switch when you turn a schedule off, losing older runs, and taking 1.5 hours as 1 (Pro.Extensions).
+- Fix mentioning the wrong user when you type fast and press Enter, and text typed while a note is saved getting lost (Pro.Extensions).
+- Fix the notifications looking empty when there are more, showing an old count, and failing when one record can't be read (Pro.Extensions).
+- The check for new notifications and saving notes with mentions are much faster with many notifications and users (Pro.Extensions).
 
 ## 10.23.0 (2026-12-25)
 
