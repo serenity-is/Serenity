@@ -166,6 +166,20 @@
 - Fix relative times staying old in a tab that was hidden for a while, a page failing for a link like `#view/100%`, and the days with events missing in the small month of `EventCalendar` after a refresh (Pro.Extensions).
 - Screen readers now read the state of the steps of `StatusTracker`, and the text of `[FormText]` with its input. Closing a `Callout` with the keyboard keeps the focus in the page (Pro.Extensions).
 - Removed styles that nothing used, e.g. `pages/emailclient.css`, and the jQuery UI date picker styles of `pages/dashboard.css` (Pro.Extensions).
+- Fix generated code that did not compile: tables with a text key, column names like `2ndName`, and generating without a module (sergen).
+- Fix keys that the user has to enter, e.g. a text code, missing from generated forms. Identity and `Guid` keys are still left out (sergen).
+- Fix generating a table again adding its navigation link again, the `Service` of lookup editors written only when it was not needed, two foreign keys with the same join name, and the row of another schema used for joined fields (sergen).
+- Generated rows now also leave out joined columns with names like `HashedPassword`, `SecretKey` or `ApiToken`. List them in `IncludeForeignFields` if you need them, and check your existing rows (sergen).
+- Fix columns with several enums importing only the first one, so the others could not be shown in some pages (sergen, Pro.Coder).
+- Fix server types of generic classes, of nested classes with the same name, of arrays like `string[][]`, and of names like `my-prop`. Classes that would share a file now get names like `Outer_Item` (sergen, Pro.Coder).
+- Server types now know `ICollection`, `IReadOnlyList`, `IReadOnlyDictionary`, `TimeOnly`, `Uri`, `ValueTask<T>` and `ActionResult<T>`, which were `unknown` (sergen, Pro.Coder).
+- Fix a service with a short class name, or a `ulong` enum, stopping the generation of all server types. Errors now tell the name of the type (sergen, Pro.Coder).
+- Fix `[TransformIgnore]` having no effect on nested permission key classes (sergen, Pro.Coder).
+- Fix `MVC` and `ESM` names that did not compile when a view or page has the name of a folder next to it, and names like `İndex` on Turkish computers. If you use such a name in your code, change it to `Index` (sergen, Pro.Coder).
+- Fix editors and formatters missed when they are exported with `export { MyEditor }`, or when their base class is imported with another name, and options like `data-x` breaking the build (sergen, Pro.Coder).
+- Builds that run sergen, like the ones of Serene, are about 2 seconds faster when nothing changed, as MSBuild is not started again for each command (Serenity.Net.Web, sergen).
+- Fix `sergen generate -p` not finding the connections of a project in another folder, and failing for an `appsettings.machine.json` that only changes the provider. It also tells now when the existing rows can not be read (sergen).
+- Fix `sergen doctor` failing when `module` is not set in `tsconfig.json`, and comparing the packages with the version of sergen (sergen).
 
 ## 10.23.0 (2026-12-25)
 
