@@ -14,4 +14,10 @@ public class TranslationListRequest : ListRequest
     /// The target language ID.
     /// </summary>
     public string? TargetLanguageID { get; set; }
+
+    /// <summary>
+    /// The keys to list, e.g. the ones that were just saved, or null for all of them. The response has no
+    /// <see cref="TranslationListResponse.KeysByAssembly"/> then.
+    /// </summary>
+    public string[]? Keys { get; set; }
 }

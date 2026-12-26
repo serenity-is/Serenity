@@ -92,6 +92,9 @@ public static class ExcelReportGenerator
                 return date >= MinDate ? date :
                     date.ToString(date.TimeOfDay == TimeSpan.Zero ? "yyyy-MM-dd" : "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
 
+            case DateOnly day:
+                return FixCellValue(day.ToDateTime(TimeOnly.MinValue), null);
+
             default:
                 return value;
         }

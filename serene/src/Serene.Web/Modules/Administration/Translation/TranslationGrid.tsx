@@ -11,7 +11,8 @@ export class TranslationGrid extends EntityGrid<TranslationItem, any> {
     protected override getLocalTextPrefix() { return "Administration.Translation"; }
     protected override getService() { return TranslationService.baseUrl; }
 
-    private hasChanges: boolean;
+    /** The keys whose texts are changed. Only these are saved, as others may have changed the rest meanwhile. */
+    declare private changedKeys: Set<string>;
     private searchText: string;
     private sourceLanguage: LookupEditor;
     private targetLanguage: LookupEditor;
@@ -26,9 +27,20 @@ export class TranslationGrid extends EntityGrid<TranslationItem, any> {
                 if (value === '') {
                     value = null;
                 }
-                this.view.getItemById(Fluent(e.target).data('key')).CustomText = value;
-                this.hasChanges = true;
+                const item = this.view.getItemById(Fluent(e.target).data('key'));
+                if (trimToNull(item.CustomText) !== value) {
+                    item.CustomText = value;
+                    this.setChanged(item);
+                }
             });
+    }
+
+    private get hasChanges() {
+        return !!this.changedKeys?.size;
+    }
+
+    private setChanged(item: TranslationItem) {
+        (this.changedKeys ??= new Set()).add(item.Key);
     }
 
     protected override onClick(e: MouseEvent, row: number, cell: number): any {
@@ -47,7 +59,7 @@ export class TranslationGrid extends EntityGrid<TranslationItem, any> {
             done = () => {
                 item.CustomText = item.SourceText;
                 this.view.updateItem(item.Key, item);
-                this.hasChanges = true;
+                this.setChanged(item);
             };
 
             if (!item.CustomText?.trim() ||
@@ -66,7 +78,7 @@ export class TranslationGrid extends EntityGrid<TranslationItem, any> {
             done = () => {
                 item.CustomText = item.TargetText;
                 this.view.updateItem(item.Key, item);
-                this.hasChanges = true;
+                this.setChanged(item);
             };
 
             if (!item.CustomText?.trim() ||
@@ -152,14 +164,15 @@ export class TranslationGrid extends EntityGrid<TranslationItem, any> {
     protected saveChanges(language: string): PromiseLike<any> {
         const translations: { [key: string]: string } = {};
         for (const item of this.getItems()) {
-            translations[item.Key] = item.CustomText;
+            if (this.changedKeys?.has(item.Key))
+                translations[item.Key] = item.CustomText;
         }
 
         return Promise.resolve(TranslationService.Update({
             TargetLanguageID: language,
             Translations: translations
         })).then(() => {
-            this.hasChanges = false;
+            this.changedKeys?.clear();
             language = trimToNull(language) || 'invariant';
             notifySuccess('User translations in "' + language +
                 '" language are saved to "user.texts.' +
@@ -178,7 +191,7 @@ export class TranslationGrid extends EntityGrid<TranslationItem, any> {
     protected override onViewSubmit() {
         if (!super.onViewSubmit())
             return false;
-        this.hasChanges = false;
+        this.changedKeys?.clear();
         return true;
     }
 

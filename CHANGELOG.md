@@ -46,7 +46,8 @@
 - Fix a `Show` in a `Show`, signals inside nested class lists, and subscriptions that stayed after a `Show` with texts and signals was removed (@serenity-is/domwise).
 - Fix sliders getting a wrong value when `value` is written before `max`, `spellcheck={undefined}` turning it off, and a `select` with an empty signal showing nothing (@serenity-is/domwise).
 - Fix the audit log missing everything saved after a failed record, or one that was already deleted, in the same transaction, e.g. in an Excel import that skips bad rows (Pro.Extensions).
-- Fix the exception log not storing any errors in MySQL, and its page not opening in Firebird (Pro.Extensions).
+- Fix the exception log storing only the issues, without their events, in PostgreSQL and MySQL, and its page not opening in Firebird (Pro.Extensions).
+- Fix changes on the Settings page not being saved in PostgreSQL (Pro.Extensions).
 - Fix an error that the database refuses stopping the exception log, and others being counted again at each try. It is now dropped after three tries (Pro.Extensions).
 - Fix emails about new errors missing the ones whose email could not be sent, or that were stored late. If you have your own `IExceptionStore`, implement `KeepsNotified` and `SetNotified` for this (Pro.Extensions).
 - Fix old account events being imported into the audit log again and again after their retention, 90 days by default. Please update before March 2027 if you upgraded from a version before 10.11.0 (Pro.Extensions).

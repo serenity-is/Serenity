@@ -31,6 +31,8 @@ export interface PdfExportOptions {
      * The grid is then not asked to submit, and its paging is replaced to export all the records.
      */
     request?: ListRequest;
+    /** Stops the export when it is aborted, e.g. as the dialog that started it is closed. */
+    signal?: AbortSignal;
 }
 
 const contentOnly = {
@@ -256,10 +258,13 @@ export namespace PdfExportHelper {
                 request: request,
                 // tells the audit log, if there is one, that the records are for a file
                 headers: { [browserExportHeader]: "pdf" },
+                signal: options.signal,
                 onSuccess: response => {
-                    if (isPartial(response))
+                    if (options.signal?.aborted || isPartial(response))
                         return failed();
                     autoTableImport(({ jsPDF }) => {
+                        if (options.signal?.aborted)
+                            return failed();
                         try {
                             write(jsPDF, response);
                         }

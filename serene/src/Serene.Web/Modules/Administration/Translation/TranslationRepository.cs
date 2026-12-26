@@ -136,25 +136,8 @@ public partial class TranslationRepository(IRequestContext context, IWebHostEnvi
         if (request.Translations == null)
             throw new ArgumentNullException(nameof(request.Translations));
 
-        var translations = List(new TranslationListRequest
-        {
-            SourceLanguageID = request.TargetLanguageID,
-            TargetLanguageID = request.TargetLanguageID
-        }).Entities.ToDictionary(x => x.Key!, x => x.CustomText);
-
-        foreach (var item in request.Translations)
-            translations[item.Key] = item.Value;
-
-        var result = new SortedDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var pair in translations)
-            if (!pair.Value.IsEmptyOrNull())
-                result.Add(pair.Key, pair.Value);
-
-        string json = JSON.StringifyIndented(result);
-
-        var textsFilePath = GetUserTextsFilePath(HostEnvironment, request.TargetLanguageID);
-        Directory.CreateDirectory(Path.GetDirectoryName(textsFilePath)!);
-        File.WriteAllText(textsFilePath, json);
+        UserTextsFile.Update(GetUserTextsFilePath(HostEnvironment, request.TargetLanguageID),
+            request.Translations.Select(x => KeyValuePair.Create(x.Key, (string?)x.Value)));
 
         LocalTextRegistry.ReloadTexts(() =>
         {

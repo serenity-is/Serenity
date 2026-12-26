@@ -224,6 +224,8 @@ export interface PdfExportOptions {
      * The grid is then not asked to submit, and its paging is replaced to export all the records.
      */
     request?: ListRequest;
+    /** Stops the export when it is aborted, e.g. as the dialog that started it is closed. */
+    signal?: AbortSignal;
 }
 export declare namespace PdfExportHelper {
     /**
@@ -1120,6 +1122,7 @@ export interface TranslationItem {
 export interface TranslationListRequest extends ListRequest {
     SourceLanguageID?: string;
     TargetLanguageID?: string;
+    Keys?: string[];
 }
 export interface TranslationListResponse extends ListResponse<TranslationItem> {
     KeysByAssembly?: {

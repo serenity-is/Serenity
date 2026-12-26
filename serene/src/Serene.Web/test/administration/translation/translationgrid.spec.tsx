@@ -91,7 +91,7 @@ describe("TranslationGrid", () => {
 
     it("resets hasChanges on view submit", async () => {
         const grid = await createGrid();
-        grid["hasChanges"] = true;
+        grid["changedKeys"] = new Set(["K"]);
         expect(grid["onViewSubmit"]()).toBe(true);
         expect(grid["hasChanges"]).toBe(false);
         grid.destroy();
@@ -199,7 +199,7 @@ describe("TranslationGrid", () => {
     it("refreshes when source language changes without pending changes", async () => {
         const fetchSpy = mockFetch({ "*": () => ({ Entities: [], TotalCount: 0 }) });
         const grid = await createGrid();
-        grid["hasChanges"] = false;
+        grid["changedKeys"] = new Set();
         Fluent(grid["sourceLanguage"].domNode).trigger("change");
         await waitForRequests("List", 2);
         expect(fetchSpy.requests.length).toBeGreaterThan(0);
@@ -209,7 +209,7 @@ describe("TranslationGrid", () => {
     it("saves before refreshing when source language changes with pending changes", async () => {
         const fetchSpy = mockFetch({ [TranslationService.Methods.Update]: () => ({}) });
         const grid = await createGrid();
-        grid["hasChanges"] = true;
+        grid["changedKeys"] = new Set(["K"]);
         grid["targetLanguageKey"] = "tr";
         Fluent(grid["sourceLanguage"].domNode).trigger("change");
         await waitForRequests("Update", 1);
@@ -221,11 +221,11 @@ describe("TranslationGrid", () => {
     it("refreshes and saves when target language changes", async () => {
         mockFetch({ [TranslationService.Methods.Update]: () => ({}) });
         const grid = await createGrid();
-        grid["hasChanges"] = false;
+        grid["changedKeys"] = new Set();
         Fluent(grid["targetLanguage"].domNode).trigger("change");
         await waitForRequests("List", 2);
         expect(requestCount("Update")).toBe(0);
-        grid["hasChanges"] = true;
+        grid["changedKeys"] = new Set(["K"]);
         grid["targetLanguageKey"] = "tr";
         Fluent(grid["targetLanguage"].domNode).trigger("change");
         await waitForRequests("Update", 1);

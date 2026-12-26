@@ -3,4 +3,5 @@
 export interface TranslationListRequest extends ListRequest {
     SourceLanguageID?: string;
     TargetLanguageID?: string;
+    Keys?: string[];
 }
