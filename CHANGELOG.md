@@ -68,6 +68,7 @@
 - The `Body` column of new emails in `mail_Messages` is now empty, as `SerializedMessage` has the text too. If your own queries read it, load the message instead (Pro.Extensions).
 - Fix security: the email queue page hides more in sensitive emails, and no longer gives their attachments (Pro.Extensions).
 - The `SmtpSettings:UseSsl` setting of the templates never did anything, and now gives a warning. Use `SecureSocket`, e.g. `StartTls` or `SslOnConnect` (Serenity.Extensions, StartSharp, Serene).
+- Fix background jobs that keep their schedules in the database failing on PostgreSQL (Pro.Extensions).
 - Fix one background job with a wrong interval stopping all jobs, a job that crashes the server starting again for ever, and runs being repeated when their result could not be saved (Pro.Extensions).
 - Fix background jobs running twice with several servers in some cases, a stopped report being tried again as failed, and jobs with an interval often running late (Pro.Extensions).
 - Fix the background jobs page changing more than the switch when you turn a schedule off, losing older runs, and taking 1.5 hours as 1 (Pro.Extensions).
