@@ -147,6 +147,7 @@
 - Fix `autoSizeAllJustOnce` and `useExplicitWidths` of `AutoColumnWidthMixin` having no effect, and grids in row details changing the column widths of the outer grid (Pro.Extensions).
 - Fix `ClientGrid` sorting the array that you pass, and mixing up rows when two grids show the same objects (Pro.Extensions).
 - Fix grids with summaries leaving elements in the page after they are removed, and a hover card staying open after its row is gone (Pro.Extensions).
+- Fix the orders page of the Northwind sample showing a *Not shipped* badge in the rows of groups, and "0 orders" after more rows of an infinite scroll load (StartSharp).
 
 ## 10.23.0 (2026-12-25)
 
