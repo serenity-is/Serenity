@@ -15,6 +15,9 @@
 - New `CurrentDay` class tells reports the day of the time zone of their schedule. `DateRangeValue.Parse` uses it by default (Pro.Extensions).
 - `MiniChart` can draw a line for each of several `series` (Pro.Extensions).
 - New `signal` option of `PdfExportHelper.exportToPdf` stops an export (Serenity.Extensions).
+- New `EmailClient:AllowedHosts` setting limits the mail servers that users can connect to. By default they can use any, also one in your network (Pro.EmailClient).
+- New `EmailClient:DemoLogin` setting. The **Demo Login** button of the email client is off by default now (Pro.EmailClient).
+- New `AIAssistant:UsageRetentionDays` setting deletes the token usage of the users after 400 days (Pro.BusinessExtensions).
 
 ### Bugfixes
 - Fix security: `SingleLineTextFormatter` now handles HTML in cell texts safely. Please update soon if you use it for texts that users enter, or the Meeting module (Serenity.Extensions).
@@ -112,6 +115,19 @@
 - Fix **Send Updates** sending no email to attendees without a user when that kind of notification is turned off. The settings are now only for users (Pro.Apps).
 - Whoever assigns an action of a meeting is told when that user can't see the meeting (Pro.Apps).
 - `MeetingAgendaEditor` now loads its items when it is opened, as other service lookups do. `IBusinessUnitSaveHandler` lost its empty `Test` method (Pro.Apps).
+- Fix the email client failing to download attachments and to show pictures in emails (Pro.EmailClient).
+- Fix the email client showing the calendar source of an invitation, or a text file that is attached first, instead of the message, and failing to open files in a `winmail.dat` (Pro.EmailClient).
+- Fix the search of the email client leaving out the newest match, and the last page repeating messages (Pro.EmailClient).
+- Fix **Delete** and **Move** in the email client using messages of the last folder when the new one could not be loaded (Pro.EmailClient).
+- Fix replies to names with a comma, e.g. "Doe, John". Replies are now in the same conversation as the email, and always quote it (Pro.EmailClient).
+- The email client works with servers that keep all folders under the inbox, like `INBOX.Trash` (Pro.EmailClient).
+- The email client tells you when the mail server refuses the password or can't be reached, tries both servers when you log in, and shows the login form again when the password was changed (Pro.EmailClient).
+- Fix an error after an email was sent, when only saving it to *Sent* failed (Pro.EmailClient).
+- The login form of the email client has translated labels, dates use the format and the time zone of the user, and the Outlook.com preset is gone, as Microsoft no longer accepts passwords there (Pro.EmailClient).
+- Fix `PivotGrid` failing for a date filter with many days (Pro.BusinessExtensions).
+- Fix empty columns in the records behind a value of `PivotGrid` when you set `rows` to other columns, and add **Try Again** for when they can't be loaded (Pro.BusinessExtensions).
+- `PivotGrid` shows *Yes* and *No* and the titles of lazily loaded enums as labels, the distinct count of *(blank)*, and a message for a filter with too many values. A text among numbers no longer breaks the sum (Pro.BusinessExtensions).
+- Calls of the AI assistant that the provider refuses no longer use up the daily tokens, and small averages are no longer 0 (Pro.BusinessExtensions).
 
 ## 10.23.0 (2026-12-25)
 
