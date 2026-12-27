@@ -104,7 +104,10 @@ public partial class SqlQuery : QueryWithParams, ISqlQuery, IFilterableQuery, IG
     private void AppendFromTable(string table)
     {
         if (from.Length > 0)
+        {
             from.Append(", ");
+            hasOtherSources = true;
+        }
 
         from.Append(SqlSyntax.AutoBracketValid(table, Dialect()));
     }

@@ -360,6 +360,43 @@ public abstract class QueryBuildingIntegrationTests_Base
         });
     }
 
+    private sealed class AliasWithJoin : Alias, IHaveJoins
+    {
+        public AliasWithJoin(string table) : base(table, "T0")
+        {
+            Joins = new Dictionary<string, Join>();
+            new LeftJoin(Joins, table, "j", new Criteria("j.ID") == new Criteria("T0.ID + 1"));
+        }
+
+        public IDictionary<string, Join> Joins { get; }
+    }
+
+    [Fact]
+    public void Pages_By_Key()
+    {
+        Using((table, connection) =>
+        {
+            SqlQuery query(string? key)
+            {
+                var query = new SqlQuery().Dialect(connection.Dialect).From(new AliasWithJoin(table))
+                    .Select("T0.ID").Select("j.GRP").Where(new Criteria("T0.ID") > 2)
+                    .OrderBy("j.GRP").OrderBy("T0.ID", desc: true).PageByKey(key);
+                query.CountRecords = true;
+                return query;
+            }
+
+            for (var skip = 0; skip < 30; skip += 4)
+            {
+                var expected = Run(query(null).Skip(skip).Take(4), connection);
+                Assert.Equal(28, expected.Count);
+                Assert.Equal(expected, Run(query("T0.ID").Skip(skip).Take(4), connection));
+            }
+
+            if (Provider is not ("Oracle" or "Firebird") && connection.Dialect.CanUseOffsetFetch)
+                Assert.Contains("T0.ID IN (", query("T0.ID").Skip(4).Take(4).ToString());
+        });
+    }
+
     [Fact]
     public void Paged_Subqueries()
     {

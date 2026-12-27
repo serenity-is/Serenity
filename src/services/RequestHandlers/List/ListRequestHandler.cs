@@ -200,7 +200,10 @@ public class ListRequestHandler<TRow, TListRequest, TListResponse> :
 
         if (DistinctFields == null || DistinctFields.Length > 0)
         {
+            ApplyPageByKey(query);
             ExecuteQuery();
+            // it may be changed for something else after this
+            query.PageByKey(null);
         }
         else
         {

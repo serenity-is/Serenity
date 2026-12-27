@@ -79,6 +79,11 @@ public partial class SqlQuery : QueryWithParams, IFilterableQuery, IGetExpressio
                 join.Name, existingExpression, expression));
         }
 
+        // a row declares joins that find one record at most, but others may repeat the records of the query
+        if (join is not (Data.LeftJoin or Data.InnerJoin) ||
+            aliasWithJoins?.Values.Any(x => x.Joins.Values.Contains(join)) != true)
+            hasOtherSources = true;
+
         if (from.Length > 0)
             from.Append(" \n");
 

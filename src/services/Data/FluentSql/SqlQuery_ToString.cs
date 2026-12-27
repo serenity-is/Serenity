@@ -60,6 +60,9 @@ public partial class SqlQuery
         if (dialect is ISqlQueryToString sqlQueryToString)
             return sqlQueryToString.ToString(query, out countQuery);
 
+        if (query is SqlQuery sqlQuery && sqlQuery.TryFormatPageByKey(dialect, out countQuery) is { } pageByKeyText)
+            return pageByKeyText;
+
         return Format(query, dialect, out countQuery);
     }
 

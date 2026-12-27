@@ -204,7 +204,10 @@ public class ListRequestHandlerAsync<TRow, TListRequest, TListResponse> :
 
         if (DistinctFields == null || DistinctFields.Length > 0)
         {
+            ApplyPageByKey(query);
             await ExecuteQueryAsync(cancellationToken).ConfigureAwait(false);
+            // it may be changed for something else after this
+            query.PageByKey(null);
         }
         else
         {

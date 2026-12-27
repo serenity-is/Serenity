@@ -169,7 +169,13 @@ public class PropertyItemsScriptPermissionTests
         Assert.Contains("'Explicit'", reader, StringComparison.Ordinal);
         Assert.Contains("'BasedOnRow'", reader, StringComparison.Ordinal);
         Assert.DoesNotContain("'None'", reader, StringComparison.Ordinal);
-        Assert.NotEqual(anonymousSuffix, ((ICacheSuffix)bundle).CacheSuffix);
+        var readerSuffix = ((ICacheSuffix)bundle).CacheSuffix;
+        Assert.NotEqual(anonymousSuffix, readerSuffix);
+
+        // the same when it is asked with another service
+        Assert.Equal(readerSuffix, ((IPermissionCacheSuffix)bundle).GetCacheSuffix(new MockPermissions(granted.Contains)));
+        granted.Remove("RowRead");
+        Assert.Equal(anonymousSuffix, ((IPermissionCacheSuffix)bundle).GetCacheSuffix(new MockPermissions(granted.Contains)));
     }
 
     [Fact]
@@ -180,10 +186,12 @@ public class PropertyItemsScriptPermissionTests
         var publicScript = new FormScript("Public", typeof(object), provider, services);
         var checkedScript = new FormScript("Checked", typeof(object), provider, services) { Permission = "*" };
 
-        var script = new PropertyItemsBundleScript([publicScript, checkedScript], permissions: null).GetScript();
+        var bundle = new PropertyItemsBundleScript([publicScript, checkedScript], permissions: null);
+        var script = bundle.GetScript();
 
         Assert.Contains("'Public'", script, StringComparison.Ordinal);
         Assert.DoesNotContain("'Checked'", script, StringComparison.Ordinal);
+        Assert.Equal(bundle.CacheSuffix, bundle.GetCacheSuffix(new MockPermissions()));
     }
 
     [Fact]

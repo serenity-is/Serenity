@@ -8,7 +8,8 @@ public partial class SqlQuery
     /// <returns>A cloned query.</returns>
     /// <remarks>
     /// Clones states like TrackAssignments, AssignedFields etc,
-    /// creates a copy of Params dictionary
+    /// creates a copy of Params dictionary. The key of <see cref="PageByKey"/> is not copied,
+    /// as a clone is usually for something else, e.g. a total.
     /// </remarks>
     public SqlQuery Clone()
     {
@@ -26,7 +27,8 @@ public partial class SqlQuery
             intoIndex = intoIndex,
             forXml = forXml,
             forJson = forJson,
-            unionType = unionType
+            unionType = unionType,
+            hasOtherSources = hasOtherSources
         };
 
         if (unionQuery != null)

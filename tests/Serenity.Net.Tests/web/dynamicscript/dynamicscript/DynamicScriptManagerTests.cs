@@ -293,6 +293,73 @@ public class DynamicScriptManagerTests
         Assert.Equal(manager.GetScriptInclude("Test"), manager.GetScriptInclude("Test"));
     }
 
+    [Theory, InlineData(null), InlineData("Group")]
+    public void The_Address_Has_The_Hash_Of_A_Script_That_Is_Not_Generated_Yet(string? groupKey)
+    {
+        static DynamicScriptManager create(string? groupKey)
+        {
+            var manager = Create();
+            manager.Register("Test", new TestScript { Permission = SpecialPermissionKeys.Public, GroupKey = groupKey });
+            return manager;
+        }
+
+        var manager = create(groupKey);
+        var include = manager.GetScriptInclude("Test");
+
+        Assert.Equal("Test.js?v=" + ((ScriptContent)manager.ReadScriptContent("Test", false)!).Hash, include);
+        // e.g. after a restart
+        Assert.Equal(include, create(groupKey).GetScriptInclude("Test"));
+    }
+
+    [Fact]
+    public void The_Address_Of_A_Script_That_Fails_Has_A_Temporary_Value()
+    {
+        var manager = Create();
+        manager.Register("Test", new FailingScript { Permission = SpecialPermissionKeys.Public });
+
+        Assert.StartsWith("Test.js?v=", manager.GetScriptInclude("Test"));
+        Assert.Throws<InvalidOperationException>(() => manager.GetScriptText("Test", false));
+    }
+
+    [Fact]
+    public void Asking_For_The_Address_Does_Not_Generate_A_Script_That_Is_Not_Allowed_Or_Not_Kept()
+    {
+        var manager = new DynamicScriptManager(new NullTwoLevelCache(), new MockPermissions(x => x == "Yes"), NullTextLocalizer.Instance);
+        var denied = new FailingScript { Permission = "No" };
+        var notKept = new FailingScript { Permission = "Yes", Expiration = TimeSpan.FromSeconds(-1) };
+        manager.Register("Denied", denied);
+        manager.Register("NotKept", notKept);
+
+        Assert.StartsWith("Denied.js?v=", manager.GetScriptInclude("Denied"));
+        Assert.StartsWith("NotKept.js?v=", manager.GetScriptInclude("NotKept"));
+        Assert.Equal(0, denied.Calls);
+        Assert.Equal(0, notKept.Calls);
+    }
+
+    private class FailingScript : DynamicScript
+    {
+        public int Calls { get; private set; }
+
+        public override string GetScript()
+        {
+            Calls++;
+            throw new InvalidOperationException("Fails");
+        }
+    }
+
+    [Fact]
+    public void The_List_Of_Scripts_Asks_For_Each_Permission_Once()
+    {
+        var asked = new List<string>();
+        var permissions = new MockPermissions(x => { asked.Add(x); return x != "B"; });
+        var manager = new DynamicScriptManager(new NullTwoLevelCache(), permissions, NullTextLocalizer.Instance);
+        foreach (var (name, permission) in new[] { ("One", "A"), ("Two", "A"), ("Three", "B"), ("Four", "B"), ("Five", "A|B") })
+            manager.Register(name, new TestScript { Permission = permission });
+
+        Assert.Equal(["Five", "One", "Two"], manager.GetRegisteredScripts().Keys.Order());
+        Assert.Equal(asked.Distinct().Count(), asked.Count);
+    }
+
     [Fact]
     public void GroupKey_Uses_Local_Store()
     {

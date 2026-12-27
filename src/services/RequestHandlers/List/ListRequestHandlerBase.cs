@@ -274,6 +274,23 @@ public abstract class ListRequestHandlerBase<TRow, TListRequest, TListResponse>(
     }
 
     /// <summary>
+    /// Lets the query read the keys of the page before the columns of its records, see <see cref="SqlQuery.PageByKey"/>.
+    /// It is called just before the query is executed. Override it and do nothing if the query of the handler can
+    /// have the same ID more than once.
+    /// </summary>
+    /// <param name="query">Query</param>
+    protected virtual void ApplyPageByKey(SqlQuery query)
+    {
+        if (HandlerSettings.PageByKey &&
+            DistinctFields == null &&
+            Row is IIdRow idRow &&
+            idRow.GetIdField() is { } idField &&
+            idField.Flags.HasFlag(FieldFlags.PrimaryKey) &&
+            Row.GetFields().PrimaryKeys?.Length == 1)
+            query.PageByKey(idField.Expression);
+    }
+
+    /// <summary>
     /// Gets the list of quick search fields (<see cref="QuickSearchAttribute"/>) based
     /// on the containsField argument.
     /// </summary>

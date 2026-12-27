@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Threading.RateLimiting;
 
 namespace Serenity.Extensions.DependencyInjection;
@@ -19,21 +20,22 @@ public static class AccountRateLimiterServiceCollectionExtensions
     /// If the application is behind a proxy, make sure forwarded headers are configured,
     /// otherwise all clients share the IP address of the proxy.
     /// </summary>
+    /// <remarks>
+    /// If the application sets <see cref="RateLimiterOptions.GlobalLimiter"/> before this, both limits apply, and its
+    /// <see cref="RateLimiterOptions.OnRejected"/> is kept. The ones that it sets after this replace the ones here.
+    /// </remarks>
     /// <param name="services">The service collection.</param>
     public static IServiceCollection AddAccountRateLimiter(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.AddRateLimiter(options =>
-        {
-            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(GetPartition);
-            options.OnRejected = OnRejected;
-        });
+        services.AddRateLimiter(_ => { });
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IConfigureOptions<RateLimiterOptions>, AccountRateLimiterSetup>());
 
         return services;
     }
 
-    private static RateLimitPartition<string> GetPartition(HttpContext context)
+    internal static RateLimitPartition<string> GetPartition(HttpContext context)
     {
         if (!HttpMethods.IsPost(context.Request.Method))
             return RateLimitPartition.GetNoLimiter(string.Empty);
@@ -85,7 +87,7 @@ public static class AccountRateLimiterServiceCollectionExtensions
         return false;
     }
 
-    private static async ValueTask OnRejected(OnRejectedContext context, CancellationToken cancellationToken)
+    internal static async ValueTask OnRejected(OnRejectedContext context, CancellationToken cancellationToken)
     {
         var response = context.HttpContext.Response;
         response.StatusCode = StatusCodes.Status429TooManyRequests;

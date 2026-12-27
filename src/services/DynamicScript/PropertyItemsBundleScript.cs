@@ -5,7 +5,7 @@ namespace Serenity.Web;
 /// the scripts that the current user has permission for. A separate content is
 /// cached for each combination of accessible scripts via the cache suffix.
 /// </summary>
-public class PropertyItemsBundleScript : DynamicScript, ICacheSuffix
+public class PropertyItemsBundleScript : DynamicScript, IPermissionCacheSuffix
 {
     private readonly PropertyItemsScript[] scripts;
     private readonly PropertyItemsScript[] checkedScripts;
@@ -25,7 +25,7 @@ public class PropertyItemsBundleScript : DynamicScript, ICacheSuffix
         Permission = SpecialPermissionKeys.Public;
     }
 
-    private bool IsIncluded(PropertyItemsScript script)
+    private static bool IsIncluded(PropertyItemsScript script, IPermissionService? permissions)
     {
         return script.Permission is null ||
             (permissions is not null && script.HasPermission(permissions));
@@ -35,27 +35,35 @@ public class PropertyItemsBundleScript : DynamicScript, ICacheSuffix
     /// Gets a suffix identifying which permission checked scripts are accessible
     /// for the current user. Empty if no script requires a permission.
     /// </summary>
-    public string CacheSuffix
+    public string CacheSuffix => BuildCacheSuffix(permissions);
+
+    /// <inheritdoc/>
+    public string GetCacheSuffix(IPermissionService permissions)
     {
-        get
-        {
-            if (checkedScripts.Length == 0)
-                return "";
+        ArgumentNullException.ThrowIfNull(permissions);
 
-            var bits = new byte[(checkedScripts.Length + 7) / 8];
-            for (var i = 0; i < checkedScripts.Length; i++)
-                if (IsIncluded(checkedScripts[i]))
-                    bits[i / 8] |= (byte)(1 << (i % 8));
+        // without a service of its own it has none of the checked scripts
+        return BuildCacheSuffix(this.permissions is null ? null : permissions);
+    }
 
-            return Convert.ToBase64String(bits);
-        }
+    private string BuildCacheSuffix(IPermissionService? permissions)
+    {
+        if (checkedScripts.Length == 0)
+            return "";
+
+        var bits = new byte[(checkedScripts.Length + 7) / 8];
+        for (var i = 0; i < checkedScripts.Length; i++)
+            if (IsIncluded(checkedScripts[i], permissions))
+                bits[i / 8] |= (byte)(1 << (i % 8));
+
+        return Convert.ToBase64String(bits);
     }
 
     /// <inheritdoc/>
     public override string GetScript()
     {
         return PropertyItemsScript.Compact(scripts
-            .Where(IsIncluded)
+            .Where(x => IsIncluded(x, permissions))
             .Select(x => (x.ScriptName, (PropertyItemsData)x.GetScriptData())));
     }
 }

@@ -89,6 +89,13 @@ public class RequestHandlerSettings : IOptions<RequestHandlerSettings>
     public bool ExcludeTotalCountByDefault { get; set; }
 
     /// <summary>
+    /// Gets or sets whether list requests read the keys of a page first, and the columns of only these records after,
+    /// which is faster for the far pages and the sorts of large tables with joins. Default is true. The result is the
+    /// same, see <see cref="SqlQuery.PageByKey"/> for the queries it is used for.
+    /// </summary>
+    public bool PageByKey { get; set; } = true;
+
+    /// <summary>
     /// Gets this instance.
     /// </summary>
     public RequestHandlerSettings Value => this;

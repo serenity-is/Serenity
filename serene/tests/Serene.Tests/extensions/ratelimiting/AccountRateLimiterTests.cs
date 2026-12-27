@@ -1,7 +1,9 @@
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Configuration;
 using System.IO;
 using System.Net;
+using System.Threading;
 using System.Threading.RateLimiting;
 
 namespace Serenity.Extensions;
@@ -43,6 +45,62 @@ public class AccountRateLimiterTests
                 acquired++;
         }
         return acquired;
+    }
+
+    private static ServiceProvider CreateServicesWithOwnLimiter(bool before, Func<OnRejectedContext, CancellationToken, ValueTask> onRejected)
+    {
+        var services = new ServiceCollection();
+        services.AddOptions();
+        services.AddLogging();
+        services.Configure<AccountRateLimitOptions>(o => o.PermitLimit = 3);
+        if (!before)
+            services.AddAccountRateLimiter();
+        services.AddRateLimiter(o =>
+        {
+            o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(x =>
+                RateLimitPartition.GetFixedWindowLimiter("all", _ => new() { PermitLimit = 5, Window = TimeSpan.FromHours(1) }));
+            o.OnRejected = onRejected;
+        });
+        if (before)
+            services.AddAccountRateLimiter();
+        return services.BuildServiceProvider();
+    }
+
+    [Fact]
+    public void A_Limiter_That_Is_Set_Before_Applies_Too()
+    {
+        Func<OnRejectedContext, CancellationToken, ValueTask> onRejected = (_, _) => ValueTask.CompletedTask;
+        var services = CreateServicesWithOwnLimiter(before: true, onRejected);
+        var limiter = GetLimiter(services);
+
+        // the limit of the application, for a path that the account limiter leaves alone
+        Assert.Equal(5, CountAcquired(limiter, () => Request(services, "/Services/Test"), 8));
+        Assert.Same(onRejected, services.GetRequiredService<IOptions<RateLimiterOptions>>().Value.OnRejected);
+
+        // the limit of the accounts, which is lower
+        services = CreateServicesWithOwnLimiter(before: true, onRejected);
+        limiter = GetLimiter(services);
+        Assert.Equal(3, CountAcquired(limiter, () => Request(services, "/Account/Login"), 4));
+    }
+
+    [Fact]
+    public void A_Limiter_That_Is_Set_After_Replaces_It()
+    {
+        Func<OnRejectedContext, CancellationToken, ValueTask> onRejected = (_, _) => ValueTask.CompletedTask;
+        var services = CreateServicesWithOwnLimiter(before: false, onRejected);
+
+        Assert.Equal(5, CountAcquired(GetLimiter(services), () => Request(services, "/Account/Login"), 8));
+        Assert.Same(onRejected, services.GetRequiredService<IOptions<RateLimiterOptions>>().Value.OnRejected);
+    }
+
+    [Fact]
+    public void It_Is_Registered_Once_When_Called_Again()
+    {
+        var services = new ServiceCollection();
+        services.AddAccountRateLimiter();
+        services.AddAccountServices();
+
+        Assert.Single(services, x => x.ImplementationType?.Name == "AccountRateLimiterSetup");
     }
 
     [Fact]

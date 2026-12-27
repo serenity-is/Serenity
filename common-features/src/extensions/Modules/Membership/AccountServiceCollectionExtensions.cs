@@ -18,7 +18,7 @@ public static class AccountServiceCollectionExtensions
     /// To replace one of the services, register yours before calling this. The methods can also be called one by one instead.
     /// The <see cref="IUserPasswordValidator"/> of the application must check the passwords with the
     /// <see cref="IPasswordHashService"/>, else the users can't sign in after they change their passwords. The rate limiter
-    /// needs <c>app.UseRateLimiter()</c>, and sets the global limiter, so call <c>AddRateLimiter</c> after this to set another one.
+    /// needs <c>app.UseRateLimiter()</c>. If the application has a global rate limiter too, set it before this, so that both apply.
     /// </remarks>
     /// <param name="services">The service collection.</param>
     public static IServiceCollection AddAccountServices(this IServiceCollection services)

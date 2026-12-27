@@ -16,6 +16,8 @@
 <script type="application/json" id="ScriptCulture">@Html.Raw(Serenity.JSON.Stringify(new ScriptCulture()))</script>
 @Html.LazyTypes()
 @Html.ScriptBundle("Base")
+@* not in the Base bundle, as its content depends on the permissions of the user *@
+@Html.Script("dynamic://ColumnAndFormBundle")
 @Html.LocalTextScript("Site")
 <script type="module" src=@Html.ResolveWithHash("~/esm/Modules/Common/ScriptInit.js") nonce="@nonce"></script>
 <script type="text/javascript" nonce="@nonce">

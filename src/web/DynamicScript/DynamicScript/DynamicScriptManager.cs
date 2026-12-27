@@ -90,6 +90,9 @@ public partial class DynamicScriptManager : IDynamicScriptManager
     public Dictionary<string, string> GetRegisteredScripts()
     {
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        // many scripts have the same permission, and each page asks for this list
+        var permissions = new RememberingPermissionService(this.permissions);
+        var notGenerated = DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture);
         foreach (var s in registeredScripts)
         {
             var key = s.Key;
@@ -99,8 +102,11 @@ public partial class DynamicScriptManager : IDynamicScriptManager
             {
                 // the client loads the ones with data as JSON, so the hash of that form is used. If nobody
                 // has asked for it yet, the hash of the script form also identifies the current data
-                result[key] = (s.Value is IGetScriptData ? PeekScriptContent(key, s.Value, json: true)?.Hash : null) ??
-                    PeekScriptHash(key, s.Value);
+                var suffix = GetCacheSuffix(s.Value, permissions);
+                result[key] = (s.Value is IGetScriptData ?
+                    PeekScriptContent(key, s.Value, GetCacheKeyWithSuffix(key, suffix, json: true))?.Hash : null) ??
+                    PeekScriptContent(key, s.Value, GetCacheKeyWithSuffix(key, suffix, json: false))?.Hash ??
+                    notGenerated;
             }
         }
         return result;
@@ -165,8 +171,19 @@ public partial class DynamicScriptManager : IDynamicScriptManager
 
     private static string GetCacheKey(string name, IDynamicScript script, bool json)
     {
+        return GetCacheKeyWithSuffix(name, (script as ICacheSuffix)?.CacheSuffix, json);
+    }
+
+    private static string? GetCacheSuffix(IDynamicScript script, IPermissionService permissions)
+    {
+        return script is IPermissionCacheSuffix pcs ? pcs.GetCacheSuffix(permissions) : (script as ICacheSuffix)?.CacheSuffix;
+    }
+
+    // the suffix is null only for the scripts that don't have one
+    private static string GetCacheKeyWithSuffix(string name, string? suffix, bool json)
+    {
         var cacheKey = GetCacheKeyWithoutSuffix(name, json);
-        return script is ICacheSuffix ics ? cacheKey + ":" + ics.CacheSuffix : cacheKey;
+        return suffix is null ? cacheKey : cacheKey + ":" + suffix;
     }
 
     private static string GetCacheKeyWithoutSuffix(string name, bool json)
@@ -420,9 +437,30 @@ public partial class DynamicScriptManager : IDynamicScriptManager
         if (!registeredScripts.TryGetValue(name, out var script))
             return name;
 
-        var hash = PeekScriptHash(name, script);
+        // the page asks for it right after, so it is generated here if it isn't yet, e.g. after a restart. With a
+        // temporary value in the address, the browser would download again what it has, both now and in the next page
+        var hash = PeekScriptContent(name, script, json: false)?.Hash ??
+            TryGenerateScriptHash(name, script) ??
+            PeekScriptHash(name, script);
 
         return name + extension + "?v=" + hash;
+    }
+
+    private string? TryGenerateScriptHash(string name, IDynamicScript script)
+    {
+        // the ones that are not kept would be generated twice, and are different each time
+        if (script.Expiration < TimeSpan.Zero || !script.HasPermission(permissions))
+            return null;
+
+        try
+        {
+            return EnsureScriptContent(name, script, json: false).Hash;
+        }
+        catch (Exception)
+        {
+            // the request for the script itself reports it, and the page may work without it
+            return null;
+        }
     }
 
     /// <inheritdoc/>
