@@ -10,7 +10,7 @@ public class ParserDepthTests
     public void Too_Deep_Nesting_Is_An_Exception(string open, string close)
     {
         var source = string.Concat(Enumerable.Repeat(open, 50000)) + string.Concat(Enumerable.Repeat(close, 50000));
-        Assert.Throws<InsufficientExecutionStackException>(() => new Parser().ParseSourceFile("test.tsx", source));
+        Assert.IsType<InsufficientExecutionStackException>(ParseWithSmallStack(source));
     }
 
     [Theory]
@@ -39,6 +39,19 @@ public class ParserDepthTests
     public void Too_Deep_Code_Is_An_Exception(string start, string repeat, string end)
     {
         var source = start + string.Concat(Enumerable.Repeat(repeat, 50000)) + end;
-        Assert.Throws<InsufficientExecutionStackException>(() => new Parser().ParseSourceFile("test.tsx", source));
+        Assert.IsType<InsufficientExecutionStackException>(ParseWithSmallStack(source));
+    }
+
+    /// <summary>
+    /// Parses on a thread with a stack of 1 MB. The default size depends on the system and is large on Linux, so some of these
+    /// texts would not fill it.
+    /// </summary>
+    private static Exception? ParseWithSmallStack(string source)
+    {
+        Exception? exception = null;
+        var thread = new System.Threading.Thread(() => exception = Record.Exception(() => new Parser().ParseSourceFile("test.tsx", source)), 1024 * 1024);
+        thread.Start();
+        thread.Join();
+        return exception;
     }
 }
