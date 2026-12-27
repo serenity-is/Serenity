@@ -65,7 +65,7 @@ internal class EsBuildDownloader(IEsBuildPlatformInfo? platformInfo = null, Http
             ms.Seek(0, SeekOrigin.Begin);
             foreach (var entry in TarFileReader.EnumerateEntries(ms))
             {
-                if (!entry.Name.EndsWith(executable))
+                if (!entry.Name.EndsWith(executable, StringComparison.Ordinal))
                     continue;
 
                 // moved to its place when it is complete, as another process can look for it at the same time

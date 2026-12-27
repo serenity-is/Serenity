@@ -30,6 +30,26 @@ describe("DateTimeEditor_WithDefaultInput", () => {
         editor.destroy();
     });
 
+    it("sets the time with the keyboard on the now button, unless it is read-only", () => {
+        const editor = newEditor({});
+        const now = editor.domNode.nextElementSibling as HTMLElement;
+        expect([now.getAttribute("role"), now.tabIndex, !!now.getAttribute("aria-label")]).toEqual(["button", 0, true]);
+        const setToNow = vi.spyOn(editor, "setToNow").mockImplementation(() => { });
+        const press = (key: string) => now.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+        expect(press("a")).toBe(true);
+        expect(setToNow).not.toHaveBeenCalled();
+        expect(press("Enter")).toBe(false);
+        expect(press(" ")).toBe(false);
+        expect(setToNow).toHaveBeenCalledTimes(2);
+        editor.set_readOnly(true);
+        expect([now.tabIndex, now.getAttribute("aria-disabled")]).toEqual([-1, "true"]);
+        press("Enter");
+        expect(setToNow).toHaveBeenCalledTimes(2);
+        editor.set_readOnly(false);
+        expect([now.tabIndex, now.hasAttribute("aria-disabled")]).toEqual([0, false]);
+        editor.destroy();
+    });
+
     it("builds an input-only editor", () => {
         const editor = newEditor({ inputOnly: true });
         expect(editor.domNode.classList.contains("dateTimeQ")).toBe(true);

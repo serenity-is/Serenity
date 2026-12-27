@@ -140,11 +140,18 @@ export class DateTimeEditor<P extends DateTimeEditorOptions = DateTimeEditorOpti
             // after the calendar button, which the themes show inside the input when it is next to it
             const calendar = this.domNode.nextElementSibling as HTMLElement;
             (this.time ?? (calendar?.classList.contains("ui-datepicker-trigger") ? calendar : this.domNode)).after(
-                <i class="inplace-button inplace-now" title={this.getInplaceNowText()} onClick={() => {
-                    if (!this.domNode || this.get_readOnly())
-                        return;
-                    this.setToNow(true);
-                }}>
+                <i class="inplace-button inplace-now" title={this.getInplaceNowText()} role="button" tabindex="0"
+                    aria-label={this.getInplaceNowText()} onClick={() => {
+                        if (!this.domNode || this.get_readOnly())
+                            return;
+                        this.setToNow(true);
+                    }} onKeyDown={e => {
+                        if (e.key === "Enter" || e.key === " ") {
+                            // Space would scroll the page, and Enter submit the form
+                            e.preventDefault();
+                            (e.currentTarget as HTMLElement).click();
+                        }
+                    }}>
                     <b />
                 </i>
             );
@@ -482,7 +489,11 @@ export class DateTimeEditor<P extends DateTimeEditorOptions = DateTimeEditorOpti
             trg && ((trg as HTMLElement).style.opacity = value ? "0.1" : "1");
 
             const now = this.element.nextSibling(".inplace-now").getNode();
-            now && ((now as HTMLElement).style.opacity = value ? "0.1" : "1");
+            if (now) {
+                (now as HTMLElement).style.opacity = value ? "0.1" : "1";
+                (now as HTMLElement).tabIndex = value ? -1 : 0;
+                value ? now.setAttribute("aria-disabled", "true") : now.removeAttribute("aria-disabled");
+            }
 
             this.time && setElementReadOnly(this.time, value);
         }

@@ -40,7 +40,7 @@ public partial class ServerTypingsGenerator
                     tiType == "EditorTypeInfo")
                     return (key: tiKey, type);
 
-                if (type.SourceFile?.EndsWith(".d.ts") == true &&
+                if (type.SourceFile?.EndsWith(".d.ts", StringComparison.Ordinal) == true &&
                     (HasBaseType(type, ClientTypesGenerator.EditorBaseClasses) ||
                      (HasBaseType(type, "@serenity-is/corelib:Widget", "Widget") &&
                       type.Name?.EndsWith("Editor", StringComparison.Ordinal) == true)))
@@ -79,7 +79,7 @@ public partial class ServerTypingsGenerator
                     tiType == "FormatterTypeInfo")
                     return (key: tiKey, type);
 
-                if (type.SourceFile?.EndsWith(".d.ts") == true &&
+                if (type.SourceFile?.EndsWith(".d.ts", StringComparison.Ordinal) == true &&
                     type.Interfaces != null &&
                     type.Interfaces.Any(x => x == "ISlickFormatter" ||
                         x?.EndsWith(".ISlickFormatter", StringComparison.Ordinal) == true))

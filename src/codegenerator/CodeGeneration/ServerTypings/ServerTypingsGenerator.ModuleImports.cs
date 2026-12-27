@@ -148,7 +148,7 @@ public partial class ServerTypingsGenerator
             toModule.StartsWith('.'))
             return toModule;
 
-        if (toModule.StartsWith("@/") &&
+        if (toModule.StartsWith("@/", StringComparison.Ordinal) &&
             ModulesPathFolder is { Length: > 0 })
             toModule = "/" + ModulesPathFolder + "/" + toModule;
 

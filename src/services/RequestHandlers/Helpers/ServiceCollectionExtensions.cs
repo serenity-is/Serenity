@@ -351,9 +351,7 @@ public static class ServiceCollectionExtensions
             if (langID is null)
                 continue;
 
-            using var stream = entry.CreateReadStream();
-            using var sr = new StreamReader(stream);
-            string? json = sr.ReadToEnd().TrimToNull();
+            string? json = ReadText(entry).TrimToNull();
             if (json is null)
                 continue;
             Dictionary<string, object>? texts;
@@ -373,5 +371,23 @@ public static class ServiceCollectionExtensions
         }
 
         return registry;
+    }
+
+    private static string ReadText(IFileInfo file)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                using var stream = file.CreateReadStream();
+                using var reader = new StreamReader(stream);
+                return reader.ReadToEnd();
+            }
+            // Windows doesn't open a file at the moment it is replaced, e.g. when somebody saves a translation
+            catch (IOException ex) when (attempt < 20 && ex is not (FileNotFoundException or DirectoryNotFoundException))
+            {
+                Thread.Sleep(Math.Min(5 * attempt, 50));
+            }
+        }
     }
 }

@@ -45,7 +45,7 @@ public abstract class BaseDynamicDataGenerator
                 if (content == null)
                     continue;
 
-                if (name.StartsWith("Columns.") || name.StartsWith("Form."))
+                if (name.StartsWith("Columns.", StringComparison.Ordinal) || name.StartsWith("Form.", StringComparison.Ordinal))
                 {
                     content = Newtonsoft.Json.JsonConvert.SerializeObject(
                         Newtonsoft.Json.JsonConvert.DeserializeObject<PropertyItemsData>(content),

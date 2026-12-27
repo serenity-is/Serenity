@@ -577,11 +577,11 @@ public class EntityModelFactory : IEntityModelFactory
             if (module == null)
             {
                 module = name[0..idx];
-                if (module.EndsWith(".Entities"))
+                if (module.EndsWith(".Entities", StringComparison.Ordinal))
                     module = module[0..^9];
-                else if (module.EndsWith(".Scripts"))
+                else if (module.EndsWith(".Scripts", StringComparison.Ordinal))
                     module = module[0..^8];
-                else if (module.EndsWith(".Lookups"))
+                else if (module.EndsWith(".Lookups", StringComparison.Ordinal))
                     module = module[0..^8];
 
                 var idx2 = module.IndexOf('.');

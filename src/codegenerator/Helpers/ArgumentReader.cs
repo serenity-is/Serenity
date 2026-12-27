@@ -48,7 +48,7 @@ public partial class ArgumentReader(IEnumerable<string> arguments, bool strictBo
         if (!IsSwitch(argument))
             return null;
 
-        if (argument.StartsWith("--"))
+        if (argument.StartsWith("--", StringComparison.Ordinal))
             argument = argument[2..];
         else if (argument.StartsWith('/') || argument.StartsWith('-'))
             argument = argument[1..];

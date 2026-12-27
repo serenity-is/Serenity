@@ -215,6 +215,9 @@
 - Snapshots of test databases include attached schemas, `ResetDb` works while the application is running, and restoring tells when a connection is still in use (Serenity.Testing).
 - Fix `MockMemoryCache` returning its own entry, `MockDbDataReader` reading without a row, `MockAntiforgery` counts, mock users without an ID, and services that are not disposed after `TestServices.Using` (Serenity.Testing).
 - Fix `Select2Input`, `DecimalInput` and `DoubleInput` for some values and languages, the timeout of `WaitForAjaxAsync`, leases of `TestObjectPool`, whose `MaxSize` must be positive, and tests that stayed in memory (Serenity.Testing.Playwright).
+- Fix saving a translation failing in Windows at the moment another user saves one (Serenity.Net.Services, Serenity.Extensions).
+- The *now* button of the date and time editor works with the keyboard (Corelib).
+- The icons of the grouping bar that remove a column, and expand or collapse all groups, work with the keyboard (Pro.Extensions).
 
 ## 10.23.0 (2026-12-25)
 

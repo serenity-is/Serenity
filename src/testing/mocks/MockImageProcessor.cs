@@ -8,7 +8,7 @@ public class MockUploadProcessor(IUploadStorage uploadStorage = null) : IUploadP
 
     public ProcessedUploadInfo Process(Stream fileContent, string filename, IUploadOptions options)
     {
-        if (filename?.StartsWith("temporary/") == true)
+        if (filename?.StartsWith("temporary/", StringComparison.Ordinal) == true)
             return new ProcessedUploadInfo() { TemporaryFile = filename, IsImage = false };
 
         return new ProcessedUploadInfo() { TemporaryFile = "temporary/" +

@@ -156,7 +156,7 @@ public abstract class CodeGeneratorBase
             return type;
 
         if (fallback &&
-            fullName.StartsWith("@serenity-is/corelib:"))
+            fullName.StartsWith("@serenity-is/corelib:", StringComparison.Ordinal))
         {
             var name = fullName[9..];
             if (tsTypes.TryGetValue(name, out type))

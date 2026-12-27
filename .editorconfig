@@ -15,6 +15,15 @@ trim_trailing_whitespace = false
 [*.cs]
 # IDE0130:Namespace does not match folder structure
 dotnet_diagnostic.IDE0130.severity = none
+# CA1304, CA1310, CA1311: Texts are compared and changed without the culture of the user, unless one is given
+dotnet_diagnostic.CA1304.severity = warning
+dotnet_diagnostic.CA1310.severity = warning
+dotnet_diagnostic.CA1311.severity = warning
+
+[{tests/**.cs,**/tests/**.cs}]
+dotnet_diagnostic.CA1304.severity = none
+dotnet_diagnostic.CA1310.severity = none
+dotnet_diagnostic.CA1311.severity = none
 
 [*Endpoint.cs]
 # CA1822: Mark members as static

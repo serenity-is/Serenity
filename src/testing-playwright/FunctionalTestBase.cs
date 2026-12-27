@@ -206,7 +206,7 @@ public abstract class FunctionalTestBase : BrowserTest, IFunctionalTestContext
         where TController : ControllerBase
     {
         var url = NavigationLinkAttribute.GetUrlFromController(typeof(TController), action);
-        if (url.StartsWith("~/"))
+        if (url.StartsWith("~/", StringComparison.Ordinal))
             url = url[2..];
         return url;
     }

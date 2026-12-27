@@ -20,7 +20,12 @@ public static class UserTextsFile
         ArgumentException.ThrowIfNullOrEmpty(path);
 
         var texts = new Dictionary<string, string>(StringComparer.Ordinal);
-        if (File.Exists(path) && File.ReadAllText(path).TrimToNull() is string json &&
+        string? json;
+        // Windows doesn't open a file at the moment it is replaced
+        lock (GetLock(path))
+            json = File.Exists(path) ? File.ReadAllText(path).TrimToNull() : null;
+
+        if (json is not null &&
             JSON.Parse<Dictionary<string, object>>(json) is { } nested)
             JsonLocalTextRegistration.ProcessNestedDictionary(nested, "", texts);
         return texts;

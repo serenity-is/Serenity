@@ -202,7 +202,7 @@ public class Utilities
     {
         //var ext = fileName.substr(fileName.LastIndexOf("."));
         var ext = System.IO.Path.GetExtension(fileName);
-        return (ext?.ToLower()) switch
+        return (ext?.ToLowerInvariant()) switch
         {
             ".js" => ScriptKind.JS,
             ".jsx" => ScriptKind.JSX,

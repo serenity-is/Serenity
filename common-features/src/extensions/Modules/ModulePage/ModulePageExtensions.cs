@@ -82,7 +82,7 @@ public static class ModulePageExtensions
         if (string.IsNullOrEmpty(model.Module))
             throw new ArgumentNullException(nameof(model), $"{nameof(model.Module)} cannot be null or empty!");
 
-        if (model.Module.StartsWith("@/"))
+        if (model.Module.StartsWith("@/", StringComparison.Ordinal))
         {
             model.Module = "~/esm/Modules/" + model.Module[2..];
             if (!model.Module.EndsWith(".js", StringComparison.OrdinalIgnoreCase))

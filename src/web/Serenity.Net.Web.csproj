@@ -19,7 +19,7 @@
   </ItemGroup>
   <!-- the compiled tasks go next to the targets, which use it instead of compiling the task sources -->
   <Target Name="_PackSerenityBuildTasks">
-    <MSBuild Projects="..\..\build\tasks\Serenity.BuildTasks.csproj" Targets="GetTargetPath" Properties="Configuration=$(Configuration)">
+    <MSBuild Projects="..\..\build\tasks\Serenity.BuildTasks.csproj" Targets="Build" Properties="Configuration=$(Configuration)" RemoveProperties="NoBuild">
       <Output TaskParameter="TargetOutputs" ItemName="_SerenityBuildTasksAssembly" />
     </MSBuild>
     <Error Text="Serenity.BuildTasks.dll not found at @(_SerenityBuildTasksAssembly)" Condition="!Exists('@(_SerenityBuildTasksAssembly)')" />

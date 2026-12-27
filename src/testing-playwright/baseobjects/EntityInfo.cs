@@ -28,8 +28,8 @@ public record EntityInfo(Type Type)
 
     public string Identifier
     {
-        get => identifier ?? (Type.Name.EndsWith("Grid") ?
-            Type.Name[0..^4] : (Type.Name.EndsWith("Dialog") ?
+        get => identifier ?? (Type.Name.EndsWith("Grid", StringComparison.Ordinal) ?
+            Type.Name[0..^4] : (Type.Name.EndsWith("Dialog", StringComparison.Ordinal) ?
                 Type.Name[0..^6] : Type.Name));
         set => identifier = value;
     }

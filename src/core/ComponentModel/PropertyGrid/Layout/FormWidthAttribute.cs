@@ -83,7 +83,7 @@ public class FormWidthAttribute : Attribute
         var parts = (Value ?? "").Split(' ');
         var index = Array.FindIndex(parts, x =>
             x.Length > prefix.Length &&
-            x.StartsWith(prefix) &&
+            x.StartsWith(prefix, StringComparison.Ordinal) &&
             x[prefix.Length] >= '0' &&
             x[prefix.Length] <= '9');
 
@@ -113,7 +113,7 @@ public class FormWidthAttribute : Attribute
         var klass = (Value ?? "").Split(' ')
             .FirstOrDefault(x =>
                 x.Length > prefix.Length &&
-                x.StartsWith(prefix) &&
+                x.StartsWith(prefix, StringComparison.Ordinal) &&
                 x[prefix.Length] >= '0' &&
                 x[prefix.Length] <= '9');
 

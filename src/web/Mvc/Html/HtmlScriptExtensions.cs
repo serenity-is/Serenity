@@ -26,7 +26,7 @@ public static partial class HtmlScriptExtensions
         ArgumentNullException.ThrowIfNull(helper);
         ArgumentNullException.ThrowIfNull(cssUrl);
 
-        if (cssUrl.EndsWith(".js"))
+        if (cssUrl.EndsWith(".js", StringComparison.Ordinal))
             cssUrl = cssUrl[..^3] + ".css";
 
         var context = helper.ViewContext.HttpContext;

@@ -84,7 +84,7 @@ public partial class TSModuleResolver(IFileSystem fileSystem, string tsConfigDir
             remaining = remaining[1..];
         if (remaining.Length > 0)
         {
-            if (remaining.StartsWith(".dotnet/"))
+            if (remaining.StartsWith(".dotnet/", StringComparison.Ordinal))
             {
                 remaining = remaining[(".dotnet/".Length)..];
                 if (remaining.Length == 0)
@@ -178,14 +178,14 @@ public partial class TSModuleResolver(IFileSystem fileSystem, string tsConfigDir
 
                 foreach (var ext in Enumerable.Reverse(extensions))
                 {
-                    if (moduleName.EndsWith(ext))
+                    if (moduleName.EndsWith(ext, StringComparison.Ordinal))
                     {
                         moduleName = moduleName[..^ext.Length];
                         break;
                     }
                 }
 
-                if (moduleName.EndsWith("/index")) // leave slash at end
+                if (moduleName.EndsWith("/index", StringComparison.Ordinal)) // leave slash at end
                     moduleName = moduleName[..^"index".Length];
             }
 
@@ -232,7 +232,7 @@ public partial class TSModuleResolver(IFileSystem fileSystem, string tsConfigDir
                 if (pattern == fileNameOrModule ||
                     pattern == "*" ||
                     (pattern.EndsWith('*') &&
-                        fileNameOrModule.StartsWith(pattern[..^1])))
+                        fileNameOrModule.StartsWith(pattern[..^1], StringComparison.Ordinal)))
                 {
                     if (paths[pattern] is string[] mappings)
                     {
@@ -245,7 +245,7 @@ public partial class TSModuleResolver(IFileSystem fileSystem, string tsConfigDir
                                 continue;
 
                             var toCombine = removeMultiSlash.Replace(PathHelper.ToUrl(mapping), "/");
-                            if (toCombine.StartsWith("./"))
+                            if (toCombine.StartsWith("./", StringComparison.Ordinal))
                                 toCombine = toCombine[2..];
                             else if (toCombine.StartsWith('/'))
                                 continue; // not supported?

@@ -55,8 +55,8 @@ internal class OriginPropertyDictionary
                 if (joinProperty.join.PropertyPrefix != null)
                     return joinProperty.join.PropertyPrefix;
 
-                if (joinProperty.propertyName.EndsWith("ID") ||
-                    joinProperty.propertyName.EndsWith("Id"))
+                if (joinProperty.propertyName.EndsWith("ID", StringComparison.Ordinal) ||
+                    joinProperty.propertyName.EndsWith("Id", StringComparison.Ordinal))
                     return joinProperty.propertyName[0..^2];
             }
 
@@ -102,7 +102,7 @@ internal class OriginPropertyDictionary
             if (current.Length < prefix.Length)
                 prefix = prefix[..current.Length];
 
-            while (!current.StartsWith(prefix) && prefix.Length > 0)
+            while (!current.StartsWith(prefix, StringComparison.Ordinal) && prefix.Length > 0)
                 prefix = prefix[0..^1];
         }
 
@@ -196,7 +196,7 @@ internal class OriginPropertyDictionary
             var prefix = prefixByAlias[GetJoinAlias(origin)!];
             if (prefix != null &&
                 prefix.Length > 0 &&
-                property.Name.StartsWith(prefix) &&
+                property.Name.StartsWith(prefix, StringComparison.Ordinal) &&
                 property.Name.Length > prefix.Length &&
                 originDictionary.propertyByName.TryGetValue(
                     property.Name[prefix.Length..], out originProperty))
@@ -396,7 +396,7 @@ internal class OriginPropertyDictionary
             if (string.IsNullOrEmpty(s))
                 return "";
 
-            if (string.IsNullOrEmpty(prefix) || s == prefix || s.StartsWith(prefix + " "))
+            if (string.IsNullOrEmpty(prefix) || s == prefix || s.StartsWith(prefix + " ", StringComparison.Ordinal))
                 return s;
 
             return prefix + " " + s;

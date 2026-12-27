@@ -40,7 +40,7 @@ public class EntityCodeGenerator
     {
         var content = templates.Render(fileSystem, template, model);
         writer.WriteAllText(targetFile, content);
-        if (targetFile.StartsWith(typingPrefix) &&
+        if (targetFile.StartsWith(typingPrefix, StringComparison.Ordinal) &&
             !string.IsNullOrEmpty(model.Module) &&
             config.ServerTypings?.ModuleReExports != false)
         {

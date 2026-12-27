@@ -189,7 +189,7 @@ public partial class RowFieldsBase : Collection<Field>, IAlias, IHaveJoins, IHas
         {
 
             var name = rowType!.Name;
-            if (name.EndsWith("Row"))
+            if (name.EndsWith("Row", StringComparison.Ordinal))
                 name = name[0..^3];
 
             tableName = name;
@@ -248,7 +248,7 @@ public partial class RowFieldsBase : Collection<Field>, IAlias, IHaveJoins, IHas
         {
             var ns = rowType!.Namespace ?? "";
 
-            if (ns.EndsWith(".Entities"))
+            if (ns.EndsWith(".Entities", StringComparison.Ordinal))
                 ns = ns[0..^9];
 
             var idx = ns.IndexOf('.');
@@ -1220,7 +1220,7 @@ public partial class RowFieldsBase : Collection<Field>, IAlias, IHaveJoins, IHas
         get
         {
             var name = rowType!.Name;
-            if (name.EndsWith("Row"))
+            if (name.EndsWith("Row", StringComparison.Ordinal))
                 name = name[0..^3];
 
             return string.IsNullOrEmpty(moduleIdentifier) ? name : moduleIdentifier + "." + name;
