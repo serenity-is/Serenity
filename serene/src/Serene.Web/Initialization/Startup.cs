@@ -104,14 +104,10 @@ public partial class Startup
         services.AddDynamicScripts()
             .AddCssAndScriptBundling();
         services.AddEmailSender();
-        services.AddElevationHandler();
-        // keeps a user who must change the password, e.g. an admin with the default one, to the page that does it
-        services.AddAccountSetup();
+        services.AddAccountServices();
         services.AddHttpContextItemsAccessor();
         services.AddLocalTextInitializer();
-        // saves the passwords with slow hashes, which UserPasswordValidator checks, see "Membership:PasswordHashIterations"
         services.AddPasswordHashing();
-        services.AddPasswordStrengthValidator();
         services.AddReporting();
         services.AddListExport();
         services.AddServiceHandlers();
