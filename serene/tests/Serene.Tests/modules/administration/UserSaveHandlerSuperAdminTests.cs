@@ -17,7 +17,7 @@ public class UserSaveHandlerSuperAdminTests
     {
         using var uow = new UnitOfWork(connection);
         var context = new NullRequestContext(userAccessor: new MockUserAccessor(() => currentUser)).WithPermissions(_ => true);
-        var handler = new UserSaveHandler(context, new NullPasswordStrengthValidator(), Options.Create(new EnvironmentSettings()));
+        var handler = new UserSaveHandler(context, new NullPasswordStrengthValidator(), new Serene.Tests.AllowAllPermissionGrants(), Options.Create(new EnvironmentSettings()));
         var request = new SaveRequest<UserRow> { EntityId = userId, Entity = new() { Username = username } };
         if (userId is null)
         {
@@ -63,7 +63,7 @@ public class UserSaveHandlerSuperAdminTests
         {
             using var uow = new UnitOfWork(connection);
             var context = new NullRequestContext(userAccessor: new MockUserAccessor(() => currentUser)).WithPermissions(_ => true);
-            await new UserSaveHandler(context, new NullPasswordStrengthValidator(), Options.Create(new EnvironmentSettings()))
+            await new UserSaveHandler(context, new NullPasswordStrengthValidator(), new Serene.Tests.AllowAllPermissionGrants(), Options.Create(new EnvironmentSettings()))
                 .UpdateAsync(uow, new() { EntityId = userId, Entity = changes }, TestContext.Current.CancellationToken);
             uow.Commit();
         }
@@ -92,7 +92,7 @@ public class UserSaveHandlerSuperAdminTests
 
         using var uow = new UnitOfWork(connection);
         var context = new NullRequestContext(userAccessor: new MockUserAccessor(() => currentUser)).WithPermissions(_ => true);
-        var handler = new UserDeleteHandler(context, Options.Create(new EnvironmentSettings()),
+        var handler = new UserDeleteHandler(context, new Serene.Tests.AllowAllPermissionGrants(), Options.Create(new EnvironmentSettings()),
             Options.Create(new PermissionServiceOptions { SuperAdmins = "admin, boss" }));
         Task delete() => handler.DeleteAsync(uow, new() { EntityId = other }, TestContext.Current.CancellationToken);
         if (allowed)

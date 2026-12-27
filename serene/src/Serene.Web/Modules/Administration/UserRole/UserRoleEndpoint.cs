@@ -8,9 +8,10 @@ namespace Serene.Administration.Endpoints;
 public class UserRoleEndpoint : ServiceEndpoint
 {
     [HttpPost, AuthorizeUpdate(typeof(MyRow))]
-    public SaveResponse Update(IUnitOfWork uow, UserRoleUpdateRequest request)
+    public SaveResponse Update(IUnitOfWork uow, UserRoleUpdateRequest request,
+        [FromServices] IPermissionGrantValidator grants)
     {
-        return new MyRepository(Context).Update(uow, request);
+        return new MyRepository(Context).Update(uow, request, grants);
     }
 
     [HttpPost, AuthorizeList(typeof(MyRow))]

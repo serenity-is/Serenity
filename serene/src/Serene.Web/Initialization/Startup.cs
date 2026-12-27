@@ -53,7 +53,6 @@ public partial class Startup
             options.HeaderName = "X-CSRF-TOKEN";
             options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
         });
-        services.AddAccountRateLimiter();
         services.Configure<JsonOptions>(options => JSON.Defaults.Populate(options.JsonSerializerOptions));
         services.Configure<UserEntityOptions>(options => options.RowType = typeof(Administration.UserRow));
 
@@ -104,10 +103,11 @@ public partial class Startup
         services.AddDynamicScripts()
             .AddCssAndScriptBundling();
         services.AddEmailSender();
+        services.AddSingleton<IUserGrantedPermissionsProvider, AppServices.UserGrantedPermissionsProvider>();
+        services.AddSingleton<IPermissionGrantValidator, AppServices.PermissionGrantValidator>();
         services.AddAccountServices();
         services.AddHttpContextItemsAccessor();
         services.AddLocalTextInitializer();
-        services.AddPasswordHashing();
         services.AddReporting();
         services.AddListExport();
         services.AddServiceHandlers();

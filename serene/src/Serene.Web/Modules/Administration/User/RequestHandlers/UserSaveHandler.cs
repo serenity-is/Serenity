@@ -5,7 +5,7 @@ namespace Serene.Administration;
 public interface IUserSaveHandler : ISaveHandlerAsync<MyRow> { }
 
 public class UserSaveHandler(IRequestContext context, IPasswordStrengthValidator passwordStrengthValidator,
-    IOptions<EnvironmentSettings> environmentOptions, IOptions<PermissionServiceOptions>? permissionOptions = null,
+    IPermissionGrantValidator grants, IOptions<EnvironmentSettings> environmentOptions, IOptions<PermissionServiceOptions>? permissionOptions = null,
     IPasswordHashService? passwordHash = null, IEnumerable<IPasswordChangePolicy>? passwordPolicies = null)
     : SaveRequestHandlerAsync<MyRow>(context), IUserSaveHandler
 {
@@ -14,6 +14,7 @@ public class UserSaveHandler(IRequestContext context, IPasswordStrengthValidator
         throw new ArgumentNullException(nameof(passwordStrengthValidator));
     private readonly IOptions<EnvironmentSettings> environmentOptions = environmentOptions ??
         throw new ArgumentNullException(nameof(environmentOptions));
+    private readonly IPermissionGrantValidator grants = grants ?? throw new ArgumentNullException(nameof(grants));
     private readonly IPasswordHashService passwordHash = passwordHash ?? new PasswordHashService();
 
     protected override void GetEditableFields(HashSet<Field> editable)
@@ -96,6 +97,45 @@ public class UserSaveHandler(IRequestContext context, IPasswordStrengthValidator
         }
 
         ValidateSuperAdminUsername();
+        ValidateAccountChanges();
+    }
+
+    /// <summary>
+    /// Checks the changes that could give someone more rights or take over an account: the roles, which only someone who
+    /// could grant all their permissions can give or take, and on an existing user, the password, username, email and status,
+    /// which only someone who could grant all the permissions of the user can change, except on the own account.
+    /// </summary>
+    protected virtual void ValidateAccountChanges()
+    {
+        // the roles are not changed when they are null, see LinkingSetRelationBehavior
+        if (Row.Roles != null)
+        {
+            var ur = UserRoleRow.Fields;
+            var oldRoles = IsCreate ? [] : Connection.List<UserRoleRow>(q => q
+                .Select(ur.RoleId)
+                .Where(ur.UserId == Old!.UserId!.Value))
+                .Select(x => x.RoleId!.Value).ToHashSet();
+            grants.ValidateGrants(RolePermissionHelper.GetGrantedKeys(Connection,
+                oldRoles.Except(Row.Roles).Concat(Row.Roles.Except(oldRoles))));
+        }
+
+        if (!IsUpdate)
+            return;
+
+        var fld = MyRow.Fields;
+        if ((Row.IsAssigned(fld.Password) && !Row.Password.IsEmptyOrNull()) ||
+            (Row.IsAssigned(fld.Username) && !string.Equals(Row.Username, Old!.Username, StringComparison.Ordinal)) ||
+            (Row.IsAssigned(fld.Email) && !string.Equals(Row.Email, Old!.Email, StringComparison.OrdinalIgnoreCase)) ||
+            (Row.IsAssigned(fld.IsActive) && Row.IsActive != Old!.IsActive))
+        {
+            grants.ValidateUser(new UserDefinition
+            {
+                UserId = Old!.UserId!.Value,
+                Username = Old.Username!,
+                DisplayName = Old.DisplayName!,
+                IsActive = Old.IsActive ?? 1
+            });
+        }
     }
 
     /// <summary>

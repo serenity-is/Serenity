@@ -6,9 +6,10 @@ namespace Serene.Administration.Repositories;
 
 public class UserPermissionRepository(IRequestContext context) : BaseRepository(context)
 {
-    public SaveResponse Update(IUnitOfWork uow, UserPermissionUpdateRequest request)
+    public SaveResponse Update(IUnitOfWork uow, UserPermissionUpdateRequest request, IPermissionGrantValidator grants)
     {
         ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(grants);
 
         var userID = ArgumentChecks.NotNull(request.UserID);
         var oldList = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
@@ -23,6 +24,12 @@ public class UserPermissionRepository(IRequestContext context) : BaseRepository(
         if (oldList.Count == newList.Count &&
             oldList.All(x => newList.ContainsKey(x.Key) && newList[x.Key] == x.Value))
             return new SaveResponse();
+
+        // a grant or a revoke that is added, removed or turned around
+        grants.ValidateGrants(oldList.Keys.Union(newList.Keys, StringComparer.OrdinalIgnoreCase)
+            .Where(k => !oldList.TryGetValue(k, out var o) || !newList.TryGetValue(k, out var n) || o != n));
+        // also a revoke that is turned into a grant
+        grants.ValidateListed(newList.Where(x => !oldList.TryGetValue(x.Key, out var o) || (x.Value && !o)).Select(x => x.Key));
 
         foreach (var k in oldList.Keys)
         {

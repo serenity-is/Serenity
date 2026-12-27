@@ -5,9 +5,10 @@ namespace Serene.Administration.Repositories;
 
 public class UserRoleRepository(IRequestContext context) : BaseRepository(context)
 {
-    public SaveResponse Update(IUnitOfWork uow, UserRoleUpdateRequest request)
+    public SaveResponse Update(IUnitOfWork uow, UserRoleUpdateRequest request, IPermissionGrantValidator grants)
     {
         ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(grants);
         if (request.UserID is null)
             throw new ArgumentNullException(nameof(request.UserID));
         if (request.Roles is null)
@@ -24,6 +25,10 @@ public class UserRoleRepository(IRequestContext context) : BaseRepository(contex
 
         if (oldList.SetEquals(newList))
             return new SaveResponse();
+
+        // the current user must be able to grant all the permissions of the roles that are given or taken
+        grants.ValidateGrants(RolePermissionHelper.GetGrantedKeys(uow.Connection,
+            oldList.Except(newList).Concat(newList.Except(oldList))));
 
         foreach (var k in oldList)
         {

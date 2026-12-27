@@ -4,9 +4,19 @@ namespace Serene.Administration;
 
 public interface IRoleDeleteHandler : IDeleteHandlerAsync<MyRow> { }
 
-public class RoleDeleteHandler(IRequestContext context)
+public class RoleDeleteHandler(IRequestContext context, IPermissionGrantValidator grants)
     : DeleteRequestHandlerAsync<MyRow>(context), IRoleDeleteHandler
 {
+    private readonly IPermissionGrantValidator grants = grants ?? throw new ArgumentNullException(nameof(grants));
+
+    protected override async Task ValidateRequestAsync(CancellationToken cancellationToken = default)
+    {
+        await base.ValidateRequestAsync(cancellationToken);
+
+        // deleting a role revokes its permissions from its members
+        grants.ValidateGrants(RolePermissionHelper.GetGrantedKeys(Connection, [Row.RoleId!.Value]));
+    }
+
     protected override async Task OnBeforeDeleteAsync(CancellationToken cancellationToken = default)
     {
         await base.OnBeforeDeleteAsync(cancellationToken);

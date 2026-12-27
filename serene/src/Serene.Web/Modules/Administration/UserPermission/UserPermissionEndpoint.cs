@@ -8,9 +8,10 @@ namespace Serene.Administration.Endpoints;
 public class UserPermissionEndpoint : ServiceEndpoint
 {
     [HttpPost, AuthorizeUpdate(typeof(MyRow))]
-    public SaveResponse Update(IUnitOfWork uow, UserPermissionUpdateRequest request)
+    public SaveResponse Update(IUnitOfWork uow, UserPermissionUpdateRequest request,
+        [FromServices] IPermissionGrantValidator grants)
     {
-        return new MyRepository(Context).Update(uow, request);
+        return new MyRepository(Context).Update(uow, request, grants);
     }
 
     [HttpPost, AuthorizeList(typeof(MyRow))]

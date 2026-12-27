@@ -5,10 +5,11 @@ namespace Serene.Administration;
 
 public interface IUserDeleteHandler : IDeleteHandlerAsync<MyRow> { }
 
-public class UserDeleteHandler(IRequestContext context,
+public class UserDeleteHandler(IRequestContext context, IPermissionGrantValidator grants,
     IOptions<EnvironmentSettings> environmentOptions, IOptions<PermissionServiceOptions>? permissionOptions = null)
     : DeleteRequestHandlerAsync<MyRow>(context), IUserDeleteHandler
 {
+    private readonly IPermissionGrantValidator grants = grants ?? throw new ArgumentNullException(nameof(grants));
     private readonly IOptions<EnvironmentSettings> environmentOptions = environmentOptions ??
         throw new ArgumentNullException(nameof(environmentOptions));
 
@@ -23,6 +24,15 @@ public class UserDeleteHandler(IRequestContext context,
         if (options.IsSuperAdmin(Row.Username) && !options.IsSuperAdmin(User?.Identity?.Name))
             throw new ValidationError("PermissionGrantDenied", nameof(MyRow.Username), string.Format(CultureInfo.CurrentCulture,
                 PermissionGrantTexts.UserSuperAdmin.ToString(Localizer), Row.Username));
+
+        // only someone who could grant all the permissions of the user
+        grants.ValidateUser(new UserDefinition
+        {
+            UserId = Row.UserId!.Value,
+            Username = Row.Username!,
+            DisplayName = Row.DisplayName!,
+            IsActive = Row.IsActive ?? 1
+        });
     }
 
     protected override async Task OnBeforeDeleteAsync(CancellationToken cancellationToken = default)

@@ -32,7 +32,7 @@ public class RoleDeleteHandlerTests
 
         using (var uow = new UnitOfWork(connection))
         {
-            await new RoleDeleteHandler(new NullRequestContext().WithPermissions(_ => true)).DeleteAsync(uow, new() { EntityId = sales },
+            await new RoleDeleteHandler(new NullRequestContext().WithPermissions(_ => true), new Serene.Tests.AllowAllPermissionGrants()).DeleteAsync(uow, new() { EntityId = sales },
                 TestContext.Current.CancellationToken);
             uow.Commit();
         }

@@ -14,7 +14,7 @@ public class RoleSaveHandlerTests
     private static async Task<int> SaveAsync(IDbConnection connection, int? roleId, string roleName)
     {
         using var uow = new UnitOfWork(connection);
-        var handler = new RoleSaveHandler(new NullRequestContext().WithPermissions(_ => true));
+        var handler = new RoleSaveHandler(new NullRequestContext().WithPermissions(_ => true), new Serene.Tests.AllowAllPermissionGrants());
         var request = new SaveRequest<RoleRow> { EntityId = roleId, Entity = new() { RoleName = roleName } };
         var response = roleId is null ? await handler.CreateAsync(uow, request, TestContext.Current.CancellationToken) :
             await handler.UpdateAsync(uow, request, TestContext.Current.CancellationToken);
@@ -27,6 +27,7 @@ public class RoleSaveHandlerTests
     {
         using var db = new MemoryDb();
         db.CreateTable<RoleRow.RowFields>();
+        db.CreateTable<RolePermissionRow.RowFields>();
         using var connection = db.NewFor<RoleRow>();
         connection.EnsureOpen();
 

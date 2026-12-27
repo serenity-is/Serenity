@@ -7,6 +7,7 @@ public class AccountServiceCollectionExtensionsTests
 {
     [Theory]
     [InlineData(typeof(IElevationHandler))]
+    [InlineData(typeof(IPasswordHashService))]
     [InlineData(typeof(IPasswordStrengthValidator))]
     [InlineData(typeof(IPermissionGrantValidator))]
     [InlineData(typeof(IAccountEventPublisher))]
@@ -25,7 +26,7 @@ public class AccountServiceCollectionExtensionsTests
     {
         var services = new ServiceCollection();
         var descriptor = ServiceDescriptor.Singleton<IPasswordStrengthValidator>(_ => null!);
-        services.Add(descriptor);
+        ((ICollection<ServiceDescriptor>)services).Add(descriptor);
 
         services.AddAccountServices();
 

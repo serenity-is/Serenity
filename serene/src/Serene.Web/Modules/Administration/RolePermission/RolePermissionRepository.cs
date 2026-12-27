@@ -5,9 +5,10 @@ namespace Serene.Administration.Repositories;
 
 public class RolePermissionRepository(IRequestContext context) : BaseRepository(context)
 {
-    public SaveResponse Update(IUnitOfWork uow, RolePermissionUpdateRequest request)
+    public SaveResponse Update(IUnitOfWork uow, RolePermissionUpdateRequest request, IPermissionGrantValidator grants)
     {
         ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(grants);
         ArgumentNullException.ThrowIfNull(request.RoleID);
         ArgumentNullException.ThrowIfNull(request.Permissions);
 
@@ -21,6 +22,11 @@ public class RolePermissionRepository(IRequestContext context) : BaseRepository(
 
         if (oldList.SetEquals(newList))
             return new SaveResponse();
+
+        // only the ones that change, so a role can be edited by someone who can't grant some of its permissions
+        var added = newList.Except(oldList, StringComparer.OrdinalIgnoreCase).ToList();
+        grants.ValidateGrants(oldList.Except(newList, StringComparer.OrdinalIgnoreCase).Concat(added));
+        grants.ValidateListed(added);
 
         var fld = MyRow.Fields;
         foreach (var k in oldList)

@@ -38,7 +38,7 @@ public class UserDeleteHandlerTests
 
         using (var uow = new UnitOfWork(connection))
         {
-            await new UserDeleteHandler(new NullRequestContext(cache: cache).WithPermissions(_ => true), Options.Create(new Serenity.Extensions.EnvironmentSettings()))
+            await new UserDeleteHandler(new NullRequestContext(cache: cache).WithPermissions(_ => true), new Serene.Tests.AllowAllPermissionGrants(), Options.Create(new Serenity.Extensions.EnvironmentSettings()))
                 .DeleteAsync(uow, new() { EntityId = tom }, TestContext.Current.CancellationToken);
             uow.Commit();
         }

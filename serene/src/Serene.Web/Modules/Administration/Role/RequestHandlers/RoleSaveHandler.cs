@@ -4,9 +4,11 @@ namespace Serene.Administration;
 
 public interface IRoleSaveHandler : ISaveHandlerAsync<MyRow> { }
 
-public class RoleSaveHandler(IRequestContext context)
+public class RoleSaveHandler(IRequestContext context, IPermissionGrantValidator grants)
     : SaveRequestHandlerAsync<MyRow>(context), IRoleSaveHandler
 {
+    private readonly IPermissionGrantValidator grants = grants ?? throw new ArgumentNullException(nameof(grants));
+
     protected override async Task ValidateRequestAsync(CancellationToken cancellationToken = default)
     {
         await base.ValidateRequestAsync(cancellationToken).ConfigureAwait(false);
@@ -19,6 +21,11 @@ public class RoleSaveHandler(IRequestContext context)
         if (await RoleHelper.IsNameInUseAsync(Connection, roleName, IsUpdate ? Old.RoleId : null, cancellationToken).ConfigureAwait(false))
             throw new ValidationError("UniqueViolation", nameof(MyRow.RoleName),
                 "Another role has the same name. Please choose another!");
+
+        // it is what the application knows the role by, so it is changed only by who could grant its permissions, and the
+        // old and new keys that its members have, e.g. "Role:Board"; a new role has only the last one
+        grants.ValidateGrants([.. IsUpdate ? RolePermissionHelper.GetGrantedKeys(Connection, [Old.RoleId!.Value]) : [],
+            RolePermissionHelper.GetRolePermissionKey(roleName)]);
     }
 
     protected override void InvalidateCacheOnCommit()

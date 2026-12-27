@@ -30,7 +30,7 @@ public class UserSaveHandlerPasswordPolicyTests
         {
             using var uow = new UnitOfWork(connection);
             var context = new NullRequestContext(userAccessor: new MockUserAccessor(() => "admin")).WithPermissions(_ => true);
-            var handler = new UserSaveHandler(context, new NullPasswordStrengthValidator(), Options.Create(new EnvironmentSettings()),
+            var handler = new UserSaveHandler(context, new NullPasswordStrengthValidator(), new Serene.Tests.AllowAllPermissionGrants(), Options.Create(new EnvironmentSettings()),
                 passwordPolicies: [new DirectoryPolicy()]);
             var request = new SaveRequest<UserRow> { EntityId = id, Entity = row };
             var response = id is null ? await handler.CreateAsync(uow, request, TestContext.Current.CancellationToken) :
