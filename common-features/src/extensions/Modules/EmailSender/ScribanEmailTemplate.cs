@@ -19,7 +19,7 @@ internal sealed class ScribanEmailTemplate(Template template, EmailTemplateForma
         ArgumentNullException.ThrowIfNull(values);
 
         // it is for all of the output, with the text of the template
-        var limit = MaxValuesLength + template.Page.Span.Length;
+        var limit = MaxValuesLength + (template.Page?.Span.Length ?? 0);
         var context = new ScribanEmailTemplateContext(format == EmailTemplateFormat.Html)
         {
             StrictVariables = true,
