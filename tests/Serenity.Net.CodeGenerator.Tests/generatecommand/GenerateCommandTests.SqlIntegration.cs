@@ -34,6 +34,9 @@ public partial class GenerateCommandTests
 
         using var connection = SqlIntegrationConnections.CreateConnection(server);
         var connectionString = new DbConnectionStringBuilder { ConnectionString = connection.ConnectionString };
+        // the pool of a provider that the project loads isn't cleared here, and Firebird doesn't drop a database in use
+        if (server == "Firebird")
+            connectionString["Pooling"] = false;
         connection.Open();
         try
         {

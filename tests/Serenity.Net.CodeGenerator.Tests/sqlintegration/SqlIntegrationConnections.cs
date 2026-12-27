@@ -20,6 +20,7 @@ namespace Serenity.Testing;
 /// Defaults match the compose users/databases (SQL Server sa, PostgreSQL root, MySQL root,
 /// Oracle SYSTEM, and Firebird SYSDBA), Oracle XEPDB1 service, and Firebird
 /// /var/lib/firebird/data/test.fdb database; customize with a full connection string if needed.
+/// On SQL Server and Firebird each test class gets a database of its own, except with a full connection string.
 /// </summary>
 internal static class SqlIntegrationConnections
 {
@@ -41,7 +42,8 @@ internal static class SqlIntegrationConnections
 
             var host = GetEnvironment(prefix + "_HOST") ?? GetEnvironment("SQLINTEGRATIONTEST_HOST") ?? "localhost";
             var user = GetEnvironment(prefix + "_USER") ?? GetEnvironment("SQLINTEGRATIONTEST_USER");
-            connectionString = BuildConnectionString(provider, host, password!, user, GetPortIncrement());
+            connectionString = SqlTestDatabases.GetConnectionString(provider,
+                BuildConnectionString(provider, host, password!, user, GetPortIncrement()));
         }
 
         var dbConnection = provider switch
