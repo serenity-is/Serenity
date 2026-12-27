@@ -20,6 +20,13 @@
 - New `EmailClient:DemoLogin` setting. The **Demo Login** button of the email client is off by default now (Pro.EmailClient).
 - New `AIAssistant:UsageRetentionDays` setting deletes the token usage of the users after 400 days (Pro.BusinessExtensions).
 - New `ValidateTimeZoneAttribute` checks a time zone when it is saved. The **Business Time Zone** of the Work Log uses it, as a wrong one was ignored without a message (Pro.Extensions, Pro.Apps).
+- Lists of large tables are much faster on far pages and when sorted, e.g. 0.2 instead of 10 seconds for the last page of 1 million records. The query reads the keys of the page first, and the joined columns only for these records. It is used for SQL Server, PostgreSQL, MySQL and SQLite. Set `RequestHandlerSettings:PageByKey` to `false` to turn it off, or override `ApplyPageByKey` in a list handler whose query can have the same ID twice (Serenity.Net.Services).
+- New `SqlQuery.PageByKey` does the same for your own queries (Serenity.Net.Services).
+- Scripts and CSS that did not change are no longer downloaded again after the application restarts (Serenity.Net.Web).
+- The columns and forms are no longer in the `Base` script bundle of the templates, so it isn't downloaded again after each sign-in. To take it over, remove `dynamic://ColumnAndFormBundle` from `appsettings.bundles.json` and add `@Html.Script("dynamic://ColumnAndFormBundle")` after `@Html.ScriptBundle("Base")` in `_LayoutHead.cshtml` (Serene, StartSharp).
+- Pages take less server time, as the permissions of the scripts are checked once for each page (Serenity.Net.Web).
+- A `ClientGrid` with `autoHeight` or `renderAll` scrolls when it has more than 200 rows, instead of blocking the page while it draws all of them. Change it with `maxFullRows` (Pro.Extensions).
+- New indexes for the orders of a customer and the lines of an order in the Northwind sample (Serenity.Demo.Northwind).
 
 ### Bugfixes
 - Fix security: `SingleLineTextFormatter` now handles HTML in cell texts safely. Please update soon if you use it for texts that users enter, or the Meeting module (Serenity.Extensions).
