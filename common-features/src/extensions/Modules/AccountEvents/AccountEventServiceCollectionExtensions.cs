@@ -14,6 +14,9 @@ public static class AccountEventServiceCollectionExtensions
     /// <see cref="AccountEventEmailOptions"/> that <c>ConfigureSections</c> reads. Other handlers can be added as
     /// <see cref="IAccountEventHandler"/>s.
     /// </summary>
+    /// <remarks>
+    /// The "AccountEventEmails" section of the settings has the options of the emails.
+    /// </remarks>
     /// <param name="collection">The service collection.</param>
     public static IServiceCollection AddAccountEvents(this IServiceCollection collection)
     {

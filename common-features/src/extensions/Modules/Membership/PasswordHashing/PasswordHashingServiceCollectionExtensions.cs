@@ -13,6 +13,9 @@ public static class PasswordHashingServiceCollectionExtensions
     /// are hard to guess from. The <see cref="IUserPasswordValidator"/> of the application must check the passwords with
     /// the same service, else the users can't sign in after they change their passwords.
     /// </summary>
+    /// <remarks>
+    /// "Membership:PasswordHashIterations" in the settings changes how slow the hashes are.
+    /// </remarks>
     /// <param name="services">The service collection.</param>
     public static IServiceCollection AddPasswordHashing(this IServiceCollection services)
     {
