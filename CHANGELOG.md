@@ -1,4 +1,4 @@
-## Unreleased
+## 10.24.0 (2026-12-28)
 
 ### Features
 - Excel files now have UTC dates in local time, like grids show them. List exports use the time zone of the user's browser, others the one in `ExcelExport:TimeZone`, or else of the server. Set `ExcelExport:ConvertUtcDates` to `false` to keep UTC (Serenity.Extensions).

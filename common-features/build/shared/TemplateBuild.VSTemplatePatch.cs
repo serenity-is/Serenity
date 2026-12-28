@@ -132,7 +132,7 @@ public static partial class Shared
                     folder = byFolder[f];
             }
 
-            if (file.EndsWith(@"\"))
+            if (file.EndsWith(@"\", StringComparison.Ordinal))
                 continue;
 
             var item = new XElement(ns + "ProjectItem");

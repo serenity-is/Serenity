@@ -51,7 +51,7 @@ public sealed class UserTextsFileTests : IDisposable
                 continue;
             }
             Assert.EndsWith("}", text.TrimEnd());
-            await Task.Delay(1);
+            await Task.Delay(1, TestContext.Current.CancellationToken);
         }
         await updates;
         Assert.Equal(31, UserTextsFile.Read(FilePath).Count);

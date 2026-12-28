@@ -41,7 +41,7 @@ public static partial class Shared
             foreach (var pattern in ConditionalPatterns)
             {
                 var start = lines.FindIndex(lastStart,
-                    l => l.TrimStart().StartsWith(pattern.prefix));
+                    l => l.TrimStart().StartsWith(pattern.prefix, StringComparison.Ordinal));
 
                 if (start < 0)
                     continue;
@@ -57,12 +57,12 @@ public static partial class Shared
                 int eelse;
                 line = line.TrimStart()[pattern.prefix.Length..];
 
-                var endidx = line.LastIndexOf(pattern.suffix);
+                var endidx = line.LastIndexOf(pattern.suffix, StringComparison.Ordinal);
                 if (endidx < 0)
                     break;
 
                 feature = line[..endidx].Trim();
-                end = lines.FindIndex(start, x => x.Trim().StartsWith(string.Format(pattern.ending, feature)));
+                end = lines.FindIndex(start, x => x.Trim().StartsWith(string.Format(pattern.ending, feature), StringComparison.Ordinal));
                 if (end < 0)
                     break;
 
@@ -95,11 +95,11 @@ public static partial class Shared
                         var e = lines[l];
                         if (pattern.prefix.StartsWith('<'))
                         {
-                            var cidx = e.IndexOf("<!--");
+                            var cidx = e.IndexOf("<!--", StringComparison.Ordinal);
                             if (commentedElse && cidx >= 0)
                             {
                                 e = e[..cidx] + e[(cidx + 4)..];
-                                cidx = e.LastIndexOf("-->");
+                                cidx = e.LastIndexOf("-->", StringComparison.Ordinal);
                                 if (cidx >= 0)
                                     e = e[..cidx];
                                 lines[l] = e;
@@ -107,7 +107,7 @@ public static partial class Shared
                         }
                         else
                         {
-                            var cidx = e.IndexOf("//");
+                            var cidx = e.IndexOf("//", StringComparison.Ordinal);
                             if (commentedElse && cidx >= 0)
                                 lines[l] = e[..cidx] + e[(cidx + 2)..];
                         }

@@ -34,10 +34,10 @@ public static partial class Shared
             {
                 return
                     version != null &&
-                    (version.StartsWith("file:") ||
-                     version.StartsWith("../") ||
-                     version.StartsWith("workspace:") ||
-                     version.StartsWith("catalog:"));
+                    (version.StartsWith("file:", StringComparison.Ordinal) ||
+                     version.StartsWith("../", StringComparison.Ordinal) ||
+                     version.StartsWith("workspace:", StringComparison.Ordinal) ||
+                     version.StartsWith("catalog:", StringComparison.Ordinal));
             }
 
             var tsbuildVer = IsPatch ? patchVersion("tsbuild") : GetLatestNpmPackageVersion("@serenity-is/tsbuild");
@@ -63,11 +63,11 @@ public static partial class Shared
                     if (!shouldFixDependencyVersion(version))
                         continue;
 
-                    if (property.Name.StartsWith("@serenity-is/"))
+                    if (property.Name.StartsWith("@serenity-is/", StringComparison.Ordinal))
                     {
                         deps[property.Name] = "./node_modules/.dotnet/" + GetPossibleNuGetPackageId(property.Name);
                     }
-                    else if (version.StartsWith("catalog:"))
+                    else if (version.StartsWith("catalog:", StringComparison.Ordinal))
                     {
                         if (workspaceYaml == null)
                         {

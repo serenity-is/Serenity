@@ -18,13 +18,13 @@ public static partial class Shared
 
         var allPackages = new List<Tuple<string, string>>();
         allPackages.AddRange(hash);
-        allPackages.Sort((x, y) => x.Item1.CompareTo(y.Item1));
+        allPackages.Sort((x, y) => string.CompareOrdinal(x.Item1, y.Item1));
 
         if (StartProcess("git", "restore --source=HEAD -- " + VSIXManifestFile, Root) != 0)
             ExitWithError("Error while restoring " + VSIXManifestFile);
 
         var xm = XElement.Parse(File.ReadAllText(VSIXManifestFile));
-        serenityVersion = allPackages.First(x => x.Item1.StartsWith("Serenity.Net")).Item2;
+        serenityVersion = allPackages.First(x => x.Item1.StartsWith("Serenity.Net", StringComparison.Ordinal)).Item2;
         var identity = xm.Descendants(((XNamespace)"http://schemas.microsoft.com/developer/vsx-schema/2011") + "Identity").First();
 
         if (string.IsNullOrEmpty(TemplateVersion))
@@ -45,7 +45,7 @@ public static partial class Shared
         if (string.IsNullOrEmpty(TemplateVersion))
         {
             var old = identity.Attribute("Version").Value;
-            if (old != null && old.StartsWith(serenityVersion + "."))
+            if (old != null && old.StartsWith(serenityVersion + ".", StringComparison.Ordinal))
                 TemplateVersion = serenityVersion + "." + (int.Parse(old[(serenityVersion.Length + 1)..]) + 1);
             else
                 TemplateVersion = serenityVersion + ".0";
