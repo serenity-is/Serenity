@@ -1,14 +1,29 @@
 ## 10.24.0 (2026-12-28)
 
 ### Features
+- Lists of large tables are much faster when sorted or on far pages, e.g. 0.2 instead of 10 seconds for the last page of 1 million records. It is used for SQL Server, PostgreSQL, MySQL and SQLite. Turn it off with `RequestHandlerSettings:PageByKey`, or override `ApplyPageByKey` if your list query can have the same ID twice (Serenity.Net.Services).
+- New `SqlQuery.PageByKey` does the same for your own queries (Serenity.Net.Services).
+- New `AddAccountServices` registers the basic account services with one call, password hashing and the rate limiter included, which needs `app.UseRateLimiter()`. `AddProAccountServices` adds sessions, My Account and the account event log (Serenity.Extensions, Pro.Extensions).
+- New `OpenIdSettings:TokenLifetime` setting tells how long access, refresh, identity tokens and authorization codes are valid. You can override it for each application (Pro.OpenIddict).
+- **[Breaking Change]** `DisplayNames`, `Descriptions`, `Properties` and `Settings` of OpenID applications and scopes are plain dictionaries keyed by strings, so texts and settings can be set in `appsettings.json`. Change code that assigns them (Pro.OpenIddict).
 - Excel files now have UTC dates in local time, like grids show them. List exports use the time zone of the user's browser, others the one in `ExcelExport:TimeZone`, or else of the server. Set `ExcelExport:ConvertUtcDates` to `false` to keep UTC (Serenity.Extensions).
+- Scripts and CSS that did not change are no longer downloaded again after the application restarts (Serenity.Net.Web).
+- The columns and forms are no longer in the `Base` script bundle of the templates, so it isn't downloaded again after each sign-in. To take it over, remove `dynamic://ColumnAndFormBundle` from `appsettings.bundles.json` and add `@Html.Script("dynamic://ColumnAndFormBundle")` after `@Html.ScriptBundle("Base")` in `_LayoutHead.cshtml` (Serene, StartSharp).
+- Pages take less server time, as the permissions of the scripts are checked once for each page (Serenity.Net.Web).
+- A `ClientGrid` with `autoHeight` or `renderAll` scrolls when it has more than 200 rows, instead of blocking the page while it draws all of them. Change it with `maxFullRows` (Pro.Extensions).
+- Saving a record with many lines sends far fewer commands for the audit log, e.g. 7 instead of 306 for an order with 50 lines (Pro.Extensions).
+- The check for new notifications and saving notes with mentions are much faster with many notifications and users (Pro.Extensions).
+- Meetings have indexes now, so their lists and the conflict warnings are much faster when there are many (Pro.Apps).
+- Builds that run sergen, like the ones of Serene, are about 2 seconds faster when nothing changed, as MSBuild is not started again for each command (Serenity.Net.Web, sergen).
+- New `EmailClient:AllowedHosts` setting limits the mail servers that users can connect to. By default they can use any, also one in your network (Pro.EmailClient).
+- New `EmailClient:DemoLogin` setting. The **Demo Login** button of the email client is off by default now (Pro.EmailClient).
 - New `ExcelExport:MaxParallelLargeExports` setting limits the large Excel files that are prepared at once to 4, as they need much memory. Others wait up to `LargeExportWaitSeconds` (Serenity.Extensions).
 - New `ClamAV:MaxStreamSize` setting, 100 MB instead of the fixed 25 MB, and `ClamAV:TimeoutSeconds`, 60 by default. Larger files get a clear message (Serenity.Extensions).
 - New `UserPreferences:MaxValueLength` and `UserPreferences:MaxCountPerUser` settings limit what a user can save, to 1,000 preferences of 1,000,000 characters by default (Serenity.Extensions).
-- The buttons of the report dialog, the default title of report buttons and the title of the reports page can be translated, with `Controls.ReportDialog.*` (Serenity.Extensions).
-- New `IRequestEndBehavior` for save, delete and undelete behaviors. It is called at the end of each request, also when a step without `OnException` fails (Serenity.Net.Services).
+- New `AIAssistant:UsageRetentionDays` setting deletes the token usage of the users after 400 days (Pro.BusinessExtensions).
 - New `BackgroundJobs:MaxRunsAtOncePerJob` setting limits the runs of a job with many schedules, e.g. scheduled reports, to 10 at the same time (Pro.Extensions).
 - New `EmailQueueJob:ServerDownLimitHours` setting. Emails now wait up to 72 hours when the mail server can't be reached, instead of failing after 15 minutes (Pro.Extensions).
+- New `IRequestEndBehavior` for save, delete and undelete behaviors. It is called at the end of each request, also when a step without `OnException` fails (Serenity.Net.Services).
 - New `SqlApplicationLock.TryGet` returns true, false, or null for databases without such locks. The documentation of `Get` was wrong: 0 means that the lock is taken for you (Pro.Extensions).
 - New `UserTextsFile` class reads and changes the files of the user translations safely, also when several users save at once (Serenity.Extensions).
 - New `Keys` option of the translation list lists only some texts. The Translations page uses it, so saving a text is much faster (Serenity.Extensions, Pro.Extensions).
@@ -16,21 +31,39 @@
 - New `Failed` callback of `EmailSendOptions` tells which recipients of an email sent individually didn't get it (Serenity.Extensions).
 - `MiniChart` can draw a line for each of several `series` (Pro.Extensions).
 - New `signal` option of `PdfExportHelper.exportToPdf` stops an export (Serenity.Extensions).
-- New `EmailClient:AllowedHosts` setting limits the mail servers that users can connect to. By default they can use any, also one in your network (Pro.EmailClient).
-- New `EmailClient:DemoLogin` setting. The **Demo Login** button of the email client is off by default now (Pro.EmailClient).
-- New `AIAssistant:UsageRetentionDays` setting deletes the token usage of the users after 400 days (Pro.BusinessExtensions).
 - New `ValidateTimeZoneAttribute` checks a time zone when it is saved. The **Business Time Zone** of the Work Log uses it, as a wrong one was ignored without a message (Pro.Extensions, Pro.Apps).
-- Lists of large tables are much faster on far pages and when sorted, e.g. 0.2 instead of 10 seconds for the last page of 1 million records. The query reads the keys of the page first, and the joined columns only for these records. It is used for SQL Server, PostgreSQL, MySQL and SQLite. Set `RequestHandlerSettings:PageByKey` to `false` to turn it off, or override `ApplyPageByKey` in a list handler whose query can have the same ID twice (Serenity.Net.Services).
-- New `SqlQuery.PageByKey` does the same for your own queries (Serenity.Net.Services).
 - `WhereEqual(row)` has an `emitIsNull` parameter, like the one for a field. With `true`, a field that is set to `null` finds the records without a value, instead of nothing (Serenity.Net.Services).
-- Scripts and CSS that did not change are no longer downloaded again after the application restarts (Serenity.Net.Web).
-- The columns and forms are no longer in the `Base` script bundle of the templates, so it isn't downloaded again after each sign-in. To take it over, remove `dynamic://ColumnAndFormBundle` from `appsettings.bundles.json` and add `@Html.Script("dynamic://ColumnAndFormBundle")` after `@Html.ScriptBundle("Base")` in `_LayoutHead.cshtml` (Serene, StartSharp).
-- Pages take less server time, as the permissions of the scripts are checked once for each page (Serenity.Net.Web).
-- A `ClientGrid` with `autoHeight` or `renderAll` scrolls when it has more than 200 rows, instead of blocking the page while it draws all of them. Change it with `maxFullRows` (Pro.Extensions).
-- New indexes for the orders of a customer and the lines of an order in the Northwind sample (Serenity.Demo.Northwind).
+- The buttons of the report dialog, the default title of report buttons and the title of the reports page can be translated, with `Controls.ReportDialog.*` (Serenity.Extensions).
+- **[Breaking Change]** The `Body` column of new emails in `mail_Messages` is now empty, as `SerializedMessage` has the text too. If your own queries read it, load the message instead (Pro.Extensions).
+- When a meeting is moved to another time, the people who replied are asked again whether they come, except who moves it (Pro.Apps).
+- Whoever assigns an action of a meeting is told when that user can't see the meeting (Pro.Apps).
+- `MeetingAgendaEditor` now loads its items when it is opened, as other service lookups do. `IBusinessUnitSaveHandler` lost its empty `Test` method (Pro.Apps).
+- The email client works with servers that keep all folders under the inbox, like `INBOX.Trash` (Pro.EmailClient).
+- The email client tells you when the mail server refuses the password or can't be reached, tries both servers when you log in, and shows the login form again when the password was changed (Pro.EmailClient).
+- The login form of the email client has translated labels, dates use the format and the time zone of the user, and the Outlook.com preset is gone, as Microsoft no longer accepts passwords there (Pro.EmailClient).
+- The link in the email of a scheduled report now opens it with the same parameters and days (Pro.Extensions).
+- Generated rows now also leave out joined columns with names like `HashedPassword`, `SecretKey` or `ApiKey`. List them in `IncludeForeignFields` if you need them, and check your existing rows (sergen).
+- Server types now know `ICollection`, `IReadOnlyList`, `IReadOnlyDictionary`, `TimeOnly`, `Uri`, `ValueTask<T>` and `ActionResult<T>`, which were `unknown` (sergen, Pro.Coder).
+- The build now shows an error with the line when `sergen.json` can't be read, and warnings for two editors or two handlers that would get the same generated class, or a missing global using. Server types are kept while the code has syntax errors (Pro.Coder).
+- **[Breaking Change]** `FunctionalTestContext` no longer uses connections of your settings files that the test database doesn't have, and writes emails to `EmailPickupPath`. Override `AllowRealConnection` for a real database (Serenity.Testing).
+- Snapshots of test databases include attached schemas, `ResetDb` works while the application is running, and restoring tells when a connection is still in use (Serenity.Testing).
+- `Startup.cs` of new projects is shorter, as parts like the database providers moved to their own files, e.g. `Startup.DataProviders.cs`, and in StartSharp `Startup.Accounts.cs` and `Startup.OpenId.cs` (Serene, StartSharp).
+- The *Classic Bootstrap Form* sample now saves with the save handler, so validations, history and lookups work, and takes prices with a decimal comma (StartSharp).
+- New indexes for the orders of a customer and the lines of an order in the Northwind sample, and its customer details load at most 200 orders (Serenity.Demo.Northwind, StartSharp).
+- Column headers, tabs, placeholders and badges are easier to read in several themes. Themes based on Carbon can set the text color on the primary color with `--s-on-primary`, and on green and red with `--s-on-status` (Pro.Extensions).
+- Links in the Azure and Glassy themes now have the color of the theme. They had the blue of Bootstrap (Pro.Extensions).
+- Removed styles that nothing used, e.g. `pages/emailclient.css`, and the jQuery UI date picker styles of `pages/dashboard.css` (Pro.Extensions).
+- Bump template JS dependencies: chart.js 4.6.4, the Inter and Geist Mono fonts 6.0.0 of the assets package, and `@codemirror/view` 6.44.5 of StartSharp (Serene, StartSharp).
 
 ### Bugfixes
 - Fix security: `SingleLineTextFormatter` now handles HTML in cell texts safely. Please update soon if you use it for texts that users enter, or the Meeting module (Serenity.Extensions).
+- **[Breaking Change]** Fix security: wkhtmltopdf now sends the cookies of a report only to the host of its URL. If a header, footer or additional page on another host needs them, add `--cookie` with the name and value to `CustomArgs` (Serenity.Net.Web).
+- Fix security: in new Serene projects, administrators can only grant the permissions they have, and can't change or delete a user who has more. Please take this over in existing projects, with the `IPermissionGrantValidator` checks in the handlers and endpoints of users and roles (Serene).
+- Fix security: the totals and groups of a list now use the same field expressions as its rows, e.g. the ones of `MapFieldExpression`. Your own `IListRequestHandler` can give them with the new `GetMappedExpression` (Pro.Extensions, Serenity.Net.Services).
+- Fix security: the exception log no longer stores the one-time `code` of external sign-ins, and the values of changed settings no longer go to the application log (Pro.Extensions).
+- Fix security: the email queue page hides more in sensitive emails, and no longer gives their attachments (Pro.Extensions).
+- Fix security: the blog sample no longer keeps addresses of posts that don't exist in memory. It now also sees new and changed files at once (StartSharp).
+- Fix security: the *DataTables Server Source* sample now encodes the fields of customers. If you copied it, add the `columnDefs` option to your table (StartSharp).
 - Fix standard formats like `n2`, `p0`, `c2`, `D` and `M` in Excel files, and exports failing for dates before 1900, which are now texts, and for lists with objects of different types (Serenity.Extensions).
 - Fix **Yes** in the unsaved changes question of a dialog not saving when the buttons are in the footer, and the question not coming back after the first time (Serenity.Extensions).
 - Fix closing the progress dialog of a bulk action leaving the action half done, and bulk actions that never ended in some cases. The dialog now closes only with its buttons (Serenity.Extensions).
@@ -42,20 +75,20 @@
 - Fix the quick search of a grid editor staying visible when it isn't connected, and the missing ID of a new row in its change event (Serenity.Extensions).
 - Fix `EnumSelectFormatter` showing `&` and `<` as `&amp;` and `&lt;`, and the `newwindow` output of `PdfExportHelper` (Serenity.Extensions).
 - `json-texts` now writes the texts in the same order on every computer, and resets translations that lost any placeholder, e.g. `{3}` or `{0:N2}` (Serenity.Extensions).
-- Fix security: wkhtmltopdf now sends the cookies of a report only to the host of its URL. If a header, footer or additional page on another host needs them, add `--cookie` with the name and value to `CustomArgs` (Serenity.Net.Web).
+- Fix `AddAccountRateLimiter` replacing a global rate limiter that was set before it. Both apply now (Serenity.Extensions).
 - Fix wkhtmltopdf losing cookies whose value has a character that cookies can't have, e.g. a space or `ü` (Serenity.Net.Web).
 - Fix the *Product Excel Import* sample needing much memory for some files. It now reads only the first sheet. If you copied it to your project, take over `ExcelSheetReader.cs` and the changes of the endpoint (StartSharp).
 - Fix date editors taking a text that starts with a T, e.g. `Tomorrow`, as empty instead of showing a message (Corelib).
 - Fix a service lookup sorting by the wrong field if its name ends with `Desc` or `Asc`, e.g. `ItemDesc`, when it sorts the items in the browser (Corelib).
 - Fix the browser getting slow when a very long number, date or sort text is read (Corelib).
 - Fix grid cells showing `&` and `<` as `&amp;` and `&lt;` after a cell of the row is edited or updated (@serenity-is/sleekgrid).
-- Fix dragging rows: the row you press is the one that moves, also near its border. It follows a finger on a column with `behavior: "move"`, a swipe elsewhere only scrolls, and a drag ends when you release the button outside the window. If you handle `onDragEnd` yourself, only clean up when `cancelled` is set (@serenity-is/sleekgrid).
+- **[Breaking Change]** Fix dragging rows: the row you press is the one that moves, also near its border. It follows a finger on a column with `behavior: "move"`, a swipe elsewhere only scrolls, and a drag ends when you release the button outside the window. If you handle `onDragEnd` yourself, only clean up when `cancelled` is set (@serenity-is/sleekgrid).
 - Fix the end of very long lists being out of reach on scaled displays and zoomed pages (@serenity-is/sleekgrid).
 - Fix keyboard navigation in grids: right to left the grid scrolls with the active cell, Ctrl+Home and Ctrl+End keep the active column, and the active row no longer hides behind frozen rows (@serenity-is/sleekgrid).
 - Fix pinned columns missing their headers when a grid is shown right after its columns are set, and `setOptions({ frozenColumns })` doing nothing (@serenity-is/sleekgrid).
 - Fix a click in a grid inside a row, e.g. in row details, also activating a cell of the outer grid and taking the focus from the editor (@serenity-is/sleekgrid).
 - Fix closing a grid discarding what is being typed in another one (@serenity-is/sleekgrid).
-- Fix the elements of formatters staying in memory after their row is scrolled out of view. If your formatter keeps an element and returns it again, set the `data-slick-keep` attribute (`keepNodeAttribute`) on it (@serenity-is/sleekgrid, Pro.Extensions).
+- **[Breaking Change]** Fix the elements of formatters staying in memory after their row is scrolled out of view. If your formatter keeps an element and returns it again, set the `data-slick-keep` attribute (`keepNodeAttribute`) on it (@serenity-is/sleekgrid, Pro.Extensions).
 - Fix grids in pages with jQuery not cleaning up the jQuery events and widgets of cells they remove (@serenity-is/sleekgrid).
 - Fix signals in fragments, lists and `Show` staying subscribed when jQuery removes them with `remove`, `empty` or `html` (Corelib).
 - Fix row selection: Ctrl+click deselects the only selected row, Shift and the arrow keys select one row when `multiSelect` is off, and `getSelectedRows` tells the rows that a handler of `onSelectedRowsChanged` selects. Large selections are much faster (@serenity-is/sleekgrid).
@@ -68,25 +101,21 @@
 - Fix changes on the Settings page not being saved in PostgreSQL (Pro.Extensions).
 - Fix an error that the database refuses stopping the exception log, and others being counted again at each try. It is now dropped after three tries (Pro.Extensions).
 - Fix emails about new errors missing the ones whose email could not be sent, or that were stored late. If you have your own `IExceptionStore`, implement `KeepsNotified`, `SetNotified` and `ListIssuesToNotify` for this (Pro.Extensions).
-- The emails about new errors now only have the ones of the application itself, also with `ShowAllApplications`. Turn them on in each application that needs them (Pro.Extensions).
+- **[Breaking Change]** Fix emails about new errors including the errors of other applications with `ShowAllApplications`. Turn the emails on in each application that needs them (Pro.Extensions).
 - Fix old account events being imported into the audit log again and again after their retention, 90 days by default. Please update before March 2027 if you upgraded from a version before 10.11.0 (Pro.Extensions).
 - Fix the CSV export of the audit log failing with more than about 30,000 events (Pro.Extensions).
 - Fix the activity chart of the audit log showing nothing for the latest days when there are more than 100,000 events, wrong days around a daylight saving change, no events in Oracle and Firebird, and an error with filters in PostgreSQL (Pro.Extensions).
-- Saving a record with many lines sends far fewer commands for the audit log, e.g. 7 instead of 306 for an order with 50 lines (Pro.Extensions).
 - Fix an order line that is moved to another order missing in the history of the first order, names of related records missing in the audit log in Oracle and Firebird, and the person filter not listing everyone (Pro.Extensions).
 - Fix the search box of the exception log doing nothing after **Clear Filters**, an ignore with a limit changing when you edit its detail level, and rules for similar errors with long or multi-line messages (Pro.Extensions).
 - Fix rules of the exception log applying to other errors stored at the same time, and errors from before **Resolve** opening an issue again (Pro.Extensions).
 - Fix the exception log missing some errors: the same exception object in several requests, exceptions with two `StatusCode` properties, and errors just before the application stops. Old events are now also removed when the application restarts often (Pro.Extensions).
-- Fix security: the exception log no longer stores the one-time `code` of external sign-ins, and the values of changed settings no longer go to the application log (Pro.Extensions).
 - Fix a stored setting that no longer fits its type, e.g. a renamed enum value, making all settings of its class fail. It is now skipped with a warning. Settings are also validated on the server by their attributes, e.g. `[ValidateRange]` (Pro.Extensions).
 - Fix the idle timeout warning leaving timers behind that sign the user out several times, and typing in CKEditor not counting as activity (Pro.Extensions).
 - Fix queued emails to more than about 500 recipients never being sent, and personalized emails over 100,000 characters being cut (Pro.Extensions, Serenity.Extensions).
 - Fix queued emails being sent twice, failing for good or staying in *Sending* when the database or the server stops at the wrong moment (Pro.Extensions).
 - Fix one refused address keeping a scheduled report or an exception log email from its other recipients. Each recipient now gets an own email (Pro.Extensions).
 - Fix a slow mail server using up the database connections, copies and scheduled emails having an old date, **Pause queue** not stopping the current run, and the search missing emails (Pro.Extensions).
-- The `Body` column of new emails in `mail_Messages` is now empty, as `SerializedMessage` has the text too. If your own queries read it, load the message instead (Pro.Extensions).
-- Fix security: the email queue page hides more in sensitive emails, and no longer gives their attachments (Pro.Extensions).
-- The `SmtpSettings:UseSsl` setting of the templates never did anything, and now gives a warning. Use `SecureSocket`, e.g. `StartTls` or `SslOnConnect` (Serenity.Extensions, StartSharp, Serene).
+- Fix the `SmtpSettings:UseSsl` setting of the templates doing nothing without a message. It now gives a warning. Use `SecureSocket`, e.g. `StartTls` or `SslOnConnect` (Serenity.Extensions, StartSharp, Serene).
 - Fix background jobs that keep their schedules in the database failing on PostgreSQL (Pro.Extensions).
 - Fix the email queue not working on Firebird since 10.10, and upgrades failing there when the `Mail` table has emails. A migration repairs the table and takes over these emails (Pro.Extensions).
 - Fix one background job with a wrong interval stopping all jobs, a job that crashes the server starting again for ever, and runs being repeated when their result could not be saved (Pro.Extensions).
@@ -94,18 +123,16 @@
 - Fix the background jobs page changing more than the switch when you turn a schedule off, losing older runs, and taking 1.5 hours as 1. If you have your own `IBackgroundJobStore`, implement `SetEnabled` too (Pro.Extensions).
 - Fix mentioning the wrong user when you type fast and press Enter, and text typed while a note is saved getting lost (Pro.Extensions).
 - Fix the notifications looking empty when there are more, showing an old count, and failing when one record can't be read (Pro.Extensions).
-- The check for new notifications and saving notes with mentions are much faster with many notifications and users (Pro.Extensions).
 - Fix a translation being lost when two users save at the same time, and a server that stops during a save leaving a broken file. Serene has the same fix in `TranslationRepository.cs`, take it over if you use it (Pro.Extensions, Serene).
 - Fix the translation grid saving all texts instead of the changed ones, which removed what others saved meanwhile. If you have your own copy of `TranslationGrid.tsx`, take over the change (Pro.Extensions, Serene).
 - Fix texts counting as translated when only a fallback in another language has them, and the Languages page not loading with a language ID like `pt-br` (Pro.Extensions).
 - Fix the Translations page losing what you type during a save, showing a wrong language after a failed save, and putting an AI translation in the wrong text. An AI answer without a text is now an error (Pro.Extensions).
-- `LanguageSaveHandler` now refuses an ID like `pt-br`, and the AI translate buttons only show for users with the translation permission. Existing projects can take over both changes (StartSharp).
+- Fix `LanguageSaveHandler` accepting an ID like `pt-br`, and AI translate buttons showing without the translation permission. Existing projects can take over both changes (StartSharp).
 - Fix scheduled reports using the day of the server for periods like *Last Month*, instead of the one in the time zone of the schedule (Pro.Extensions).
 - Fix a scheduled report going on without its filter after a parameter of the report is renamed or removed. It now fails, and tells the owner to check the parameters and save the schedule again (Pro.Extensions).
 - Fix scheduled reports using the language instead of the culture of the user for numbers, dates and weeks, and failing after the owner's email address changes (Pro.Extensions).
-- The link in the email of a scheduled report now opens it with the same parameters and days (Pro.Extensions).
 - Fix Excel files of reports having no values for the totals in programs that don't calculate, `#DIV/0!` for the average of no values, and failing for some table and column titles (Pro.Extensions).
-- Reports now show the same on the page, in PDF, Excel and CSV: enum columns have their titles, and cell decorators work in all of them. CSV files ignored decorators before (Pro.Extensions).
+- Fix reports differing between the page, PDF, Excel and CSV. Enum columns now have their titles and cell decorators work in all of them, also in CSV (Pro.Extensions).
 - Fix `DateOnly` columns being texts in Excel files (Serenity.Extensions).
 - Fix line charts drawing only the first series, bars of negative values, charts without a `Kind`, and averages of whole numbers being shown without decimals (Pro.Extensions).
 - Fix the Reports page loading for ever after an error, **Send now** not showing the result, and **Clear** also clearing the recent reports of other pages (Pro.Extensions).
@@ -120,29 +147,24 @@
 - Fix **Add Meetings to the Series** using the old day and time after the following meetings were moved (Pro.Apps).
 - Fix a work log changing after its invoice is issued, when both happen at once, and reports of the Work Log rounding seconds differently than invoices (Pro.Apps).
 - Fix pasted pictures missing in the printed minutes and the PDF of a meeting. Emails have *[picture]* in place of them (Pro.Apps).
-- Meetings have indexes now, so their lists and the conflict warnings are much faster when there are many (Pro.Apps).
-- When a meeting is moved to another time, the people who replied are asked again whether they come, except who moves it (Pro.Apps).
 - Fix a meeting of a series that was made longer alone losing its length, and a cancelled one coming back at the old time, after the others are changed (Pro.Apps).
 - Fix minutes typed while they are being saved getting lost, and a second cancellation of a meeting replacing the reason of the first (Pro.Apps).
 - Fix **Send Updates** sending no email to attendees without a user when that kind of notification is turned off. The settings are now only for users (Pro.Apps).
-- Whoever assigns an action of a meeting is told when that user can't see the meeting (Pro.Apps).
-- `MeetingAgendaEditor` now loads its items when it is opened, as other service lookups do. `IBusinessUnitSaveHandler` lost its empty `Test` method (Pro.Apps).
 - Fix the email client failing to download attachments and to show pictures in emails (Pro.EmailClient).
 - Fix the email client showing the calendar source of an invitation, or a text file that is attached first, instead of the message, and failing to open files in a `winmail.dat` (Pro.EmailClient).
 - Fix the search of the email client leaving out the newest match, and the last page repeating messages (Pro.EmailClient).
 - Fix **Delete** and **Move** in the email client using messages of the last folder when the new one could not be loaded (Pro.EmailClient).
 - Fix replies to names with a comma, e.g. "Doe, John". Replies are now in the same conversation as the email, and always quote it (Pro.EmailClient).
-- The email client works with servers that keep all folders under the inbox, like `INBOX.Trash` (Pro.EmailClient).
-- The email client tells you when the mail server refuses the password or can't be reached, tries both servers when you log in, and shows the login form again when the password was changed (Pro.EmailClient).
 - Fix an error after an email was sent, when only saving it to *Sent* failed (Pro.EmailClient).
-- The login form of the email client has translated labels, dates use the format and the time zone of the user, and the Outlook.com preset is gone, as Microsoft no longer accepts passwords there (Pro.EmailClient).
 - Fix `PivotGrid` failing for a date filter with many days (Pro.BusinessExtensions).
 - Fix empty columns in the records behind a value of `PivotGrid` when you set `rows` to other columns, and add **Try Again** for when they can't be loaded (Pro.BusinessExtensions).
 - `PivotGrid` shows *Yes* and *No* and the titles of lazily loaded enums as labels, the distinct count of *(blank)*, and a message for a filter with too many values. A text among numbers no longer breaks the sum (Pro.BusinessExtensions).
 - Calls of the AI assistant that the provider refuses no longer use up the daily tokens, and small averages are no longer 0 (Pro.BusinessExtensions).
-- Fix security: the totals and groups of a list now use the same field expressions as its rows, e.g. the ones of `MapFieldExpression`. Your own `IListRequestHandler` can give them with the new `GetMappedExpression` (Pro.Extensions, Serenity.Net.Services).
 - Fix lists with a numeric `[NotMapped]` column, and with a numeric column from a subquery in SQL Server, not loading when the grid shows summaries (Pro.Extensions).
 - Fix averages in grids and dashboards failing in Oracle for numbers with many decimals and in PostgreSQL for `money` columns, large sums in Firebird, and grouped lists in MariaDB and MySQL before 8.0.12 (Pro.Extensions, Pro.Dashboards).
+- Fix dashboard filters with wrong values: a yes/no filter turning to *No* when another one changes, `false` or `0` taken as checked, and values that don't match the filters they depend on (Pro.Dashboards).
+- Fix dashboard widgets showing stale data or errors, wrong first and last values or trends, and hardly readable chart numbers. Failed widgets are retried on refresh, and charts, tables and funnels work with the keyboard (Pro.Dashboards).
+- Fix dashboard changes not merging when two users add a widget at once, and Markdown lists of text widgets breaking at blank lines (Pro.Dashboards).
 - Fix the totals of groups by a date or a translated name being only the ones of the page (Pro.Extensions, Corelib).
 - Fix `GridEditController` saving a new row twice, losing what is typed while a save runs, and losing the changes of other rows when one is saved or deleted. Saves now run one after another (Pro.Extensions).
 - Fix `GridEditController` not saving changed rows in collapsed groups, `resetOnLoad: false` not keeping changes, and a click into a cell with a service lookup counting as a change (Pro.Extensions).
@@ -170,55 +192,43 @@
 - Fix the global search showing *Nothing found* and ignoring Enter when you type before it is ready, or when it can't be loaded (Pro.Extensions).
 - Fix the selected day and the arrows of the date picker being hard to see in dark themes (Pro.Extensions).
 - Fix the open form of an `EntityGridDialog` covering half of the grid (Pro.Extensions).
-- Column headers, tabs, placeholders and badges are easier to read in several themes. Themes based on Carbon can set the text color on the primary color with `--s-on-primary`, and on green and red with `--s-on-status` (Pro.Extensions).
-- Links in the Azure and Glassy themes now have the color of the theme. They had the blue of Bootstrap (Pro.Extensions).
 - Fix the email queue and audit log pages, and the arrow of open row details, in right to left languages (Pro.Extensions).
 - Fix `percentChange` for negative amounts, `formatChange` showing an arrow for a change that rounds to zero, `formatCompactMoney` showing `1,000K`, and `MiniBars` and `Sparkline` for negative values (Pro.Extensions).
 - Fix relative times staying old in a tab that was hidden for a while, a page failing for a link like `#view/100%`, and the days with events missing in the small month of `EventCalendar` after a refresh (Pro.Extensions).
 - Screen readers now read the state of the steps of `StatusTracker`, and the text of `[FormText]` with its input. Closing a `Callout` with the keyboard keeps the focus in the page (Pro.Extensions).
-- Removed styles that nothing used, e.g. `pages/emailclient.css`, and the jQuery UI date picker styles of `pages/dashboard.css` (Pro.Extensions).
 - Fix generated code that did not compile: tables with a text key, column names like `2ndName`, and generating without a module (sergen).
 - Fix keys that the user has to enter, e.g. a text code, missing from generated forms. Identity and `Guid` keys, and the ones that a sequence of the migrations gives in Oracle, are still left out (sergen).
 - Fix generating a table again adding its navigation link again, the `Service` of lookup editors written only when it was not needed, two foreign keys with the same join name, and the row of another schema used for joined fields (sergen).
-- Generated rows now also leave out joined columns with names like `HashedPassword`, `SecretKey` or `ApiKey`. List them in `IncludeForeignFields` if you need them, and check your existing rows (sergen).
 - Fix columns with several enums importing only the first one, so the others could not be shown in some pages (sergen, Pro.Coder).
 - Fix server types of generic classes, of nested classes with the same name, of arrays like `string[][]`, and of names like `my-prop`. Classes that would share a file now get names like `Outer_Item` (sergen, Pro.Coder).
-- Server types now know `ICollection`, `IReadOnlyList`, `IReadOnlyDictionary`, `TimeOnly`, `Uri`, `ValueTask<T>` and `ActionResult<T>`, which were `unknown` (sergen, Pro.Coder).
 - Fix a service with a short class name, or a `ulong` enum, stopping the generation of all server types. Errors now tell the name of the type (sergen, Pro.Coder).
 - Fix `[TransformIgnore]` having no effect on nested permission key classes (sergen, Pro.Coder).
-- Fix `MVC` and `ESM` names that did not compile when a view or page has the name of a folder next to it, and names like `İndex` on Turkish computers. If you use such a name in your code, change it to `Index` (sergen, Pro.Coder).
+- **[Breaking Change]** Fix `MVC` and `ESM` names that did not compile when a view or page has the name of a folder next to it, and names like `İndex` on Turkish computers. If your code uses such a name, change it to `Index` (sergen, Pro.Coder).
 - Fix editors and formatters missed when they are exported with `export { MyEditor }`, or when their base class is imported with another name, and options like `data-x` breaking the build (sergen, Pro.Coder).
-- Builds that run sergen, like the ones of Serene, are about 2 seconds faster when nothing changed, as MSBuild is not started again for each command (Serenity.Net.Web, sergen).
 - Fix `sergen generate -p` not finding the connections of a project in another folder, and failing for an `appsettings.machine.json` that only changes the provider. It also tells now when the existing rows can not be read (sergen).
 - Fix `sergen doctor` failing when `module` is not set in `tsconfig.json`, and comparing the packages with the version of sergen (sergen).
 - Fix the *Product Picker*, *Filtered Lookup in Order Details* and *Populate Linked Data* samples deleting the lines of an order when it is saved. If you copied one of these dialogs, add its `getLoadByIdRequest` method to yours (Serene, StartSharp).
 - Fix the trash icon in the notes of the Northwind customer dialog deleting the first note instead of the one you click. If you copied `NotesEditor.tsx`, take over the change (Serene, StartSharp).
-- The discount of a Northwind order line is now a ratio everywhere, e.g. `0.15` for 15%, as in the sample data and the reports. The order pages took it as an amount. Lines with a discount over 1 can't be saved until you correct them (Serene, StartSharp).
-- Fix security: the blog sample kept addresses of posts that don't exist in memory, which visitors could fill without signing in. It now also sees new and changed files at once (StartSharp).
-- Fix security: the *DataTables Server Source* sample wrote the fields of customers as HTML. If you copied it, add the `columnDefs` option to your table (StartSharp).
-- The pages of the UI elements and the calendar sample now need a signed-in user, and the DataTables samples need the permission to view customers (StartSharp).
-- The *Classic Bootstrap Form* sample now saves with the save handler, so validations, history and lookups work, and takes prices with a decimal comma (StartSharp).
+- Fix the Northwind order pages taking the discount of a line as an amount. It is a ratio everywhere now, e.g. `0.15` for 15%. Lines with a discount over 1 can't be saved until you correct them (Serene, StartSharp).
+- Fix new StartSharp projects without the Meeting and Work Log features having Work Log turned on (StartSharp).
+- Fix some sample pages being open to anyone. UI element and calendar pages now need a signed-in user, and DataTables samples the permission to view customers (StartSharp).
 - Fix the map editor samples not loading a value, and saving `0,0` when there is none (StartSharp).
 - Fix the *Orders by Shipper* chart showing the orders under the wrong month, the invoice leaving out the shipping cost, and unsaved edits of the Northwind product grid lost by sorting or filtering (Serene, StartSharp).
 - Fix many smaller problems of the samples, e.g. **Yes** in the order wizard closing it, products lost by another search in the product picker, and selected rows of the *Trading Demo* changing by sorting (StartSharp).
-- The build now shows an error with the line when `sergen.json` can't be read, and warnings for two editors or two handlers that would get the same generated class, or a missing global using. Server types are kept while the code has syntax errors (Pro.Coder).
-- `[GenerateFields]` no longer makes a field of calculated, static and private properties. Partial properties keep modifiers like `virtual`, `required` and `private set`, rows can be nested in partial classes, and a property that isn't nullable gives a clear error (Pro.Coder).
-- `[GenerateInterface]` keeps default values, `ref`, `out` and `params` of methods, and includes properties and events. One class that can't be generated no longer stops the others (Pro.Coder).
+- Fix `[GenerateFields]` making fields of calculated, static and private properties. Partial properties keep modifiers like `virtual`, `required` and `private set`, rows can be nested in partial classes, and a property that isn't nullable gives a clear error (Pro.Coder).
+- Fix `[GenerateInterface]` losing default values, `ref`, `out` and `params` of methods. It now includes properties and events too. One class that can't be generated no longer stops the others (Pro.Coder).
 - Fix all editor attributes missing when an editor is also exported with another name, and projects with `SourceGeneratorTransform=false` not compiling (Pro.Coder).
 - Fix wrong errors about row properties that use `this.fields` or `GetFields()`, and the quick fix losing comments and other properties (Pro.Coder).
 - Fix scripts that end with a number, have very large numbers or are nested very deeply, two files with the same content sharing their imports, and names of types with parentheses or `as` (sergen, Pro.Coder).
-- `dts` scripts now fail for errors in the bundled typings also when the project has `skipLibCheck`. Default, namespace, renamed and type only imports and exports are supported, and other syntax gives a clear error (dtsbundler).
-- tsbuild now cleans the output folder by default only when it is named `esm`. Set `clean: true` if you use another folder and want the old behavior (tsbuild).
+- **[Breaking Change]** tsbuild now cleans the output folder by default only when it is named `esm`. Set `clean: true` if you use another folder and want the old behavior (tsbuild).
 - Fix page scripts missing in the ESM manifest when entry points are patterns (tsbuild).
 - Fix compressed files staying old, and the `quality` of Brotli having no effect. The default is now 9, which is about 10 times faster than before (tsbuild).
 - `minify`, `sourcemap`, `compress` and `npmCopy` now also apply to global bundles, and all files that `sergen.json` extends are read (tsbuild).
-- `FunctionalTestContext` no longer uses connections of your settings files that the test database doesn't have, and writes emails to `EmailPickupPath`. Override `AllowRealConnection` for a real database (Serenity.Testing).
-- Snapshots of test databases include attached schemas, `ResetDb` works while the application is running, and restoring tells when a connection is still in use (Serenity.Testing).
 - Fix `MockMemoryCache` returning its own entry, `MockDbDataReader` reading without a row, `MockAntiforgery` counts, mock users without an ID, and services that are not disposed after `TestServices.Using` (Serenity.Testing).
 - Fix `Select2Input`, `DecimalInput` and `DoubleInput` for some values and languages, the timeout of `WaitForAjaxAsync`, leases of `TestObjectPool`, whose `MaxSize` must be positive, and tests that stayed in memory (Serenity.Testing.Playwright).
 - Fix saving a translation failing in Windows at the moment another user saves one (Serenity.Net.Services, Serenity.Extensions).
-- The *now* button of the date and time editor works with the keyboard (Corelib).
-- The icons of the grouping bar that remove a column, and expand or collapse all groups, work with the keyboard (Pro.Extensions).
+- Fix the *now* button of the date and time editor not working with the keyboard (Corelib).
+- Fix the grouping bar icons that remove a column, or expand and collapse all groups, not working with the keyboard (Pro.Extensions).
 
 ## 10.23.0 (2026-12-25)
 

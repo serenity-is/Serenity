@@ -39,6 +39,7 @@
       <Folder Name="Initialization" TargetFolderName="Initialization">
         <ProjectItem ReplaceParameters="true" TargetFileName="Program.cs">Program.cs</ProjectItem>
         <ProjectItem ReplaceParameters="true" TargetFileName="Startup.cs">Startup.cs</ProjectItem>
+        <ProjectItem ReplaceParameters="true" TargetFileName="Startup.DataProviders.cs">Startup.DataProviders.cs</ProjectItem>
       </Folder>
       <Folder Name="Migrations" TargetFolderName="Migrations">
         <Folder Name="DefaultDB" TargetFolderName="DefaultDB">
@@ -86,6 +87,7 @@
             <ProjectItem ReplaceParameters="true" TargetFileName="RoleHelper.cs">RoleHelper.cs</ProjectItem>
             <ProjectItem ReplaceParameters="true" TargetFileName="RolePage.cs">RolePage.cs</ProjectItem>
             <ProjectItem ReplaceParameters="true" TargetFileName="RolePage.ts">RolePage.ts</ProjectItem>
+            <ProjectItem ReplaceParameters="true" TargetFileName="RolePermissionHelper.cs">RolePermissionHelper.cs</ProjectItem>
             <ProjectItem ReplaceParameters="true" TargetFileName="RoleRow.cs">RoleRow.cs</ProjectItem>
           </Folder>
           <Folder Name="RolePermission" TargetFolderName="RolePermission">
@@ -168,6 +170,7 @@
               <ProjectItem ReplaceParameters="true" TargetFileName="ScriptUserDefinition.cs">ScriptUserDefinition.cs</ProjectItem>
               <ProjectItem ReplaceParameters="true" TargetFileName="UserDefinition.cs">UserDefinition.cs</ProjectItem>
             </Folder>
+            <ProjectItem ReplaceParameters="true" TargetFileName="PermissionGrantValidator.cs">PermissionGrantValidator.cs</ProjectItem>
             <ProjectItem ReplaceParameters="true" TargetFileName="PermissionKeyLister.cs">PermissionKeyLister.cs</ProjectItem>
             <ProjectItem ReplaceParameters="true" TargetFileName="PermissionService.cs">PermissionService.cs</ProjectItem>
             <ProjectItem ReplaceParameters="true" TargetFileName="RoleListService.cs">RoleListService.cs</ProjectItem>
@@ -175,6 +178,7 @@
             <ProjectItem ReplaceParameters="true" TargetFileName="SkiaSharpImageProcessor.cs">SkiaSharpImageProcessor.cs</ProjectItem>
             <ProjectItem ReplaceParameters="true" TargetFileName="UserAccessor.cs">UserAccessor.cs</ProjectItem>
             <ProjectItem ReplaceParameters="true" TargetFileName="UserCultureProvider.cs">UserCultureProvider.cs</ProjectItem>
+            <ProjectItem ReplaceParameters="true" TargetFileName="UserGrantedPermissionsProvider.cs">UserGrantedPermissionsProvider.cs</ProjectItem>
             <ProjectItem ReplaceParameters="true" TargetFileName="UserListService.cs">UserListService.cs</ProjectItem>
             <ProjectItem ReplaceParameters="true" TargetFileName="UserPasswordValidator.cs">UserPasswordValidator.cs</ProjectItem>
             <ProjectItem ReplaceParameters="true" TargetFileName="UserRetrieveService.cs">UserRetrieveService.cs</ProjectItem>
