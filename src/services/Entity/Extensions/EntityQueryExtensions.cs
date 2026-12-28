@@ -36,7 +36,8 @@ public static class EntityQueryExtensions
 
     /// <summary>
     ///   Adds all field values in a row to the where clause with equality operator and auto named parameters 
-    ///   (field name prefixed with '@').
+    ///   (field name prefixed with '@'). An assigned field with a null value matches no record, use the overload with
+    ///   emitIsNull to find the records without a value.
     /// </summary>
     /// <param name="self">
     ///   The query to add the where clause to.
@@ -50,12 +51,42 @@ public static class EntityQueryExtensions
     /// </returns>
     public static T WhereEqual<T>(this T self, IRow row) where T : IFilterableQuery
     {
+        return WhereEqual(self, row, emitIsNull: false);
+    }
+
+    /// <summary>
+    ///   Adds all field values in a row to the where clause with equality operator and auto named parameters 
+    ///   (field name prefixed with '@').
+    /// </summary>
+    /// <param name="self">
+    ///   The query to add the where clause to.
+    /// </param>
+    /// <param name="row">
+    ///   The row with modified field values to be added to the where clause (key row). Must be in TrackAssignments mode, 
+    ///   or an exception is raised.
+    /// </param>
+    /// <param name="emitIsNull">
+    ///   When true, an IS NULL filter is emitted for the assigned fields with a null value. When false, they produce a
+    ///   plain equality against NULL that never matches.
+    /// </param>
+    /// <returns>
+    ///   The object itself.
+    /// </returns>
+    public static T WhereEqual<T>(this T self, IRow row, bool emitIsNull) where T : IFilterableQuery
+    {
         ArgumentNullException.ThrowIfNull(row);
         if (!row.TrackAssignments)
             throw new ArgumentException("row must be in TrackAssignments mode to determine modified fields.");
         foreach (var field in row.Fields)
-            if (row.IsAssigned(field))
+        {
+            if (!row.IsAssigned(field))
+                continue;
+
+            if (emitIsNull && field.IsNull(row))
+                self.Where(new Criteria(field).IsNull());
+            else
                 self.Where(field == self.AddParam(field.AsSqlValue(row)));
+        }
 
         return self;
     }

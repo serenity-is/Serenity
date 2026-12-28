@@ -51,6 +51,45 @@ public class EntityQueryExtensionsTests
         Assert.Same(query, query.WhereEqual(row));
     }
 
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public void WhereEqual_Finds_Rows_Without_A_Value_Only_With_EmitIsNull(bool emitIsNull, int expected)
+    {
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "CREATE TABLE T (A TEXT, B TEXT); INSERT INTO T VALUES ('x', NULL), ('x', 'y'), ('z', NULL)";
+        command.ExecuteNonQuery();
+
+        var row = new NullableRow { A = "x", B = null };
+        var query = new SqlQuery().Dialect(SqliteDialect.Instance).From(NullableRow.Fields).Select("COUNT(*)");
+
+        Assert.Same(query, query.WhereEqual(row, emitIsNull));
+        Assert.Equal(expected, Convert.ToInt32(SqlHelper.ExecuteScalar(connection, query)));
+    }
+
+    [Fact]
+    public void WhereEqual_With_EmitIsNull_Ignores_Fields_That_Are_Not_Assigned()
+    {
+        var query = new SqlQuery().From(NullableRow.Fields).Select("1").WhereEqual(new NullableRow { A = "x" }, emitIsNull: true);
+
+        Assert.DoesNotContain("NULL", query.ToString(), StringComparison.Ordinal);
+    }
+
+    [TableName("T")]
+    private sealed class NullableRow : Row<NullableRow.RowFields>
+    {
+        public string? A { get => fields.A[this]; set => fields.A[this] = value; }
+        public string? B { get => fields.B[this]; set => fields.B[this] = value; }
+
+        public sealed class RowFields : RowFieldsBase
+        {
+            public StringField A = null!;
+            public StringField B = null!;
+        }
+    }
+
     [Fact]
     public void Set_Row_Throws_For_Null_And_NonTracking()
     {
