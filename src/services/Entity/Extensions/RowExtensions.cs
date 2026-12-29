@@ -109,6 +109,18 @@ public static class RowExtensions
     }
 
     /// <summary>
+    /// Finds a field by a name that comes from a request. It is the same as <see cref="FindFieldByPublicName"/>, or as
+    /// <see cref="FindFieldByPropertyOrFieldName"/> if <see cref="EntitySettings.AllowFieldNamesInRequests"/> is on.
+    /// </summary>
+    /// <param name="row">The row.</param>
+    /// <param name="name">The name in the request.</param>
+    /// <returns>The matching field, or <see langword="null"/> if no eligible field matches.</returns>
+    public static Field? FindFieldByRequestName(this IRow row, string? name)
+    {
+        return row.Fields.FindFieldByRequestName(name);
+    }
+
+    /// <summary>
     /// Gets the fields.
     /// </summary>
     /// <param name="row">The row.</param>

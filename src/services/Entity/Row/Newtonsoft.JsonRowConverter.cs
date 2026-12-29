@@ -144,7 +144,7 @@ public class JsonRowConverter : JsonConverter
                     if (!reader.Read())
                         throw new JsonSerializationException("Unexpected end when deserializing object.");
 
-                    var field = row.Fields.FindFieldByPublicName(fieldName);
+                    var field = row.Fields.FindFieldByRequestName(fieldName);
 
                     bool deserializeAsExtension = field is null &&
                         ShouldDeserializeExtension is not null && ShouldDeserializeExtension(row, fieldName);

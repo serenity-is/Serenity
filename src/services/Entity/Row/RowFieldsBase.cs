@@ -1541,6 +1541,18 @@ public partial class RowFieldsBase : Collection<Field>, IAlias, IHaveJoins, IHas
     }
 
     /// <summary>
+    /// Finds a field by a name that comes from a request. It is the same as <see cref="FindFieldByPublicName"/>, or as
+    /// <see cref="FindFieldByPropertyOrFieldName"/> if <see cref="EntitySettings.AllowFieldNamesInRequests"/> is on.
+    /// </summary>
+    /// <param name="name">The name in the request.</param>
+    /// <returns>The matching field, or <see langword="null"/> if no eligible field matches.</returns>
+    public Field? FindFieldByRequestName(string? name)
+    {
+        return EntitySettings.AllowFieldNamesInRequests ?
+            FindFieldByPropertyOrFieldName(name) : FindFieldByPublicName(name);
+    }
+
+    /// <summary>
     /// Locks the alias.
     /// </summary>
     public void LockAlias()

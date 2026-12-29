@@ -320,7 +320,7 @@ public abstract class ListRequestHandlerBase<TRow, TListRequest, TListResponse>(
             return fields;
         }
 
-        var field = Row.FindFieldByPublicName(containsField);
+        var field = Row.FindFieldByRequestName(containsField);
         if (field is null ||
             !IsQuickSearchableField(field) ||
             !AllowFilterField(field))
@@ -669,7 +669,7 @@ public abstract class ListRequestHandlerBase<TRow, TListRequest, TListResponse>(
             if (IsEmptyEqualityFilterValue(pair.Value))
                 continue;
 
-            var field = Row.FindFieldByPublicName(pair.Key) ?? throw new ArgumentOutOfRangeException(pair.Key,
+            var field = Row.FindFieldByRequestName(pair.Key) ?? throw new ArgumentOutOfRangeException(pair.Key,
                     string.Format("Can't find field '{0}' in {1} for equality filter.", pair.Key, Row.GetType().Name));
             ApplyFieldEqualityFilter(query, field, pair.Value);
         }
@@ -789,7 +789,7 @@ public abstract class ListRequestHandlerBase<TRow, TListRequest, TListResponse>(
     protected virtual void ApplySortBy(SqlQuery query, SortBy sortBy)
     {
         // spaces are trimmed below too
-        var field = Row.FindFieldByPublicName(sortBy.Field.TrimToNull());
+        var field = Row.FindFieldByRequestName(sortBy.Field.TrimToNull());
 
         if (field is not null)
         {
@@ -810,7 +810,7 @@ public abstract class ListRequestHandlerBase<TRow, TListRequest, TListResponse>(
             }
         }
 
-        query.ApplySort(sortBy.Field, sortBy.Descending);
+        query.ApplySort(field?.PublicName ?? sortBy.Field, sortBy.Descending);
     }
 
     /// <summary>
@@ -848,7 +848,7 @@ public abstract class ListRequestHandlerBase<TRow, TListRequest, TListResponse>(
             var used = new HashSet<int>();
             foreach (var x in Request.DistinctFields!)
             {
-                var field = string.IsNullOrEmpty(x?.Field) ? null : Row.FindFieldByPublicName(x.Field);
+                var field = string.IsNullOrEmpty(x?.Field) ? null : Row.FindFieldByRequestName(x.Field);
 
                 // if any of fields are invalid, return an empty array to avoid errors
                 if (field is null)
