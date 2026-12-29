@@ -1,4 +1,4 @@
-## Unreleased
+## 10.24.1 (2026-12-29)
 
 ### Features
 - New `EntitySettings.AllowFieldNamesInRequests` option. Since 10.6.2, list requests and rows in JSON accept only the property name of a field, e.g. `CustomerName`, not its column name `customer_name`. Set it to `true` at startup if your application has stored criteria, reports or scripts with column names (Serenity.Net.Services).
