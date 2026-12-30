@@ -51,14 +51,14 @@ describe("EntityDialog button placement", () => {
         const isStatic = vi.spyOn(PlacedDialog.prototype as any, "isStaticPanel").mockReturnValue(true);
         const dialog = await new PlacedDialog({}).initAsync();
         expect(isStatic).toHaveBeenCalled();
-        expect(actions(dialog.footer)).toEqual([CommonActionKeys.SaveAndClose, CommonActionKeys.ApplyChanges]);
+        expect(actions(dialog.footer)).toEqual([CommonActionKeys.ApplyChanges, CommonActionKeys.SaveAndClose]);
         dialog.destroy();
     });
 
     it("puts cancel and save in the footer, the toolbar in the title bar, and delete in the actions menu of a panel", async () => {
         EntityDialog.defaultOptions.buttonPlacement = true;
         const dialog = await new PlacedDialog({}).initAsync();
-        expect(actions(dialog.footer)).toEqual([CommonActionKeys.Cancel, CommonActionKeys.SaveAndClose, CommonActionKeys.ApplyChanges]);
+        expect(actions(dialog.footer)).toEqual([CommonActionKeys.Cancel, CommonActionKeys.ApplyChanges, CommonActionKeys.SaveAndClose]);
         expect(dialog.footer.querySelector(".save-and-close-button").classList.contains("btn-primary")).toBe(true);
         expect(dialog.tb.domNode.querySelector("div.tool-button.delete-button")).toBeNull();
         expect(dialog.tb.domNode.querySelector(".actions-menu-button .tool-item.delete-button.text-danger")).not.toBeNull();
@@ -72,6 +72,80 @@ describe("EntityDialog button placement", () => {
         expect(dialog.tb.domNode.parentElement).toBe(titlebar);
         expect(dialog.tb.domNode.previousElementSibling.classList.contains("panel-titlebar-text")).toBe(true);
         dialog.destroy();
+    });
+
+    it("has the apply changes button first in the toolbar, with its text, when the option tells so", async () => {
+        EntityDialog.defaultOptions.buttonPlacement = true;
+        EntityDialog.defaultOptions.applyChangesPlacement = "toolbar";
+        try {
+            const dialog = await new PlacedDialog({}).initAsync();
+            expect(actions(dialog.footer)).toEqual([CommonActionKeys.Cancel, CommonActionKeys.SaveAndClose]);
+            const apply = dialog.tb.domNode.querySelector<HTMLElement>(".tool-button");
+            expect(apply.dataset.action).toBe(CommonActionKeys.ApplyChanges);
+            expect(apply.textContent.trim()).not.toBe("");
+            expect(dialog.tb.domNode.querySelector(".tool-item.apply-changes-button")).toBeNull();
+            dialog.destroy();
+        }
+        finally {
+            EntityDialog.defaultOptions.applyChangesPlacement = null;
+        }
+    });
+
+    it("has the apply changes button as a button of its own beside a split save button, which has the other ways of saving", async () => {
+        EntityDialog.defaultOptions.buttonPlacement = true;
+        EntityDialog.defaultOptions.saveSplitButton = true;
+        try {
+            for (const placement of ["hint", "toolbar"] as const) {
+                EntityDialog.defaultOptions.applyChangesPlacement = placement;
+                const dialog = await new PlacedDialog({}).initAsync();
+                dialog.load({}, () => { });
+                const apply = (dialog as any).applyChangesButton.getNode() as HTMLElement;
+                expect(apply.classList.contains("tool-button")).toBe(true);
+                expect(dialog.footer.contains(apply)).toBe(placement === "hint");
+                const save = dialog.footer.querySelector(".save-and-close-button.split-tool-button");
+                expect(Array.from(save.querySelectorAll<HTMLElement>(".tool-item")).map(x => x.dataset.action))
+                    .toEqual([CommonActionKeys.SaveAndNew, CommonActionKeys.SaveAndNext]);
+                expect(save.classList.contains("no-items")).toBe(false);
+                // a record with none after it has no other way of saving, so the save button has no arrow
+                dialog.load({ ID: 5 }, () => { });
+                expect(save.classList.contains("no-items")).toBe(true);
+                dialog.destroy();
+            }
+        }
+        finally {
+            EntityDialog.defaultOptions.applyChangesPlacement = null;
+        }
+    });
+
+    it("does not save with the second click of a double click on the edit button", async () => {
+        EntityDialog.defaultOptions.buttonPlacement = true;
+        class ViewDialog extends PlacedDialog {
+            saves = 0;
+            protected override useViewMode() { return true; }
+            override save(): any { this.saves++; return false; }
+        }
+        EntityDialog.defaultOptions.applyChangesPlacement = "toolbar";
+        const now = vi.spyOn(performance, "now").mockReturnValue(10000);
+        try {
+            const dialog = await new ViewDialog({}).initAsync();
+            dialog.load({ ID: 5 }, () => { });
+            const click = async (action: string) => {
+                dialog.tb.domNode.querySelector<HTMLElement>(`.tool-button[data-action='${action}']`).click();
+                await new Promise(resolve => setTimeout(resolve, 0));
+            };
+            await click(CommonActionKeys.Edit);
+            now.mockReturnValue(10200);
+            await click(CommonActionKeys.ApplyChanges);
+            expect(dialog.saves).toBe(0);
+            now.mockReturnValue(10600);
+            await click(CommonActionKeys.ApplyChanges);
+            expect(dialog.saves).toBe(1);
+            dialog.destroy();
+        }
+        finally {
+            EntityDialog.defaultOptions.applyChangesPlacement = null;
+            now.mockRestore();
+        }
     });
 
     it("has duplicate in the actions menu before delete, when the dialog shows it", async () => {
@@ -123,7 +197,7 @@ describe("EntityDialog button placement", () => {
         const content = dialog.domNode.closest(".modal-content");
         expect(dialog.footer.parentElement).toBe(content.querySelector(".modal-footer"));
         expect(dialog.tb.domNode.parentElement).toBe(content.querySelector(".modal-header"));
-        expect(actions(dialog.footer)).toEqual([CommonActionKeys.Cancel, CommonActionKeys.SaveAndClose]);
+        expect(actions(dialog.footer)).toEqual([CommonActionKeys.Cancel, CommonActionKeys.ApplyChanges, CommonActionKeys.SaveAndClose]);
         expect(dialog.footer.querySelector(".save-and-close-button.split-tool-button.btn-primary")).not.toBeNull();
         dialog.destroy();
     });
@@ -289,6 +363,75 @@ describe("label placement of the form", () => {
             dialog.load({ ID: 6 }, () => { });
             expect(dialog.footer.querySelectorAll(".s-dialog-keys").length).toBe(1);
             dialog.destroy();
+        });
+
+        it("has the apply changes button in it, which is also in the footer for where it is not shown", async () => {
+            addLocalText({
+                "Controls.EntityDialog.SaveHotkeyHint": "{0} to [save]",
+                "Controls.EntityDialog.SaveAndKeepOpenHotkeyHint": "{0} to [save & keep open]"
+            });
+            EntityDialog.defaultOptions.buttonPlacement = true;
+            try {
+                const dialog = await new PlacedDialog({}).initAsync();
+                dialog.load({ ID: 5 }, () => { });
+                expect(actions(dialog.footer)).toEqual([CommonActionKeys.Cancel, CommonActionKeys.ApplyChanges, CommonActionKeys.SaveAndClose]);
+                const clicked = vi.spyOn(dialog.tb as any, "clickHotkeyButton").mockReturnValue(null);
+                const link = hintOf(dialog).querySelector("a");
+                expect(link.textContent).toBe("save & keep open");
+                link.click();
+                expect(clicked).toHaveBeenCalledExactlyOnceWith("mod+s");
+                // the style sheet hides the button with this class, where the hint is shown
+                expect(dialog.footer.classList.contains("s-apply-in-hint")).toBe(true);
+                (dialog as any).applyChangesButton.hide();
+                (dialog as any).updateSaveHotkeyHint();
+                expect(dialog.footer.classList.contains("s-apply-in-hint")).toBe(false);
+                dialog.destroy();
+
+                class ToolbarDialog extends PlacedDialog {
+                    protected override getApplyChangesPlacement(): "toolbar" { return "toolbar"; }
+                }
+                const other = await new ToolbarDialog({}).initAsync();
+                other.load({ ID: 5 }, () => { });
+                expect(actions(other.footer)).toEqual([CommonActionKeys.Cancel, CommonActionKeys.SaveAndClose]);
+                expect(hintOf(other).querySelector("a")).toBeNull();
+                other.destroy();
+            }
+            finally {
+                addLocalText({ "Controls.EntityDialog.SaveAndKeepOpenHotkeyHint": "" });
+            }
+        });
+
+        it("tells whether the hotkey keeps the dialog open, also when the dialog hides its buttons itself", async () => {
+            addLocalText({
+                "Controls.EntityDialog.SaveHotkeyHint": "{0} to [save]",
+                "Controls.EntityDialog.SaveAndKeepOpenHotkeyHint": "{0} to [save & keep open]"
+            });
+            try {
+                EntityDialog.defaultOptions.buttonPlacement = true;
+                class HidingDialog extends PlacedDialog {
+                    hides = false;
+                    override updateInterface() {
+                        super.updateInterface();
+                        this.hides && this.applyChangesButton.hide();
+                    }
+                }
+                const dialog = await new HidingDialog({}).initAsync();
+                dialog.load({ ID: 5 }, () => { });
+                expect(hintOf(dialog).textContent).toBe("CtrlS to save & keep open");
+                dialog.hides = true;
+                dialog.load({ ID: 6 }, () => { });
+                await Promise.resolve();
+                expect(hintOf(dialog).textContent).toBe("CtrlS to save");
+                dialog.hides = false;
+                dialog.load({ ID: 7 }, () => { });
+                await Promise.resolve();
+                expect(hintOf(dialog).textContent).toBe("CtrlS to save & keep open");
+                expect(dialog.footer.querySelectorAll(".s-dialog-keys").length).toBe(1);
+                dialog.destroy();
+            }
+            finally {
+                addLocalText({ "Controls.EntityDialog.SaveAndKeepOpenHotkeyHint": "" });
+            }
         });
 
         it("tells what the save button does and its own hotkey in its tooltip", async () => {

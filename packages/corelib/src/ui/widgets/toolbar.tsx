@@ -1265,6 +1265,38 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
             }
         }
 
+        this.mouseTrap.bind(tb.hotkey, (e?: Event, key?: string) => {
+            // a key that an editor has used for itself is not a hotkey, e.g. Ctrl+Enter in a rich text editor
+            if (e?.defaultPrevented)
+                return undefined;
+            const button = this.clickHotkeyButton(key ?? [].concat(tb.hotkey)[0]);
+            // false prevents what the browser does for the key, e.g. its save dialog for Ctrl+S
+            return !button || button.hotkeyAllowDefault ? undefined : false;
+        });
+    }
+
+    /**
+     * Clicks the button that a hotkey is for, as when the key is pressed, see {@link getHotkeyButton}.
+     * @param key - The hotkey, as it is in the `hotkey` of the button, e.g. "mod+s".
+     * @returns The button that is clicked, or null when there is none.
+     */
+    public clickHotkeyButton(key: string): ToolButton | null {
+        const found = this.findHotkeyButton(key);
+        found && Fluent.trigger(found[1], "click");
+        return found?.[0] ?? null;
+    }
+
+    /**
+     * Returns the button that a hotkey is for now: of the buttons that have it, the first one that is shown, itself or as
+     * an item of a menu.
+     * @param key - The hotkey, as it is in the `hotkey` of the button, e.g. "mod+s".
+     * @returns The button, or null when there is none.
+     */
+    public getHotkeyButton(key: string): ToolButton | null {
+        return this.findHotkeyButton(key)?.[0] ?? null;
+    }
+
+    private findHotkeyButton(key: string): [ToolButton, HTMLElement] | null {
         const isShown = (el: HTMLElement) => getComputedStyle(el).display !== "none" && !el.classList.contains("in-actions-menu") &&
             !(el.classList.contains("no-items") && el.classList.contains("menu-tool-button"));
         const shownOf = (els: HTMLElement[]) => els.find(el => el.classList.contains("tool-step") ? isShown(el) && isShown(el.parentElement) :
@@ -1272,23 +1304,14 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
             isShown(el) && !(el.parentElement as HTMLElement)?.hidden && isShown(el.closest<HTMLElement>(".tool-button") ?? el));
         // Mousetrap has one callback for a key, the last one that is bound, so it looks at all the buttons that have the key
         const keyIndex = (x: ToolButton, key: string) => [].concat(x.hotkey).indexOf(key);
-        const candidates = (key: string) => !key ? [[tb, elements] as [ToolButton, HTMLElement[]]] :
-            (this.boundHotkeys ?? []).filter(([x]) => keyIndex(x, key) >= 0).reverse()
-                .sort(([a], [b]) => keyIndex(a, key) - keyIndex(b, key));
-        this.mouseTrap.bind(tb.hotkey, function (e?: Event, key?: string) {
-            // a key that an editor has used for itself is not a hotkey, e.g. Ctrl+Enter in a rich text editor
-            if (e?.defaultPrevented)
-                return undefined;
-            for (const [button, els] of candidates(key)) {
-                const target = shownOf(els);
-                if (target) {
-                    Fluent.trigger(target, "click");
-                    // false prevents what the browser does for the key, e.g. its save dialog for Ctrl+S
-                    return button.hotkeyAllowDefault ? undefined : false;
-                }
-            }
-            return undefined;
-        });
+        const candidates = (this.boundHotkeys ?? []).filter(([x]) => keyIndex(x, key) >= 0).reverse()
+            .sort(([a], [b]) => keyIndex(a, key) - keyIndex(b, key));
+        for (const [button, elements] of candidates) {
+            const target = shownOf(elements);
+            if (target)
+                return [button, target];
+        }
+        return null;
     }
 
     /**
@@ -1310,9 +1333,12 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
      * Triggers an `updateInterface` event on all buttons so dynamic
      * visibility/disabled functions are re-evaluated, and then hides and disables the ones whose action is hidden or
      * disabled, see {@link setActionHidden} and {@link setActionDisabled}.
+     * @param actions - Only updates the buttons of these actions, e.g. when what the others depend on did not change.
      */
-    updateInterface() {
+    updateInterface(actions?: string[]) {
         this.getActionElements().forEach(el => {
+            if (actions && !actions.includes(el.dataset.action))
+                return;
             Fluent.trigger(el, 'updateInterface', { bubbles: false });
             this.applyActionStates(el);
         });

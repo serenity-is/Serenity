@@ -71,6 +71,7 @@ namespace webTexts {
             export const SaveAndNewButton: string;
             export const SaveAndNextButton: string;
             export const SaveButton: string;
+            export const SaveAndKeepOpenHotkeyHint: string;
             export const SaveHotkeyHint: string;
             export const SaveSuccessMessage: string;
             export const UndeleteButton: string;

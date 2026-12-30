@@ -72,6 +72,29 @@ afterEach(() => {
 });
 
 describe("EntityDialog record navigation", () => {
+    it("is updated alone when the records of the source change, as the dialog shows or hides the others itself", async () => {
+        class HidingDialog extends NavDialog {
+            override updateInterface() {
+                super.updateInterface();
+                this.cloneButton.show();
+                this.saveAndCloseButton.hide();
+            }
+            get clone() { return this.cloneButton.getNode() as HTMLElement; }
+            get saveNode() { return this.saveAndCloseButton.getNode() as HTMLElement; }
+        }
+        const dialog = await new HidingDialog({}).initAsync();
+        const source = listSource([1, 2]);
+        dialog.navigationSource = source;
+        dialog.open(2);
+        expect(stepperOf(dialog).textContent).toContain("2 of 2");
+        source.ids.unshift(0);
+        source.handlers.forEach(x => x());
+        expect(stepperOf(dialog).textContent).toContain("3 of 3");
+        expect(isHidden(dialog.clone)).toBe(false);
+        expect(isHidden(dialog.saveNode)).toBe(true);
+        dialog.destroy();
+    });
+
     it("stays the last button, after the ones a subclass adds", async () => {
         class MoreDialog extends NavDialog {
             protected override getToolbarButtons() {

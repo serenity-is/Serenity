@@ -2,9 +2,14 @@
 
 ### Features
 - **[Breaking Change]** Each `DataGrid` has its own editor lock, so a click in another grid, e.g. in a dialog that a cell editor opened, no longer ends the edit. In code that uses `GlobalEditorLock` for a `DataGrid`, use `grid.sleekGrid.getEditorLock()` instead. To go back, set `DataGrid.defaultOptions.editorLock = () => GlobalEditorLock`, or the `editorLock` option of a grid in `getSlickOptions`. The callback gets the grid, so you can also share a lock e.g. between the grids of a dialog. `SleekGrid` itself still uses the global one by default (@serenity-is/corelib).
+- The hint of the save hotkey in the footer of a dialog tells what the key does: "Ctrl S to save & keep open", or "to save" when the dialog has only the Save button. Its last part is a small button that does the same with the mouse. The texts are `SaveAndKeepOpenHotkeyHint` and `SaveHotkeyHint`, with the link in square brackets, e.g. `{0} to [save]`; add them if you have your own translations (@serenity-is/corelib).
+- With `EntityDialog.defaultOptions.buttonPlacement`, the Save & Keep Open button is a small button in the hint of its hotkey in the footer, "Ctrl S to save & keep open", as it doesn't close the dialog like Save and Cancel. With `saveSplitButton`, it is not in the menu of Save any more, which has Save & New and Save & Next. It is a normal button of the footer where the hint isn't shown, e.g. on a phone. Set `EntityDialog.defaultOptions.applyChangesPlacement = "toolbar"` to have it as the first button of the toolbar instead, or override `getApplyChangesPlacement()` for a dialog (@serenity-is/corelib, Pro.Extensions).
+- New `Toolbar.clickHotkeyButton` clicks the button of a hotkey, as when the key is pressed, and `getHotkeyButton` returns it (@serenity-is/corelib).
+- The Save & Keep Open button has a floppy disk icon, as the old one looked like paste. To go back, set `commonIcons.applyChanges = faIcon("clipboard-check")` (@serenity-is/corelib).
 
 ### Bugfixes
 - Escape closes only the image that is open in GLightbox, e.g. a file of an upload editor, and not the dialog behind it (@serenity-is/corelib).
+- When the grid of an open entity dialog is refreshed, e.g. after Save & Keep Open, the buttons that the dialog showed or hid in its `updateInterface` stay so. Only its record navigation buttons are updated (@serenity-is/corelib).
 - A cell that is edited stays open with what is typed when the grid is laid out again, e.g. as the window is resized or a dialog is closed. A value picked in a dialog that the cell editor opened was lost (@serenity-is/sleekgrid).
 
 ## 10.24.1 (2026-12-29)

@@ -55,8 +55,9 @@ describe("EntityDialog unsaved changes guard", () => {
 
     it("has its buttons hidden in the footer, between cancel and save, until it is shown", async () => {
         const dialog = await open();
-        expect(Array.from(dialog.footer.querySelectorAll<HTMLElement>(":scope > .tool-button")).map(x => x.dataset.action).slice(0, 4))
-            .toEqual([CommonActionKeys.Cancel, CommonActionKeys.KeepEditing, CommonActionKeys.DiscardChanges, CommonActionKeys.SaveAndClose]);
+        expect(Array.from(dialog.footer.querySelectorAll<HTMLElement>(":scope > .tool-button")).map(x => x.dataset.action))
+            .toEqual([CommonActionKeys.Cancel, CommonActionKeys.KeepEditing, CommonActionKeys.DiscardChanges,
+                CommonActionKeys.ApplyChanges, CommonActionKeys.SaveAndClose]);
         expect(shown(button(dialog, CommonActionKeys.Cancel))).toBe(true);
         expect(shown(button(dialog, CommonActionKeys.KeepEditing))).toBe(false);
         expect(shown(button(dialog, CommonActionKeys.DiscardChanges))).toBe(false);

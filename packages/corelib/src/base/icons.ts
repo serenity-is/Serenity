@@ -363,7 +363,7 @@ export interface CommonIcons {
  */
 export const commonIcons: CommonIcons = {
     add: faIcon("plus"),
-    applyChanges: faIcon("clipboard-check"),
+    applyChanges: faIcon("save"),
     clear: faIcon("times"),
     cardActions: faIcon("ellipsis-v"),
     clone: faIcon("clone"),

@@ -41,11 +41,15 @@ function failsOnce(fail: (ex?: any) => void): (ex?: any) => void {
     });
 }
 
-/** Updates the buttons of a dialog. It is not a method, as a dialog may have one with the same name. */
-function updateDialogToolbar(dialog: EntityDialog<any, any>): void {
+/**
+ * Updates the buttons of a dialog that depend on its navigation source. The others are left as they are, as a dialog may
+ * have shown or hidden them in its updateInterface. It is not a method, as a dialog may have one with the same name.
+ */
+function updateNavigationButtons(dialog: EntityDialog<any, any>): void {
     if (!dialog.domNode)
         return;
-    dialog["toolbar"]?.updateInterface();
+    dialog["toolbar"]?.updateInterface([CommonActionKeys.RecordNavigation, CommonActionKeys.PreviousRecord,
+        CommonActionKeys.NextRecord, CommonActionKeys.SaveAndNext]);
     // it hides the buttons again while the translations are edited
     dialog["localizer"]?.updateInterface();
 }
@@ -129,17 +133,27 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
     public static readonly defaultOptions = {
         /**
          * Whether the save and apply changes buttons of the dialogs are one split button: its main part saves and
-         * closes, and its arrow opens "Save & Keep Open", which is the apply changes button, and "Save & New". A
+         * closes, and its arrow opens "Save & Keep Open", which is the apply changes button, "Save & New" and
+         * "Save & Next". With `buttonPlacement`, "Save & Keep Open" is where `applyChangesPlacement` tells instead. A
          * dialog can tell it for itself by overriding `useSaveSplitButton`. Default is null, which is false.
          */
         saveSplitButton: null as boolean,
         /**
          * Whether the dialogs place their buttons like a modal with a header and a footer, also as a panel: the save
          * button, as a primary button, and a cancel button in the footer, the toolbar with the other buttons in the
-         * title bar, next to the title, and the duplicate and delete buttons in the actions menu of the toolbar. A
+         * title bar, next to the title, and the duplicate and delete buttons in the actions menu of the toolbar. See
+         * also `applyChangesPlacement`. A
          * dialog can tell it for itself by overriding `useButtonPlacement`. Default is null, which is false.
          */
         buttonPlacement: null as boolean,
+        /**
+         * Where the dialogs with `buttonPlacement` have their apply changes button, which does not close the dialog like the
+         * ones in the footer: `hint` has it as a small button in the hint of its hotkey at the start of the footer, e.g.
+         * "Ctrl S to save & keep open", and as a button of the footer where the hint is not shown, e.g. on a phone. `toolbar`
+         * has it as the first button of the toolbar.
+         * A dialog can tell it for itself by overriding `getApplyChangesPlacement`. Default is null, which is `hint`.
+         */
+        applyChangesPlacement: null as "hint" | "toolbar",
         /**
          * Whether the dialogs keep a record with unsaved changes from being left by mistake: closing such a dialog
          * shows "Keep editing" and "Discard changes" in place of its cancel button, with a message, and every
@@ -228,8 +242,8 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         this.navSource = value;
         this.navLastIndex = null;
         if (value?.subscribeRecordsChanged)
-            this.navUnsubscribe = value.subscribeRecordsChanged(() => updateDialogToolbar(this));
-        updateDialogToolbar(this);
+            this.navUnsubscribe = value.subscribeRecordsChanged(() => updateNavigationButtons(this));
+        updateNavigationButtons(this);
     }
 
     /**
@@ -368,6 +382,8 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
     declare protected saveAndNextButton: Fluent;
     /** The hint of the hotkey of the save button in the footer; null when the dialog has none. */
     declare private saveHotkeyHint: HTMLElement;
+    /** Whether the hint tells that the hotkey keeps the dialog open. */
+    declare private saveHintKeepsOpen: boolean;
     /** A copy of the entity the dialog was opened with for a new record, which "Save & New" loads again. */
     declare private newEntityTemplate: TItem;
     /** Set by a dialog that opens this one to clone its record, whose values are not those of a new record. */
@@ -1644,6 +1660,14 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
     }
 
     /**
+     * Where the dialog has its apply changes button when it places its buttons in its footer and title bar, see
+     * `EntityDialog.defaultOptions.applyChangesPlacement`, which a dialog can override for itself.
+     */
+    protected getApplyChangesPlacement(): "hint" | "toolbar" {
+        return EntityDialog.defaultOptions.applyChangesPlacement ?? "hint";
+    }
+
+    /**
      * Whether the dialog offers "Save & New" for a new record, in the split save button. Override to return false
      * for a dialog whose new records can't be started by the dialog alone, e.g. one that is opened with values
      * that change from one record to the next.
@@ -1677,7 +1701,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         const save = buttons.find(x => x.action === CommonActionKeys.SaveAndClose);
         const apply = buttons.find(x => x.action === CommonActionKeys.ApplyChanges);
         if (this.useButtonPlacement?.()) {
-            // save and apply changes are in the footer after a cancel button, save as the primary button, and
+            // save is in the footer after a cancel button, as the primary button, apply changes is where its option tells, and
             // duplicate and delete are in the actions menu, delete as the last item; a dialog that overrides this method
             // can set the inActionsMenu of the duplicate button to false to have it in the title bar
             if (save) {
@@ -1707,7 +1731,18 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
                     onClick: () => this.unsavedGuardLeave?.()
                 });
             }
-            apply && Object.assign(apply, { placement: "footer", kind: "outline" } satisfies ToolButton);
+            if (apply) {
+                apply.title ||= EntityDialogTexts.ApplyChangesButton;
+                // also in a narrow title bar, as a dialog may hide the button itself, which is not told to a copy in the menu
+                apply.inActionsMenu ??= false;
+                buttons.splice(buttons.indexOf(apply), 1);
+                if (save && this.getApplyChangesPlacement?.() === "hint") {
+                    Object.assign(apply, { placement: "footer", kind: "outline" } satisfies ToolButton);
+                    buttons.splice(buttons.indexOf(save), 0, apply);
+                }
+                else
+                    buttons.unshift(apply);
+            }
             const del = buttons.find(x => x.action === CommonActionKeys.Delete);
             del && Object.assign(del, { inActionsMenu: true, kind: "danger" } satisfies ToolButton);
             const clone = buttons.find(x => x.action === CommonActionKeys.Clone);
@@ -1720,8 +1755,10 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         if (!save || !apply)
             return buttons;
 
-        buttons.splice(buttons.indexOf(apply), 1);
-        buttons[buttons.indexOf(save)] = saveSplitToolButton(save, [apply, saveAndNewToolButton({
+        // it is a button of its own where its option tells, when the buttons are placed
+        const applyInMenu = !this.useButtonPlacement?.();
+        applyInMenu && buttons.splice(buttons.indexOf(apply), 1);
+        buttons[buttons.indexOf(save)] = saveSplitToolButton(save, [applyInMenu && apply, saveAndNewToolButton({
             onClick: async () => {
                 if (!(await this.commitEdits()) || this.savesInProgress)
                     return;
@@ -1759,23 +1796,34 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
 
     /**
      * Returns the hint that tells the hotkey that saves beside the buttons in the footer, e.g. "Ctrl S
-     * to save", for a dialog that has its save button there, see `useButtonPlacement`. It is asked once, when the
-     * interface of the dialog is first updated, and is hidden while the record can't be saved. Override to return
+     * to save", for a dialog that has its save button there, see `useButtonPlacement`. It is asked when the
+     * interface of the dialog is first updated, and when `keepsOpen` changes, and is hidden while the record can't be saved. The part of its text in
+     * square brackets, e.g. "{0} to [save]", is a button that does what the hotkey does, when
+     * `applyChangesPlacement` is `hint`. Override to return
      * null for a dialog without the hint, or something else to tell.
      * @param hotkey - "mod+s" when the save button has it, else the first hotkey of the button, and null when it has none.
+     * @param keepsOpen - Whether the hotkey keeps the dialog open now, which it does not when only the save button is shown.
      */
-    protected getSaveHotkeyHint(hotkey: string): RenderableContent {
+    protected getSaveHotkeyHint(hotkey: string, keepsOpen?: boolean): RenderableContent {
         // the hotkeys of the buttons are bound with Mousetrap, and there are none without it
         if (!hotkey || (window as any)["Mousetrap"] == null)
             return null;
 
         const keys = hotkeyNamesOf(hotkey).map(x => <kbd>{x}</kbd>);
-        const [before, after] = EntityDialogTexts.SaveHotkeyHint.split("{0}");
-        return <>{before}{keys}{after ?? ""}</>;
+        // the keyboard has the hotkey itself, so the link is only for the mouse, and does the same
+        const isLink = this.getApplyChangesPlacement() === "hint";
+        const link = (text: string) => text.split(/\[([^\]]*)\]/).map((part, i) => isLink && i % 2 ?
+            <a role="button" class="s-save-link" onClick={() => this.toolbar?.clickHotkeyButton(hotkey)}>{part}</a> : part);
+        const [before, after] = ((keepsOpen && EntityDialogTexts.asTry().SaveAndKeepOpenHotkeyHint) ||
+            EntityDialogTexts.SaveHotkeyHint).split("{0}");
+        return <>{link(before)}{keys}{link(after ?? "")}</>;
     }
 
-    /** Creates the hint of the hotkey of the save button when it is first needed, and shows or hides it. */
-    private updateSaveHotkeyHint(): void {
+    /**
+     * Creates the hint of the hotkey of the save button when it is first needed, and shows or hides it.
+     * @param again - Whether it is the second one of an update, after the dialog has shown or hidden its buttons itself.
+     */
+    private updateSaveHotkeyHint(again = false): void {
         // the save button with the hotkeys it has in the end, which a dialog may have changed
         const save = (this.toolbar as unknown as { options: { buttons?: ToolButton[] } })?.options?.buttons
             ?.find(x => x?.action === CommonActionKeys.SaveAndClose);
@@ -1793,15 +1841,25 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         if (!this.footerTools || !this.useButtonPlacement())
             return;
 
-        if (this.saveHotkeyHint === undefined) {
-            const hotkeys: string[] = save?.placement === "footer" ? [].concat(save.hotkey ?? []) : [];
-            // Ctrl+S saves in every dialog, with this button or the apply changes one
-            const hotkey = hotkeys.find(x => x === "mod+s") ?? (hotkeys[0] || null);
-            const content = this.getSaveHotkeyHint(hotkey);
+        const hotkeys: string[] = save?.placement === "footer" ? [].concat(save.hotkey ?? []) : [];
+        // Ctrl+S saves in every dialog, with this button or the apply changes one
+        const hotkey = hotkeys.find(x => x === "mod+s") ?? (hotkeys[0] || null);
+        const keepsOpen = !!hotkey && this.toolbar?.getHotkeyButton(hotkey)?.action === CommonActionKeys.ApplyChanges;
+        if (this.saveHotkeyHint === undefined || (this.saveHotkeyHint && this.saveHintKeepsOpen !== keepsOpen)) {
+            const content = this.getSaveHotkeyHint(hotkey, keepsOpen);
+            this.saveHotkeyHint?.remove();
+            this.saveHintKeepsOpen = keepsOpen;
             this.saveHotkeyHint = content == null ? null :
                 <span class="s-dialog-keys" aria-hidden="true">{content}</span> as HTMLElement;
             this.saveHotkeyHint && this.footerTools.prepend(this.saveHotkeyHint);
         }
+
+        // the style sheet hides the apply changes button that is also in the hint, where the hint is shown
+        this.footerTools.classList.toggle("s-apply-in-hint", !!this.saveHotkeyHint && keepsOpen &&
+            this.getApplyChangesPlacement() === "hint");
+
+        // a dialog may hide one of the buttons after this, in its own updateInterface
+        !again && this.saveHotkeyHint && queueMicrotask(() => this.domNode && this.updateSaveHotkeyHint(true));
 
         if (!this.saveHotkeyHint)
             return;
@@ -1827,6 +1885,9 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
             }),
             applyChangesToolButton({
                 onClick: async () => {
+                    // it may be shown where the edit button was, so the second click of a double click must not save
+                    if (performance.now() - this.editClickedAt < 500)
+                        return;
                     if (!(await this.commitEdits()) || this.savesInProgress)
                         return;
                     this.save(response => !this.destroyAfterChanges && this.loadById(this.isEditMode() ? (response?.EntityId ?? this.entityId) : response?.EntityId), "apply-changes")
@@ -1854,6 +1915,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
                     if (!this.isEditMode())
                         return;
                     this.editClicked = true;
+                    this.editClickedAt = performance.now();
                     this.updateInterface();
                     this.updateTitle();
                 },
@@ -2108,6 +2170,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
     }
 
     declare protected editClicked: boolean;
+    declare private editClickedAt: number;
 
     /**
      * Whether the dialog is in view mode (read-only display of an existing entity).
