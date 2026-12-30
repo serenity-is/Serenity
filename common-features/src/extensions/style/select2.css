@@ -419,6 +419,8 @@
 
 .select2-more-results {
   display: list-item;
+  /* its spinner is at its end, not at the top of the list */
+  position: relative;
 }
 
 /* the choices wrap, and the search field takes the rest of the line after them, so the control keeps the width of its

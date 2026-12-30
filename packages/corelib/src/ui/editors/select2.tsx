@@ -2364,10 +2364,11 @@ export abstract class AbstractSelect2 {
                     if (queryNumber !== self.queryCount || !self.container || !self.opened()) return;
 
                     self.loadingPage = null;
+                    // it is active again when the next page is loaded
+                    more.classList.remove("select2-active");
                     if (data.hasError) {
                         // scrolling to it again tries again
                         const error = evaluate(self.opts.formatAjaxError, self.opts.element, data);
-                        more.classList.remove("select2-active");
                         more.replaceChildren(error ?? "");
                         return;
                     }

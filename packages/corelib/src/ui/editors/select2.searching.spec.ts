@@ -31,6 +31,22 @@ it("asks for no other page while the first one of a new search loads", () => {
     select.destroy();
 });
 
+it("shows that a page is loading only while it loads", () => {
+    const queries: any[] = [];
+    const select = create({ query: (q: any) => queries.push(q) });
+    select.open();
+    queries[0].callback({ results: [{ id: "1", text: "One" }], more: true });
+    const more = () => select.results.querySelector(".select2-more-results") as HTMLElement;
+
+    select.loadMoreIfNeeded();
+    expect(queries.length).toBe(2);
+    expect(more().classList.contains("select2-active")).toBe(true);
+    queries[1].callback({ results: [{ id: "2", text: "Two" }], more: true });
+    expect(more().classList.contains("select2-active")).toBe(false);
+    expect(select.results.lastElementChild).toBe(more());
+    select.destroy();
+});
+
 it("keeps what is typed when the names of the values come", () => {
     const select = create({ multiple: true, query: () => { } });
     select.search.value = "typed";
