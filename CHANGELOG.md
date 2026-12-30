@@ -1,3 +1,8 @@
+## Unreleased
+
+### Bugfixes
+- Escape closes only the image that is open in GLightbox, e.g. a file of an upload editor, and not the dialog behind it (@serenity-is/corelib).
+
 ## 10.24.1 (2026-12-29)
 
 ### Features

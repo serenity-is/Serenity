@@ -2,7 +2,8 @@ import { Fluent } from "./fluent";
 
 /** What is open over the page and closes with Escape itself, or goes on being used, so a dialog does not close with it. */
 const popupSelector = ".flatpickr-calendar.open:not(.inline), .select2-drop-active, .ui-datepicker:not(.ui-datepicker-inline), " +
-    ".ui-autocomplete, .dropdown-menu.show, .s-dropdown-menu.show, .cke_dialog, .tox-dialog";
+    ".ui-autocomplete, .dropdown-menu.show, .s-dropdown-menu.show, .cke_dialog, .tox-dialog, " +
+    ".glightbox-container:not(.glightbox-closing)";
 
 /** The elements for which Bootstrap prevents the default action of Escape even when there is no open menu to close. */
 const preventsAlways = "[data-bs-toggle=dropdown], .dropdown-menu";

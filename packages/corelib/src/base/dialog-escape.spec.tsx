@@ -102,6 +102,28 @@ describe("Escape in a panel", () => {
         }
     });
 
+    it("does not close it while an image is open in a lightbox over it, unless the lightbox is closing", () => {
+        const { input, root } = panel();
+        const lightbox = document.body.appendChild(document.createElement("div"));
+        lightbox.className = "glightbox-container";
+        const onKey = vi.fn();
+        window.addEventListener("keydown", onKey);
+        try {
+            press(input);
+            press(document.body);
+        }
+        finally {
+            window.removeEventListener("keydown", onKey);
+        }
+        expect(root.hidden).toBe(false);
+        // the lightbox listens to the window, so it has to get the key
+        expect(onKey).toHaveBeenCalledTimes(2);
+
+        lightbox.classList.add("glightbox-closing");
+        press(input);
+        expect(root.hidden).toBe(true);
+    });
+
     it("closes a calendar that its input leaves open, and then the panel", () => {
         const { input, root } = panel();
         const popup = document.body.appendChild(document.createElement("div"));
