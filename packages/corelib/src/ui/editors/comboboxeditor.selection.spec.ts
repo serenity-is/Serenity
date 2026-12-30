@@ -54,7 +54,7 @@ describe("a value that is not in the list", () => {
     });
 
     it.each([true, false])("is kept and shown with the option, and can be cleared or replaced (async source: %s)", async isAsync => {
-        const editor = isAsync ? service({ unlistedValues: "keep" }, find) : select({ unlistedValues: "keep", items: [["1", "One"], ["2", "Two"]] });
+        const editor = isAsync ? service({ keepUnlistedValues: true }, find) : select({ keepUnlistedValues: true, items: [["1", "One"], ["2", "Two"]] });
         editor.value = "9";
         await wait();
         expect(editor.value).toBe("9");
@@ -83,7 +83,7 @@ describe("a value that is not in the list", () => {
             protected override asyncSearch(query: ComboboxSearchQuery) { return find(query); }
             protected override getComboboxOptions() { return { ...super.getComboboxOptions(), formatSelection: format }; }
         }
-        const editor = new Editor({ element: append, service: "Test/List", idField: "id", textField: "text", unlistedValues: "keep" } as any);
+        const editor = new Editor({ element: append, service: "Test/List", idField: "id", textField: "text", keepUnlistedValues: true } as any);
         editor.value = "9";
         await wait();
         expect(unlisted()).toEqual(["9"]);
@@ -94,7 +94,7 @@ describe("a value that is not in the list", () => {
     });
 
     it("is kept in its place among the others of a multiple editor", async () => {
-        const editor = service({ unlistedValues: "keep", multiple: true }, find);
+        const editor = service({ keepUnlistedValues: true, multiple: true }, find);
         editor.values = ["1", "9", "3"];
         await wait();
         expect(editor.values).toEqual(["1", "9", "3"]);
@@ -102,7 +102,7 @@ describe("a value that is not in the list", () => {
     });
 
     it("is cleared when the filter value changes", async () => {
-        const editor = service({ unlistedValues: "keep", filterField: "x" }, find);
+        const editor = service({ keepUnlistedValues: true, filterField: "x" }, find);
         editor.value = "9";
         await wait();
         editor.filterValue = "y";
@@ -111,9 +111,9 @@ describe("a value that is not in the list", () => {
     });
 
     it("follows the default of the editors, which an editor can override", async () => {
-        ComboboxEditor.defaults.unlistedValues = "keep";
+        ComboboxEditor.defaults.keepUnlistedValues = true;
         try {
-            const editor = service({}, find), other = service({ unlistedValues: "clear" }, find);
+            const editor = service({}, find), other = service({ keepUnlistedValues: false }, find);
             editor.value = "9";
             other.value = "9";
             await wait();
@@ -121,7 +121,7 @@ describe("a value that is not in the list", () => {
             expect(other.value).toBe("");
         }
         finally {
-            delete ComboboxEditor.defaults.unlistedValues;
+            delete ComboboxEditor.defaults.keepUnlistedValues;
         }
     });
 });

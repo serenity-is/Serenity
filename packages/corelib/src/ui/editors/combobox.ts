@@ -31,7 +31,7 @@ export interface ComboboxItem<TSource = any> {
     cssClass?: string;
     /** Whether the item is disabled. */
     disabled?: boolean;
-    /** Whether the item only stands for a value that the source doesn't have, see `ComboboxOptions.unlistedValues`. */
+    /** Whether the item only stands for a value that the source doesn't have, see `ComboboxOptions.keepUnlistedValues`. */
     unlisted?: boolean;
 }
 
@@ -80,10 +80,10 @@ export interface ComboboxOptions<TSource = any> {
     /** Allow arbitrary values for items. */
     arbitraryValues?: boolean;
     /**
-     * What happens to a value that is set and is not found in the source: `clear`, the default, clears it, and `keep` keeps
-     * it, and shows it as it is with an exclamation icon, in an `s-unlisted-value` element.
+     * Whether a value that is set and is not found in the source is kept, and shown as it is with an exclamation icon, in
+     * an `s-unlisted-value` element. Otherwise it is cleared.
      */
-    unlistedValues?: "clear" | "keep";
+    keepUnlistedValues?: boolean;
     /** Formatter for the selected item. */
     formatSelection?: (item: ComboboxItem<TSource>) => ComboboxFormatResult;
     /** Formatter for result items. */
@@ -361,7 +361,7 @@ export class Combobox<TItem = any> {
                     // the source may return others, e.g. a service that doesn't use the criteria
                     let item: ComboboxItem<TItem>;
                     if (isMultiple) {
-                        if (opt.unlistedValues === "keep")
+                        if (opt.keepUnlistedValues)
                             result = { ...result, items: idList.map(id => findComboboxItem(result.items, id) ?? unlistedItem(id)) };
                         // the user may have selected others while they were loading
                         if ((el as any).value !== val)
@@ -377,7 +377,7 @@ export class Combobox<TItem = any> {
                             });
                         }
                         else
-                            callback(opt.unlistedValues === "keep" ? unlistedItem(val) : null);
+                            callback(opt.keepUnlistedValues ? unlistedItem(val) : null);
                     }
                     else {
                         callback(item);
@@ -426,7 +426,7 @@ export class Combobox<TItem = any> {
         if (opt.formatSelection)
             select2Opt.formatSelection = opt.formatSelection;
 
-        if (opt.unlistedValues === "keep") {
+        if (opt.keepUnlistedValues) {
             const formatSelection = select2Opt.formatSelection ?? Select2.defaults.formatSelection;
             select2Opt.formatSelection = (item: ComboboxItem, ...rest) => {
                 if (!item?.unlisted)

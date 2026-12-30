@@ -90,7 +90,7 @@
   opacity: 0.3;
 }
 
-/* a value that is not in the list, see the unlistedValues option of the editors; a long one is cut before its icon */
+/* a value that is not in the list, see the keepUnlistedValues option of the editors; a long one is cut before its icon */
 .s-unlisted-value {
   display: flex;
   align-items: center;

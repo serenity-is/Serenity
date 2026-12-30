@@ -79,6 +79,18 @@ public partial class EnumEditorAttribute : CustomEditorAttribute
     }
 
     /// <summary>
+    /// Whether a value that is not in the enum, e.g. of a member that is removed from it, is kept, and shown as it is with
+    /// an exclamation icon, so that the user sees what is stored, and can clear it or select another. Otherwise the editor
+    /// clears it when a dialog loads its record, which then saves it as empty. When it is not set, the editor uses
+    /// ComboboxEditor.defaults.keepUnlistedValues, which is false unless the application changes it.
+    /// </summary>
+    public bool KeepUnlistedValues
+    {
+        get { return GetOption<bool>("keepUnlistedValues"); }
+        set { SetOption("keepUnlistedValues", value); }
+    }
+
+    /// <summary>
     /// Use comma separated string instead of an array to serialize values.
     /// </summary>
     public bool Delimited

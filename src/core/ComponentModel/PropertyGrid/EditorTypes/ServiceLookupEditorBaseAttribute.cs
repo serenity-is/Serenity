@@ -375,6 +375,19 @@ public abstract class ServiceLookupEditorBaseAttribute(string editorType) : Cust
     }
 
     /// <summary>
+    /// Whether a value that is not in what the service returns, e.g. of an item that is not active any more, is
+    /// kept, and shown as it is with an exclamation icon, so that the user sees what is stored, and can clear it or select
+    /// another. Otherwise the editor clears it when a dialog loads its record, which then saves it as empty. The value is
+    /// still cleared when the cascade or filter value changes. When it is not set, the editor uses
+    /// ComboboxEditor.defaults.keepUnlistedValues, which is false unless the application changes it.
+    /// </summary>
+    public bool KeepUnlistedValues
+    {
+        get { return GetOption<bool>("keepUnlistedValues"); }
+        set { SetOption("keepUnlistedValues", value); }
+    }
+
+    /// <summary>
     /// The field of an item that holds its local text key, which the editor localizes, or "text" when the text of an
     /// item is its key. When it is not set, the text of an item is shown as it is, as it is data for a lookup.
     /// </summary>
