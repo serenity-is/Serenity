@@ -7,6 +7,7 @@
 - Set `ComboboxEditor.defaults.keepUnlistedValues = true`, or the `KeepUnlistedValues` option of a lookup, service lookup or enum editor attribute, to keep a value that is not in the list of a select or lookup editor, e.g. of an item that is not active any more, and to show it as it is, with an exclamation icon whose tooltip tells that it is not in the list. Otherwise, which is the default, the editor clears it when a dialog loads its record, which counts as an unsaved change, and is saved as empty. The value is still cleared when the cascade or filter value changes (@serenity-is/corelib, Serenity.Extensions).
 - New `Toolbar.clickHotkeyButton` clicks the button of a hotkey, as when the key is pressed, and `getHotkeyButton` returns it (@serenity-is/corelib).
 - The Save & Keep Open button has a floppy disk icon, as the old one looked like paste. To go back, set `commonIcons.applyChanges = faIcon("clipboard-check")` (@serenity-is/corelib).
+- Dates and numbers have the format of the browser's region when the site has the language without a region, e.g. `31/12/2026` for a browser in British English on a site with only `en`. Notification emails have the same formats. It is not used for a language with its own *Formats* on the Languages page. To go back, set `Localization:UseBrowserRegion` to `false` (Pro.Extensions).
 
 ### Bugfixes
 - Escape closes only the image that is open in GLightbox, e.g. a file of an upload editor, and not the dialog behind it (@serenity-is/corelib).
