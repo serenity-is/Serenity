@@ -150,7 +150,7 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
          * Where the dialogs with `buttonPlacement` have their apply changes button, which does not close the dialog like the
          * ones in the footer: `hint` has it as a small button in the hint of its hotkey at the start of the footer, e.g.
          * "Ctrl S to save & keep open", and as a button of the footer where the hint is not shown, e.g. on a phone. `toolbar`
-         * has it as the first button of the toolbar.
+         * has it as the first button of the toolbar, as an icon with a tooltip.
          * A dialog can tell it for itself by overriding `getApplyChangesPlacement`. Default is null, which is `hint`.
          */
         applyChangesPlacement: null as "hint" | "toolbar",
@@ -1732,11 +1732,11 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
                 });
             }
             if (apply) {
-                apply.title ||= EntityDialogTexts.ApplyChangesButton;
                 // also in a narrow title bar, as a dialog may hide the button itself, which is not told to a copy in the menu
                 apply.inActionsMenu ??= false;
                 buttons.splice(buttons.indexOf(apply), 1);
                 if (save && this.getApplyChangesPlacement?.() === "hint") {
+                    apply.title ||= EntityDialogTexts.ApplyChangesButton;
                     Object.assign(apply, { placement: "footer", kind: "outline" } satisfies ToolButton);
                     buttons.splice(buttons.indexOf(save), 0, apply);
                 }

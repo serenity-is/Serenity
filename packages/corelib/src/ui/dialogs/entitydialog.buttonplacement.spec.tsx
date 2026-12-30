@@ -74,7 +74,7 @@ describe("EntityDialog button placement", () => {
         dialog.destroy();
     });
 
-    it("has the apply changes button first in the toolbar, with its text, when the option tells so", async () => {
+    it("has the apply changes button first in the toolbar, as an icon with a tooltip, when the option tells so", async () => {
         EntityDialog.defaultOptions.buttonPlacement = true;
         EntityDialog.defaultOptions.applyChangesPlacement = "toolbar";
         try {
@@ -82,7 +82,9 @@ describe("EntityDialog button placement", () => {
             expect(actions(dialog.footer)).toEqual([CommonActionKeys.Cancel, CommonActionKeys.SaveAndClose]);
             const apply = dialog.tb.domNode.querySelector<HTMLElement>(".tool-button");
             expect(apply.dataset.action).toBe(CommonActionKeys.ApplyChanges);
-            expect(apply.textContent.trim()).not.toBe("");
+            expect(apply.textContent.trim()).toBe("");
+            expect(apply.querySelector("i")).not.toBeNull();
+            expect(apply.outerHTML).toContain("title=");
             expect(dialog.tb.domNode.querySelector(".tool-item.apply-changes-button")).toBeNull();
             dialog.destroy();
         }
