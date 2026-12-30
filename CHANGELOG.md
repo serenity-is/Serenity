@@ -1,7 +1,11 @@
 ## Unreleased
 
+### Features
+- **[Breaking Change]** Each `DataGrid` has its own editor lock, so a click in another grid, e.g. in a dialog that a cell editor opened, no longer ends the edit. In code that uses `GlobalEditorLock` for a `DataGrid`, use `grid.sleekGrid.getEditorLock()` instead. To go back, set `DataGrid.defaultOptions.editorLock = () => GlobalEditorLock`, or the `editorLock` option of a grid in `getSlickOptions`. The callback gets the grid, so you can also share a lock e.g. between the grids of a dialog. `SleekGrid` itself still uses the global one by default (@serenity-is/corelib).
+
 ### Bugfixes
 - Escape closes only the image that is open in GLightbox, e.g. a file of an upload editor, and not the dialog behind it (@serenity-is/corelib).
+- A cell that is edited stays open with what is typed when the grid is laid out again, e.g. as the window is resized or a dialog is closed. A value picked in a dialog that the cell editor opened was lost (@serenity-is/sleekgrid).
 
 ## 10.24.1 (2026-12-29)
 

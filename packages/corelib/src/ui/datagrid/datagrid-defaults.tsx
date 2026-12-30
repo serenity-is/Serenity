@@ -1,3 +1,4 @@
+import type { EditorLock } from "@serenity-is/sleekgrid";
 import type { DataGrid } from "./datagrid";
 import { defaultGridPersistenceFlags, type SettingStorage } from "./datagrid-persistence";
 
@@ -14,6 +15,14 @@ export const dataGridDefaults = {
      * of other types are always shown. Default is null, which is `"all"`.
      */
     editLinks: null as ("all" | "primary"),
+    /**
+     * Returns the editor lock of a grid, e.g. to share one between the grids of a dialog. Only one cell is edited at a
+     * time in the grids that share a lock, and a click in another one of them ends the edit. A grid has its own lock when
+     * this is not set, which is the default, or returns null. Return `GlobalEditorLock` of SleekGrid to share one between
+     * all the grids of the page. It is called while the grid is created, so the grid has its element, but no SleekGrid yet.
+     * For a single grid, set the `editorLock` option in `getSlickOptions`.
+     */
+    editorLock: null as ((grid: DataGrid<any>) => EditorLock | null),
     /** Controls whether to enable advanced filtering, e.g. via filter dialog/bar. Default is null. */
     enableAdvancedFiltering: null as (boolean | ((grid: DataGrid<any>) => boolean)),
     /**

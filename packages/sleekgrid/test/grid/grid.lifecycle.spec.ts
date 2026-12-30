@@ -32,6 +32,52 @@ const click = (el: Element) => el.dispatchEvent(new MouseEvent("click", { bubble
 
 const startHeaders = (grid: SleekGrid) => grid.getContainerNode().querySelectorAll(".slick-header.sg-start .slick-header-column, .sg-start .slick-header-column").length;
 
+describe("resizing while a cell is edited", () => {
+    function editCell(options = {}, row = 3) {
+        const grid = makeGrid({ editable: true, ...options }, { column: { editor: TextCellEdit } });
+        grid.setActiveCell(row, 1);
+        grid.editActiveCell();
+        const input = grid.getCellNode(row, 1).querySelector("input");
+        input.value = "typed";
+        return { grid, input };
+    }
+
+    it.each([["a row", 3], ["the last row", 9]])("keeps the editor of %s and what is typed", (_, row) => {
+        const { grid, input } = editCell({}, row as number);
+        grid.getContainerNode().style.width = "500px";
+        grid.resizeCanvas();
+        expect(input.isConnected).toBe(true);
+        expect(grid.getCellNode(row as number, 1).contains(input)).toBe(true);
+        expect(grid.getContainerNode().querySelectorAll(".slick-row").length).toBe(10);
+
+        expect(grid.getEditorLock().commitCurrentEdit()).toBe(true);
+        expect(grid.getDataItem(row as number).c1).toBe("typed");
+        expect(grid.getCellNode(row as number, 1).textContent).toBe("typed");
+    });
+
+    it("keeps it also when the columns are fitted to another width", () => {
+        const { grid, input } = editCell({ forceFitColumns: true });
+        const width = grid.getColumns()[1].width;
+        grid.getContainerNode().style.width = "300px";
+        grid.resizeCanvas();
+        expect(grid.getColumns()[1].width).not.toBe(width);
+        expect(input.isConnected).toBe(true);
+        expect(grid.getContainerNode().querySelectorAll(".slick-row").length).toBe(10);
+        // only a resize keeps it
+        grid.invalidate();
+        expect(input.isConnected).toBe(false);
+        expect(grid.getEditorLock().isActive()).toBe(false);
+    });
+
+    it("ends the edit when the number of rows is not the same", () => {
+        const { grid, input } = editCell();
+        (grid.getData() as any[]).length = 5;
+        grid.resizeCanvas();
+        expect(input.isConnected).toBe(false);
+        expect(grid.getEditorLock().isActive()).toBe(false);
+    });
+});
+
 describe("events of changes", () => {
     it("onCellChange tells the row and the cell, also for an undo after the active cell moved", () => {
         let command: any;

@@ -99,6 +99,7 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     declare private _numberOfPages: number;
     /** Whether the canvas is being resized for the auto height, after the row count changed, see updateRowCount. */
     declare private _autoHeightResizing: boolean;
+    declare private _keepEdit: boolean;
     declare private _on: OmitThisParameter<typeof addListener>;
     /** The render options that the grid had before it drew all its rows for printing, see the printRowLimit option. */
     declare private _printRestore: { renderAllRows: boolean, renderAllCells: boolean } | null;
@@ -2562,14 +2563,21 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
      * Invalidates all cached rows, forcing a full re-render of visible rows.
      */
     invalidateAllRows(): void {
-        if (this._currentEditor) {
+        if (this._currentEditor && !this._keepEdit) {
             this.makeActiveCellNormal();
         }
-        for (const row in this._rowsCache) {
-            this.removeRowFromCache(parseInt(row, 10));
+        for (const x in this._rowsCache) {
+            const row = parseInt(x, 10);
+            if (!this.isKeptRow(row))
+                this.removeRowFromCache(row);
         }
 
         this.startPostProcessingCleanup();
+    }
+
+    /** Whether a row is edited and stays so, see `resizeCanvas`. */
+    private isKeptRow(row: number): boolean {
+        return this._keepEdit && !!this._currentEditor && row === this._activeRow;
     }
 
     private queuePostProcessedRowForCleanup(cacheEntry: CachedRow, row: number): void {
@@ -2784,6 +2792,20 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
             return;
         }
 
+        // a new size does not change the data, so the cell that is edited stays so, with what is typed in it. The size is also
+        // checked without a change of it, e.g. as a dialog that the editor opened is closed
+        const keepEdit = this._keepEdit;
+        this._keepEdit = !!this._currentEditor && this._activeRow < this.getDataLengthIncludingAddNew() &&
+            this._refs.config.dataLength === this.getDataLength();
+        try {
+            this.resizeCanvasInternal();
+        }
+        finally {
+            this._keepEdit = keepEdit;
+        }
+    }
+
+    private resizeCanvasInternal(): void {
         this.calcViewportSize();
         this.setPaneHeights();
 
@@ -2877,14 +2899,15 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         if (oldViewportHasVScroll !== vpi.hasVScroll && this.updateEndPaneScrollbar())
             this.updateCanvasWidth(true);
 
-        this.makeActiveCellNormal();
+        if (!this._keepEdit)
+            this.makeActiveCellNormal();
 
         // remove the rows that are now outside of the data range
         // this helps avoid redundant calls to .removeRow() when the size of the data decreased by thousands of rows
         const l = dataLengthIncludingAddNew - 1;
         for (const x in this._rowsCache) {
             const i = parseInt(x, 10);
-            if (i >= l) {
+            if (i >= l && !this.isKeptRow(i)) {
                 this.removeRowFromCache(i);
             }
         }

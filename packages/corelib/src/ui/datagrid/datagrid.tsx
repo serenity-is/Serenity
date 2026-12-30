@@ -1,5 +1,5 @@
 import { bindThis } from "@serenity-is/domwise";
-import { AutoTooltips, Column, ColumnSort, FormatterContext, SleekGrid, type CellKeyboardEvent, type CellMouseEvent, type GridOptions, type GridSortEvent, type ISleekGrid } from "@serenity-is/sleekgrid";
+import { AutoTooltips, Column, ColumnSort, EditorLock, FormatterContext, SleekGrid, type CellKeyboardEvent, type CellMouseEvent, type GridOptions, type GridSortEvent, type ISleekGrid } from "@serenity-is/sleekgrid";
 import { Authorization, Criteria, DataGridTexts, Fluent, getWindowLocation, ListResponse, RenderableContent, cssEscape, debounce, getInstanceType, getTypeFullName, getjQuery, nsSerenity, tryGetText, type PropertyItem, type PropertyItemsData, type RecordViewInfo, nowOrThen } from "../../base";
 import { PubSub } from "../../base/pubsub";
 import { LayoutTimer, canLoadScriptData, getColumnsData, getColumnsDataAsync } from "../../compat";
@@ -1776,6 +1776,8 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
         opt.multiSelect = false;
         opt.multiColumnSort = true;
         opt.enableCellNavigation = false;
+        // with a shared one, a click in the grid of a dialog ends the edit whose editor opened the dialog
+        opt.editorLock = dataGridDefaults.editorLock?.(this) ?? new EditorLock();
         if (!getjQuery()) {
             opt.emptyNode = Fluent.empty;
             opt.removeNode = Fluent.remove;
