@@ -191,6 +191,7 @@
   "Controls.SelectEditor.SelectionTooBig": "You can only select {0} item(s)",
   "Controls.SelectEditor.SelectShown": "Select shown",
   "Controls.SelectEditor.SingleMatch": "One result is available, press enter to select it.",
+  "Controls.SelectEditor.UnlistedValue": "This value is not in the list",
   "Dialogs.AlertTitle": "Alert",
   "Dialogs.CancelButton": "Cancel",
   "Dialogs.ConfirmationTitle": "Confirm",

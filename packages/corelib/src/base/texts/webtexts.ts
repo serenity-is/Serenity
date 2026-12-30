@@ -258,6 +258,7 @@ namespace webTexts {
             export const SelectAllMatching: string;
             export const SelectShown: string;
             export const SingleMatch: string;
+            export const UnlistedValue: string;
         }
     }
     export declare namespace Dialogs {

@@ -190,6 +190,7 @@
   "Controls.SelectEditor.SelectionTooBig": "يمكنك اختيار {0} عنصر(عناصر) فقط",
   "Controls.SelectEditor.SelectShown": "تحديد المعروض",
   "Controls.SelectEditor.SingleMatch": "نتيجة واحدة متاحة، اضغط مفتاح Enter لاختيارها.",
+  "Controls.SelectEditor.UnlistedValue": "هذه القيمة غير موجودة في القائمة",
   "Dialogs.AlertTitle": "تنبيه",
   "Dialogs.CancelButton": "إلغاء",
   "Dialogs.ConfirmationTitle": "تأكيد",

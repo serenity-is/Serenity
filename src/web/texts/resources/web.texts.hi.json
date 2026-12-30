@@ -190,6 +190,7 @@
   "Controls.SelectEditor.SelectionTooBig": "आप केवल {0} आइटम(s) चुन सकते हैं",
   "Controls.SelectEditor.SelectShown": "दिखाए गए चुनें",
   "Controls.SelectEditor.SingleMatch": "एक परिणाम उपलब्ध है, इसे चुनने के लिए एंटर दबाएँ।",
+  "Controls.SelectEditor.UnlistedValue": "यह मान सूची में नहीं है",
   "Dialogs.AlertTitle": "सूचना",
   "Dialogs.CancelButton": "रद्द करें",
   "Dialogs.ConfirmationTitle": "पुष्टि करें",

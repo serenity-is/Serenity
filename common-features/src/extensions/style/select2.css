@@ -90,6 +90,25 @@
   opacity: 0.3;
 }
 
+/* a value that is not in the list, see the unlistedValues option of the editors; a long one is cut before its icon */
+.s-unlisted-value {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+}
+
+.s-unlisted-value > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.s-unlisted-value > i {
+  flex: none;
+  color: var(--bs-warning);
+}
+
 .select2-chosen {
   margin-right: 1.5rem;
   display: block;

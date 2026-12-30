@@ -24,4 +24,5 @@ public static class SelectEditorTexts
     public static readonly LocalText SelectAllMatching = "Select all matching";
     public static readonly LocalText SelectShown = "Select shown";
     public static readonly LocalText SingleMatch = "One result is available, press enter to select it.";
+    public static readonly LocalText UnlistedValue = "This value is not in the list";
 }

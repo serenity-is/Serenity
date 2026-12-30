@@ -190,6 +190,7 @@
   "Controls.SelectEditor.SelectionTooBig": "Můžete vybrat pouze {0} položek",
   "Controls.SelectEditor.SelectShown": "Vybrat zobrazené",
   "Controls.SelectEditor.SingleMatch": "K dispozici je jeden výsledek, stiskněte enter pro jeho výběr.",
+  "Controls.SelectEditor.UnlistedValue": "Tato hodnota není v seznamu",
   "Dialogs.AlertTitle": "Upozornění",
   "Dialogs.CancelButton": "Zrušit",
   "Dialogs.ConfirmationTitle": "Potvrdit",

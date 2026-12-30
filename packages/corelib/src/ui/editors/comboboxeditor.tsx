@@ -31,6 +31,15 @@ export interface ComboboxCommonOptions {
     minimumResultsForSearch?: number;
     /** Whether multiple items can be selected. */
     multiple?: boolean;
+    /**
+     * What happens to a value that is not in the list of the editor, e.g. of an item that is not active any more. With
+     * `clear`, the editor clears it when it is set, e.g. while a dialog loads its record, which then saves it as empty.
+     * With `keep`, it is kept, and shown as it is with an exclamation icon, so that the user sees what is stored, and can
+     * clear it or select another. There is no `selectedItem` for such a value. It is still cleared when the cascade or
+     * filter value changes. It has no effect on an autocomplete editor, which accepts any value. When it is not set, it is
+     * {@link ComboboxEditorDefaults.unlistedValues}.
+     */
+    unlistedValues?: "clear" | "keep";
     /** Name of the item field containing the icon class. */
     iconField?: string;
     /**
@@ -136,6 +145,8 @@ export interface ComboboxEditorDefaults {
      * of the selection after them.
      */
     maxSummaryItems: number;
+    /** The default of {@link ComboboxCommonOptions.unlistedValues}. Not set by default, which is `clear`. */
+    unlistedValues?: "clear" | "keep";
 }
 
 /** The formatters of the results of checklists that are made by the base class, which have the check boxes. */
@@ -426,6 +437,7 @@ export class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
             placeholder: emptyItemText || null,
             allowClear: this.allowClear(),
             arbitraryValues: this.isAutoComplete(),
+            unlistedValues: this.comboboxOptions.unlistedValues ?? ComboboxEditor.defaults.unlistedValues,
             // the size of the pages that a source, e.g. a list service, is asked for, see getPageSize
             pageSize: this.getPageSize(),
             typeDelay: this.getTypeDelay()

@@ -190,6 +190,7 @@
   "Controls.SelectEditor.SelectionTooBig": "Bạn chỉ có thể chọn {0} mục",
   "Controls.SelectEditor.SelectShown": "Chọn mục hiển thị",
   "Controls.SelectEditor.SingleMatch": "Có một kết quả, nhấn enter để chọn.",
+  "Controls.SelectEditor.UnlistedValue": "Giá trị này không có trong danh sách",
   "Dialogs.AlertTitle": "Thông báo",
   "Dialogs.CancelButton": "Hủy",
   "Dialogs.ConfirmationTitle": "Xác nhận",

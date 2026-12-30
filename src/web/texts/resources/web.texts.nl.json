@@ -190,6 +190,7 @@
   "Controls.SelectEditor.SelectionTooBig": "U kunt slechts {0} item(s) selecteren",
   "Controls.SelectEditor.SelectShown": "Getoonde selecteren",
   "Controls.SelectEditor.SingleMatch": "Er is één resultaat beschikbaar, druk op enter om het te selecteren.",
+  "Controls.SelectEditor.UnlistedValue": "Deze waarde staat niet in de lijst",
   "Dialogs.AlertTitle": "Melding",
   "Dialogs.CancelButton": "Annuleren",
   "Dialogs.ConfirmationTitle": "Bevestigen",

@@ -190,6 +190,7 @@
   "Controls.SelectEditor.SelectionTooBig": "您只能选择{0}项",
   "Controls.SelectEditor.SelectShown": "选择已显示的项",
   "Controls.SelectEditor.SingleMatch": "找到一个结果，按回车键选择它。",
+  "Controls.SelectEditor.UnlistedValue": "此值不在列表中",
   "Dialogs.AlertTitle": "提醒",
   "Dialogs.CancelButton": "取消",
   "Dialogs.ConfirmationTitle": "确认",

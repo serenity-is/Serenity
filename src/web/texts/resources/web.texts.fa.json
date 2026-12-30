@@ -190,6 +190,7 @@
   "Controls.SelectEditor.SelectionTooBig": "شما فقط می‌توانید {0} مورد را انتخاب کنید",
   "Controls.SelectEditor.SelectShown": "انتخاب موارد نمایش‌داده‌شده",
   "Controls.SelectEditor.SingleMatch": "یک نتیجه موجود است، برای انتخاب آن Enter را فشار دهید.",
+  "Controls.SelectEditor.UnlistedValue": "این مقدار در فهرست نیست",
   "Dialogs.AlertTitle": "هشدار",
   "Dialogs.CancelButton": "لغو",
   "Dialogs.ConfirmationTitle": "تأیید",

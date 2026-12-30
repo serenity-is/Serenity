@@ -190,6 +190,7 @@
   "Controls.SelectEditor.SelectionTooBig": "{0}개 항목만 선택할 수 있습니다.",
   "Controls.SelectEditor.SelectShown": "표시된 항목 선택",
   "Controls.SelectEditor.SingleMatch": "하나의 결과가 있습니다. 선택하려면 Enter 키를 누르세요.",
+  "Controls.SelectEditor.UnlistedValue": "이 값은 목록에 없습니다",
   "Dialogs.AlertTitle": "알림",
   "Dialogs.CancelButton": "취소",
   "Dialogs.ConfirmationTitle": "확인",

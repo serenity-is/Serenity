@@ -190,6 +190,7 @@
   "Controls.SelectEditor.SelectionTooBig": "{0}件のアイテムのみ選択可能です",
   "Controls.SelectEditor.SelectShown": "表示中を選択",
   "Controls.SelectEditor.SingleMatch": "選択できる結果が1つあります。Enterを押して選択してください。",
+  "Controls.SelectEditor.UnlistedValue": "この値はリストにありません",
   "Dialogs.AlertTitle": "お知らせ",
   "Dialogs.CancelButton": "キャンセル",
   "Dialogs.ConfirmationTitle": "確認する",

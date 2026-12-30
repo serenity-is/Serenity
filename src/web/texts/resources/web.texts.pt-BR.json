@@ -190,6 +190,7 @@
   "Controls.SelectEditor.SelectionTooBig": "Você pode selecionar apenas {0} item(s)",
   "Controls.SelectEditor.SelectShown": "Selecionar os exibidos",
   "Controls.SelectEditor.SingleMatch": "Um resultado está disponível, pressione Enter para selecioná-lo.",
+  "Controls.SelectEditor.UnlistedValue": "Este valor não está na lista",
   "Dialogs.AlertTitle": "Alerta",
   "Dialogs.CancelButton": "Cancelar",
   "Dialogs.ConfirmationTitle": "Confirmar",

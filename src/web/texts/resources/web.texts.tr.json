@@ -190,6 +190,7 @@
   "Controls.SelectEditor.SelectionTooBig": "Sadece {0} seçim yapabilirsiniz",
   "Controls.SelectEditor.SelectShown": "Görünenleri seç",
   "Controls.SelectEditor.SingleMatch": "Bir sonuç bulundu. Seçmek için Enter tuşuna basın.",
+  "Controls.SelectEditor.UnlistedValue": "Bu değer listede yok",
   "Dialogs.AlertTitle": "Dikkat",
   "Dialogs.CancelButton": "İptal",
   "Dialogs.ConfirmationTitle": "Onay",

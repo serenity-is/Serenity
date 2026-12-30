@@ -190,6 +190,7 @@
   "Controls.SelectEditor.SelectionTooBig": "Du kan endast välja {0} objekt",
   "Controls.SelectEditor.SelectShown": "Välj visade",
   "Controls.SelectEditor.SingleMatch": "Ett resultat finns tillgängligt, tryck på enter för att välja det.",
+  "Controls.SelectEditor.UnlistedValue": "Det här värdet finns inte i listan",
   "Dialogs.AlertTitle": "Meddelande",
   "Dialogs.CancelButton": "Avbryt",
   "Dialogs.ConfirmationTitle": "Bekräfta",

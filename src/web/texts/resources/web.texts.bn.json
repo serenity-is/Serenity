@@ -190,6 +190,7 @@
   "Controls.SelectEditor.SelectionTooBig": "আপনি মাত্র {0} টি আইটেম নির্বাচন করতে পারেন",
   "Controls.SelectEditor.SelectShown": "দেখানোগুলো নির্বাচন করুন",
   "Controls.SelectEditor.SingleMatch": "একটি ফলাফল উপলব্ধ, নির্বাচনের জন্য এন্টার চাপুন।",
+  "Controls.SelectEditor.UnlistedValue": "এই মানটি তালিকায় নেই",
   "Dialogs.AlertTitle": "বিজ্ঞপ্তি",
   "Dialogs.CancelButton": "বাতিল",
   "Dialogs.ConfirmationTitle": "নিশ্চিত করুন",

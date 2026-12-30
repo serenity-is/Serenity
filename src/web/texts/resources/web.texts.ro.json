@@ -190,6 +190,7 @@
   "Controls.SelectEditor.SelectionTooBig": "Puteți selecta doar {0} element(e)",
   "Controls.SelectEditor.SelectShown": "Selectați cele afișate",
   "Controls.SelectEditor.SingleMatch": "Un rezultat este disponibil, apăsați enter pentru a-l selecta.",
+  "Controls.SelectEditor.UnlistedValue": "Această valoare nu este în listă",
   "Dialogs.AlertTitle": "Notificare",
   "Dialogs.CancelButton": "Anula",
   "Dialogs.ConfirmationTitle": "Confirma",

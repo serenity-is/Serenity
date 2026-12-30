@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Fluent, Lookup, setScriptData } from "../../base";
 import { Combobox, ComboboxSearchQuery, ComboboxSearchResult } from "./combobox";
+import { ComboboxEditor } from "./comboboxeditor";
 import { DateYearEditor } from "./dateyeareditor";
 import { EditorUtils } from "./editorutils";
 import { LookupEditor } from "./lookupeditor";
@@ -39,6 +40,91 @@ function countChanges(editor: { domNode: HTMLElement }) {
 }
 
 const three = [{ id: 1, text: "One" }, { id: 2, text: "Two" }, { id: 3, text: "Three" }];
+
+describe("a value that is not in the list", () => {
+    const unlisted = () => Array.from(document.querySelectorAll(".s-unlisted-value")).map(x => x.textContent);
+    const find = (query: ComboboxSearchQuery) => Promise.resolve({ items: three.filter(x => query.idList?.includes(String(x.id))), more: false });
+
+    it("is cleared by default", async () => {
+        const editor = service({}, find);
+        editor.value = "9";
+        await wait();
+        expect(editor.value).toBe("");
+        expect(unlisted()).toEqual([]);
+    });
+
+    it.each([true, false])("is kept and shown with the option, and can be cleared or replaced (async source: %s)", async isAsync => {
+        const editor = isAsync ? service({ unlistedValues: "keep" }, find) : select({ unlistedValues: "keep", items: [["1", "One"], ["2", "Two"]] });
+        editor.value = "9";
+        await wait();
+        expect(editor.value).toBe("9");
+        expect(editor.selectedItem ?? null).toBeNull();
+        expect(unlisted()).toEqual(["9"]);
+        const shown = document.querySelector<HTMLElement>(".s-unlisted-value");
+        expect(shown.title).toContain("9");
+        expect(shown.lastElementChild.matches("i.fa-exclamation-circle[aria-label]")).toBe(true);
+
+        editor.value = "2";
+        await wait();
+        expect(editor.value).toBe("2");
+        expect(editor.text).toBe("Two");
+        expect(unlisted()).toEqual([]);
+
+        editor.value = "9";
+        await wait();
+        document.querySelector<HTMLElement>(".select2-choice .select2-search-choice-close").click();
+        expect(editor.value).toBe("");
+        expect(unlisted()).toEqual([]);
+    });
+
+    it("is not given to the selection format of the editor", async () => {
+        const format = vi.fn((item: any) => item?.source.text + "!");
+        class Editor extends ServiceLookupEditor<any> {
+            protected override asyncSearch(query: ComboboxSearchQuery) { return find(query); }
+            protected override getComboboxOptions() { return { ...super.getComboboxOptions(), formatSelection: format }; }
+        }
+        const editor = new Editor({ element: append, service: "Test/List", idField: "id", textField: "text", unlistedValues: "keep" } as any);
+        editor.value = "9";
+        await wait();
+        expect(unlisted()).toEqual(["9"]);
+        expect(format).not.toHaveBeenCalled();
+        editor.value = "1";
+        await wait();
+        expect(document.querySelector(".select2-chosen").textContent).toBe("One!");
+    });
+
+    it("is kept in its place among the others of a multiple editor", async () => {
+        const editor = service({ unlistedValues: "keep", multiple: true }, find);
+        editor.values = ["1", "9", "3"];
+        await wait();
+        expect(editor.values).toEqual(["1", "9", "3"]);
+        expect(unlisted()).toEqual(["9"]);
+    });
+
+    it("is cleared when the filter value changes", async () => {
+        const editor = service({ unlistedValues: "keep", filterField: "x" }, find);
+        editor.value = "9";
+        await wait();
+        editor.filterValue = "y";
+        await wait();
+        expect(editor.value).toBe("");
+    });
+
+    it("follows the default of the editors, which an editor can override", async () => {
+        ComboboxEditor.defaults.unlistedValues = "keep";
+        try {
+            const editor = service({}, find), other = service({ unlistedValues: "clear" }, find);
+            editor.value = "9";
+            other.value = "9";
+            await wait();
+            expect(editor.value).toBe("9");
+            expect(other.value).toBe("");
+        }
+        finally {
+            delete ComboboxEditor.defaults.unlistedValues;
+        }
+    });
+});
 
 describe("the values of a multiple editor whose names are not loaded", () => {
     it.each([[true, false], [true, true], [false, false]])("are kept when another item is selected and removed (check list: %s, load fails: %s)", async (checkList, fails) => {
