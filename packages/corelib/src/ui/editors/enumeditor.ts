@@ -154,10 +154,26 @@ export class EnumEditor<P extends EnumEditorOptions = EnumEditorOptions> extends
                     this.set_value(pending.value);
             });
             this.loadingItems = loading;
+            this.followChangesWhileLoading();
             return loading;
         }
         else
             then(enumType);
+    }
+
+    /**
+     * What the user changes until the items arrive, e.g. clearing the value, replaces the value that is kept. Without
+     * `keepUnlistedValues` the editor shows no value until then, so there is nothing to change, and an event that the code
+     * triggers must not clear the value.
+     */
+    private followChangesWhileLoading() {
+        const el = this.domNode;
+        const event = "change." + this.uniqueName + "_loading";
+        Fluent.off(el, event);
+        Fluent.on(el, event, () => {
+            if (this.loadingItems && this.valueWhileLoading && this.keepsUnlistedValues() && !el.dataset.comboboxsettingvalue)
+                this.valueWhileLoading = this.isMultiple() ? { values: super.get_values()?.slice() ?? [] } : { value: super.get_value() };
+        });
     }
 
     /**
@@ -238,7 +254,17 @@ export class EnumEditor<P extends EnumEditorOptions = EnumEditorOptions> extends
         }
 
         // in the order of the members, not the one they were picked in
-        return Object.keys(this.itemById ?? {}).filter(id => selected.has(id));
+        const result = Object.keys(this.itemById ?? {}).filter(id => selected.has(id));
+
+        // the bits that no member has any more, each as a value that is not in the list
+        if (this.keepsUnlistedValues() && flags > 0) {
+            const covered = members.reduce((sum, member) => sum | member, 0);
+            for (let i = 0; i < 31; i++)
+                if (flags & ~covered & (1 << i))
+                    result.push(String(1 << i));
+        }
+
+        return result;
     }
 
     protected override set_values(value: string[]) {

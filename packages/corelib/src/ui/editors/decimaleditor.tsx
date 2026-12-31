@@ -175,10 +175,11 @@ export class DecimalEditor<P extends DecimalEditorOptions = DecimalEditorOptions
      * @returns AutoNumeric options.
      */
     static defaultAutoNumericOptions(): AutoNumericOptions {
+        const other = Culture.decimalSeparator === '.' ? ',' : '.';
         return {
             aDec: Culture.decimalSeparator,
-            altDec: ((Culture.decimalSeparator === '.') ? ',' : '.'),
-            aSep: ((Culture.decimalSeparator === '.') ? ',' : '.'),
+            altDec: other,
+            aSep: Culture.groupSeparator && Culture.groupSeparator !== Culture.decimalSeparator ? Culture.groupSeparator : other,
             aPad: true
         };
     }

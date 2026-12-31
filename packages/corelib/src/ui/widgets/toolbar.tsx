@@ -1496,6 +1496,7 @@ export class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends Widget<P
 
         this.getActionElements().forEach(el => el.dataset.action === action && this.applyActionStates(el));
         this.syncMenus();
+        Fluent.trigger(this.domNode, "actionStateChange", { bubbles: false });
     }
 
     /**

@@ -1,4 +1,4 @@
-import { Fluent, getGlobalObject } from "../base";
+import { Culture, Fluent, getGlobalObject } from "../base";
 
 function copyProps(source: any, target: any) {
     if (!source || !target)
@@ -189,6 +189,10 @@ export function initFlatpickrLocale(flatpickr: any): void {
         culture = culture.split('-')[0];
         flatpickr.l10ns[culture] && flatpickr.localize(flatpickr.l10ns[culture]);
     }
+
+    // the first day is the one of the formats, which may be of another culture than the texts, e.g. English with British dates
+    if (Culture.firstDayOfWeek != null && flatpickr.l10ns.default)
+        flatpickr.localize({ firstDayOfWeek: Culture.firstDayOfWeek });
 }
 
 /**

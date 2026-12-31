@@ -8,7 +8,7 @@ import { discardUnopenedDialog } from "../dialogs/basedialog-internal";
 import { SubDialogHelper } from "../helpers/subdialoghelper";
 import { Widget } from "../widgets/widget";
 import { CascadedWidgetLink } from "./cascadedwidgetlink";
-import { Combobox, ComboboxItem, ComboboxOptions, ComboboxSearchQuery, ComboboxSearchResult, findComboboxItem, stripDiacritics } from "./combobox";
+import { Combobox, ComboboxItem, ComboboxOptions, ComboboxSearchQuery, ComboboxSearchResult, findComboboxItem, stripDiacritics, unlistedIcon } from "./combobox";
 import { EditorUtils } from "./editorutils";
 import { EditorProps, EditorWidget } from "./editorwidget";
 import { Select2, type Select2QueryOptions } from "./select2";
@@ -437,7 +437,7 @@ export class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
             placeholder: emptyItemText || null,
             allowClear: this.allowClear(),
             arbitraryValues: this.isAutoComplete(),
-            keepUnlistedValues: this.comboboxOptions.keepUnlistedValues ?? ComboboxEditor.defaults.keepUnlistedValues,
+            keepUnlistedValues: this.keepsUnlistedValues(),
             // the size of the pages that a source, e.g. a list service, is asked for, see getPageSize
             pageSize: this.getPageSize(),
             typeDelay: this.getTypeDelay()
@@ -627,6 +627,8 @@ export class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
         // an editor whose items have no text, or one that is told to name none of them, shows the count of the selection
         if (!named.length || max === 0) {
             container.textContent = stringFormat(SelectEditorTexts.SelectedItems, items.length);
+            if (items.some(x => x.unlisted))
+                container.append(" ", unlistedIcon());
             return;
         }
 
@@ -643,8 +645,13 @@ export class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
                 {i ? ", " : null}
                 {item.icon ? <><i class={iconClassName(item.icon)}></i>{" "}</> : null}
                 {item.text}
+                {item.unlisted ? <>{" "}{unlistedIcon()}</> : null}
             </>)}
         </span>);
+
+        // it is one of the rest
+        if (items.some(x => x.unlisted && !shown.includes(x)))
+            container.append(" ", unlistedIcon());
 
         if (namesAll)
             container.append(<span class="select2-selection-summary-more">{"(" + items.length + ")"}</span>);
@@ -719,6 +726,15 @@ export class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
 
         this._items.push(item);
         this._itemById[item.id] = item;
+
+        // a value that was set before its item is there, e.g. as the items are loaded later or again
+        if (this.combobox?.isUnlisted(String(item.id)))
+            this.refreshSelection();
+    }
+
+    /** Whether values that are not in the list are kept, see {@link ComboboxCommonOptions.keepUnlistedValues}. */
+    protected keepsUnlistedValues(): boolean {
+        return !!(this.comboboxOptions.keepUnlistedValues ?? ComboboxEditor.defaults.keepUnlistedValues);
     }
 
     /**
@@ -1035,7 +1051,8 @@ export class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
      */
     get selectedItem(): TItem {
         const selectedValue = this.get_value();
-        if (selectedValue && this._itemById) {
+        // the item may be one that was loaded before, e.g. for another filter
+        if (selectedValue && this._itemById && !this.combobox?.isUnlisted(selectedValue)) {
             const item = this._itemById[selectedValue];
             if (item)
                 return item.source;
@@ -1052,7 +1069,7 @@ export class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
         const result = [];
         for (const value of selectedValues) {
             if (value && this._itemById) {
-                const item = this._itemById[value];
+                const item = this.combobox?.isUnlisted(value) ? null : this._itemById[value];
                 if (item && item.source)
                     result.push(item.source);
                 else

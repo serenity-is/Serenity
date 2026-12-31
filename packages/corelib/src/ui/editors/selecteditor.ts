@@ -30,14 +30,15 @@ export class SelectEditor<P extends SelectEditorOptions = SelectEditorOptions> e
 
     /**
      * Replaces the items of the editor, e.g. when they depend on the value of another field. The value is kept while
-     * it is one of the new items, and cleared otherwise.
+     * it is one of the new items, or when the editor keeps the ones that are not in the list, see `keepUnlistedValues`, and
+     * cleared otherwise.
      * @param items - The items, as for {@link SelectEditorOptions.items}.
      */
     setItems(items: any[]) {
         const values = this.get_values() ?? [];
         this.options.items = items;
         this.updateItems();
-        const kept = values.filter(x => this.itemById[x] || this.isAutoComplete());
+        const kept = values.filter(x => this.itemById[x] || this.isAutoComplete() || this.keepsUnlistedValues());
         if (kept.length !== values.length)
             this.value = kept.join(",") || null;
         else

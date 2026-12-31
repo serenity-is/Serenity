@@ -11,7 +11,7 @@ import type { RecordNavigationSource, RecordPosition } from "../helpers/recordna
 import { SubDialogHelper } from "../helpers/subdialoghelper";
 import { TabsExtensions } from "../helpers/tabsextensions";
 import { PropertyGrid, PropertyGridMode, PropertyGridOptions } from "../widgets/propertygrid";
-import { CommonActionKeys, hotkeyNamesOf, ToolButton, toolButtonHotkeyText } from "../widgets/toolbar";
+import { CommonActionKeys, hotkeyNamesOf, type Toolbar, ToolButton, toolButtonHotkeyText } from "../widgets/toolbar";
 import { Widget, WidgetProps } from "../widgets/widget";
 import { BaseDialog } from "./basedialog";
 import { discardUnopenedDialog } from "./basedialog-internal";
@@ -382,6 +382,8 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
     declare protected saveAndNextButton: Fluent;
     /** The hint of the hotkey of the save button in the footer; null when the dialog has none. */
     declare private saveHotkeyHint: HTMLElement;
+    /** The toolbar whose changes the hint follows. */
+    declare private hintToolbar: Toolbar;
     /** Whether the hint tells that the hotkey keeps the dialog open. */
     declare private saveHintKeepsOpen: boolean;
     /** A copy of the entity the dialog was opened with for a new record, which "Save & New" loads again. */
@@ -1616,13 +1618,17 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
      */
     protected saveHandler(options: ServiceOptions<SaveResponse>, callback: (response: SaveResponse) => void, initiator: SaveInitiator): PromiseLike<SaveResponse> {
         const promise = keepWhile(this, serviceCall(options));
-        const button = saveButtonOf(this as any, initiator);
+        const buttons = [saveButtonOf(this as any, initiator)];
+        // where the hint is shown, the link in it is the button
+        if (initiator === "apply-changes" && this.footerTools?.classList.contains("s-apply-in-hint"))
+            buttons.push(this.saveHotkeyHint?.querySelector<HTMLElement>(".s-save-link"));
         const saving = (count: number) => {
             this.savesInProgress = (this.savesInProgress ?? 0) + count;
-            if (this.savesInProgress)
-                button?.setAttribute("aria-busy", "true");
-            else
-                button?.removeAttribute("aria-busy");
+            for (const button of buttons)
+                if (this.savesInProgress)
+                    button?.setAttribute("aria-busy", "true");
+                else
+                    button?.removeAttribute("aria-busy");
         };
         saving(1);
         return promise.then(response => {
@@ -1809,14 +1815,31 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         if (!hotkey || (window as any)["Mousetrap"] == null)
             return null;
 
+        // an override may call this with only the hotkey
+        keepsOpen ??= this.hotkeyKeepsOpen(hotkey);
         const keys = hotkeyNamesOf(hotkey).map(x => <kbd>{x}</kbd>);
-        // the keyboard has the hotkey itself, so the link is only for the mouse, and does the same
+        // the link is the apply changes button where the hint is shown, so it can also be reached with the keyboard
         const isLink = this.getApplyChangesPlacement() === "hint";
+        // without the link for the save button, which is there itself, the hint is of no use to a screen reader
         const link = (text: string) => text.split(/\[([^\]]*)\]/).map((part, i) => isLink && i % 2 ?
-            <a role="button" class="s-save-link" onClick={() => this.toolbar?.clickHotkeyButton(hotkey)}>{part}</a> : part);
-        const [before, after] = ((keepsOpen && EntityDialogTexts.asTry().SaveAndKeepOpenHotkeyHint) ||
-            EntityDialogTexts.SaveHotkeyHint).split("{0}");
-        return <>{link(before)}{keys}{link(after ?? "")}</>;
+            <button type="button" class="s-save-link" tabIndex={keepsOpen ? null : -1} aria-hidden={keepsOpen ? null : "true"}
+                onClick={() => this.clickSaveLink(hotkey, keepsOpen)}>{part}</button> :
+            part ? <span aria-hidden="true">{part}</span> : null);
+        const text = (keepsOpen && EntityDialogTexts.asTry().SaveAndKeepOpenHotkeyHint) || EntityDialogTexts.SaveHotkeyHint;
+        const place = text.indexOf("{0}");
+        return <>{link(place < 0 ? text : text.substring(0, place))}<span aria-hidden="true">{keys}</span>{link(place < 0 ? "" : text.substring(place + 3))}</>;
+    }
+
+    private hotkeyKeepsOpen(hotkey: string): boolean {
+        return this.toolbar?.getHotkeyButton(hotkey)?.action === CommonActionKeys.ApplyChanges;
+    }
+
+    /** Does what the link in the hint says, unless the button for it is not there or is disabled since then. */
+    private clickSaveLink(hotkey: string, keepsOpen: boolean): void {
+        if (this.hotkeyKeepsOpen(hotkey) === !!keepsOpen)
+            this.toolbar?.clickHotkeyButton(hotkey);
+        else
+            this.updateSaveHotkeyHint();
     }
 
     /**
@@ -1841,21 +1864,28 @@ export class EntityDialog<TItem, P = {}> extends BaseDialog<P> implements IEditD
         if (!this.footerTools || !this.useButtonPlacement())
             return;
 
+        if (this.hintToolbar !== this.toolbar) {
+            this.hintToolbar = this.toolbar;
+            // e.g. a dialog hides one of the buttons after a service call
+            Fluent.on(this.toolbar.domNode, "actionStateChange", () => this.domNode && this.updateSaveHotkeyHint(true));
+        }
+
         const hotkeys: string[] = save?.placement === "footer" ? [].concat(save.hotkey ?? []) : [];
         // Ctrl+S saves in every dialog, with this button or the apply changes one
         const hotkey = hotkeys.find(x => x === "mod+s") ?? (hotkeys[0] || null);
-        const keepsOpen = !!hotkey && this.toolbar?.getHotkeyButton(hotkey)?.action === CommonActionKeys.ApplyChanges;
+        const keepsOpen = !!hotkey && this.hotkeyKeepsOpen(hotkey);
         if (this.saveHotkeyHint === undefined || (this.saveHotkeyHint && this.saveHintKeepsOpen !== keepsOpen)) {
             const content = this.getSaveHotkeyHint(hotkey, keepsOpen);
             this.saveHotkeyHint?.remove();
             this.saveHintKeepsOpen = keepsOpen;
             this.saveHotkeyHint = content == null ? null :
-                <span class="s-dialog-keys" aria-hidden="true">{content}</span> as HTMLElement;
+                <span class="s-dialog-keys">{content}</span> as HTMLElement;
             this.saveHotkeyHint && this.footerTools.prepend(this.saveHotkeyHint);
         }
 
-        // the style sheet hides the apply changes button that is also in the hint, where the hint is shown
-        this.footerTools.classList.toggle("s-apply-in-hint", !!this.saveHotkeyHint && keepsOpen &&
+        // the style sheet hides the apply changes button that is also in the hint, where the hint is shown. A dialog may have
+        // another content in it, or a translation no link
+        this.footerTools.classList.toggle("s-apply-in-hint", !!this.saveHotkeyHint?.querySelector(".s-save-link") && keepsOpen &&
             this.getApplyChangesPlacement() === "hint");
 
         // a dialog may hide one of the buttons after this, in its own updateInterface

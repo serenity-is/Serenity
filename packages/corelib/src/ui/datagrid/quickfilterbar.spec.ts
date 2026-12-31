@@ -491,6 +491,8 @@ describe("the dropdown of a select in a quick filter bar", () => {
             { field: "C", title: "C", type: TestWidget }
         ]);
         expect(bar.find(SelectEditor, "A")["getComboboxOptions"]().dropdownAutoWidth).toBe(true);
+        // a value of saved settings that is not in the list any more is cleared
+        expect(bar.find(SelectEditor, "A")["getComboboxOptions"]().keepUnlistedValues).toBe(false);
         expect(bar.find(SelectEditor, "B")["getComboboxOptions"]().dropdownAutoWidth).toBe(false);
         expect((bar.find(TestWidget, "C") as any).options.dropdownAutoWidth).toBeUndefined();
         bar.destroy();

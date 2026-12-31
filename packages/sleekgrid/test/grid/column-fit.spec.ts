@@ -12,6 +12,58 @@ function widths(columns: Column[]) {
 }
 
 describe("fitColumnsWithLimits", () => {
+    it("takes the ratios of a column from its own width, and not from the one its contents need", () => {
+        const c = cols(85, 100);
+        Object.assign(c[0], { fit: "rigid", fitWidth: 130, maxFitRatio: 1 });
+        fitColumnsWithLimits(c, 1000, 30, {});
+        expect(widths(c)).toEqual([85, 915]);
+
+        c[0].maxFitRatio = 1.2;
+        fitColumnsWithLimits(c, 1000, 30, {});
+        expect(widths(c)).toEqual([102, 898]);
+    });
+
+    it("takes the ratios of a column from the width that is set in code, also when it is auto sized", () => {
+        for (const [auto, shrunk, grown] of [[200, 100, 400], [320, 100, 400], [90, 90, 400], [500, 100, 500]]) {
+            const c = cols(auto);
+            Object.assign(c[0], { explicitWidth: 200, minFitRatio: 0.5, maxFitRatio: 2 });
+            fitColumnsWithLimits(c, 40, 30, {});
+            expect(widths(c)).toEqual([shrunk]);
+            fitColumnsWithLimits(c, 2000, 30, {});
+            expect(widths(c)).toEqual([grown]);
+        }
+
+        // the ratios of the grid are of its current width
+        const d = cols(320);
+        d[0].explicitWidth = 200;
+        fitColumnsWithLimits(d, 2000, 30, { maxRatio: 2 });
+        expect(widths(d)).toEqual([640]);
+    });
+
+    it("does not lose pixels to the error of the calculation or to fractions", () => {
+        const c = cols(100, 100);
+        c[0].minFitRatio = c[1].minFitRatio = 0.55;
+        fitColumnsWithLimits(c, 50, 30, {});
+        expect(widths(c)).toEqual([55, 55]);
+
+        const d = cols(100, 100);
+        d[0].maxFitRatio = d[1].maxFitRatio = 1.15;
+        fitColumnsWithLimits(d, 500, 30, {});
+        expect(widths(d)).toEqual([115, 115]);
+
+        const f = cols(...Array.from({ length: 8 }, () => 100.5));
+        fitColumnsWithLimits(f, 803, 30, {});
+        expect(widths(f).reduce((a, b) => a + b, 0)).toBe(803);
+    });
+
+    it("keeps the pinned column at its current width, also when that is the last fitted one", () => {
+        const c = cols(100, 100);
+        fitColumnsWithLimits(c, 400, 30, {});
+        expect(widths(c)).toEqual([200, 200]);
+        fitColumnsWithLimits(c, 400, 30, {}, { pinned: 0 });
+        expect(widths(c)).toEqual([200, 200]);
+    });
+
     it("grows the columns in proportion to their widths up to the cap of maxRatio", () => {
         const c = cols(100, 200);
         fitColumnsWithLimits(c, 450, 30, { maxRatio: 2 });
@@ -400,6 +452,27 @@ describe("SleekGrid with forceFitLimits", () => {
     it("fits within the limits", () => {
         const { grid } = makeGrid(450, { forceFitColumns: true, forceFitLimits: { maxRatio: 2 } });
         expect(gridWidths(grid)).toEqual([150, 300]);
+    });
+
+    it("gives also a hidden column its base width back when fitting is turned off", () => {
+        const { grid } = makeGrid(450, { forceFitColumns: true, forceFitLimits: { maxRatio: 2 } });
+        const b = grid.getColumns()[1];
+        b.visible = false;
+        grid.invalidateColumns();
+        grid.setOptions({ forceFitColumns: false });
+        b.visible = true;
+        grid.invalidateColumns();
+        expect(gridWidths(grid)).toEqual([100, 200]);
+    });
+
+    it("leaves a manual column out also without limits", () => {
+        const { container, grid } = makeGrid(450, { forceFitColumns: false });
+        grid.getColumns()[0].fit = "manual";
+        grid.setOptions({ forceFitColumns: true, forceFitLimits: "none" });
+        expect(gridWidths(grid)).toEqual([100, 350]);
+        container.style.width = "250px";
+        grid.resizeCanvas();
+        expect(gridWidths(grid)).toEqual([100, 150]);
     });
 
     it("does not fit while the grid is narrower than minGridWidth", () => {

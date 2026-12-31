@@ -363,7 +363,9 @@ export function restoreSettingsFrom(this: void, opt: {
                 if (x2.id != null && x2.width != null && x2.width !== 0) {
                     const column1 = colById[x2.id];
                     if (column1 != null) {
-                        setColumnBaseWidth(column1, x2.width, { fixed: !!x2.fixed });
+                        // the limits may have changed since it was saved
+                        const width = Math.max(column1.minWidth || 0, Math.min(column1.maxWidth || Infinity, x2.width));
+                        setColumnBaseWidth(column1, width, { fixed: !!x2.fixed });
                         columnWidthsRestored = true;
                     }
                 }

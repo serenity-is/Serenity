@@ -116,13 +116,13 @@ export interface Column<TItem = any> {
      */
     fit?: ColumnFit;
     /**
-     * Ratio of its base width that fitting shrinks this column to at most, instead of the limits of the grid. With
-     * a `minWidth`, the larger one is used.
+     * Ratio that fitting shrinks this column to at most, instead of the limits of the grid. It is of its `explicitWidth`, or
+     * of its base width without one. With a `minWidth`, the larger one is used.
      */
     minFitRatio?: number;
     /**
-     * Ratio of its base width that fitting grows this column to at most, instead of the limits of the grid. With
-     * a `maxWidth`, the smaller one is used.
+     * Ratio that fitting grows this column to at most, instead of the limits of the grid. It is of its `explicitWidth`, or
+     * of its base width without one. With a `maxWidth`, the smaller one is used.
      */
     maxFitRatio?: number;
     /**
@@ -132,7 +132,8 @@ export interface Column<TItem = any> {
     fitWidth?: number;
     /**
      * Width that is set for the column in code, unlike a default one or one measured from its contents. While the base
-     * width is this one, fitting shrinks the column after the others, down to `ForceFitLimits.minExplicitRatio`.
+     * width is this one, fitting shrinks the column after the others, down to `ForceFitLimits.minExplicitRatio`. The
+     * `minFitRatio` and the `maxFitRatio` are of this width, also after the column is auto sized.
      */
     explicitWidth?: number;
     /** Extra field names the column depends on (besides `field`), used for dirty tracking. */

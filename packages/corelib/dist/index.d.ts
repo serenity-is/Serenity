@@ -11383,6 +11383,12 @@ export interface ComboboxOptions<TSource = any> {
 export declare function findComboboxItem<TItem extends {
     id?: any;
 }>(items: TItem[], id: string): TItem;
+/** Finds the item of an ID among several, which can differ only by case, so the item of another one of them is not its item. */
+export declare function findComboboxItemOf<TItem extends {
+    id?: any;
+}>(items: TItem[], id: string, idList: string[]): TItem;
+/** The icon that tells that a value is not in the list. */
+export declare function unlistedIcon(): HTMLElement;
 /**
  * A combobox widget that provides searchable selection over a set of items.
  * @typeParam TItem - The item type.
@@ -11398,6 +11404,7 @@ export declare class Combobox<TItem = any> {
     constructor(opt: ComboboxOptions);
     private _selectionLoad?;
     private _selectionLoadError?;
+    private keepsUnlisted;
     /**
      * Returns the current state of the initial selection load.
      * "idle" means there is no pending or failed load. It does not guarantee
@@ -11476,6 +11483,11 @@ export declare class Combobox<TItem = any> {
      * @param triggerChange - When true, triggers a change event.
      */
     setValues(value: string[], triggerChange?: boolean): void;
+    /**
+     * Whether a selected value is shown as one that is not in the list, see {@link ComboboxOptions.keepUnlistedValues}.
+     * @param id - The value, or none for any of the selected ones.
+     */
+    isUnlisted(id?: string): boolean;
     /**
      * Shows the current selection again, e.g. after the texts of the items are changed. It raises no change event.
      */
@@ -11892,6 +11904,8 @@ export declare class ComboboxEditor<P, TItem> extends EditorWidget<P> implements
      * @param item - The item to add.
      */
     addItem(item: ComboboxItem<TItem>): void;
+    /** Whether values that are not in the list are kept, see {@link ComboboxCommonOptions.keepUnlistedValues}. */
+    protected keepsUnlistedValues(): boolean;
     /**
      * Adds an option to the editor.
      * @param key - The option id.
@@ -12238,7 +12252,8 @@ export declare class SelectEditor<P extends SelectEditorOptions = SelectEditorOp
     getItems(): any[];
     /**
      * Replaces the items of the editor, e.g. when they depend on the value of another field. The value is kept while
-     * it is one of the new items, and cleared otherwise.
+     * it is one of the new items, or when the editor keeps the ones that are not in the list, see `keepUnlistedValues`, and
+     * cleared otherwise.
      * @param items - The items, as for {@link SelectEditorOptions.items}.
      */
     setItems(items: any[]): void;
@@ -15519,6 +15534,8 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
     protected saveAndNextButton: Fluent;
     /** The hint of the hotkey of the save button in the footer; null when the dialog has none. */
     private saveHotkeyHint;
+    /** The toolbar whose changes the hint follows. */
+    private hintToolbar;
     /** Whether the hint tells that the hotkey keeps the dialog open. */
     private saveHintKeepsOpen;
     /** A copy of the entity the dialog was opened with for a new record, which "Save & New" loads again. */
@@ -16047,6 +16064,9 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
      * @param keepsOpen - Whether the hotkey keeps the dialog open now, which it does not when only the save button is shown.
      */
     protected getSaveHotkeyHint(hotkey: string, keepsOpen?: boolean): RenderableContent;
+    private hotkeyKeepsOpen;
+    /** Does what the link in the hint says, unless the button for it is not there or is disabled since then. */
+    private clickSaveLink;
     /**
      * Creates the hint of the hotkey of the save button when it is first needed, and shows or hides it.
      * @param again - Whether it is the second one of an update, after the dialog has shown or hidden its buttons itself.
@@ -17488,6 +17508,12 @@ export declare class EnumEditor<P extends EnumEditorOptions = EnumEditorOptions>
      * @returns Void or a promise that resolves when items are loaded.
      */
     protected updateItems(): void | PromiseLike<void>;
+    /**
+     * What the user changes until the items arrive, e.g. clearing the value, replaces the value that is kept. Without
+     * `keepUnlistedValues` the editor shows no value until then, so there is nothing to change, and an event that the code
+     * triggers must not clear the value.
+     */
+    private followChangesWhileLoading;
     /**
      * Sets the value. While a lazy loaded enum is loading, the value is kept and selected when its items arrive.
      * @param value The value.

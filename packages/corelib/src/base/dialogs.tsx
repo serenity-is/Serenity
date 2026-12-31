@@ -123,6 +123,9 @@ export interface DialogOptions {
     width?: number;
 }
 
+/** Gives the titles of the modals their IDs, as their names for screen readers. */
+let modalCount = 0;
+
 /**
  * Unified wrapper over jQuery UI dialogs, Bootstrap modals, and Serenity inline panels.
  * @remarks
@@ -600,7 +603,8 @@ export class Dialog {
 
     private createBSModal(opt: DialogOptions): void {
 
-        const header = <div class="modal-header"><h5 class="modal-title"></h5></div> as HTMLDivElement;
+        const titleId = "modal-title-" + (++modalCount);
+        const header = <div class="modal-header"><h5 class="modal-title" id={titleId}></h5></div> as HTMLDivElement;
 
         let bs5 = isBS5Plus();
         if (opt.closeButton) {
@@ -624,7 +628,7 @@ export class Dialog {
         }
 
         const modal = document.body.appendChild(
-            <div class={["modal", opt.dialogClass, opt.fade && "fade"]} tabindex={-1}>
+            <div class={["modal", opt.dialogClass, opt.fade && "fade"]} tabindex={-1} aria-labelledby={titleId}>
                 <div class={[
                     "modal-dialog",
                     opt.size && "modal-" + opt.size,

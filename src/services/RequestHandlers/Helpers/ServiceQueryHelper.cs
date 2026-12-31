@@ -35,7 +35,9 @@ public static class ServiceQueryHelper
                     var field = ((IRow)row).FindFieldByPropertyName(sort);
                     if (field is not null)
                     {
-                        expr = ((IGetExpressionByName)query).GetExpression(field.Name);
+                        // the name of its column may be the one of another property that is selected
+                        if (!RequestFieldNames.IsOfOtherProperty(field))
+                            expr = ((IGetExpressionByName)query).GetExpression(field.Name);
                         expr ??= field.Expression;
                     }
                 }

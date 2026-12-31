@@ -25,12 +25,34 @@
   animation: spinner-border .75s linear infinite, s-busy-button 0s .15s both;
 }
 
+/* the link that saves, in the hint of the hotkey in the footer of a dialog */
+.s-dialog-keys .s-save-link[aria-busy="true"] {
+  position: relative;
+  pointer-events: none;
+  color: transparent;
+  transition: color 0s .15s;
+}
+
+.s-dialog-keys .s-save-link[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: .875rem;
+  height: .875rem;
+  border: 2px solid var(--bs-body-color);
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: spinner-border .75s linear infinite, s-busy-button 0s .15s both;
+}
+
 @keyframes s-busy-button {
   from { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tool-button[aria-busy="true"]::after {
+  .tool-button[aria-busy="true"]::after,
+  .s-dialog-keys .s-save-link[aria-busy="true"]::after {
     animation-duration: 1.5s, 0s;
     }
 }

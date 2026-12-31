@@ -211,6 +211,31 @@ describe('setupColumnResize', () => {
         fireMouse("mouseup", document, 150);
     });
 
+    it('takes the room of a dragged column from the ones that fitting may change', () => {
+        const drag = (fits: string[]) => {
+            const container = document.createElement("div");
+            const band = makeHeaderBand(3);
+            container.appendChild(band);
+            const cols = makeCols(3);
+            cols.forEach((c, i) => c.fit = fits[i]);
+            setupColumnResize({
+                absoluteColMinWidth: 30, container, cols, colResizing: vi.fn(), colResized: vi.fn(),
+                disposer: new AbortController(), headerColsElements: [band],
+                getEditorLock: (() => ({ commitCurrentEdit: () => true })) as any,
+                options: { forceFitColumns: true, rtl: false }, removeNode: vi.fn()
+            });
+            mockColumnWidths(band, () => 100);
+            fireMouse("mousedown", band.querySelector(".slick-resizable-handle"), 100);
+            fireMouse("mousemove", document, 200);
+            const result = cols.map(c => c.width);
+            fireMouse("mouseup", document, 200);
+            return result;
+        };
+        expect(drag([null, "manual", null])).toEqual([170, 100, 30]);
+        // there is no other one
+        expect(drag([null, "manual", "manual"])).toEqual([200, 30, 70]);
+    });
+
     it('negates the drag distance in rtl mode', () => {
         const { band, cols } = setup({ options: { forceFitColumns: false, rtl: true } });
         mockColumnWidths(band, () => 100);
@@ -242,9 +267,33 @@ describe('setupColumnResize', () => {
         const handle = band.querySelector(".slick-resizable-handle") as HTMLElement;
 
         fireMouse("mousedown", handle, 100);
-        fireMouse("mouseup", document, 100);
+        fireMouse("mousemove", document, 110);
+        fireMouse("mouseup", document, 110);
 
         expect(colResized).toHaveBeenCalledWith(false, 0);
+    });
+
+    it("doesn't tell of a resize when the handle is only pressed, also while the mouse moves vertically", () => {
+        const { band, cols, colResizing, colResized } = setup({ options: { forceFitColumns: true, forceFitLimits: {} } });
+        mockColumnWidths(band, () => 100);
+        cols[0].baseWidth = 80;
+        cols[0].fittedWidth = 100;
+        const handle = band.querySelector(".slick-resizable-handle") as HTMLElement;
+
+        fireMouse("mousedown", handle, 100);
+        fireMouse("mousemove", document, 100);
+        fireMouse("mouseup", document, 100);
+
+        expect(colResizing).not.toHaveBeenCalled();
+        expect(colResized).not.toHaveBeenCalled();
+        expect(cols[0].baseWidth).toBe(80);
+    });
+
+    it("has no handle for a column that isn't resizable when only the column itself changes", () => {
+        const two = makeCols(2);
+        two[1].resizable = false;
+        const { band } = setup({ cols: two, options: { forceFitColumns: true, forceFitLimits: {} } });
+        expect(Array.from(band.children).map(x => !!x.querySelector(".slick-resizable-handle"))).toEqual([true, false]);
     });
 
     it('ignores mousemove events that happen outside a drag', () => {

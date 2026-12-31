@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { initGlobalMappings, initFlatpickrLocale, initNProgress } from "./init-global-mappings";
-import { Fluent } from "../base";
+import { Culture, Fluent } from "../base";
 
 describe("initGlobalMappings", () => {
     let globals: Record<string, any>;
@@ -426,6 +426,19 @@ describe("initFlatpickrLocale", () => {
 
     it("should return early if flatpickr has no l10ns", () => {
         expect(() => initFlatpickrLocale({})).not.toThrow();
+    });
+
+    it("has the first day of the week of the formats, which can be of another culture than the texts", () => {
+        const old = Culture.firstDayOfWeek;
+        Culture.firstDayOfWeek = 1;
+        try {
+            const flatpickr = { l10ns: { default: { firstDayOfWeek: 0 } }, localize: vi.fn() };
+            initFlatpickrLocale(flatpickr);
+            expect(flatpickr.localize).toHaveBeenLastCalledWith({ firstDayOfWeek: 1 });
+        }
+        finally {
+            Culture.firstDayOfWeek = old;
+        }
     });
 
     it("should localize flatpickr with matching culture from document lang", () => {

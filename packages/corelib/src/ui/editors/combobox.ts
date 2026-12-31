@@ -135,6 +135,12 @@ export function findComboboxItem<TItem extends { id?: any }>(items: TItem[], id:
     return items?.find(x => x.id == id) ?? items?.find(x => key(x.id) === key(id));
 }
 
+/** Finds the item of an ID among several, which can differ only by case, so the item of another one of them is not its item. */
+export function findComboboxItemOf<TItem extends { id?: any }>(items: TItem[], id: string, idList: string[]): TItem {
+    const item = findComboboxItem(items, id);
+    return item && item.id != id && idList.some(x => x == item.id) ? null : item;
+}
+
 function unlistedItem(id: string): ComboboxItem {
     return { id, text: id, unlisted: true };
 }
@@ -146,11 +152,18 @@ function unlistedValue(value: string): HTMLElement {
     el.title = SelectEditorTexts.UnlistedValue + ": " + value;
     const text = el.appendChild(document.createElement("span"));
     text.textContent = value;
-    const icon = el.appendChild(document.createElement("i"));
+    el.appendChild(unlistedIcon());
+    return el;
+}
+
+/** The icon that tells that a value is not in the list. */
+export function unlistedIcon(): HTMLElement {
+    const icon = document.createElement("i");
     icon.className = faIcon("exclamation-circle");
     icon.setAttribute("role", "img");
     icon.setAttribute("aria-label", SelectEditorTexts.UnlistedValue);
-    return el;
+    icon.title = SelectEditorTexts.UnlistedValue;
+    return icon;
 }
 
 type SelectionLoad = {
@@ -199,6 +212,7 @@ export class Combobox<TItem = any> {
 
     private _selectionLoad?: SelectionLoad;
     private _selectionLoadError?: { reason: unknown };
+    declare private keepsUnlisted: boolean;
 
     /**
      * Returns the current state of the initial selection load.
@@ -362,7 +376,7 @@ export class Combobox<TItem = any> {
                     let item: ComboboxItem<TItem>;
                     if (isMultiple) {
                         if (opt.keepUnlistedValues)
-                            result = { ...result, items: idList.map(id => findComboboxItem(result.items, id) ?? unlistedItem(id)) };
+                            result = { ...result, items: idList.map(id => findComboboxItemOf(result.items, id, idList) ?? unlistedItem(id)) };
                         // the user may have selected others while they were loading
                         if ((el as any).value !== val)
                             (this.el as any).select2?.mergeSelection(result.items);
@@ -426,6 +440,7 @@ export class Combobox<TItem = any> {
         if (opt.formatSelection)
             select2Opt.formatSelection = opt.formatSelection;
 
+        this.keepsUnlisted = !!opt.keepUnlistedValues;
         if (opt.keepUnlistedValues) {
             const formatSelection = select2Opt.formatSelection ?? Select2.defaults.formatSelection;
             select2Opt.formatSelection = (item: ComboboxItem, ...rest) => {
@@ -679,6 +694,12 @@ export class Combobox<TItem = any> {
             this.discardInitSelection();
 
         const current = this.getValue();
+        if (value && value == current && this.isUnlisted()) {
+            // it may be in the list now, but it is the same value, so there is no change to tell
+            this.refreshSelection();
+            return;
+        }
+
         if (value == current || ((value == null || value === "") && (current == null || current === "")))
             return;
 
@@ -725,6 +746,17 @@ export class Combobox<TItem = any> {
         }
 
         this.setValue(value.join(','), triggerChange);
+    }
+
+    /**
+     * Whether a selected value is shown as one that is not in the list, see {@link ComboboxOptions.keepUnlistedValues}.
+     * @param id - The value, or none for any of the selected ones.
+     */
+    isUnlisted(id?: string): boolean {
+        if (!this.keepsUnlisted)
+            return false;
+        const data = Select2.getInstance(this.el)?.data;
+        return (Array.isArray(data) ? data : [data]).some((x: ComboboxItem) => x?.unlisted && (id == null || x.id == id));
     }
 
     /**

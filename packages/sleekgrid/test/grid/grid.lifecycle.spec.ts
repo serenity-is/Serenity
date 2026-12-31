@@ -69,6 +69,45 @@ describe("resizing while a cell is edited", () => {
         expect(grid.getEditorLock().isActive()).toBe(false);
     });
 
+    it("saves what is typed, and creates the row again, when the pinned columns no longer fit", () => {
+        const { grid, input } = editCell({ layoutEngine: new FrozenLayout(), frozenColumns: 2 });
+        expect(startHeaders(grid)).toBe(2);
+        grid.getContainerNode().style.width = "150px";
+        grid.resizeCanvas();
+        expect(startHeaders(grid)).toBeLessThan(2);
+        expect(input.isConnected).toBe(false);
+        expect(grid.getEditorLock().isActive()).toBe(false);
+        expect(grid.getDataItem(3).c1).toBe("typed");
+        const panes = (row: number) => [0, 1, 2].map(cell => grid.getCellNode(row, cell).closest(".grid-canvas"));
+        expect(panes(3)).toEqual(panes(4));
+    });
+
+    it("keeps it when only autoHeight changes", () => {
+        const { grid, input } = editCell();
+        grid.setOptions({ autoHeight: true });
+        expect(input.isConnected).toBe(true);
+        grid.setOptions({ autoHeight: false });
+        expect(input.isConnected).toBe(true);
+        expect(input.value).toBe("typed");
+        grid.setOptions({ rowHeight: 40 });
+        expect(input.isConnected).toBe(false);
+    });
+
+    it("moves an editor that is not in the cell, and renders the other cells for their new widths", () => {
+        const { grid, input } = editCell({ forceFitColumns: true });
+        const editor = grid.getCellEditor() as any;
+        editor.position = vi.fn();
+        const first = grid.getColumns()[0];
+        first.rerenderOnResize = true;
+        first.format = ctx => String(ctx.column.width);
+        grid.getContainerNode().style.width = "300px";
+        grid.resizeCanvas();
+        expect(input.isConnected).toBe(true);
+        expect(editor.position).toHaveBeenCalled();
+        expect(grid.getCellNode(3, 0).textContent).toBe(String(first.width));
+        expect(grid.getCellNode(4, 0).textContent).toBe(String(first.width));
+    });
+
     it("ends the edit when the number of rows is not the same", () => {
         const { grid, input } = editCell();
         (grid.getData() as any[]).length = 5;

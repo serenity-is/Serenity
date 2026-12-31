@@ -180,16 +180,12 @@ public abstract class ListRequestHandlerBase<TRow, TListRequest, TListResponse>(
             }
         }
 
-        bool explicitlyExcluded = Request.ExcludeColumns != null &&
-            (Request.ExcludeColumns.Contains(field.Name) ||
-                (field.PropertyName != null && Request.ExcludeColumns.Contains(field.PropertyName)));
+        bool explicitlyExcluded = Request.ExcludeColumns.HasField(field);
 
         if (explicitlyExcluded)
             return false;
 
-        bool explicitlyIncluded = !explicitlyExcluded && Request.IncludeColumns != null &&
-            (Request.IncludeColumns.Contains(field.Name) ||
-                (field.PropertyName != null && Request.IncludeColumns.Contains(field.PropertyName)));
+        bool explicitlyIncluded = !explicitlyExcluded && Request.IncludeColumns.HasField(field);
 
         if (explicitlyIncluded)
             return true;
@@ -214,9 +210,7 @@ public abstract class ListRequestHandlerBase<TRow, TListRequest, TListResponse>(
     /// <param name="field">Field</param>
     protected bool IsIncluded(Field field)
     {
-        return Request.IncludeColumns != null &&
-            (Request.IncludeColumns.Contains(field.Name) ||
-             (field.PropertyName != null && Request.IncludeColumns.Contains(field.PropertyName)));
+        return Request.IncludeColumns.HasField(field);
     }
 
     /// <summary>

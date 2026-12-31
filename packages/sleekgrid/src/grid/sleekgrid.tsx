@@ -100,6 +100,8 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     /** Whether the canvas is being resized for the auto height, after the row count changed, see updateRowCount. */
     declare private _autoHeightResizing: boolean;
     declare private _keepEdit: boolean;
+    /** Whether fitting changed the width of a `rerenderOnResize` column, and the rows are not rendered for it yet. */
+    declare private _fitReRender: boolean;
     declare private _on: OmitThisParameter<typeof addListener>;
     /** The render options that the grid had before it drew all its rows for printing, see the printRowLimit option. */
     declare private _printRestore: { renderAllRows: boolean, renderAllCells: boolean } | null;
@@ -301,6 +303,7 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
 
         const frozenTopBottomChanged = () => {
             if (this._initialized) {
+                this.endKeptEdit();
                 // the frozen rows are limited by the number of rows, so they also change with the data, e.g. when
                 // the first rows arrive, and their panes had no height while there were none
                 this.setPaneHeights?.();
@@ -309,6 +312,7 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
             }
         };
         const pinnedStartEndChanged = () => {
+            this.endKeptEdit();
             if (this._changingColumns > 0)
                 this._pinnedColsChanged = true;
             else if (this._initialized)
@@ -1655,12 +1659,14 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
             }) :
             autosizeColumns(this._cols, availWidth, this._absoluteColMinWidth);
 
+        this._fitReRender ||= reRender;
         if (opt?.colsOnly)
             return;
 
         this.applyColumnHeaderWidths();
         this.updateCanvasWidth(true);
-        if (reRender) {
+        if (this._fitReRender) {
+            this._fitReRender = false;
             this.invalidateAllRows();
             this.render();
         }
@@ -2014,15 +2020,25 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
 
     /**
      * Merges `args` into options, validates/updates layout signals and optionally
-     * re-renders. Commits or cancels the active edit before changing options.
+     * re-renders. Commits or cancels the active edit before changing options, except when only `autoHeight` changes.
      * @param args - Partial options to merge.
      * @param suppressRender - When `true`, suppresses render pass after set.
      * @param suppressColumnSet - When `true`, suppresses `setColumns` from `args.columns`.
      * @param suppressSetOverflow - When `true`, suppresses `setOverflow()` adjustment.
      */
     setOptions(args: GridOptions<TItem>, suppressRender?: boolean, suppressColumnSet?: boolean, suppressSetOverflow?: boolean): void {
+        // like a new size, see resizeCanvas, e.g. as the window gets narrower than a phone, which turns autoHeight on
+        const keys = Object.keys(args ?? {});
+        if (keys.length && keys.every(x => x === "autoHeight"))
+            this.keepingEdit(() => this.setOptionsInternal(args, suppressRender, suppressColumnSet, suppressSetOverflow));
+        else
+            this.setOptionsInternal(args, suppressRender, suppressColumnSet, suppressSetOverflow);
+    }
 
-        this.prepareForOptionsChange();
+    private setOptionsInternal(args: GridOptions<TItem>, suppressRender: boolean, suppressColumnSet: boolean, suppressSetOverflow: boolean): void {
+
+        if (!this._keepEdit)
+            this.prepareForOptionsChange();
 
         // the options are changed below, and the object is the one of the caller
         args = Object.assign({}, args);
@@ -2094,7 +2110,8 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         // fitting with limits leaves the base widths, which the columns get back when fitting ends
         const limits = resolveForceFitLimits(fitLimitsBefore) ?? resolveForceFitLimits(this._options.forceFitLimits);
         if (!this._options.forceFitColumns && limits) {
-            const reRender = fitColumnsWithLimits(this._cols, 0, this._absoluteColMinWidth, limits, { fit: false });
+            // also the ones that are hidden now
+            const reRender = fitColumnsWithLimits(this._allCols, 0, this._absoluteColMinWidth, limits, { fit: false });
             this.applyColumnHeaderWidths();
             this.updateCanvasWidth(true);
             if (reRender)
@@ -2570,9 +2587,52 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
             const row = parseInt(x, 10);
             if (!this.isKeptRow(row))
                 this.removeRowFromCache(row);
+            else
+                this.updateOtherCells(row);
         }
 
         this.startPostProcessingCleanup();
+    }
+
+    /** Renders the cells of the row that is edited again, other than the one with the editor. */
+    private updateOtherCells(row: number): void {
+        this.ensureCellNodesInRowsCache(row);
+        const nodes = this._rowsCache[row].cellNodesByColumnIdx;
+        for (const x in nodes) {
+            const cell = parseInt(x, 10);
+            if (cell !== this._activeCell)
+                this.updateCellWithFormatter(nodes[cell], row, cell);
+        }
+        this.invalidatePostProcessingResults(row);
+    }
+
+    /**
+     * Ends an edit that would be kept, as the row of the cell has to be created again, e.g. in other panes. What is typed
+     * is saved if it is valid.
+     */
+    private endKeptEdit(): void {
+        if (!this._keepEdit || !this._currentEditor)
+            return;
+        // before the commit, as that may also render the rows
+        this._keepEdit = false;
+        this.prepareForOptionsChange();
+        this.makeActiveCellNormal();
+    }
+
+    /** Runs an action that does not change the data, so that the cell that is edited stays so, with what is typed in it. */
+    private keepingEdit(action: () => void): void {
+        const keepEdit = this._keepEdit;
+        this._keepEdit = !!this._currentEditor && this._activeRow < this.getDataLengthIncludingAddNew() &&
+            this._refs.config.dataLength === this.getDataLength();
+        try {
+            action();
+            // an editor that is not in the cell, e.g. a popup, follows it
+            if (this._keepEdit && this._currentEditor?.position)
+                this.handleActiveCellPositionChange();
+        }
+        finally {
+            this._keepEdit = keepEdit;
+        }
     }
 
     /** Whether a row is edited and stays so, see `resizeCanvas`. */
@@ -2752,6 +2812,9 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
         // the width is measured first, as the pinned columns are limited by it and the bands are sized with it; otherwise
         // a size change, e.g. a grid that is shown again after it was hidden, would keep the bands of the old size
         vs.width = getInnerWidth(this._container);
+        // the pinned columns are limited by the widths that the columns get in the new size, and not the ones before
+        if (this._options.forceFitColumns && this._absoluteColMinWidth != null && vs.width > 0 && resolveForceFitLimits(this._options.forceFitLimits))
+            this.fitColumns({ colsOnly: true });
         this.adjustPinnedColsLimit();
         this.updateBandCanvasWidths();
         vs.groupingPanelHeight = (this._options.groupingPanel && this._options.showGroupingPanel) ? this._groupingPanel?.offsetHeight || 0 : 0;
@@ -2794,15 +2857,7 @@ export class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
 
         // a new size does not change the data, so the cell that is edited stays so, with what is typed in it. The size is also
         // checked without a change of it, e.g. as a dialog that the editor opened is closed
-        const keepEdit = this._keepEdit;
-        this._keepEdit = !!this._currentEditor && this._activeRow < this.getDataLengthIncludingAddNew() &&
-            this._refs.config.dataLength === this.getDataLength();
-        try {
-            this.resizeCanvasInternal();
-        }
-        finally {
-            this._keepEdit = keepEdit;
-        }
+        this.keepingEdit(() => this.resizeCanvasInternal());
     }
 
     private resizeCanvasInternal(): void {

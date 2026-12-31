@@ -306,6 +306,15 @@ describe("EnumEditor with a lazy loaded enum", () => {
         expect(editor.value).toBeFalsy();
     });
 
+    it("doesn't lose the value to a change event of the code while loading", async () => {
+        const { editor, load } = await mountLazy("Tests.LazyRuleEvent");
+        editor.value = "2";
+        editor.domNode.dispatchEvent(new Event("change", { bubbles: true }));
+        expect(editor.value).toBe("2");
+        await load();
+        expect(editor.value).toBe("2");
+    });
+
     it("sets the edit value of a property while loading", async () => {
         const { editor, load } = await mountLazy("Tests.LazyRuleC");
 

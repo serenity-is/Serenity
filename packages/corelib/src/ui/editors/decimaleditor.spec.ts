@@ -10,6 +10,27 @@ beforeEach(() => {
 const newEditor = async (opt: DecimalEditorOptions) => new (await import("./decimaleditor")).DecimalEditor(opt);
 
 describe("DecimalEditor", () => {
+    it("shows and reads the group separator of the formats", () => {
+        vi.restoreAllMocks();
+        const old = { ...Culture };
+        try {
+            for (const [decimal, group] of [[".", "\u2019"], [",", "\u202f"], [",", "\u00a0"], [",", "."]]) {
+                Culture.decimalSeparator = decimal;
+                Culture.groupSeparator = group;
+                const editor = new DecimalEditor({});
+                editor.value = 1234567.5;
+                expect((editor.domNode as HTMLInputElement).value).toBe(`1${group}234${group}567${decimal}50`);
+                expect(editor.value).toBe(1234567.5);
+                editor.destroy();
+            }
+            Culture.groupSeparator = Culture.decimalSeparator = ",";
+            expect(DecimalEditor.defaultAutoNumericOptions().aSep).toBe(".");
+        }
+        finally {
+            Object.assign(Culture, old);
+        }
+    });
+
     it("adds default values to autonumeric", async () => {
         Culture.decimalSeparator = ".";
 

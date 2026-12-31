@@ -78,6 +78,9 @@ export function setupColumnResize<TItem>(this: void, { absoluteColMinWidth, cont
             return;
         }
         dragged ||= dist !== 0;
+        // e.g. the mouse only moves vertically so far
+        if (!dragged)
+            return;
         if (fitLimited) {
             const c = cols[resizingCell];
             c.width = Math.max(columnMinWidth(c, absoluteColMinWidth), Math.min(columnMaxWidth(c), c.previousWidth + dist));
@@ -121,7 +124,8 @@ export function setupColumnResize<TItem>(this: void, { absoluteColMinWidth, cont
             c.baseWidth = c.fittedWidth = c.width;
             c.fitFixed = true;
         }
-        colResized(invalidateAll, resizingCell);
+        // a click on the handle alone does not resize anything
+        (dragged || invalidateAll) && colResized(invalidateAll, resizingCell);
         resizingCell = null;
     };
 
@@ -168,7 +172,8 @@ export function setupColumnResize<TItem>(this: void, { absoluteColMinWidth, cont
     };
 
     headerColEls.forEach((headerEl, cell) => {
-        if (cell < firstResizable || (forceFit && cell >= lastResizable)) {
+        // with limits only the column itself changes
+        if (cell < firstResizable || (forceFit && cell >= lastResizable) || (fitLimited && !cols[cell]?.resizable)) {
             return;
         }
 
@@ -177,9 +182,19 @@ export function setupColumnResize<TItem>(this: void, { absoluteColMinWidth, cont
     });
 }
 
+/** Whether fitting may change the width of a column. */
+function canFit(c: Column): boolean {
+    return c.resizable && c.fit !== "manual";
+}
+
+/** The columns after one that change when it is resized, so the total stays: the ones that fitting may change, if there are any. */
+function givingWay(cols: Column[], cell: number): (c: Column) => boolean {
+    return cols.some((c, i) => i > cell && canFit(c)) ? canFit : c => c.resizable;
+}
+
 /**
  * Auto-distributes column widths to fit the available viewport width.
- * Shrinks then grows resizable columns respecting `minWidth`/`maxWidth`.
+ * Shrinks then grows resizable columns respecting `minWidth`/`maxWidth`, except the ones whose `fit` is `"manual"`.
  * @param cols - Columns to autosize (mutated in place via `.width`).
  * @param availWidth - Available width to fit into.
  * @param absoluteColMinWidth - Global minimum column width.
@@ -196,7 +211,7 @@ export function autosizeColumns(cols: Column[], availWidth: number, absoluteColM
         c = cols[i];
         widths.push(c.width);
         total += c.width;
-        if (c.resizable) {
+        if (canFit(c)) {
             shrinkLeeway += c.width - Math.max(c.minWidth, absoluteColMinWidth);
         }
     }
@@ -208,7 +223,7 @@ export function autosizeColumns(cols: Column[], availWidth: number, absoluteColM
         for (i = 0; i < cols.length && total > availWidth; i++) {
             c = cols[i];
             const width = widths[i];
-            if (!c.resizable || width <= c.minWidth || width <= absoluteColMinWidth) {
+            if (!canFit(c) || width <= c.minWidth || width <= absoluteColMinWidth) {
                 continue;
             }
             const absMinWidth = Math.max(c.minWidth, absoluteColMinWidth);
@@ -235,7 +250,7 @@ export function autosizeColumns(cols: Column[], availWidth: number, absoluteColM
             const maxWidth = c.maxWidth || Infinity;
             let growSize;
 
-            if (!c.resizable || maxWidth <= currentWidth) {
+            if (!canFit(c) || maxWidth <= currentWidth) {
                 growSize = 0;
             } else {
                 growSize = Math.min(Math.floor(growProportion * currentWidth) - currentWidth, maxWidth - currentWidth) || 1;
@@ -297,8 +312,9 @@ export function fitColumnsWithLimits(cols: Column[], availWidth: number, absolut
             c.fitFixed = false;
         }
 
-        const item = toFitItem(c, limits, absoluteColMinWidth,
-            !fit || !c.resizable || c.fitFixed || c.fit === "manual" || i === opt?.pinned);
+        const pinned = i === opt?.pinned;
+        const item = toFitItem(c, limits, absoluteColMinWidth, !fit || !canFit(c) || c.fitFixed || pinned,
+            pinned ? c.width : c.baseWidth);
         total += item.width;
         return item;
     });
@@ -338,8 +354,13 @@ interface FitItem {
     growTurn: number;
 }
 
-function toFitItem(c: Column, limits: ForceFitLimits, absoluteColMinWidth: number, keep: boolean): FitItem {
-    let base = c.baseWidth;
+/** Rounds a width, except when it is a whole one but for the error of the calculation, e.g. 1.15 * 100. */
+function wholeWidth(width: number, round: (x: number) => number): number {
+    const nearest = Math.round(width);
+    return Math.abs(width - nearest) < 1e-6 ? nearest : round(width);
+}
+
+function toFitItem(c: Column, limits: ForceFitLimits, absoluteColMinWidth: number, keep: boolean, base: number): FitItem {
     if (keep)
         return { base, min: base, max: base, width: base, shrinkTurn: 0, growTurn: 0 };
 
@@ -347,15 +368,19 @@ function toFitItem(c: Column, limits: ForceFitLimits, absoluteColMinWidth: numbe
     const explicit = c.fit !== "flexible" && c.explicitWidth != null && c.explicitWidth === c.baseWidth;
     const colMin = columnMinWidth(c, absoluteColMinWidth);
     const colMax = columnMaxWidth(c);
+    // the ratios of the column are the ones of the width that is set with them, also when it was auto sized since then, and not
+    // of the one that its contents need
+    const own = Math.max(colMin, Math.min(colMax, c.explicitWidth ?? base));
     if (rigid)
-        base = Math.max(base, c.fitWidth ?? 0);
-    base = Math.max(colMin, Math.min(colMax, base));
+        base = Math.max(base, Math.min(c.fitWidth ?? 0, c.maxFitRatio != null ? wholeWidth(c.maxFitRatio * own, Math.floor) : Infinity));
+    // whole pixels, as a fraction can't be shared with the others
+    base = Math.max(colMin, Math.min(colMax, Math.floor(base)));
 
     // the limits that are set for the column itself win over the ones of the grid, and it is kept between its minimum and
     // maximum widths below, also when it has a ratio
     let floor: number;
     if (c.minFitRatio != null)
-        floor = c.minFitRatio * base;
+        floor = c.minFitRatio * own;
     else if (c.minWidthSet)
         floor = colMin;
     else if (rigid && c.minFitWidth == null)
@@ -367,7 +392,7 @@ function toFitItem(c: Column, limits: ForceFitLimits, absoluteColMinWidth: numbe
 
     let cap: number;
     if (c.maxFitRatio != null)
-        cap = c.maxFitRatio * base;
+        cap = c.maxFitRatio * own;
     else if (colMax !== Infinity)
         cap = colMax;
     else {
@@ -377,8 +402,8 @@ function toFitItem(c: Column, limits: ForceFitLimits, absoluteColMinWidth: numbe
 
     return {
         base,
-        min: Math.max(colMin, Math.min(base, Math.ceil(Math.max(floor, c.minFitWidth ?? 0)))),
-        max: Math.min(colMax, Math.max(base, Math.floor(cap))),
+        min: Math.max(colMin, Math.min(base, wholeWidth(Math.max(floor, c.minFitWidth ?? 0), Math.ceil))),
+        max: Math.min(colMax, Math.max(base, wholeWidth(cap, Math.floor))),
         width: base,
         shrinkTurn: rigid ? 2 : explicit ? 1 : 0,
         growTurn: rigid ? 1 : 0
@@ -481,10 +506,11 @@ function shrinkOrStretchColumn({ absoluteColMinWidth, cols, dist, cell: cell, fo
         }
 
         if (forceFit) {
+            const givesWay = givingWay(cols, cell);
             x = -dist;
             for (j = cell + 1; j < cols.length; j++) {
                 c = cols[j];
-                if (c.resizable) {
+                if (givesWay(c)) {
                     if (x && c.maxWidth && (c.maxWidth - c.previousWidth < x)) {
                         x -= c.maxWidth - c.previousWidth;
                         c.width = c.maxWidth;
@@ -514,10 +540,11 @@ function shrinkOrStretchColumn({ absoluteColMinWidth, cols, dist, cell: cell, fo
         }
 
         if (forceFit) {
+            const givesWay = givingWay(cols, cell);
             x = -dist;
             for (j = cell + 1; j < cols.length; j++) {
                 c = cols[j];
-                if (c.resizable) {
+                if (givesWay(c)) {
                     actualMinWidth = Math.max(c.minWidth || 0, absoluteColMinWidth);
                     if (x && c.previousWidth + x < actualMinWidth) {
                         x += c.previousWidth - actualMinWidth;
@@ -545,10 +572,11 @@ function calcMinMaxPageXOnDragStart({ absoluteColMinWidth, cols, cell, forceFit,
     if (forceFit) {
         shrinkLeewayOnRight = 0;
         stretchLeewayOnRight = 0;
+        const givesWay = givingWay(cols, cell);
         // colums on right affect maxPageX/minPageX
         for (j = cell + 1; j < cols.length; j++) {
             c = cols[j];
-            if (c.resizable) {
+            if (givesWay(c)) {
                 if (stretchLeewayOnRight != null) {
                     if (c.maxWidth) {
                         stretchLeewayOnRight += c.maxWidth - c.previousWidth;

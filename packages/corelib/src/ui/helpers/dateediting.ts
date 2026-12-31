@@ -342,6 +342,7 @@ export function jQueryDatepickerInitialization(): boolean {
         dateFormat: (order == 'mdy' ? 'mm' + s + 'dd' + s + 'yy' :
             (order == 'ymd' ? 'yy' + s + 'mm' + s + 'dd' :
                 'dd' + s + 'mm' + s + 'yy')),
+        firstDay: Culture.firstDayOfWeek ?? 0,
         buttonText: "",
         buttonImage: null,
         buttonImageOnly: false,

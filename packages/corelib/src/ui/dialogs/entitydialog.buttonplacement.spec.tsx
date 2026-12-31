@@ -357,7 +357,7 @@ describe("label placement of the form", () => {
             // Ctrl+S, which saves in every dialog, and the one of the button itself is in its tooltip
             expect(hint.textContent).toBe("CtrlS to save");
             expect(Array.from(hint.querySelectorAll("kbd")).map(x => x.textContent)).toEqual(["Ctrl", "S"]);
-            expect(hint.getAttribute("aria-hidden")).toBe("true");
+            expect(Array.from(hint.children).every(x => x.getAttribute("aria-hidden") === "true")).toBe(true);
             expect(hint.hidden).toBe(false);
             expect(dialog.footer.firstElementChild).toBe(hint);
             expect(dialog.footer.classList.contains("s-has-keys")).toBe(true);
@@ -378,7 +378,8 @@ describe("label placement of the form", () => {
                 dialog.load({ ID: 5 }, () => { });
                 expect(actions(dialog.footer)).toEqual([CommonActionKeys.Cancel, CommonActionKeys.ApplyChanges, CommonActionKeys.SaveAndClose]);
                 const clicked = vi.spyOn(dialog.tb as any, "clickHotkeyButton").mockReturnValue(null);
-                const link = hintOf(dialog).querySelector("a");
+                const link = hintOf(dialog).querySelector("button");
+                expect(link.closest("[aria-hidden]")).toBeNull();
                 expect(link.textContent).toBe("save & keep open");
                 link.click();
                 expect(clicked).toHaveBeenCalledExactlyOnceWith("mod+s");
@@ -395,7 +396,7 @@ describe("label placement of the form", () => {
                 const other = await new ToolbarDialog({}).initAsync();
                 other.load({ ID: 5 }, () => { });
                 expect(actions(other.footer)).toEqual([CommonActionKeys.Cancel, CommonActionKeys.SaveAndClose]);
-                expect(hintOf(other).querySelector("a")).toBeNull();
+                expect(hintOf(other).querySelector(".s-save-link")).toBeNull();
                 other.destroy();
             }
             finally {
@@ -430,6 +431,71 @@ describe("label placement of the form", () => {
                 expect(hintOf(dialog).textContent).toBe("CtrlS to save & keep open");
                 expect(dialog.footer.querySelectorAll(".s-dialog-keys").length).toBe(1);
                 dialog.destroy();
+            }
+            finally {
+                addLocalText({ "Controls.EntityDialog.SaveAndKeepOpenHotkeyHint": "" });
+            }
+        });
+
+        it("has a working link when an override passes only the hotkey", async () => {
+            addLocalText({
+                "Controls.EntityDialog.SaveHotkeyHint": "{0} to [save]",
+                "Controls.EntityDialog.SaveAndKeepOpenHotkeyHint": "{0} to [save & keep open]"
+            });
+            EntityDialog.defaultOptions.buttonPlacement = true;
+            class OldOverrideDialog extends PlacedDialog {
+                protected override getSaveHotkeyHint(hotkey: string) { return super.getSaveHotkeyHint(hotkey); }
+            }
+            const dialog = await new OldOverrideDialog({}).initAsync();
+            dialog.load({ ID: 5 }, () => { });
+            const link = hintOf(dialog).querySelector<HTMLElement>(".s-save-link");
+            expect(link.textContent).toBe("save & keep open");
+            expect(link.hasAttribute("aria-hidden")).toBe(false);
+            const clicked = vi.spyOn(dialog.tb as any, "clickHotkeyButton").mockReturnValue(null);
+            link.click();
+            expect(clicked).toHaveBeenCalledTimes(1);
+            dialog.destroy();
+        });
+
+        it("follows the state of the actions, and shows that it saves", async () => {
+            addLocalText({
+                "Controls.EntityDialog.SaveHotkeyHint": "{0} to [save]",
+                "Controls.EntityDialog.SaveAndKeepOpenHotkeyHint": "{0} to [save & keep open]"
+            });
+            EntityDialog.defaultOptions.buttonPlacement = true;
+            try {
+                const dialog = await new PlacedDialog({}).initAsync();
+                dialog.load({ ID: 5 }, () => { });
+                await Promise.resolve();
+                const oldLink = hintOf(dialog).querySelector<HTMLElement>(".s-save-link");
+                dialog.tb.setActionHidden(CommonActionKeys.ApplyChanges, true);
+                expect(hintOf(dialog).textContent).toBe("CtrlS to save");
+                const clicked = vi.spyOn(dialog.tb as any, "clickHotkeyButton").mockReturnValue(null);
+                oldLink.click();
+                expect(clicked).not.toHaveBeenCalled();
+
+                dialog.tb.setActionHidden(CommonActionKeys.ApplyChanges, null);
+                expect(hintOf(dialog).textContent).toBe("CtrlS to save & keep open");
+                // hiding only the save button leaves the link, as that is for the other button
+                dialog.tb.setActionHidden(CommonActionKeys.SaveAndClose, true);
+                expect(dialog.footer.classList.contains("s-apply-in-hint")).toBe(true);
+
+                let done: () => void;
+                vi.spyOn(globalThis, "fetch").mockReturnValue(new Promise(r => done = () => r(new Response("{}", { headers: { "Content-Type": "application/json" } }))) as any);
+                const saving = (dialog as any).saveHandler({ url: "~/Services/Test/Update", blockUI: false }, null, "apply-changes");
+                const link = hintOf(dialog).querySelector(".s-save-link");
+                expect(link.getAttribute("aria-busy")).toBe("true");
+                done();
+                await saving;
+                expect(link.hasAttribute("aria-busy")).toBe(false);
+                dialog.destroy();
+
+                addLocalText({ "Controls.EntityDialog.SaveAndKeepOpenHotkeyHint": "{0} to save & keep open" });
+                const plain = await new PlacedDialog({}).initAsync();
+                plain.load({ ID: 5 }, () => { });
+                expect(hintOf(plain).textContent).toBe("CtrlS to save & keep open");
+                expect(plain.footer.classList.contains("s-apply-in-hint")).toBe(false);
+                plain.destroy();
             }
             finally {
                 addLocalText({ "Controls.EntityDialog.SaveAndKeepOpenHotkeyHint": "" });
@@ -500,6 +566,8 @@ describe("label placement of the form", () => {
             const own = await new OwnHintDialog({}).initAsync();
             own.load({ ID: 5 }, () => { });
             expect(hintOf(own).textContent).toBe("Press F9");
+            // there is no link in it, so the button itself is shown
+            expect(own.footer.classList.contains("s-apply-in-hint")).toBe(false);
             own.destroy();
         });
 

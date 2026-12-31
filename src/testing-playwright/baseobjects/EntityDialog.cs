@@ -47,6 +47,10 @@ public class EntityDialog : PropertyDialog
             await Element.Locator(toolbar + ".actions-menu-button [data-bs-toggle=dropdown]").ClickAsync();
             button = menuItem;
         }
+        // where the hint of the hotkey is shown in the footer, the link in it is the button that keeps the dialog open
+        var link = Element.Locator(".s-dialog-footer-tools.s-apply-in-hint .s-save-link").Filter(new() { Visible = true }).First;
+        if (cssClass == "apply-changes-button" && await link.CountAsync() > 0)
+            button = link;
         await button.ClickAsync();
 
         await this.WaitUntilAjaxRequestsEndAsync();

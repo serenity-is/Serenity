@@ -44,7 +44,8 @@ public class WidthAttribute(int value) : Attribute
 
     /// <summary>
     /// Gets or sets the ratio of its width that the column shrinks to at most while the columns are fit to the width of
-    /// the grid, e.g. 0.6 for 60%, or 1 to never shrink. It replaces the limit of the grid for this column, and the
+    /// the grid, e.g. 0.6 for 60%, or 1 to never shrink. It is the ratio of the width that is set here, also when the
+    /// column is auto sized, or of its current width when the width here is 0. It replaces the limit of the grid for this column, and the
     /// default of 0 leaves it. Users can still make the column narrower. If <see cref="Min"/> is also set, the larger
     /// one is used.
     /// </summary>
@@ -52,7 +53,8 @@ public class WidthAttribute(int value) : Attribute
 
     /// <summary>
     /// Gets or sets the ratio of its width that the column grows to at most while the columns are fit to the width of
-    /// the grid, e.g. 2 for twice its width, or 1 to never grow. It replaces the limit of the grid for this column, and
+    /// the grid, e.g. 2 for twice its width, or 1 to never grow. It is the ratio of the width that is set here, also when
+    /// the column is auto sized, or of its current width when the width here is 0. It replaces the limit of the grid for this column, and
     /// the default of 0 leaves it. Users can still make the column wider. If <see cref="Max"/> is also set, the smaller
     /// one is used.
     /// </summary>

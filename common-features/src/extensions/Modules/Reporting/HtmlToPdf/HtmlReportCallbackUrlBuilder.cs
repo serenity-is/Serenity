@@ -72,6 +72,13 @@ public class HtmlReportCallbackUrlBuilder(
         return "LanguagePreference";
     }
 
+    /// <summary>
+    /// The cookie with the cultures that the report must have, which are the ones of the current request or job, e.g. "en-GB.en" for
+    /// the formats and the texts. The language and format cookies are not enough for it, as they come after the choices of the user.
+    /// It has no effect in an application that doesn't use the languages of the site.
+    /// </summary>
+    public const string CulturesCookieName = "ReportCultures";
+
     private const string ChunkKeySuffix = "C";
     private const string ChunkCountPrefix = "chunks-";
 
@@ -117,6 +124,9 @@ public class HtmlReportCallbackUrlBuilder(
                 yield return new Cookie(ReportAuthCookieName, token);
             }
         }
+
+        if (!string.IsNullOrEmpty(CultureInfo.CurrentCulture.Name) && !string.IsNullOrEmpty(CultureInfo.CurrentUICulture.Name))
+            yield return new Cookie(CulturesCookieName, CultureInfo.CurrentCulture.Name + "." + CultureInfo.CurrentUICulture.Name);
 
         var request = httpContextAccessor?.HttpContext?.Request;
         if (request is null)

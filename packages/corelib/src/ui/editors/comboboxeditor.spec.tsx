@@ -201,6 +201,7 @@ describe("ComboboxEditor helpers", () => {
             setValue: vi.fn(),
             getValues: vi.fn(() => ["1", "2"]),
             setValues: vi.fn(),
+            isUnlisted: vi.fn(() => false),
             dispose: vi.fn()
         } as any;
         combo["_itemById"] = {

@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Fluent, Lookup, setScriptData } from "../../base";
+import { EnumTypeRegistry } from "../../types/enumtyperegistry";
 import { Combobox, ComboboxSearchQuery, ComboboxSearchResult } from "./combobox";
 import { ComboboxEditor } from "./comboboxeditor";
 import { DateYearEditor } from "./dateyeareditor";
 import { EditorUtils } from "./editorutils";
+import { EnumEditor } from "./enumeditor";
 import { LookupEditor } from "./lookupeditor";
 import { Select2 } from "./select2";
 import { SelectEditor } from "./selecteditor";
@@ -108,6 +110,119 @@ describe("a value that is not in the list", () => {
         editor.filterValue = "y";
         await wait();
         expect(editor.value).toBe("");
+    });
+
+    it("is looked up again when its item is added later", async () => {
+        const editor = select({ keepUnlistedValues: true, items: [["1", "One"]] });
+        editor.value = "2";
+        expect(unlisted()).toEqual(["2"]);
+        editor.addOption("2", "Two");
+        expect(unlisted()).toEqual([]);
+        expect(editor.text).toBe("Two");
+    });
+
+    it("doesn't tell a change when the same value is set again", () => {
+        const editor = select({ keepUnlistedValues: true, items: [["1", "One"]] });
+        editor.value = "9";
+        const changed = vi.fn(() => { editor.value = "9"; });
+        editor.domNode.addEventListener("change", changed);
+        editor.value = "9";
+        expect(changed).not.toHaveBeenCalled();
+        // a handler that sets it back ends
+        editor.value = "1";
+        expect(changed).toHaveBeenCalledTimes(2);
+        expect(editor.value).toBe("9");
+    });
+
+    it("is kept by setItems", () => {
+        const editor = select({ keepUnlistedValues: true, items: [["1", "One"], ["2", "Two"]] });
+        editor.value = "2";
+        editor.setItems([["1", "One"]]);
+        expect(editor.value).toBe("2");
+        expect(unlisted()).toEqual(["2"]);
+        const other = select({ items: [["1", "One"], ["2", "Two"]] });
+        other.value = "2";
+        other.setItems([["1", "One"]]);
+        expect(other.value).toBeFalsy();
+    });
+
+    it("has no selected item, also when one was loaded before", async () => {
+        let items = three;
+        const editor = service({ keepUnlistedValues: true }, query => Promise.resolve({ items: items.filter(x => query.idList?.includes(String(x.id))), more: false }));
+        editor.value = "1";
+        await wait();
+        expect(editor.selectedItem.text).toBe("One");
+        editor.value = "";
+        items = [];
+        editor.value = "1";
+        await wait();
+        expect(unlisted()).toEqual(["1"]);
+        expect(editor.selectedItem).toBeNull();
+    });
+
+    it("is kept when it differs only by case from another one", () => {
+        const editor = select({ keepUnlistedValues: true, multiple: true, items: ["A"] });
+        editor.values = ["A", "a"];
+        expect(editor.values).toEqual(["A", "a"]);
+        expect(unlisted()).toEqual(["a"]);
+    });
+
+    it("has its icon in the summary of a checklist", () => {
+        const editor = select({ keepUnlistedValues: true, multiple: true, checkList: true, items: ["1", "2"] });
+        const icons = () => document.querySelectorAll(".fa-exclamation-circle").length;
+        editor.values = ["1"];
+        expect(icons()).toBe(0);
+        editor.values = ["1", "9"];
+        expect(icons()).toBe(1);
+        editor.destroy();
+        document.body.replaceChildren();
+        for (const maxSummaryItems of [0, 1]) {
+            const counted = select({ keepUnlistedValues: true, multiple: true, checkList: true, maxSummaryItems, items: ["1", "2"] });
+            counted.values = ["1", "9"];
+            expect(icons()).toBe(1);
+            counted.destroy();
+            document.body.replaceChildren();
+        }
+    });
+
+    describe("of an enum", () => {
+        enum Kind { One = 1, Two = 2, Four = 4 }
+        const enumEditor = (options: any) => new EnumEditor({ element: append, keepUnlistedValues: true, ...options } as any) as EnumEditor & Record<string, any>;
+
+        async function lazy(options: any = {}) {
+            let load: () => void;
+            vi.spyOn(EnumTypeRegistry, "getOrLoad").mockReturnValue(new Promise(r => load = () => r(Kind)) as any);
+            const editor = enumEditor({ enumKey: "Test.Kind", ...options });
+            return { editor, load: async () => { load(); await wait(); vi.restoreAllMocks(); } };
+        }
+
+        it("is looked up again when a lazy loaded enum arrives", async () => {
+            const { editor, load } = await lazy();
+            editor.value = "2";
+            expect(unlisted()).toEqual(["2"]);
+            await load();
+            expect(unlisted()).toEqual([]);
+            expect(editor.value).toBe("2");
+        });
+
+        it("doesn't come back when the user clears it until then", async () => {
+            const { editor, load } = await lazy({ allowClear: true });
+            editor.value = "2";
+            document.querySelector<HTMLElement>(".select2-choice .select2-search-choice-close").click();
+            expect(editor.value).toBeFalsy();
+            await load();
+            expect(editor.value).toBeFalsy();
+        });
+
+        it("keeps the bits of removed members of a set of flags", () => {
+            const editor = enumEditor({ enumType: Kind, multiple: true, flags: true });
+            editor.flagsValue = 9 | 32;
+            expect(editor.flagsValue).toBe(41);
+            expect(unlisted()).toEqual(["8", "32"]);
+            const other = enumEditor({ enumType: Kind, multiple: true, flags: true, keepUnlistedValues: false });
+            other.flagsValue = 9;
+            expect(other.flagsValue).toBe(1);
+        });
     });
 
     it("follows the default of the editors, which an editor can override", async () => {

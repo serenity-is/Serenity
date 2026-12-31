@@ -481,6 +481,16 @@ describe("column widths of the user", () => {
         });
         expect(restored.map(x => [x.width, x.fitFixed])).toEqual([[150, true], [200, false]]);
     });
+
+    it("are restored within the limits that the columns have now", () => {
+        const restored: any[] = [{ id: "col1", width: 80, maxWidth: 100 }, { id: "col2", width: 80, minWidth: 70 }];
+        restoreSettingsFrom({
+            filterStore: null, flags: { columnWidths: true }, includeDeletedToggle: null, quickFiltersDiv: null,
+            settings: { columns: [{ id: "col1", width: 180, fixed: true }, { id: "col2", width: 50 }] },
+            sleekGrid: mockSleekGrid(restored), toolbarNode: null, uniqueName: "TestGrid", view: { sortBy: [] } as any
+        });
+        expect(restored.map(x => [x.width, x.fitFixed])).toEqual([[100, true], [70, false]]);
+    });
 });
 
 describe("fit columns setting", () => {

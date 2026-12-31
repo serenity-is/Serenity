@@ -9,17 +9,19 @@ internal static class PageNumberFormat
     /// </summary>
     public static async Task<NumberFormatInfo> GetAsync(ILocator element)
     {
-        var separator = await element.EvaluateAsync<string>(
-            "() => (typeof Serenity !== 'undefined' && Serenity.Culture && Serenity.Culture.decimalSeparator) || null");
+        var separators = await element.EvaluateAsync<string[]>(
+            "() => { const c = typeof Serenity !== 'undefined' && Serenity.Culture; return [c && c.decimalSeparator || '', c && c.groupSeparator || '']; }");
 
+        var separator = separators[0];
         if (string.IsNullOrEmpty(separator))
             return NumberFormatInfo.CurrentInfo;
 
-        // as the editors do, the group separator is the other one of the dot and the comma
+        // as the editors do, the group separator is the other one of the dot and the comma when the page has none
+        var group = separators[1];
         return new NumberFormatInfo
         {
             NumberDecimalSeparator = separator,
-            NumberGroupSeparator = separator == "." ? "," : "."
+            NumberGroupSeparator = !string.IsNullOrEmpty(group) && group != separator ? group : separator == "." ? "," : "."
         };
     }
 

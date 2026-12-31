@@ -429,8 +429,9 @@ export class QuickFilterBar<P extends QuickFilterBarOptions = QuickFilterBarOpti
                     }
                 },
                 // the dropdown of a select fits its results, which can be longer than the filter is wide, unless it is
-                // told otherwise
-                ...((type.prototype as any) instanceof ComboboxEditor ? { dropdownAutoWidth: true } : null),
+                // told otherwise. A kept value that is not in its list any more, e.g. in the settings of a grid, is cleared, as the
+                // grid would look empty with it
+                ...((type.prototype as any) instanceof ComboboxEditor ? { dropdownAutoWidth: true, keepUnlistedValues: false } : null),
                 ...opt.options
             }
         });

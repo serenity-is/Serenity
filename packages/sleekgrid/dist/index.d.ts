@@ -2468,13 +2468,13 @@ export interface Column<TItem = any> {
      */
     fit?: ColumnFit;
     /**
-     * Ratio of its base width that fitting shrinks this column to at most, instead of the limits of the grid. With
-     * a `minWidth`, the larger one is used.
+     * Ratio that fitting shrinks this column to at most, instead of the limits of the grid. It is of its `explicitWidth`, or
+     * of its base width without one. With a `minWidth`, the larger one is used.
      */
     minFitRatio?: number;
     /**
-     * Ratio of its base width that fitting grows this column to at most, instead of the limits of the grid. With
-     * a `maxWidth`, the smaller one is used.
+     * Ratio that fitting grows this column to at most, instead of the limits of the grid. It is of its `explicitWidth`, or
+     * of its base width without one. With a `maxWidth`, the smaller one is used.
      */
     maxFitRatio?: number;
     /**
@@ -2484,7 +2484,8 @@ export interface Column<TItem = any> {
     fitWidth?: number;
     /**
      * Width that is set for the column in code, unlike a default one or one measured from its contents. While the base
-     * width is this one, fitting shrinks the column after the others, down to `ForceFitLimits.minExplicitRatio`.
+     * width is this one, fitting shrinks the column after the others, down to `ForceFitLimits.minExplicitRatio`. The
+     * `minFitRatio` and the `maxFitRatio` are of this width, also after the column is auto sized.
      */
     explicitWidth?: number;
     /** Extra field names the column depends on (besides `field`), used for dirty tracking. */
@@ -3047,6 +3048,8 @@ export declare class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     /** Whether the canvas is being resized for the auto height, after the row count changed, see updateRowCount. */
     private _autoHeightResizing;
     private _keepEdit;
+    /** Whether fitting changed the width of a `rerenderOnResize` column, and the rows are not rendered for it yet. */
+    private _fitReRender;
     private _on;
     /** The render options that the grid had before it drew all its rows for printing, see the printRowLimit option. */
     private _printRestore;
@@ -3483,13 +3486,14 @@ export declare class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     protected prepareForOptionsChange(): void;
     /**
      * Merges `args` into options, validates/updates layout signals and optionally
-     * re-renders. Commits or cancels the active edit before changing options.
+     * re-renders. Commits or cancels the active edit before changing options, except when only `autoHeight` changes.
      * @param args - Partial options to merge.
      * @param suppressRender - When `true`, suppresses render pass after set.
      * @param suppressColumnSet - When `true`, suppresses `setColumns` from `args.columns`.
      * @param suppressSetOverflow - When `true`, suppresses `setOverflow()` adjustment.
      */
     setOptions(args: GridOptions<TItem>, suppressRender?: boolean, suppressColumnSet?: boolean, suppressSetOverflow?: boolean): void;
+    private setOptionsInternal;
     private applyFitChange;
     private validateAndEnforceOptions;
     private setOptionDependentSignals;
@@ -3617,6 +3621,15 @@ export declare class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
      * Invalidates all cached rows, forcing a full re-render of visible rows.
      */
     invalidateAllRows(): void;
+    /** Renders the cells of the row that is edited again, other than the one with the editor. */
+    private updateOtherCells;
+    /**
+     * Ends an edit that would be kept, as the row of the cell has to be created again, e.g. in other panes. What is typed
+     * is saved if it is valid.
+     */
+    private endKeptEdit;
+    /** Runs an action that does not change the data, so that the cell that is edited stays so, with what is typed in it. */
+    private keepingEdit;
     /** Whether a row is edited and stays so, see `resizeCanvas`. */
     private isKeptRow;
     private queuePostProcessedRowForCleanup;
