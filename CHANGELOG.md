@@ -14,6 +14,7 @@
 - Dates and numbers in a format of another language have the names of the months and days in the language of the texts. `SiteCultures.WithNamesOf` does it for your own code (Pro.Extensions).
 - Notification emails to users whose language is not known, or is turned off, are in the default language of the site, not in the culture of the server (Pro.Extensions).
 - **[Breaking Change]** `IUserLanguageStore.GetCultures` returns only what is kept for the user, so each of the two cultures can be null. Use `SiteCultures.Resolve` to fill in the defaults of the site. `UserLanguageStore` no longer has the `languages` parameter (Pro.Extensions).
+- Auto sized columns are narrower, as the filter and menu buttons of the headers don't count while they are only shown on hover. To go back, set `AutoColumnWidthMixin.defaultOptions.ignoreHoverButtons = false`, or the option of a grid (Pro.Extensions).
 
 ### Bugfixes
 - The spinner of a select or lookup editor with a long list no longer keeps turning at the top of the list after more items are loaded (@serenity-is/corelib, Serenity.Extensions).
