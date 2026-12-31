@@ -11,14 +11,21 @@ import type { ISleekGrid } from "./isleekgrid";
 export type GridBreakpoint = "sm" | "md" | "lg" | "xl" | "xxl";
 
 /**
- * Bounds for fitting columns with `forceFitColumns`. All of them are optional. The `minWidth` / `maxWidth`
- * of the columns themselves still apply on top of these limits.
+ * Bounds for fitting columns with `forceFitColumns`. All of them are optional. A column with a `maxWidth`, or a
+ * `minWidth` that is set in code (`Column.minWidthSet`), uses it instead of these limits. The widths are pixels on the
+ * screen, so a `DataGrid` does not apply its column width scale to them, unlike to the ones of the columns.
  */
 export interface ForceFitLimits {
     /**
      * A column shrinks at most to this ratio of its base width, e.g. `0.6` for 60%, `1` for never shrinking.
      */
     minRatio?: number;
+
+    /**
+     * A column whose width is set in code (`Column.explicitWidth`) shrinks at most to this ratio of it, after the other
+     * columns reach their floors. Defaults to `minRatio`.
+     */
+    minExplicitRatio?: number;
 
     /**
      * A column shrinks at most to this width in pixels. Together with `minRatio`, the larger floor wins.
@@ -30,6 +37,12 @@ export interface ForceFitLimits {
      * A column grows at most to this ratio of its base width, e.g. `2` for twice its width, `1` for never growing.
      */
     maxRatio?: number;
+
+    /**
+     * A `"rigid"` column, see `Column.fit`, grows at most to this ratio of its base width, after the other columns reach
+     * their caps. Defaults to `maxRatio`.
+     */
+    maxRigidRatio?: number;
 
     /**
      * A column grows at most to this width in pixels. Together with `maxRatio`, the smaller cap wins.
@@ -270,6 +283,7 @@ export interface GridOptions<TItem = any> {
      *
      * When set, fitting with `forceFitColumns` starts each time from the base width of every column, the width
      * the column had before fitting, and keeps each column between the floor and the cap these limits give.
+     * The widest columns shrink first, and `Column.fit` tells which columns shrink or grow before the others.
      * When all columns reach their floor the grid scrolls, and when all reach their cap the space after the
      * last column stays empty. A column the user resizes keeps that width, and the other columns fit around it.
      */

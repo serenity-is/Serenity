@@ -1,4 +1,4 @@
-import { CellKeyboardEvent, CellMouseEvent, Column, EventEmitter, FormatterContext, FormatterResult, GridOptions, GridSortEvent, Group, GroupItemMetadataProvider, GroupTotals, IDataView, IGroupTotals, ISleekGrid, ItemMetadata } from '@serenity-is/sleekgrid';
+import { CellKeyboardEvent, CellMouseEvent, Column, EditorLock, EventEmitter, FormatterContext, FormatterResult, GridOptions, GridSortEvent, Group, GroupItemMetadataProvider, GroupTotals, IDataView, IGroupTotals, ISleekGrid, ItemMetadata } from '@serenity-is/sleekgrid';
 
 /**
  * Describes the currently authenticated user as resolved on the client.
@@ -3663,6 +3663,15 @@ export interface PropertyItem {
     minWidth?: number;
     /** Maximum column width in pixels. */
     maxWidth?: number;
+    /**
+     * How the column takes part when the columns are fit to the width of the grid, see `Column.fit`. By its data type
+     * when it is empty.
+     */
+    fit?: "flexible" | "rigid" | "manual";
+    /** Ratio of its width that the column shrinks to at most while it is fit, instead of the limit of the grid. */
+    minFitRatio?: number;
+    /** Ratio of its width that the column grows to at most while it is fit, instead of the limit of the grid. */
+    maxFitRatio?: number;
     /** Width of the form label for this field (e.g. `"150px"`). */
     labelWidth?: string;
     /** Whether the column is user-resizable. */
@@ -4642,6 +4651,7 @@ declare namespace webTexts {
             const SaveAndNewButton: string;
             const SaveAndNextButton: string;
             const SaveButton: string;
+            const SaveAndKeepOpenHotkeyHint: string;
             const SaveHotkeyHint: string;
             const SaveSuccessMessage: string;
             const UndeleteButton: string;
@@ -4822,6 +4832,7 @@ declare namespace webTexts {
             const SelectAllMatching: string;
             const SelectShown: string;
             const SingleMatch: string;
+            const UnlistedValue: string;
         }
     }
     namespace Dialogs {
@@ -9678,6 +9689,20 @@ export declare class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends 
     /** Binds the hotkey of a button to the first of its elements that is shown: the button, or its item in a menu. */
     private bindHotkey;
     /**
+     * Clicks the button that a hotkey is for, as when the key is pressed, see {@link getHotkeyButton}.
+     * @param key - The hotkey, as it is in the `hotkey` of the button, e.g. "mod+s".
+     * @returns The button that is clicked, or null when there is none.
+     */
+    clickHotkeyButton(key: string): ToolButton | null;
+    /**
+     * Returns the button that a hotkey is for now: of the buttons that have it, the first one that is shown, itself or as
+     * an item of a menu.
+     * @param key - The hotkey, as it is in the `hotkey` of the button, e.g. "mod+s".
+     * @returns The button, or null when there is none.
+     */
+    getHotkeyButton(key: string): ToolButton | null;
+    private findHotkeyButton;
+    /**
      * Finds a button by its CSS class name.
      * @param className - The button class name, optionally prefixed with `.`.
      * @returns A {@link Fluent} wrapper for the matching button element.
@@ -9687,8 +9712,9 @@ export declare class Toolbar<P extends ToolbarOptions = ToolbarOptions> extends 
      * Triggers an `updateInterface` event on all buttons so dynamic
      * visibility/disabled functions are re-evaluated, and then hides and disables the ones whose action is hidden or
      * disabled, see {@link setActionHidden} and {@link setActionDisabled}.
+     * @param actions - Only updates the buttons of these actions, e.g. when what the others depend on did not change.
      */
-    updateInterface(): void;
+    updateInterface(actions?: string[]): void;
     /**
      * Hides or shows the buttons with the given action, see `ToolButton.action`, instead of toggling the buttons
      * themselves, so that the ones that do it don't undo each other: the `updateInterface` of a grid or dialog, the
@@ -11262,6 +11288,8 @@ export interface ComboboxItem<TSource = any> {
     cssClass?: string;
     /** Whether the item is disabled. */
     disabled?: boolean;
+    /** Whether the item only stands for a value that the source doesn't have, see `ComboboxOptions.keepUnlistedValues`. */
+    unlisted?: boolean;
 }
 /**
  * Query passed to a combobox search callback.
@@ -11305,6 +11333,11 @@ export interface ComboboxOptions<TSource = any> {
     element?: HTMLInputElement | HTMLSelectElement | Element[];
     /** Allow arbitrary values for items. */
     arbitraryValues?: boolean;
+    /**
+     * Whether a value that is set and is not found in the source is kept, and shown as it is with an exclamation icon, in
+     * an `s-unlisted-value` element. Otherwise it is cleared.
+     */
+    keepUnlistedValues?: boolean;
     /** Formatter for the selected item. */
     formatSelection?: (item: ComboboxItem<TSource>) => ComboboxFormatResult;
     /** Formatter for result items. */
@@ -11535,6 +11568,15 @@ export interface ComboboxCommonOptions {
     minimumResultsForSearch?: number;
     /** Whether multiple items can be selected. */
     multiple?: boolean;
+    /**
+     * Whether a value that is not in the list of the editor, e.g. of an item that is not active any more, is kept, and
+     * shown as it is with an exclamation icon, so that the user sees what is stored, and can clear it or select another.
+     * Otherwise the editor clears it when it is set, e.g. while a dialog loads its record, which then saves it as empty.
+     * There is no `selectedItem` for such a value. It is still cleared when the cascade or filter value changes. It has no
+     * effect on an autocomplete editor, which accepts any value. When it is not set, it is
+     * {@link ComboboxEditorDefaults.keepUnlistedValues}.
+     */
+    keepUnlistedValues?: boolean;
     /** Name of the item field containing the icon class. */
     iconField?: string;
     /**
@@ -11636,6 +11678,8 @@ export interface ComboboxEditorDefaults {
      * of the selection after them.
      */
     maxSummaryItems: number;
+    /** The default of {@link ComboboxCommonOptions.keepUnlistedValues}. Not set by default, which is false. */
+    keepUnlistedValues?: boolean;
 }
 /**
  * Base editor that renders a searchable combobox over a set of items.
@@ -12633,6 +12677,8 @@ export interface PersistedGridColumn {
     id: string;
     /** Persisted width in pixels. */
     width?: number;
+    /** Whether the user resized the column while the columns were fit to the width of the grid, which keeps its width. */
+    fixed?: boolean;
     /** Sort order and direction; positive for ascending, negative for descending. */
     sort?: number;
     /** Whether the column is visible. */
@@ -13342,6 +13388,7 @@ export declare class DataGrid<TItem, P = DataGridOptions> extends Widget<P> impl
         columnWidthDelta: number;
         columnWidthScale: number;
         editLinks: ("all" | "primary");
+        editorLock: ((grid: DataGrid<any>) => EditorLock | null);
         enableAdvancedFiltering: (boolean | ((grid: DataGrid<any>) => boolean));
         indentDataRows: boolean;
         displayTotalsRow: (boolean | "groupheader");
@@ -15346,17 +15393,27 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
     static readonly defaultOptions: {
         /**
          * Whether the save and apply changes buttons of the dialogs are one split button: its main part saves and
-         * closes, and its arrow opens "Save & Keep Open", which is the apply changes button, and "Save & New". A
+         * closes, and its arrow opens "Save & Keep Open", which is the apply changes button, "Save & New" and
+         * "Save & Next". With `buttonPlacement`, "Save & Keep Open" is where `applyChangesPlacement` tells instead. A
          * dialog can tell it for itself by overriding `useSaveSplitButton`. Default is null, which is false.
          */
         saveSplitButton: boolean;
         /**
          * Whether the dialogs place their buttons like a modal with a header and a footer, also as a panel: the save
          * button, as a primary button, and a cancel button in the footer, the toolbar with the other buttons in the
-         * title bar, next to the title, and the duplicate and delete buttons in the actions menu of the toolbar. A
+         * title bar, next to the title, and the duplicate and delete buttons in the actions menu of the toolbar. See
+         * also `applyChangesPlacement`. A
          * dialog can tell it for itself by overriding `useButtonPlacement`. Default is null, which is false.
          */
         buttonPlacement: boolean;
+        /**
+         * Where the dialogs with `buttonPlacement` have their apply changes button, which does not close the dialog like the
+         * ones in the footer: `hint` has it as a small button in the hint of its hotkey at the start of the footer, e.g.
+         * "Ctrl S to save & keep open", and as a button of the footer where the hint is not shown, e.g. on a phone. `toolbar`
+         * has it as the first button of the toolbar, as an icon with a tooltip.
+         * A dialog can tell it for itself by overriding `getApplyChangesPlacement`. Default is null, which is `hint`.
+         */
+        applyChangesPlacement: "hint" | "toolbar";
         /**
          * Whether the dialogs keep a record with unsaved changes from being left by mistake: closing such a dialog
          * shows "Keep editing" and "Discard changes" in place of its cancel button, with a message, and every
@@ -15462,6 +15519,8 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
     protected saveAndNextButton: Fluent;
     /** The hint of the hotkey of the save button in the footer; null when the dialog has none. */
     private saveHotkeyHint;
+    /** Whether the hint tells that the hotkey keeps the dialog open. */
+    private saveHintKeepsOpen;
     /** A copy of the entity the dialog was opened with for a new record, which "Save & New" loads again. */
     private newEntityTemplate;
     /** Set by a dialog that opens this one to clone its record, whose values are not those of a new record. */
@@ -15951,6 +16010,11 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
      */
     protected useButtonPlacement(): boolean;
     /**
+     * Where the dialog has its apply changes button when it places its buttons in its footer and title bar, see
+     * `EntityDialog.defaultOptions.applyChangesPlacement`, which a dialog can override for itself.
+     */
+    protected getApplyChangesPlacement(): "hint" | "toolbar";
+    /**
      * Whether the dialog offers "Save & New" for a new record, in the split save button. Override to return false
      * for a dialog whose new records can't be started by the dialog alone, e.g. one that is opened with values
      * that change from one record to the next.
@@ -15974,13 +16038,19 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
     protected canSaveAndNext(): boolean;
     /**
      * Returns the hint that tells the hotkey that saves beside the buttons in the footer, e.g. "Ctrl S
-     * to save", for a dialog that has its save button there, see `useButtonPlacement`. It is asked once, when the
-     * interface of the dialog is first updated, and is hidden while the record can't be saved. Override to return
+     * to save", for a dialog that has its save button there, see `useButtonPlacement`. It is asked when the
+     * interface of the dialog is first updated, and when `keepsOpen` changes, and is hidden while the record can't be saved. The part of its text in
+     * square brackets, e.g. "{0} to [save]", is a button that does what the hotkey does, when
+     * `applyChangesPlacement` is `hint`. Override to return
      * null for a dialog without the hint, or something else to tell.
      * @param hotkey - "mod+s" when the save button has it, else the first hotkey of the button, and null when it has none.
+     * @param keepsOpen - Whether the hotkey keeps the dialog open now, which it does not when only the save button is shown.
      */
-    protected getSaveHotkeyHint(hotkey: string): RenderableContent;
-    /** Creates the hint of the hotkey of the save button when it is first needed, and shows or hides it. */
+    protected getSaveHotkeyHint(hotkey: string, keepsOpen?: boolean): RenderableContent;
+    /**
+     * Creates the hint of the hotkey of the save button when it is first needed, and shows or hides it.
+     * @param again - Whether it is the second one of an update, after the dialog has shown or hidden its buttons itself.
+     */
     private updateSaveHotkeyHint;
     private getEntityToolbarButtons;
     /**
@@ -16083,6 +16153,7 @@ export declare class EntityDialog<TItem, P = {}> extends BaseDialog<P> implement
      */
     protected hasSavePermission(): boolean;
     protected editClicked: boolean;
+    private editClickedAt;
     /**
      * Whether the dialog is in view mode (read-only display of an existing entity).
      * @returns True when in view mode.

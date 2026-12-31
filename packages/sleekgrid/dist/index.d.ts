@@ -1098,14 +1098,20 @@ export declare class GroupTotals<TEntity = any> extends NonDataRow implements IG
  */
 export type GridBreakpoint = "sm" | "md" | "lg" | "xl" | "xxl";
 /**
- * Bounds for fitting columns with `forceFitColumns`. All of them are optional. The `minWidth` / `maxWidth`
- * of the columns themselves still apply on top of these limits.
+ * Bounds for fitting columns with `forceFitColumns`. All of them are optional. A column with a `maxWidth`, or a
+ * `minWidth` that is set in code (`Column.minWidthSet`), uses it instead of these limits. The widths are pixels on the
+ * screen, so a `DataGrid` does not apply its column width scale to them, unlike to the ones of the columns.
  */
 export interface ForceFitLimits {
     /**
      * A column shrinks at most to this ratio of its base width, e.g. `0.6` for 60%, `1` for never shrinking.
      */
     minRatio?: number;
+    /**
+     * A column whose width is set in code (`Column.explicitWidth`) shrinks at most to this ratio of it, after the other
+     * columns reach their floors. Defaults to `minRatio`.
+     */
+    minExplicitRatio?: number;
     /**
      * A column shrinks at most to this width in pixels. Together with `minRatio`, the larger floor wins.
      * A column narrower than this does not grow to reach it.
@@ -1115,6 +1121,11 @@ export interface ForceFitLimits {
      * A column grows at most to this ratio of its base width, e.g. `2` for twice its width, `1` for never growing.
      */
     maxRatio?: number;
+    /**
+     * A `"rigid"` column, see `Column.fit`, grows at most to this ratio of its base width, after the other columns reach
+     * their caps. Defaults to `maxRatio`.
+     */
+    maxRigidRatio?: number;
     /**
      * A column grows at most to this width in pixels. Together with `maxRatio`, the smaller cap wins.
      * A column wider than this does not shrink to reach it.
@@ -1314,6 +1325,7 @@ export interface GridOptions<TItem = any> {
      *
      * When set, fitting with `forceFitColumns` starts each time from the base width of every column, the width
      * the column had before fitting, and keeps each column between the floor and the cap these limits give.
+     * The widest columns shrink first, and `Column.fit` tells which columns shrink or grow before the others.
      * When all columns reach their floor the grid scrolls, and when all reach their cap the space after the
      * last column stays empty. A column the user resizes keeps that width, and the other columns fit around it.
      */
@@ -2421,6 +2433,11 @@ export interface Column<TItem = any> {
     maxWidth?: any;
     /** Minimum pixel width the column may be resized to. */
     minWidth?: number;
+    /**
+     * Whether the `minWidth` is set for this column in code, unlike a default one. Fitting can then shrink the column down
+     * to it, whatever `forceFitLimits` say, unless its `minFitRatio` gives a larger width.
+     */
+    minWidthSet?: boolean;
     /** Display name shown in the header. Defaults to a titleized form of `field`/`id`. */
     name?: string;
     /** Formatter used to render the header `name` content. */
@@ -2441,6 +2458,35 @@ export interface Column<TItem = any> {
      * grid, e.g. the width its values need. Unlike `minWidth`, the user can still make the column narrower.
      */
     minFitWidth?: number;
+    /**
+     * How the column takes part when fitting with `forceFitLimits`:
+     * - `"flexible"` columns shrink and grow first, which is also what the ones without a value do, except that one
+     *   whose width is its `explicitWidth` shrinks after the others.
+     * - `"rigid"` columns, e.g. dates and numbers, don't shrink, or shrink last if they have a `minFitWidth` or a
+     *   `minFitRatio`, and they grow only after the flexible ones reach their limits.
+     * - `"manual"` columns keep their widths, which only the user changes.
+     */
+    fit?: ColumnFit;
+    /**
+     * Ratio of its base width that fitting shrinks this column to at most, instead of the limits of the grid. With
+     * a `minWidth`, the larger one is used.
+     */
+    minFitRatio?: number;
+    /**
+     * Ratio of its base width that fitting grows this column to at most, instead of the limits of the grid. With
+     * a `maxWidth`, the smaller one is used.
+     */
+    maxFitRatio?: number;
+    /**
+     * Width that a `"rigid"` column needs, e.g. as measured from its contents. Fitting starts from it when the base width
+     * is smaller. The base width stays, and the column has it again when fitting is turned off.
+     */
+    fitWidth?: number;
+    /**
+     * Width that is set for the column in code, unlike a default one or one measured from its contents. While the base
+     * width is this one, fitting shrinks the column after the others, down to `ForceFitLimits.minExplicitRatio`.
+     */
+    explicitWidth?: number;
     /** Extra field names the column depends on (besides `field`), used for dirty tracking. */
     referencedFields?: string[];
     /** When `true`, cells are re-rendered on column resize. */
@@ -2469,6 +2515,8 @@ export interface Column<TItem = any> {
     /** Current pixel width of the column. */
     width?: number;
 }
+/** How a column takes part when fitting with `forceFitLimits`, see `Column.fit`. */
+export type ColumnFit = "flexible" | "rigid" | "manual";
 /**
  * Default property values applied to each column when none is specified.
  * Used as a fallback by {@link initColumnProps}.
@@ -2571,7 +2619,7 @@ export declare const gridBreakpoints: Record<GridBreakpoint, number>;
 export declare function getColumnBaseWidth(column: Column): number;
 /**
  * Sets the width of a column so that fitting with `forceFitLimits` starts from it, also when the column had just that
- * width from the last fitting. Call `columnsResized` of the grid after setting the widths.
+ * width from the last fitting. A `fitWidth` that was measured before is dropped. Call `columnsResized` of the grid after setting the widths.
  * @param column - The column.
  * @param width - The width in pixels.
  * @param opt.fixed - Whether fitting keeps the width, like the one of a column the user resized, `false` by default.
@@ -2998,6 +3046,7 @@ export declare class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
     private _numberOfPages;
     /** Whether the canvas is being resized for the auto height, after the row count changed, see updateRowCount. */
     private _autoHeightResizing;
+    private _keepEdit;
     private _on;
     /** The render options that the grid had before it drew all its rows for printing, see the printRowLimit option. */
     private _printRestore;
@@ -3568,6 +3617,8 @@ export declare class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
      * Invalidates all cached rows, forcing a full re-render of visible rows.
      */
     invalidateAllRows(): void;
+    /** Whether a row is edited and stays so, see `resizeCanvas`. */
+    private isKeptRow;
     private queuePostProcessedRowForCleanup;
     private queuePostProcessedCellForCleanup;
     /** Removes a row or cell after cleaning up its contents, other than the ones that are kept, see `keepNodeAttribute` */
@@ -3603,6 +3654,7 @@ export declare class SleekGrid<TItem = any> implements ISleekGrid<TItem> {
      * Call when the container size changes externally.
      */
     resizeCanvas: () => void;
+    private resizeCanvasInternal;
     /**
      * Updates add-new-row paging state from a paging descriptor.
      * @param pagingInfo - Page size/num/totalPages.

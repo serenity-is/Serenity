@@ -81,6 +81,11 @@ export interface Column<TItem = any> {
     maxWidth?: any;
     /** Minimum pixel width the column may be resized to. */
     minWidth?: number;
+    /**
+     * Whether the `minWidth` is set for this column in code, unlike a default one. Fitting can then shrink the column down
+     * to it, whatever `forceFitLimits` say, unless its `minFitRatio` gives a larger width.
+     */
+    minWidthSet?: boolean;
     /** Display name shown in the header. Defaults to a titleized form of `field`/`id`. */
     name?: string;
     /** Formatter used to render the header `name` content. */
@@ -101,6 +106,35 @@ export interface Column<TItem = any> {
      * grid, e.g. the width its values need. Unlike `minWidth`, the user can still make the column narrower.
      */
     minFitWidth?: number;
+    /**
+     * How the column takes part when fitting with `forceFitLimits`:
+     * - `"flexible"` columns shrink and grow first, which is also what the ones without a value do, except that one
+     *   whose width is its `explicitWidth` shrinks after the others.
+     * - `"rigid"` columns, e.g. dates and numbers, don't shrink, or shrink last if they have a `minFitWidth` or a
+     *   `minFitRatio`, and they grow only after the flexible ones reach their limits.
+     * - `"manual"` columns keep their widths, which only the user changes.
+     */
+    fit?: ColumnFit;
+    /**
+     * Ratio of its base width that fitting shrinks this column to at most, instead of the limits of the grid. With
+     * a `minWidth`, the larger one is used.
+     */
+    minFitRatio?: number;
+    /**
+     * Ratio of its base width that fitting grows this column to at most, instead of the limits of the grid. With
+     * a `maxWidth`, the smaller one is used.
+     */
+    maxFitRatio?: number;
+    /**
+     * Width that a `"rigid"` column needs, e.g. as measured from its contents. Fitting starts from it when the base width
+     * is smaller. The base width stays, and the column has it again when fitting is turned off.
+     */
+    fitWidth?: number;
+    /**
+     * Width that is set for the column in code, unlike a default one or one measured from its contents. While the base
+     * width is this one, fitting shrinks the column after the others, down to `ForceFitLimits.minExplicitRatio`.
+     */
+    explicitWidth?: number;
     /** Extra field names the column depends on (besides `field`), used for dirty tracking. */
     referencedFields?: string[];
     /** When `true`, cells are re-rendered on column resize. */
@@ -130,6 +164,9 @@ export interface Column<TItem = any> {
     width?: number;
 }
 
+
+/** How a column takes part when fitting with `forceFitLimits`, see `Column.fit`. */
+export type ColumnFit = "flexible" | "rigid" | "manual";
 
 /**
  * Default property values applied to each column when none is specified.

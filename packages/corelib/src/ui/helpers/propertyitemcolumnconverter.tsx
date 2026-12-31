@@ -29,6 +29,16 @@ export namespace PropertyItemColumnConverter {
         return result;
     }
 
+    const rigidTypes = ["BigInt", "Boolean", "Checkbox", "Date", "DateTime", "Decimal", "Enum", "Int64", "Integer", "Number"];
+
+    /**
+     * Whether fitting the columns to the width of the grid should not shrink the column, as a part of its value would be
+     * misleading, e.g. of a date or a number.
+     */
+    function isRigid(item: PropertyItem): boolean {
+        return rigidTypes.includes(item.filteringType) || rigidTypes.includes(item.formatterType as string);
+    }
+
     /**
      * Converts a single property item into a column definition.
      * @param item - The property item to convert.
@@ -57,6 +67,18 @@ export namespace PropertyItemColumnConverter {
             togglable: (isAlwaysHidden || item.allowHide === false) ? false : void 0,
             visible: !isAlwaysHidden && item.visible !== false
         };
+
+        const fit = item.fit ?? (isRigid(item) ? "rigid" : null);
+        if (fit)
+            result.fit = fit;
+        if (item.minFitRatio > 0)
+            result.minFitRatio = item.minFitRatio;
+        if (item.maxFitRatio > 0)
+            result.maxFitRatio = item.maxFitRatio;
+        if (item.minWidth > 0)
+            result.minWidthSet = true;
+        if (item.widthSet && item.width > 0)
+            result.explicitWidth = item.width;
 
         let name = tryGetText(item.title);
         if (name == null)

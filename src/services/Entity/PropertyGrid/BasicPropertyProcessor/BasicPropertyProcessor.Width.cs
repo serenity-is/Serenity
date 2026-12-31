@@ -21,6 +21,23 @@ public partial class BasicPropertyProcessor : PropertyProcessor
         if (widthAttr != null && (widthAttr.Max != 0))
             item.MaxWidth = widthAttr.Max;
 
+        if (widthAttr != null)
+        {
+            item.Fit = widthAttr.Fit switch
+            {
+                ColumnFit.Flexible => "flexible",
+                ColumnFit.Rigid => "rigid",
+                ColumnFit.Manual => "manual",
+                _ => null
+            };
+
+            if (widthAttr.MinRatio > 0)
+                item.MinFitRatio = widthAttr.MinRatio;
+
+            if (widthAttr.MaxRatio > 0)
+                item.MaxFitRatio = widthAttr.MaxRatio;
+        }
+
         var labelWidthAttr = source.GetAttribute<LabelWidthAttribute>() ?? labelWidthPrior;
         if (labelWidthAttr != null)
         {

@@ -34,4 +34,27 @@ public class WidthAttribute(int value) : Attribute
     /// The maximum width.
     /// </value>
     public int Max { get; set; }
+
+    /// <summary>
+    /// Gets or sets how the column takes part when the columns are fit to the width of the grid. The default is
+    /// <see cref="ColumnFit.Auto"/>, by its data type. To set it without a width, use 0 as the width, which keeps the
+    /// default width for the data type.
+    /// </summary>
+    public ColumnFit Fit { get; set; }
+
+    /// <summary>
+    /// Gets or sets the ratio of its width that the column shrinks to at most while the columns are fit to the width of
+    /// the grid, e.g. 0.6 for 60%, or 1 to never shrink. It replaces the limit of the grid for this column, and the
+    /// default of 0 leaves it. Users can still make the column narrower. If <see cref="Min"/> is also set, the larger
+    /// one is used.
+    /// </summary>
+    public double MinRatio { get; set; }
+
+    /// <summary>
+    /// Gets or sets the ratio of its width that the column grows to at most while the columns are fit to the width of
+    /// the grid, e.g. 2 for twice its width, or 1 to never grow. It replaces the limit of the grid for this column, and
+    /// the default of 0 leaves it. Users can still make the column wider. If <see cref="Max"/> is also set, the smaller
+    /// one is used.
+    /// </summary>
+    public double MaxRatio { get; set; }
 }

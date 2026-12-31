@@ -1,4 +1,4 @@
-import { getColumnBaseWidth, resolveForceFitLimits, type Column, type ISleekGrid } from "@serenity-is/sleekgrid";
+import { getColumnBaseWidth, resolveForceFitLimits, setColumnBaseWidth, type Column, type ISleekGrid } from "@serenity-is/sleekgrid";
 import { cssEscape, FilterPanelTexts, Fluent } from "../../base";
 import { type IRemoteView } from "../../slick";
 import { EditorUtils } from "../editors/editorutils";
@@ -45,6 +45,8 @@ export interface PersistedGridColumn {
     id: string;
     /** Persisted width in pixels. */
     width?: number;
+    /** Whether the user resized the column while the columns were fit to the width of the grid, which keeps its width. */
+    fixed?: boolean;
     /** Sort order and direction; positive for ascending, negative for descending. */
     sort?: number;
     /** Whether the column is visible. */
@@ -198,6 +200,8 @@ export function getCurrentSettings(this: void, opt: {
             if (flags.columnWidths) {
                 // a width fitted with forceFitLimits would become the base of the next fitting
                 p.width = getColumnBaseWidth(column);
+                if (column.fitFixed && column.fittedWidth === column.width)
+                    p.fixed = true;
             }
 
             if (flags.sortColumns) {
@@ -324,7 +328,7 @@ export function restoreSettingsFrom(this: void, opt: {
                 if (!initial)
                     continue;
                 if (flags.columnWidths && initial.width != null && initial.width !== 0)
-                    column.width = initial.width;
+                    setColumnBaseWidth(column, initial.width);
                 if (flags.columnPinning && initial.pin !== undefined)
                     column.frozen = initial.pin === "start" || initial.pin === "end" ? initial.pin : null;
             }
@@ -359,7 +363,7 @@ export function restoreSettingsFrom(this: void, opt: {
                 if (x2.id != null && x2.width != null && x2.width !== 0) {
                     const column1 = colById[x2.id];
                     if (column1 != null) {
-                        column1.width = x2.width;
+                        setColumnBaseWidth(column1, x2.width, { fixed: !!x2.fixed });
                         columnWidthsRestored = true;
                     }
                 }

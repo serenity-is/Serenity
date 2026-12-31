@@ -526,6 +526,28 @@ public class PropertyItem
     public int? MaxWidth { get; set; }
 
     /// <summary>
+    /// Gets or sets how the column takes part when the columns are fit to the width of the grid, "flexible", "rigid"
+    /// or "manual", or null to decide by its data type. See <see cref="ColumnFit"/>.
+    /// </summary>
+    [Newtonsoft.Json.JsonProperty("fit")]
+    [JsonPropertyName("fit")]
+    public string? Fit { get; set; }
+
+    /// <summary>
+    /// Gets or sets the ratio of its width that the column shrinks to at most while it is fit.
+    /// </summary>
+    [Newtonsoft.Json.JsonProperty("minFitRatio")]
+    [JsonPropertyName("minFitRatio")]
+    public double? MinFitRatio { get; set; }
+
+    /// <summary>
+    /// Gets or sets the ratio of its width that the column grows to at most while it is fit.
+    /// </summary>
+    [Newtonsoft.Json.JsonProperty("maxFitRatio")]
+    [JsonPropertyName("maxFitRatio")]
+    public double? MaxFitRatio { get; set; }
+
+    /// <summary>
     /// Gets or sets the width of the label in forms.
     /// </summary>
     /// <value>

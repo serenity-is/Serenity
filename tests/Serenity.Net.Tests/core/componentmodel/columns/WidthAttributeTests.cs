@@ -21,4 +21,13 @@ public class WidthAttributeTests()
         Assert.Equal(10, attribute.Min);
         Assert.Equal(100, attribute.Max);
     }
+
+    [Fact]
+    public void Fit_IsAuto_AndRatios_AreNotSet_ByDefault()
+    {
+        var attribute = new WidthAttribute(73);
+        Assert.Equal(ColumnFit.Auto, attribute.Fit);
+        Assert.Equal(0, attribute.MinRatio);
+        Assert.Equal(0, attribute.MaxRatio);
+    }
 }

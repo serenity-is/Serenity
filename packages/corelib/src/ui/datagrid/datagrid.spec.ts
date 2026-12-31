@@ -496,8 +496,13 @@ describe("DataGrid sort and columns", () => {
         const grid = await new DefaultGrid({}).initAsync();
         const cols = grid["postProcessColumns"]([
             { field: "A", width: 10, minWidth: 5, maxWidth: 20 },
-            { field: "B" }
+            { field: "B" },
+            { field: "C", width: 100, explicitWidth: 100 },
+            { field: "D", width: 10, explicitWidth: 10, minWidth: 30 },
+            { field: "E", width: 100, explicitWidth: 100, maxWidth: 50 }
         ]);
+        // between the minimum and the maximum, as the grid keeps the width too
+        expect(cols.slice(2).map(x => x.explicitWidth)).toEqual([202, 62, 102]);
         expect(cols[0].width).toBe(22);
         expect(cols[0].minWidth).toBe(12);
         expect(cols[0].maxWidth).toBe(42);

@@ -42,7 +42,8 @@ describe("findHtmlTags", () => {
                 findHtmlTags(part.repeat(count));
             return performance.now() - started;
         }));
-        // 8 times the size takes 64 times as long if it isn't linear
-        expect(time(80000)).toBeLessThan(30 * Math.max(time(10000), 1));
+        // 32 times the size takes about 1000 times as long if it isn't linear, so there is room for a computer that gets busy
+        // between the two, e.g. as other tests run at the same time
+        expect(time(80000)).toBeLessThan(300 * Math.max(time(2500), 1));
     });
 });

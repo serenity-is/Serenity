@@ -34,7 +34,7 @@ export function setupColumnResize<TItem>(this: void, { absoluteColMinWidth, cont
     options: Pick<GridOptions, "forceFitColumns" | "forceFitLimits" | "rtl">,
     removeNode: (node: Element) => void,
 }): void {
-    let resizingCell: number, pageX: number, minPageX: number, maxPageX: number;
+    let resizingCell: number, dragged = false, pageX: number, minPageX: number, maxPageX: number;
     // fitting with limits lets the grid scroll, so the columns around do not give way to the dragged one
     const fitLimited = !!options.forceFitColumns && resolveForceFitLimits(options.forceFitLimits) != null;
     const forceFit = !!options.forceFitColumns && !fitLimited;
@@ -77,6 +77,7 @@ export function setupColumnResize<TItem>(this: void, { absoluteColMinWidth, cont
         if (isNaN(dist)) {
             return;
         }
+        dragged ||= dist !== 0;
         if (fitLimited) {
             const c = cols[resizingCell];
             c.width = Math.max(columnMinWidth(c, absoluteColMinWidth), Math.min(columnMaxWidth(c), c.previousWidth + dist));
@@ -114,7 +115,8 @@ export function setupColumnResize<TItem>(this: void, { absoluteColMinWidth, cont
                 invalidateAll = true;
             }
         }
-        if (fitLimited) {
+        // a click on the handle, e.g. one of a double click, does not change the width
+        if (fitLimited && dragged) {
             const c = cols[resizingCell];
             c.baseWidth = c.fittedWidth = c.width;
             c.fitFixed = true;
@@ -134,6 +136,7 @@ export function setupColumnResize<TItem>(this: void, { absoluteColMinWidth, cont
             return;
         }
 
+        dragged = false;
         pageX = e.pageX;
 
         // lock each column's width option to current width
@@ -270,9 +273,11 @@ function columnMaxWidth(c: Column): number {
  * Fits the columns to the available width within `limits`, starting from their base widths (`baseWidth`)
  * instead of their current widths, so fitting again does not drift. A column whose width changed since it was
  * last fitted takes that width as its new base. Columns that are not resizable, that the user resized
- * (`fitFixed`) or that are `pinned` keep their widths. The others shrink in proportion to how much they may
- * shrink, and grow in proportion to their base widths, each between its floor and its cap. The floor is the one
- * of the limits or the `minFitWidth` of the column, whichever is larger.
+ * (`fitFixed`), whose `fit` is `"manual"` or that are `pinned` keep their widths. The others change in turns, each
+ * between its floor and its cap:
+ * - To shrink, the widest of the flexible columns give way first, down to a common width, so short ones stay as they
+ *   are while longer ones have room to give. Then the ones with an `explicitWidth` do the same, and then the rigid ones.
+ * - To grow, the flexible columns grow in proportion to their base widths, and then the rigid ones do.
  * @param cols - Columns to fit (mutated in place via `.width`, `.baseWidth`, `.fittedWidth`).
  * @param availWidth - Available width to fit into.
  * @param absoluteColMinWidth - Global minimum column width.
@@ -283,111 +288,170 @@ function columnMaxWidth(c: Column): number {
  */
 export function fitColumnsWithLimits(cols: Column[], availWidth: number, absoluteColMinWidth: number,
     limits: ForceFitLimits, opt?: { fit?: boolean, pinned?: number }): boolean {
-    const n = cols.length;
     const fit = opt?.fit ?? true;
-    const base: number[] = [], lo: number[] = [], hi: number[] = [], widths: number[] = [];
     let total = 0;
 
-    for (let i = 0; i < n; i++) {
-        const c = cols[i];
+    const items = cols.map((c, i) => {
         if (c.baseWidth == null || c.fittedWidth !== c.width) {
             c.baseWidth = c.width;
             c.fitFixed = false;
         }
 
-        let b = c.baseWidth;
-        if (!fit || !c.resizable || c.fitFixed || i === opt?.pinned) {
-            lo[i] = hi[i] = b;
-        }
-        else {
-            const colMin = columnMinWidth(c, absoluteColMinWidth);
-            const colMax = columnMaxWidth(c);
-            b = Math.max(colMin, Math.min(colMax, b));
-            lo[i] = Math.max(colMin, Math.min(b, Math.ceil(Math.max((limits.minRatio ?? 0) * b, limits.minWidth ?? 0, c.minFitWidth ?? 0))));
-            hi[i] = Math.min(colMax, Math.max(b, Math.floor(Math.min((limits.maxRatio ?? Infinity) * b, limits.maxWidth ?? Infinity))));
-        }
-        base[i] = widths[i] = b;
-        total += b;
-    }
+        const item = toFitItem(c, limits, absoluteColMinWidth,
+            !fit || !c.resizable || c.fitFixed || c.fit === "manual" || i === opt?.pinned);
+        total += item.width;
+        return item;
+    });
 
     if (fit && total > availWidth) {
-        // shrink in proportion to what each column may give
-        const need = total - availWidth;
-        let leeway = 0;
-        for (let i = 0; i < n; i++)
-            leeway += base[i] - lo[i];
-
-        if (leeway <= need) {
-            for (let i = 0; i < n; i++)
-                widths[i] = lo[i];
-        }
-        else if (leeway > 0) {
-            let shrunk = 0;
-            for (let i = 0; i < n; i++) {
-                const size = Math.floor(need * (base[i] - lo[i]) / leeway);
-                widths[i] = base[i] - size;
-                shrunk += size;
-            }
-            for (let i = 0; i < n && shrunk < need; i++) {
-                if (widths[i] > lo[i]) {
-                    widths[i]--;
-                    shrunk++;
-                }
-            }
-        }
+        for (let turn = 0; turn <= 2 && total > availWidth; turn++)
+            total -= shrinkFitItems(items.filter(x => x.shrinkTurn === turn), total - availWidth);
     }
-    else if (fit && total < availWidth) {
-        // grow in proportion to the base widths, a column that reaches its cap leaves the rest to the others
-        let active: number[] = [];
-        let fixedTotal = 0;
-        for (let i = 0; i < n; i++) {
-            if (hi[i] > base[i] && base[i] > 0)
-                active.push(i);
-            else
-                fixedTotal += base[i];
-        }
-
-        while (active.length) {
-            let activeBase = 0;
-            for (const i of active)
-                activeBase += base[i];
-            const factor = (availWidth - fixedTotal) / activeBase;
-            const capped = active.filter(i => base[i] * factor >= hi[i]);
-            if (!capped.length) {
-                for (const i of active)
-                    widths[i] = Math.floor(base[i] * factor);
-                break;
-            }
-            for (const i of capped) {
-                widths[i] = hi[i];
-                fixedTotal += hi[i];
-            }
-            active = active.filter(i => capped.indexOf(i) < 0);
-        }
-
-        let sum = 0;
-        for (let i = 0; i < n; i++)
-            sum += widths[i];
-        for (const i of active) {
-            if (sum >= availWidth)
-                break;
-            if (widths[i] < hi[i]) {
-                widths[i]++;
-                sum++;
-            }
-        }
+    else if (fit) {
+        for (let turn = 0; turn <= 1 && total < availWidth; turn++)
+            total += growFitItems(items.filter(x => x.growTurn === turn), availWidth - total);
     }
 
     let reRender = false;
-    for (let i = 0; i < n; i++) {
-        const c = cols[i];
-        if (c.rerenderOnResize && c.width != widths[i]) {
+    cols.forEach((c, i) => {
+        if (c.rerenderOnResize && c.width != items[i].width) {
             reRender = true;
         }
-        c.width = c.fittedWidth = widths[i];
-    }
+        c.width = c.fittedWidth = items[i].width;
+    });
 
     return reRender;
+}
+
+/** A column while the columns are fit with limits. */
+interface FitItem {
+    /** Width that fitting starts from. */
+    base: number;
+    /** Floor of the width. */
+    min: number;
+    /** Cap of the width. */
+    max: number;
+    width: number;
+    /** 0 for the flexible columns, 1 for the ones whose width is set in code, and 2 for the rigid ones. */
+    shrinkTurn: number;
+    /** 0 for the flexible columns and 1 for the rigid ones. */
+    growTurn: number;
+}
+
+function toFitItem(c: Column, limits: ForceFitLimits, absoluteColMinWidth: number, keep: boolean): FitItem {
+    let base = c.baseWidth;
+    if (keep)
+        return { base, min: base, max: base, width: base, shrinkTurn: 0, growTurn: 0 };
+
+    const rigid = c.fit === "rigid";
+    const explicit = c.fit !== "flexible" && c.explicitWidth != null && c.explicitWidth === c.baseWidth;
+    const colMin = columnMinWidth(c, absoluteColMinWidth);
+    const colMax = columnMaxWidth(c);
+    if (rigid)
+        base = Math.max(base, c.fitWidth ?? 0);
+    base = Math.max(colMin, Math.min(colMax, base));
+
+    // the limits that are set for the column itself win over the ones of the grid, and it is kept between its minimum and
+    // maximum widths below, also when it has a ratio
+    let floor: number;
+    if (c.minFitRatio != null)
+        floor = c.minFitRatio * base;
+    else if (c.minWidthSet)
+        floor = colMin;
+    else if (rigid && c.minFitWidth == null)
+        floor = base;
+    else {
+        const ratio = (explicit ? limits.minExplicitRatio : null) ?? limits.minRatio ?? 0;
+        floor = Math.max(ratio * base, limits.minWidth ?? 0);
+    }
+
+    let cap: number;
+    if (c.maxFitRatio != null)
+        cap = c.maxFitRatio * base;
+    else if (colMax !== Infinity)
+        cap = colMax;
+    else {
+        const ratio = (rigid ? limits.maxRigidRatio : null) ?? limits.maxRatio ?? Infinity;
+        cap = Math.min(ratio * base, limits.maxWidth ?? Infinity);
+    }
+
+    return {
+        base,
+        min: Math.max(colMin, Math.min(base, Math.ceil(Math.max(floor, c.minFitWidth ?? 0)))),
+        max: Math.min(colMax, Math.max(base, Math.floor(cap))),
+        width: base,
+        shrinkTurn: rigid ? 2 : explicit ? 1 : 0,
+        growTurn: rigid ? 1 : 0
+    };
+}
+
+/** Shrinks the widest ones down to a common width, each to its floor at most, and returns how much they shrank. */
+function shrinkFitItems(items: FitItem[], need: number): number {
+    const sum = () => items.reduce((total, x) => total + x.width, 0);
+    const before = sum();
+    const shrinkTo = (level: number) => {
+        for (const x of items)
+            x.width = Math.max(x.min, Math.min(x.base, level));
+        return before - sum();
+    };
+
+    // the largest whole width that is narrow enough
+    let low = 0, high = Math.ceil(Math.max(0, ...items.map(x => x.base)));
+    while (low < high) {
+        const level = Math.ceil((low + high) / 2);
+        if (shrinkTo(level) >= need)
+            low = level;
+        else
+            high = level - 1;
+    }
+
+    let shrunk = shrinkTo(low);
+    // some pixels more than needed, when they can't be shared equally
+    for (const x of items) {
+        if (shrunk - need < 1)
+            break;
+        if (x.width === low && x.width + 1 <= x.base) {
+            x.width++;
+            shrunk--;
+        }
+    }
+
+    return shrunk;
+}
+
+/** Grows them in proportion to their base widths, each to its cap at most, and returns how much they grew. */
+function growFitItems(items: FitItem[], room: number): number {
+    const before = items.reduce((total, x) => total + x.width, 0);
+    // a column that reaches its cap leaves the rest to the others
+    let active = items.filter(x => x.max > x.base && x.base > 0);
+    let left = room + active.reduce((total, x) => total + x.base, 0);
+
+    while (active.length) {
+        const factor = left / active.reduce((total, x) => total + x.base, 0);
+        const capped = active.filter(x => x.base * factor >= x.max);
+        if (!capped.length) {
+            for (const x of active)
+                x.width = Math.floor(x.base * factor);
+            break;
+        }
+        for (const x of capped) {
+            x.width = x.max;
+            left -= x.max;
+        }
+        active = active.filter(x => capped.indexOf(x) < 0);
+    }
+
+    let grown = items.reduce((total, x) => total + x.width, 0) - before;
+    for (const x of active) {
+        if (grown >= room)
+            break;
+        if (x.width < x.max) {
+            x.width++;
+            grown++;
+        }
+    }
+
+    return grown;
 }
 
 function shrinkOrStretchColumn({ absoluteColMinWidth, cols, dist, cell: cell, forceFit }: {

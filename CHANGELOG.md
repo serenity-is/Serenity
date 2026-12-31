@@ -14,9 +14,15 @@
 - Dates and numbers in a format of another language have the names of the months and days in the language of the texts. `SiteCultures.WithNamesOf` does it for your own code (Pro.Extensions).
 - Notification emails to users whose language is not known, or is turned off, are in the default language of the site, not in the culture of the server (Pro.Extensions).
 - **[Breaking Change]** `IUserLanguageStore.GetCultures` returns only what is kept for the user, so each of the two cultures can be null. Use `SiteCultures.Resolve` to fill in the defaults of the site. `UserLanguageStore` no longer has the `languages` parameter (Pro.Extensions).
+- Fit Columns to View now shrinks the widest texts first and doesn't cut dates, numbers, check boxes and enums. Texts also grow first. It applies to every grid with `forceFitLimits`, which has new `minExplicitRatio` and `maxRigidRatio` limits (@serenity-is/sleekgrid).
+- New `Fit`, `MinRatio` and `MaxRatio` properties of the `Width` attribute tell how a column takes part in it, e.g. `[Width(200, Fit = ColumnFit.Flexible, MinRatio = 0.5)]`. A column with `ColumnFit.Manual` is only resized by the user (Serenity.Net.Core).
+- Columns shrink down to 60% of their widths before a grid scrolls, or 80% for a `Width` set in code, and grow up to three times. They didn't shrink, and grew up to twice, before. To have it in existing projects, take over `gridDefaults.forceFitLimits` in `sleekgrid-init.ts` (StartSharp).
+- A column that a user resizes while the columns are fit to the grid keeps its width after the page is reloaded (@serenity-is/corelib).
 - Auto sized columns are narrower, as the filter and menu buttons of the headers don't count while they are only shown on hover. To go back, set `AutoColumnWidthMixin.defaultOptions.ignoreHoverButtons = false`, or the option of a grid (Pro.Extensions).
 
 ### Bugfixes
+- The `useExplicitWidths` option of `AutoColumnWidthMixin` uses the `Width` of a column with the width scale of the grid, so the columns no longer get narrower than they were before auto sizing (Pro.Extensions).
+- Auto column width takes the CSS class of a column into account, so cells with a style of their own are no longer measured too narrow (Pro.Extensions).
 - The spinner of a select or lookup editor with a long list no longer keeps turning at the top of the list after more items are loaded (@serenity-is/corelib, Serenity.Extensions).
 - Escape closes only the image that is open in GLightbox, e.g. a file of an upload editor, and not the dialog behind it (@serenity-is/corelib).
 - When the grid of an open entity dialog is refreshed, e.g. after Save & Keep Open, the buttons that the dialog showed or hid in its `updateInterface` stay so. Only its record navigation buttons are updated (@serenity-is/corelib).

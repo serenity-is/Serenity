@@ -460,6 +460,29 @@ function restoreSettingsArgs(opt: Partial<Parameters<typeof restoreSettingsFrom>
     } as Parameters<typeof restoreSettingsFrom>[0];
 };
 
+describe("column widths of the user", () => {
+    it("are saved and restored as fixed", () => {
+        const columns = [
+            { id: "col1", width: 150, baseWidth: 150, fittedWidth: 150, fitFixed: true },
+            { id: "col2", width: 90, baseWidth: 200, fittedWidth: 90 }
+        ];
+        const settings = getCurrentSettings({
+            filterStore: null, flags: { columnWidths: true }, includeDeletedToggle: null, quickFiltersDiv: null,
+            sleekGrid: mockSleekGrid(columns), toolbarNode: null, uniqueName: "TestGrid"
+        });
+        expect(settings.columns.map(x => [x.width, x.fixed])).toEqual([[150, true], [200, undefined]]);
+
+        const restored: any[] = [{ id: "col1", width: 80 }, { id: "col2", width: 80, fitFixed: true }];
+        const sleekGrid = mockSleekGrid(restored);
+        restoreSettingsFrom({
+            filterStore: null, flags: { columnWidths: true }, includeDeletedToggle: null, quickFiltersDiv: null,
+            settings: { columns: settings.columns }, sleekGrid, toolbarNode: null, uniqueName: "TestGrid",
+            view: { sortBy: [] } as any
+        });
+        expect(restored.map(x => [x.width, x.fitFixed])).toEqual([[150, true], [200, false]]);
+    });
+});
+
 describe("fit columns setting", () => {
     function fitGrid(options: { forceFitColumns?: boolean, forceFitLimits?: object | "none" }) {
         const grid = mockSleekGrid([{ id: "col1" }]) as any;

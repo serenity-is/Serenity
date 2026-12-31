@@ -680,11 +680,19 @@ export class DataGrid<TItem, P = DataGridOptions> extends Widget<P> implements I
             for (const col of columns) {
                 if (typeof col.width === "number")
                     col.width = Math.round(col.width * scale + delta);
+                if (typeof col.explicitWidth === "number")
+                    col.explicitWidth = Math.round(col.explicitWidth * scale + delta);
                 if (typeof col.minWidth === "number")
                     col.minWidth = Math.round(col.minWidth * scale + delta);
                 if (typeof col.maxWidth === "number")
                     col.maxWidth = Math.round(col.maxWidth * scale + delta);
             }
+        }
+
+        // the grid keeps the widths between these, and the explicit width is compared with the width
+        for (const col of columns) {
+            if (typeof col.explicitWidth === "number")
+                col.explicitWidth = Math.max(col.minWidth || 0, Math.min(col.maxWidth || Infinity, col.explicitWidth));
         }
 
         return columns;

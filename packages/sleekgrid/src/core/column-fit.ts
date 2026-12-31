@@ -24,7 +24,7 @@ export function getColumnBaseWidth(column: Column): number {
 
 /**
  * Sets the width of a column so that fitting with `forceFitLimits` starts from it, also when the column had just that
- * width from the last fitting. Call `columnsResized` of the grid after setting the widths.
+ * width from the last fitting. A `fitWidth` that was measured before is dropped. Call `columnsResized` of the grid after setting the widths.
  * @param column - The column.
  * @param width - The width in pixels.
  * @param opt.fixed - Whether fitting keeps the width, like the one of a column the user resized, `false` by default.
@@ -32,6 +32,7 @@ export function getColumnBaseWidth(column: Column): number {
 export function setColumnBaseWidth(column: Column, width: number, opt?: { fixed?: boolean }): void {
     column.width = column.baseWidth = column.fittedWidth = width;
     column.fitFixed = opt?.fixed ?? false;
+    delete column.fitWidth;
 }
 
 /**

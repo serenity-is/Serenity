@@ -52,6 +52,44 @@ describe('PropertyItemColumnConverter', () => {
         });
     });
 
+    describe('fitting to the width of the grid', () => {
+        const toColumn = (item: object) => PropertyItemColumnConverter.toColumn({ name: "Test", ...item });
+
+        it('makes the columns whose values should not be cut rigid', () => {
+            for (const filteringType of ["Boolean", "Date", "DateTime", "Decimal", "Enum", "Integer", "Int64"])
+                expect(toColumn({ filteringType }).fit).toBe("rigid");
+            expect(toColumn({ filteringType: "String" }).fit).toBeUndefined();
+            expect(toColumn({ filteringType: "Lookup" }).fit).toBeUndefined();
+            expect(toColumn({}).fit).toBeUndefined();
+        });
+
+        it('goes by the formatter when there is no filtering type', async () => {
+            const { NumberFormatter } = await import("../formatters/numberformatter");
+            const { FormatterTypeRegistry } = await import("../../types/formattertyperegistry");
+            const spy = vi.spyOn(FormatterTypeRegistry, "getOrLoad").mockReturnValue(NumberFormatter as any);
+            expect(toColumn({ formatterType: "Number" }).fit).toBe("rigid");
+            spy.mockRestore();
+        });
+
+        it('takes the fit and the ratios of the item', () => {
+            const column = toColumn({ filteringType: "Date", fit: "flexible", minFitRatio: 0.5, maxFitRatio: 4 });
+            expect(column.fit).toBe("flexible");
+            expect(column.minFitRatio).toBe(0.5);
+            expect(column.maxFitRatio).toBe(4);
+        });
+
+        it('tells whether the minimum width is set in code', () => {
+            expect(toColumn({ minWidth: 50 })).toMatchObject({ minWidth: 50, minWidthSet: true });
+            expect(toColumn({}).minWidth).toBe(30);
+            expect(toColumn({}).minWidthSet).toBeUndefined();
+        });
+
+        it('has the explicit width only when it is set in code', () => {
+            expect(toColumn({ width: 120, widthSet: true }).explicitWidth).toBe(120);
+            expect(toColumn({ width: 120 }).explicitWidth).toBeUndefined();
+        });
+    });
+
     describe('row actions column', () => {
         it('converts the item of a columns class into the utility column of the row actions', () => {
             const column = PropertyItemColumnConverter.toColumn({

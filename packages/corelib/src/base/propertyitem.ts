@@ -194,6 +194,15 @@ export interface PropertyItem {
     minWidth?: number;
     /** Maximum column width in pixels. */
     maxWidth?: number;
+    /**
+     * How the column takes part when the columns are fit to the width of the grid, see `Column.fit`. By its data type
+     * when it is empty.
+     */
+    fit?: "flexible" | "rigid" | "manual";
+    /** Ratio of its width that the column shrinks to at most while it is fit, instead of the limit of the grid. */
+    minFitRatio?: number;
+    /** Ratio of its width that the column grows to at most while it is fit, instead of the limit of the grid. */
+    maxFitRatio?: number;
     /** Width of the form label for this field (e.g. `"150px"`). */
     labelWidth?: string;
     /** Whether the column is user-resizable. */

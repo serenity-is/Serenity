@@ -879,6 +879,42 @@ public partial class BasicPropertyProcessorTests
         Assert.Equal("PrevTab", item.Tab);
     }
 
+    private class FitForm
+    {
+        [Width(0, Fit = ColumnFit.Flexible)]
+        public string? Flexible { get; set; }
+
+        [Width(120, Fit = ColumnFit.Rigid, MinRatio = 0.5, MaxRatio = 4)]
+        public string? Rigid { get; set; }
+
+        [Width(0, Fit = ColumnFit.Manual)]
+        public string? Manual { get; set; }
+
+        [Width(100)]
+        public string? Auto { get; set; }
+    }
+
+    [Theory]
+    [InlineData(nameof(FitForm.Flexible), "flexible", null, null)]
+    [InlineData(nameof(FitForm.Rigid), "rigid", 0.5, 4.0)]
+    [InlineData(nameof(FitForm.Manual), "manual", null, null)]
+    [InlineData(nameof(FitForm.Auto), null, null, null)]
+    public void Sets_Fit_And_Ratios_Via_Width(string name, string? fit, double? min, double? max)
+    {
+        var item = Process<FitForm>(name);
+        Assert.Equal(fit, item.Fit);
+        Assert.Equal(min, item.MinFitRatio);
+        Assert.Equal(max, item.MaxFitRatio);
+    }
+
+    [Fact]
+    public void Width_Of_Zero_With_Fit_Keeps_The_Default_Width()
+    {
+        var item = Process<FitForm>(nameof(FitForm.Flexible));
+        Assert.Equal(80, item.Width);
+        Assert.Null(item.WidthSet);
+    }
+
     [Fact]
     public void Width_Falls_Back_To_Default()
     {
