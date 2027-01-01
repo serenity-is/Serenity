@@ -168,7 +168,6 @@ export class ClassicRouter implements IClassicRouter {
      * Replaces the hash without adding an entry to the history, and without a hashchange event. When the entry was
      * added for a dialog that is closing, and the new hash is the one before it, it goes back to that entry instead,
      * so the dialog leaves no entry behind for the Back button.
-     * @inheritdoc
      */
     replace(newHash: string, tryBack?: boolean) {
         if (!this.enabled || this.resolving > 0)

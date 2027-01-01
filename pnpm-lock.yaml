@@ -232,6 +232,16 @@ importers:
         specifier: catalog:serenity
         version: 0.2.17
 
+  packages/tsdocgen:
+    dependencies:
+      typescript:
+        specifier: catalog:serenity
+        version: 7.1.2
+    devDependencies:
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
+
   serene/src/Serene.Web:
     dependencies:
       '@serenity-is/assets':

@@ -1,0 +1,28 @@
+{
+  "name": "@serenity-is/tsdocgen",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Generate Markdown API docs for a TypeScript package using the TypeScript 7 native API",
+  "type": "module",
+  "main": "dist/index.js",
+  "module": "dist/index.js",
+  "bin": {
+    "tsdocgen": "./dist/cli.js"
+  },
+  "sideEffects": false,
+  "dependencies": {
+    "typescript": "catalog:serenity"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:serenity"
+  },
+  "scripts": {
+    "build": "node build/build",
+    "test:dist": "node --run build && vitest run",
+    "tsc": "tsc",
+    "tsc:test": "tsc -p test"
+  },
+  "author": "Serenity (https://serenity.is)",
+  "repository": "https://github.com/serenity-is/serenity/packages/tsdocgen",
+  "license": "MIT"
+}

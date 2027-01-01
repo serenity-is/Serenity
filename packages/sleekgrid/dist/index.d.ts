@@ -888,15 +888,6 @@ export type GridLayoutRefs = {
     };
 };
 /**
- * Factory for the reactive signals and derived layout refs that drive pinning and frozen rows.
- * Generates computed visibility signals, bounded pinning/frozen counters and live getters/setters on `refs.config`.
- * @returns Object containing `signals` and `refs` wired for mutual recalculation.
- */
-declare function createGridSignalsAndRefs(): {
-    signals: GridSignals;
-    refs: GridLayoutRefs;
-};
-/**
  * Minimal host surface exposed to {@link LayoutEngine} implementations.
  * Narrower than {@link ISleekGrid}; only what layouts need is exposed.
  */
@@ -4871,7 +4862,6 @@ export declare class RowSelectionModel implements GridPlugin, SelectionModel {
 
 export {
 	SleekGrid as Grid,
-	type createGridSignalsAndRefs,
 };
 
 export {};

@@ -31,7 +31,7 @@
   ],
   "scripts": {
     "build": "node build/build",
-    "doc": "typedoc --plugin typedoc-plugin-markdown --plugin ../../build/typedoc-type-sources.mjs --exclude **/lib/**/* --excludePrivate --readme none --githubPages false --hidePageHeader --name @serenity-is/domwise --sourceLinkTemplate https://github.com/serenity-is/serenity/blob/master/{path}#L{line} --out /serenity-is/web/Docs/api/js/domwise --json ./out/typedoc.json src",
+    "doc": "node ../tsdocgen/build/build && node ../tsdocgen/dist/cli.js src/index.ts --source-link-template https://github.com/serenity-is/serenity/blob/master/{path} --out /serenity-is/web/Docs/api/js/domwise",
     "dts": "dtsbundler --external-inlines=@preact/signals-core",
     "prepack": "node --run build && node --run dts",
     "prepublishOnly": "node --run test -- --coverage",

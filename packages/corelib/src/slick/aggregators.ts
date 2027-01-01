@@ -69,14 +69,14 @@ export namespace Aggregators {
         constructor(public readonly field: string) {
         }
 
-        /** Initializes the aggregator state for a new group by resetting the item count, non-null count, and running sum to zero so the next group starts from a clean state. @inheritdoc */
+        /** Initializes the aggregator state for a new group by resetting the item count, non-null count, and running sum to zero so the next group starts from a clean state. */
         init() {
             this.count = 0;
             this.nonNullCount = 0;
             this.sum = 0;
         };
 
-        /** Accumulates a single row item into the running average state for the configured field. @param item - Row item to accumulate; the configured field value is parsed as a number when valid. @inheritdoc */
+        /** Accumulates a single row item into the running average state for the configured field. @param item - Row item to accumulate; the configured field value is parsed as a number when valid. */
         accumulate(item: any) {
             const val = item[this.field];
             this.count++;
@@ -87,7 +87,7 @@ export namespace Aggregators {
             }
         }
 
-        /** Stores the computed average into the group totals container for the configured field. @param groupTotals - Totals container to write the computed average into, keyed by field name. @inheritdoc */
+        /** Stores the computed average into the group totals container for the configured field. @param groupTotals - Totals container to write the computed average into, keyed by field name. */
         storeResult(groupTotals: IGroupTotals) {
             if (!groupTotals.avg) {
                 groupTotals.avg = {};
@@ -121,13 +121,13 @@ export namespace Aggregators {
             public readonly weightedField: string) {
         }
 
-        /** Initializes the weighted average aggregator state for a new group by resetting the weighted value sum and total weight to zero for the next group's calculation. @inheritdoc */
+        /** Initializes the weighted average aggregator state for a new group by resetting the weighted value sum and total weight to zero for the next group's calculation. */
         init() {
             this.sum = 0;
             this.weightedSum = 0;
         }
 
-        /** Accumulates a single row item into the weighted average state using the value and weight fields. @param item - Row item to accumulate; both value and weight fields must contain valid numeric values. @inheritdoc */
+        /** Accumulates a single row item into the weighted average state using the value and weight fields. @param item - Row item to accumulate; both value and weight fields must contain valid numeric values. */
         accumulate(item: any) {
             const val = toNumber(item[this.field]);
             const weight = toNumber(item[this.weightedField]);
@@ -137,7 +137,7 @@ export namespace Aggregators {
             }
         }
 
-        /** Stores the computed weighted average into the group totals container for the configured field. @param groupTotals - Totals container to write the computed weighted average into, keyed by field name. @inheritdoc */
+        /** Stores the computed weighted average into the group totals container for the configured field. @param groupTotals - Totals container to write the computed weighted average into, keyed by field name. */
         storeResult(groupTotals: any) {
             // it is also stored as the average, which it was only stored as before
             const weightedAvg = groupTotals.weightedAvg ??= {};
@@ -181,13 +181,13 @@ export namespace Aggregators {
             this.field = field;
         }
 
-        /** Initializes the minimum aggregator state for a new group by resetting the tracked minimum value to null so the next group can determine its own minimum. @inheritdoc */
+        /** Initializes the minimum aggregator state for a new group by resetting the tracked minimum value to null so the next group can determine its own minimum. */
         init() {
             this.min = null;
             this.key = null;
         }
 
-        /** Accumulates a single row item by updating the tracked minimum when the field value is smaller. @param item - Row item to accumulate; numeric field values are compared against the current minimum. @inheritdoc */
+        /** Accumulates a single row item by updating the tracked minimum when the field value is smaller. @param item - Row item to accumulate; numeric field values are compared against the current minimum. */
         accumulate(item: any) {
             const val = item[this.field];
             const key = toComparable(val);
@@ -197,7 +197,7 @@ export namespace Aggregators {
             }
         }
 
-        /** Stores the computed minimum value into the group totals container for the configured field. @param groupTotals - Totals container to write the computed minimum into, keyed by field name. @inheritdoc */
+        /** Stores the computed minimum value into the group totals container for the configured field. @param groupTotals - Totals container to write the computed minimum into, keyed by field name. */
         storeResult(groupTotals: any) {
             if (!groupTotals.min) {
                 groupTotals.min = {};
@@ -229,13 +229,13 @@ export namespace Aggregators {
         constructor(public readonly field: string) {
         }
 
-        /** Initializes the maximum aggregator state for a new group by resetting the tracked maximum value to null so the next group can determine its own maximum. @inheritdoc */
+        /** Initializes the maximum aggregator state for a new group by resetting the tracked maximum value to null so the next group can determine its own maximum. */
         init() {
             this.max = null;
             this.key = null;
         }
 
-        /** Accumulates a single row item by updating the tracked maximum when the field value is larger. @param item - Row item to accumulate; numeric field values are compared against the current maximum. @inheritdoc */
+        /** Accumulates a single row item by updating the tracked maximum when the field value is larger. @param item - Row item to accumulate; numeric field values are compared against the current maximum. */
         accumulate(item: any) {
             const val = item[this.field];
             const key = toComparable(val);
@@ -245,7 +245,7 @@ export namespace Aggregators {
             }
         }
 
-        /** Stores the computed maximum value into the group totals container for the configured field. @param groupTotals - Totals container to write the computed maximum into, keyed by field name. @inheritdoc */
+        /** Stores the computed maximum value into the group totals container for the configured field. @param groupTotals - Totals container to write the computed maximum into, keyed by field name. */
         storeResult(groupTotals: any) {
             if (!groupTotals.max) {
                 groupTotals.max = {};
@@ -278,12 +278,12 @@ export namespace Aggregators {
             this.field = field;
         }
 
-        /** Initializes the sum aggregator state for a new group by resetting the running sum to zero so aggregation starts fresh for the next group. @inheritdoc */
+        /** Initializes the sum aggregator state for a new group by resetting the running sum to zero so aggregation starts fresh for the next group. */
         init() {
             this.sum = 0;
         }
 
-        /** Accumulates a single row item into the running sum for the configured field. @param item - Row item to accumulate; the configured field value is parsed as a number when valid. @inheritdoc */
+        /** Accumulates a single row item into the running sum for the configured field. @param item - Row item to accumulate; the configured field value is parsed as a number when valid. */
         accumulate(item: any) {
             const num = toNumber(item[this.field]);
             if (num != null) {
@@ -291,7 +291,7 @@ export namespace Aggregators {
             }
         }
 
-        /** Stores the computed sum into the group totals container for the configured field. @param groupTotals - Totals container to write the computed sum into, keyed by field name. @inheritdoc */
+        /** Stores the computed sum into the group totals container for the configured field. @param groupTotals - Totals container to write the computed sum into, keyed by field name. */
         storeResult(groupTotals: any) {
             if (!groupTotals.sum) {
                 groupTotals.sum = {};

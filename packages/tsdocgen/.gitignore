@@ -1,0 +1,5 @@
+/dist
+/coverage
+node_modules/
+*.tsbuildinfo
+test/fixtures/**/out/
