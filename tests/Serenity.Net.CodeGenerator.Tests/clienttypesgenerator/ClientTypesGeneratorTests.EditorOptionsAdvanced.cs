@@ -127,4 +127,42 @@ public partial class ClientTypesGeneratorTests
         Assert.DoesNotContain("LookupKey", text);
         Assert.DoesNotContain("Async", text);
     }
+    [Theory]
+    [InlineData("@/Shared/PickerBase")]
+    [InlineData("../Shared/PickerBase")]
+    public void Editor_Finds_Bases_Imported_With_Path(string module)
+    {
+        var files = Generate(null, true,
+            ("Modules/Shared/PickerBase.ts", /*lang=typescript*/ """
+                import { ServiceLookupEditorBase, ServiceLookupEditorOptions } from "@serenity-is/corelib"
+
+                export interface PickerBaseOptions extends ServiceLookupEditorOptions {
+                    textFormat?: string;
+                }
+
+                export class PickerBase<P extends PickerBaseOptions> extends ServiceLookupEditorBase<P> {
+                }
+                """),
+            ("Modules/Test/TestPicker.ts", $$"""
+                import { Decorators, WidgetProps } from "@serenity-is/corelib"
+                import { PickerBase, PickerBaseOptions } from "{{module}}"
+
+                export interface TestPickerOptions extends PickerBaseOptions {
+                    extra?: string;
+                }
+
+                @Decorators.registerEditor('MyProject.MyTest.TestPicker')
+                export class TestPicker extends PickerBase<TestPickerOptions> {
+                    constructor(props?: WidgetProps<TestPickerOptions>) {
+                    }
+                }
+                """));
+
+        var text = Read(files, "MyTest.TestPickerAttribute.cs");
+        Assert.Contains("class TestPickerAttribute : ServiceLookupEditorBaseAttribute", text);
+        Assert.Contains(" Extra", text);
+        Assert.Contains(" TextFormat", text);
+        // it is in the base attribute
+        Assert.DoesNotContain(" IdField", text);
+    }
 }

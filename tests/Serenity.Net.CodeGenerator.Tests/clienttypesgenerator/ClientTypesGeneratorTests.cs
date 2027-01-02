@@ -99,7 +99,8 @@ public partial class ClientTypesGeneratorTests
         {
             CompilerOptions = new TSConfig.CompilerConfig
             {
-                Module = "ES2015"
+                Module = "ES2015",
+                Paths = new() { ["@/*"] = ["./Modules/*"] }
             }
         });
 

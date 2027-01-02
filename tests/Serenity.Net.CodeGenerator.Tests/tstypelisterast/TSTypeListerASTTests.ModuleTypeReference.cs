@@ -45,4 +45,45 @@ public partial class TSTypeListerASTTests
         var myDialogType = Assert.Single(types, x => x.FullName == "/Modules/Test/MyDialog:MyDialog");
         Assert.Equal("@serenity-is/corelib:EntityDialog", myDialogType.BaseType);
     }
+    [Theory]
+    [InlineData("@/Shared/MyBase", "/Modules/Shared/MyBase:MyBase")]
+    [InlineData("../Shared/MyBase", "/Modules/Shared/MyBase:MyBase")]
+    [InlineData("@/Shared/Missing", "@/Shared/Missing:MyBase")]
+    [InlineData("outside", "outside:MyBase")]
+    public void Resolves_Base_Type_Imported_With_Path(string module, string expected)
+    {
+        var fileSystem = new MockFileSystem();
+        var projectDir = root + "app/";
+        void write(string path, string content)
+        {
+            fileSystem.CreateDirectory(fileSystem.GetDirectoryName(path));
+            fileSystem.WriteAllText(path, content);
+        }
+
+        var derived = projectDir + "Modules/Test/Derived.ts";
+        write(derived, $$"""
+            import { MyBase } from '{{module}}';
+
+            export class Derived extends MyBase {
+            }
+            """);
+        write(projectDir + "Modules/Shared/MyBase.ts", "export class MyBase { }");
+        write(root + "lib/outside.ts", "export class MyBase { }");
+
+        var tl = new TSTypeListerAST(fileSystem, tsConfigDir: projectDir, tsConfig: new TSConfig
+        {
+            CompilerOptions = new()
+            {
+                Paths = new()
+                {
+                    ["@/*"] = ["./Modules/*"],
+                    ["outside"] = ["../lib/outside"]
+                }
+            }
+        });
+        tl.AddInputFile(derived);
+
+        var type = Assert.Single(tl.ExtractTypes(), x => x.Name == "Derived");
+        Assert.Equal(expected, type.BaseType);
+    }
 }

@@ -620,8 +620,13 @@ public class TSTypeListerAST
                         nameIdentifier.Text == noGeneric)
                     {
                         var module = id.Text!;
-                        if (module.StartsWith(".", StringComparison.OrdinalIgnoreCase))
-                            module = ResolveModule(id.Text, sourceFile.FileName, false)?.ModuleName ?? module;
+                        var resolved = ResolveModule(id.Text, sourceFile.FileName, false)?.ModuleName;
+                        // other than relative paths, only the ones mapped to a file of the project, e.g. "@/Some/File",
+                        // are replaced, as the types of packages are known by the names they are imported with
+                        if (resolved is not null &&
+                            (module.StartsWith('.') ||
+                             (resolved.StartsWith('/') && !resolved.StartsWith("/../", StringComparison.Ordinal))))
+                            module = resolved;
 
                         // import { LookupEditorBase as Base }
                         return module + ":" + (element.PropertyName?.Text ?? nameIdentifier.Text) + functionSuffix;

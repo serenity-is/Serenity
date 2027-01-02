@@ -1,3 +1,8 @@
+## Unreleased
+
+### Bugfixes
+- Fix `sergen` not finding base classes and option interfaces that are imported through a `paths` mapping of `tsconfig.json`, e.g. `@/Common/MyEditorBase`. Generated editor attributes of such projects may get a more specific base class and more options in the next build (Sergen).
+
 ## 10.25.0 (2027-01-01)
 
 ### Features
