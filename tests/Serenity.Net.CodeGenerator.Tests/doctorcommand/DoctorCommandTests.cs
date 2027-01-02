@@ -174,7 +174,6 @@ public partial class DoctorCommandTests
 
         public Dictionary<string, object> TsConfigCompilerOptions { get; set; } = new()
         {
-            ["esModuleInterop"] = true,
             ["experimentalDecorators"] = true,
             ["forceConsistentCasingInFileNames"] = true,
             ["module"] = "esnext",

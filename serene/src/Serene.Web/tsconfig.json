@@ -5,7 +5,6 @@
     "allowJs": false,
     "declaration": false,
     "emitBOM": true,
-    "esModuleInterop": true,
     "experimentalDecorators": true,
     "forceConsistentCasingInFileNames": true,
     "isolatedModules": true,

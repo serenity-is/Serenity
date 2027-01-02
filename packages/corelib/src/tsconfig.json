@@ -4,7 +4,6 @@
     "allowImportingTsExtensions": false,
     "composite": true,
     "emitDeclarationOnly": true,
-    "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "importHelpers": false,
     "inlineSources": true,
